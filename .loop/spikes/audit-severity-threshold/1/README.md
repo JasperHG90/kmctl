@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T15:01:58+00:00'
+  at: '2026-11-27T15:02:17+00:00'
 slug: audit-severity-threshold
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-severity-threshold/1
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-severity-threshold 1`.
+The risk does not hold on what exists. Over the 4 live pull request runs of the knowledge audit (45993462202, 45997792761, 46007861559, 46016947512; the last is listed twice because gh returned it twice), a comment at min_severity low would hold 6, 3, 1 and 3 findings; at high it held 1, 0, 0 and 0. Four runs on two pull requests is a small sample, so min_severity stays an input a repository can raise.
 
 ## Files
 
