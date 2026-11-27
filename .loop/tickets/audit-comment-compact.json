@@ -1,14 +1,41 @@
 {
   "schema_version": "1.0",
   "slug": "audit-comment-compact",
-  "stage": "fixing",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "da1da6abd9719f50ca632aa4cbba5087004e7fc11843732ac9c7d239b6d68aa2",
+    "tree": "1914825969df19d44390fff4d041282e9810ecd8",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261127T161812+0000-886e2849",
+        "paths": [
+          "action/agent.py",
+          "tests/test_agent.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f3",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261127T161813+0000-7c63ade8",
+        "paths": [
+          "action/agent.py",
+          "tests/test_agent.py"
+        ]
+      }
+    ],
+    "at": "2026-11-27T16:18:13+00:00"
+  },
   "ask": null,
   "split": "j-20261127T160348+0000-847fea12",
   "split_plan_hash": "555657f69c1c21f5b3b3b4e2b00c1bd56fe4c059d5f675b0e3084d8365044b8f",
@@ -134,8 +161,14 @@
       "to": "fixing",
       "at": "2026-11-27T16:14:00+00:00",
       "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-27T16:18:13+00:00",
+      "by": "review fixed"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T16:17:58+00:00"
+  "at": "2026-11-27T16:18:13+00:00"
 }
