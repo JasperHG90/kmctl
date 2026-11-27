@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-on-demand",
-  "plan_hash": "c386b3739107c0a857359df8fa91933537a3af857eac2919603e5dcc1e396fe5",
+  "plan_hash": "dafeb4199f5a43887e1ad28109a460e3cc853fb28e53c781d2656e26895ea57f",
   "problems": [
     {
       "id": "P1",
@@ -29,7 +29,7 @@
         "action/agent.py",
         "tests/test_agent.py"
       ],
-      "checked_by": "tests with a fake gh that `agent.py previous --pr N --resolve SHA` writes the number, base branch and head to `$GITHUB_OUTPUT` for an open, ready, same-repository pull request whose head is SHA, and exits 1 naming the reason for a closed, draft, fork or stale one, before fetching anything",
+      "checked_by": "tests with a fake gh that `agent.py previous --pr N --resolve SHA` writes the number, base branch and head to `$GITHUB_OUTPUT` for an open, ready, same-repository pull request whose head is SHA, and exits 2 naming the reason for a closed, draft, fork or stale one, before fetching anything",
       "seen_by": "operator"
     },
     {
