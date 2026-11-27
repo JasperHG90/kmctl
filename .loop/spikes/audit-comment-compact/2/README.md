@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T15:57:32+00:00'
+  at: '2026-11-27T15:59:35+00:00'
 slug: audit-comment-compact
 n: 2
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-comment-compact/2
@@ -24,7 +24,7 @@ The command exited 1:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-comment-compact 2`.
+Still holds with looser caps and the holds paragraph removed: summaries up to 2199 (3.7x a 600 cap), 13 of 21 finding summaries over 400. Caps would send most real reports back.
 
 ## Files
 
