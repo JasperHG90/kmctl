@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-on-demand",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 2,
@@ -47,7 +47,7 @@
   "split": "j-20261127T192157+0000-42c76105",
   "split_plan_hash": "c386b3739107c0a857359df8fa91933537a3af857eac2919603e5dcc1e396fe5",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "597f8e1989b8d5bf37822acccdfb6f9fe09c14d1",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -227,8 +227,14 @@
       "to": "verifying",
       "at": "2026-11-27T19:58:20+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-27T19:59:24+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T19:59:22+00:00"
+  "at": "2026-11-27T19:59:24+00:00"
 }
