@@ -1,0 +1,10 @@
+
+Copying from template version 0.0.0.post1.dev0+a2fe311
+[32m[1m    create[39m[0m  wf
+[32m[1m    create[39m[0m  .copier-answers.yml
+
+Copying from template version 0.0.0.post1.dev0+a2fe311
+[32m[1m    create[39m[0m  wf
+[32m[1m    create[39m[0m  wf/audit.yml
+[32m[1m    create[39m[0m  .copier-answers.yml
+Keeping template version 0.0.0.post1.dev0+a2fe311
