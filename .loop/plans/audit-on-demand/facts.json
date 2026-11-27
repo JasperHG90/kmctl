@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-on-demand",
-  "plan_hash": "85e0be948aaf2ec54ca52e7afcc9b448c936745fd40bdb0c5d0c34c5f428daf7",
+  "plan_hash": "c386b3739107c0a857359df8fa91933537a3af857eac2919603e5dcc1e396fe5",
   "problems": [
     {
       "id": "P1",
@@ -73,7 +73,7 @@
         "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja",
         "packages/kmctl/tests/test_starter.py"
       ],
-      "checked_by": "tests that each triggers on `workflow_dispatch` only with a required `pr` input, that the previous job resolves and exposes outputs the audit and publish jobs read, that only the previous and publish jobs hold a token, and that their agent commands parse with the real parser",
+      "checked_by": "tests that each triggers on `workflow_dispatch` only with a required `pr` input, that no job carries the `pull_request` same-repository condition, that the previous job resolves and exposes outputs the audit and publish jobs read, that the audit job runs on `!cancelled()` and its first step fails unless the previous job succeeded (run in bash for both results), that publish runs only after a successful previous job, that the starter's key check fails without the key, that only the previous and publish jobs hold a token, and that their agent commands parse with the real parser",
       "seen_by": "operator"
     },
     {
