@@ -98,3 +98,4 @@
 {"at": "2026-11-24T17:37:35+00:00", "branch": "fix/starter-upgrade-conflicts", "kind": "commit", "schema_version": "1.0", "sha": "2bcf2b6d7af2caad277b318dcf11f9a9403705ff", "subject": "docs(okf): renumber the starter anchor decision to ADR 0053 after main took 0052"}
 {"at": "2026-11-24T17:38:15+00:00", "branch": "fix/starter-upgrade-conflicts", "kind": "commit", "schema_version": "1.0", "sha": "a8633937ccbca7ddd0b58bcbf9823a39794fd5d5", "subject": "docs(okf): renumber the starter anchor decision to ADR 0053 after main took 0052"}
 {"at": "2026-11-27T09:49:37+00:00", "branch": "main", "kind": "commit", "schema_version": "1.0", "sha": "a693b31e6d857f1b4ee51b4673a25496ae2cbdb6", "subject": "operator: verify kmctl decisions"}
+{"at": "2026-11-27T12:20:06+00:00", "branch": "pr/pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "678f16858cad672905b4359de50b2343a6ea1487", "subject": "docs(okf): accept ADR 0060 and ack the summary"}
