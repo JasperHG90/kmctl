@@ -3,7 +3,7 @@
   "slug": "audit-keeps-state",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 1,
+  "plan_rounds": 2,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -30,9 +30,9 @@
   "overrides": [],
   "round": {
     "kind": "plan",
-    "n": 1,
-    "binds": "d9dcd6d81a5df44131b75e8063118231ee13aefe5a990cf74b58eb30d4a1a302",
-    "started_at": "2026-11-27T18:56:54+00:00",
+    "n": 2,
+    "binds": "39bad7269c37d0ac6ac158d5371275fe3dc4f8d07a1b3ba601ea3bbc46d1321c",
+    "started_at": "2026-11-27T19:01:43+00:00",
     "passes": [
       "plan-reviewer"
     ],
@@ -45,10 +45,10 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": true,
-    "outcome": "fail"
+    "closed": false,
+    "outcome": null
   },
-  "plan_hash": "d9dcd6d81a5df44131b75e8063118231ee13aefe5a990cf74b58eb30d4a1a302",
+  "plan_hash": "39bad7269c37d0ac6ac158d5371275fe3dc4f8d07a1b3ba601ea3bbc46d1321c",
   "intent": {
     "epic": null,
     "depends_on": [],
@@ -63,5 +63,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T19:01:08+00:00"
+  "at": "2026-11-27T19:01:43+00:00"
 }
