@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T15:57:04+00:00'
+  at: '2026-11-27T15:59:34+00:00'
 slug: audit-comment-compact
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-comment-compact/1
@@ -24,7 +24,7 @@ The command exited 1:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-comment-compact 1`.
+The risk holds for hard caps. Over the 5 live reports, 5 of 5 summaries were over 400 characters (max 2547), 19 of 21 finding summaries over 300 (max 616), 16 of 21 fixes over 300 (max 544). The plan drops caps.
 
 ## Files
 
