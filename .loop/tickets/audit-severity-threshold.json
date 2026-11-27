@@ -4,7 +4,7 @@
   "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 3,
-  "review_rounds": 0,
+  "review_rounds": 1,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
@@ -92,24 +92,24 @@
   "waivers": [],
   "overrides": [],
   "round": {
-    "kind": "plan",
-    "n": 3,
-    "binds": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
-    "started_at": "2026-11-27T15:05:34+00:00",
+    "kind": "review",
+    "n": 1,
+    "binds": "36ad71587a86b790749569d099fe4bee028b8184f31546cee667eefaf3a310c9",
+    "started_at": "2026-11-27T15:12:24+00:00",
     "passes": [
-      "plan-reviewer"
+      "reviewer"
     ],
-    "tree": null,
-    "plan_hash": null,
-    "eval_hash": null,
+    "tree": "b79ba8cd46633d5e0b5418f8aabc5f19ed7bda5f",
+    "plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
+    "eval_hash": "552456cece6b71890302cefa22407b698842ef0530a0c83c861ba9b73a8fd511",
     "scope": "full",
     "sent_back": [],
     "since": null,
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": true,
-    "outcome": "pass"
+    "closed": false,
+    "outcome": null
   },
   "plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
   "intent": {
@@ -144,5 +144,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T15:12:21+00:00"
+  "at": "2026-11-27T15:12:24+00:00"
 }
