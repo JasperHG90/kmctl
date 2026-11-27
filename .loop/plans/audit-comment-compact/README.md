@@ -47,15 +47,32 @@ summary of one or two sentences, without the list of holding pages and the
 verify command, which the renderer writes. A checked entry's `subject` is the
 page's path alone, so the renderer can name it. The comment lists only
 findings at or above `min_severity` and says how many it left out, so raising
-the threshold cuts what an author reads. `report.md` in the artifact keeps
-the same layout, since it is what publish posts.
+the threshold cuts what an author reads. `render()` takes the threshold as
+an argument that defaults to listing every finding: `report.md` and the step
+summary list them all, and only publish passes `min_severity`. Under a
+threshold, the counts line counts only the findings and pages the bullets
+show, and the holds line names only pages with no finding at any severity,
+so a page with a hidden finding is never offered to `kmctl verify`. When
+publish replaces an earlier comment because nothing reaches the threshold,
+that comment says how many findings it left out. A report with no finding
+renders "All N pages hold" and the holds line; one with no checked page
+renders no holds line and no verify command.
+
+A checked entry's `subject` becomes the page's path alone (its field
+description says so), and the reason an added page is in scope moves to
+`against`; the prompt says both. The renderer still reads old reports, whose
+subjects carry notes: it takes the first token, and treats it as a page only
+when it is under `.okf/` or `docs/` and ends in `.md`. The agent tutorial
+quotes the old output (`## Agent report`, the table, `### Checked (0)`) and
+describes the old layout in step 6, so it follows the new one.
 
 The last run's five real findings get fixed: ADR 0060's Context says
 `kmctl review due --base` lists only verified pages (it also lists pages the
 branch edited, and compares a docs page's sources without one); ADR 0057's
 2026-11-26 Correction says no decision is verified (all are now); ADR 0060
-says the prompt is pinned by the action's commit (this repository's workflow
-runs the pull request's own script); and ADR 0060 lists the page kinds more
+and ADR 0057 (lines 55-56) say the prompt and script are pinned by the
+action's commit (this repository's workflow runs the pull request's own
+script); and ADR 0060 lists the page kinds more
 narrowly than the code takes them. ADR 0060's Correction about the threshold
 becomes true once the comment filters.
 
@@ -81,8 +98,8 @@ it (524 to 2,594 bytes in spike:audit-comment-compact/4, against 3,678 to
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `action/agent.py`, `action/prompt.md`, `tests/test_agent.py`, `new:tests/fixtures/agent-report-46024647635.json`
-- checked by: a test that renders the last run's report (kept as a fixture) and checks the part above `<details>` is under 3,000 bytes, starts with the counts line, has one bullet per finding with its short claim, one holds line with a `kmctl verify` command, no `##` heading, and every citation and fix inside `<details>`; a test that the prompt asks for one-sentence finding summaries and no holds list in the summary
+- touches: `action/agent.py`, `action/prompt.md`, `tests/test_agent.py`, `new:tests/fixtures/agent-report-46024647635.json`, `docs/tutorials/audit-your-repository-with-the-agent.md`
+- checked by: a test that renders the last run's report (kept as a fixture) and checks the part above `<details>` is under 3,000 bytes, starts with the counts line, has one bullet per finding with its short claim, one holds line with a `kmctl verify` command, no `##` heading from `render()` (publish adds the comment's own), and every citation and fix inside `<details>`; tests for an empty report and an all-hold report; a test that the prompt asks for one-sentence finding summaries, no holds list in the summary, and the in-scope reason in `against`; the tutorial quotes the new empty-report output
 - seen by: operator
 
 ### O2: The comment lists only findings at or above min_severity
@@ -91,7 +108,7 @@ it (524 to 2,594 bytes in spike:audit-comment-compact/4, against 3,678 to
 - fixes: P2
 - needs: O1
 - touches: `action/agent.py`, `tests/test_agent.py`
-- checked by: a test that publish with `--min-severity medium` and a report of one medium and one low finding posts a comment with the medium one, without the low one, and saying one finding below medium was left out
+- checked by: a test that publish with `--min-severity medium` and a report of one medium and one low finding posts a comment with the medium one, without the low one, saying one finding below medium was left out, with counts that match the bullets and the low finding's page left off the holds line; and that the replacement comment for a run with nothing at the threshold says how many it left out
 - seen by: operator
 
 ### O3: ADR 0057 and ADR 0060 are corrected
