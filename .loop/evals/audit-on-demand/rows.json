@@ -9,7 +9,7 @@
   },
   {
    "id": "r2",
-   "behavior": "agent.py previous --resolve exits 1 naming the reason for a closed, draft, fork or stale pull request, and fetches nothing",
+   "behavior": "agent.py previous --resolve exits 2 (a usage error) naming the reason for a closed, draft, fork or stale pull request, and fetches nothing",
    "fails_when": "such a pull request passes, the reason is missing, or a report is downloaded",
    "command": "uv run pytest -q tests/test_agent.py::test_previous_refuses_what_it_must_not_audit"
   },

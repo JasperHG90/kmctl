@@ -6,12 +6,12 @@ tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T19:28:35+00:00'
+  at: '2026-11-27T19:48:54+00:00'
 slug: audit-on-demand
 signoff:
   signer: delegated:jasperginn@gmail.com/claude
-  hash: d05c589b8362455496e8b5a156e62b1dfeb9357159040fcade3e8260194fcd74
-  at: '2026-11-27T19:28:35+00:00'
+  hash: a89358cbe3691d3fbde02836d7284799f16ed0c6d2b856b2535a4baff80dcea0
+  at: '2026-11-27T19:48:54+00:00'
 verified: null
 ---
 
@@ -19,7 +19,7 @@ Rows: rows.json; the fields each row takes: loopctl schema eval-rows.
 
 - r1: agent.py previous --resolve SHA writes the pull request's number, base branch and head to GITHUB_OUTPUT for an open, ready, same-repository pull request whose head is SHA
   Fails when: an output is missing or wrong
-- r2: agent.py previous --resolve exits 1 naming the reason for a closed, draft, fork or stale pull request, and fetches nothing
+- r2: agent.py previous --resolve exits 2 (a usage error) naming the reason for a closed, draft, fork or stale pull request, and fetches nothing
   Fails when: such a pull request passes, the reason is missing, or a report is downloaded
 - r3: audit mode runs on workflow_dispatch with a base input and refuses it without one
   Fails when: dispatch without base runs, or with base is refused
