@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T12:55:18+00:00'
+  at: '2026-11-27T12:55:56+00:00'
 slug: starter-pr-audit
 n: 2
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike starter-pr-audit/2
@@ -24,7 +24,7 @@ The command exited 1:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note starter-pr-audit 2`.
+Superseded by spike 3: this run named the question `on`, which YAML reads as a boolean, and had no answers file for copier update.
 
 ## Files
 
