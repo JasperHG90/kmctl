@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "The pinned-script claim at ADR 0057:55-56 is now in the Intent, and r5 greps 0057's last Correction for it.",
+      "anchor": ".okf/decisions/0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated.md:55",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "The Intent sets the rule: counts follow the bullets, the holds line takes only pages with no finding at any severity, and the replacement comment says how many it left out. r4 tests all three.",
+      "anchor": "action/agent.py:851",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "The tutorial is in O1's touches, and r3 checks that it quotes the new empty-report output.",
+      "anchor": "docs/tutorials/audit-your-repository-with-the-agent.md:80",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "r5 flattens each last Correction and greps phrases that only the true statements contain, including the docs-pages half and 0057's pinned-script correction.",
+      "anchor": ".loop/evals/audit-comment-compact/rows.json",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "555657f69c1c21f5b3b3b4e2b00c1bd56fe4c059d5f675b0e3084d8365044b8f"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T16:04:22+00:00",
+  "checklist": null
+}
