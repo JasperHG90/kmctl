@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T19:00:25+00:00'
+  at: '2026-11-27T19:00:43+00:00'
 slug: audit-keeps-state
 n: 3
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-keeps-state/3
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-keeps-state 3`.
+A dispatch started with --ref on a branch runs at that branch's head commit and leaves its check there. On a throwaway branch spike/dispatch-check (deleted after), whose knowledge-audit.yml was a one-job dispatch-only workflow, `gh workflow run knowledge-audit.yml --ref spike/dispatch-check -f pr=0` gave run 46053518376 at the branch head ef25e77e, and the check run "audit" sat on that commit, the one a pull request's required check reads. The branch's own copy of the workflow ran, while main's copy has a workflow_dispatch trigger of its own.
 
 ## Files
 
