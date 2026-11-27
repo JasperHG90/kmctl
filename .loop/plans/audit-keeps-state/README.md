@@ -50,6 +50,18 @@ current `pull_request` trigger.
   commit (`git diff PREV..HEAD`): the agent must drop it or tie it to an
   earlier finding. That is the churn the spike measured, and it is checked in
   code.
+- **Which commit.** On a `pull_request` run the checkout is a merge commit
+  GitHub builds for that run and never fetches again, so `report.json`
+  records the pull request's head commit, which `run --head SHA` takes (the
+  action passes `github.event.pull_request.head.sha`; without it, `HEAD`).
+  The next run diffs from that head to its own, so commits merged in from
+  the base branch open no page to new findings. A full-history checkout
+  fetches every branch, so the previous head is there
+  (spike:audit-keeps-state/4). A report made before this change has no
+  commit and counts as no previous report.
+- **Which page a finding is on.** The unchanged-page rule reads the page
+  from the finding's claim, which is the page's line; a claim outside `.okf/`
+  and `docs/` is not held to the rule.
 - **History rewritten.** When the previous report's commit is not in the
   checkout's history (a rebase or force push), the run ignores the previous
   report, says so on stderr and in the summary, and works as today.
@@ -63,7 +75,8 @@ ADR 0060 gets a Correction.
 It worked when a run given a previous report answers every earlier finding
 by id, a new finding on a page unchanged since the previous commit is sent
 back, the comment shows the delta, and a run with no previous report, or one
-whose commit is gone, works as today.
+whose commit is gone or missing, works as today, and the commit recorded is
+the pull request's head, which the next run's checkout has.
 
 ## Problems
 
@@ -81,7 +94,7 @@ whose commit is gone, works as today.
 - fixes: P1
 - needs: none
 - touches: `action/agent.py`, `action/prompt.md`, `tests/test_agent.py`
-- checked by: tests that `run --previous` lists the earlier findings by id with their commit in the prompt; that the validator sends back a report leaving an earlier id unanswered, and a new finding on a page whose page and sources did not change since that commit, and accepts one on a changed page; that a previous commit missing from history makes the run ignore the report and say so; that `report.json` records the commit and the fixed ids; that the comment opens with the fixed, still open and new counts and lists the fixed titles; and that a run with no previous report renders as today
+- checked by: tests that `run --previous` lists the earlier findings by id with their commit in the prompt; that the validator sends back a report leaving an earlier id unanswered, and a new finding on a page whose page and sources did not change since that commit, and accepts one on a changed page; that a previous commit missing from history makes the run ignore the report and say so; that `report.json` records the head given by `--head` (or `HEAD`) and the fixed ids; that a previous report with no commit counts as none; that the comment opens with the fixed, still open and new counts and lists the fixed titles; and that a run with no previous report renders as today
 - seen by: operator
 
 ### O2: The action and workflows fetch the previous report without a token in the audit job
@@ -90,7 +103,7 @@ whose commit is gone, works as today.
 - fixes: P1
 - needs: O1
 - touches: `action.yml`, `.github/workflows/knowledge-audit.yml`, `starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja`, `packages/kmctl/tests/test_action.py`, `tests/scripts/test_workflows.py`, `packages/kmctl/tests/test_starter.py`
-- checked by: tests that `agent.py previous --pr N` downloads the linked run's report with a fake gh and writes nothing without a comment or link; that the action's `previous` mode runs it and uploads `previous-report`; that audit mode passes `--previous` only when the artifact arrived; that this repository's workflow and the rendered starter workflow have a `previous` job with `pull-requests: read` and `actions: read`, an audit job that needs it and holds no token; and that every agent command they build parses with the real parser
+- checked by: tests that `agent.py previous --pr N` downloads the linked run's report with a fake gh and writes nothing without a comment or link; that the action's `previous` mode runs it and uploads `previous-report`; that audit mode passes `--previous` only when the artifact arrived, and `--head` with the pull request's head commit; that this repository's workflow and the rendered starter workflow have a `previous` job with `pull-requests: read` and `actions: read`, an audit job that needs it and holds no token; and that every agent command they build parses with the real parser
 - seen by: operator
 
 ### O3: The docs and ADR 0060 follow
