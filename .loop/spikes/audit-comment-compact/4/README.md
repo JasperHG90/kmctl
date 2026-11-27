@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T15:59:12+00:00'
+  at: '2026-11-27T15:59:39+00:00'
 slug: audit-comment-compact
 n: 4
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-comment-compact/4
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-comment-compact 4`.
+The risk does not hold for the layout the plan takes: the counts line, the summary's first sentence, one bullet per finding (title, short claim such as ADR 0060:18, first sentence of its summary), and the holding pages by short name, with fixes and evidence in <details>. Over the 5 live reports the visible part is 524 to 2,594 bytes, against 3,678 to 14,264 bytes for report.md today. No run can fail on length, since nothing is capped.
 
 ## Files
 
