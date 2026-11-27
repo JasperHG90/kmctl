@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T15:58:10+00:00'
+  at: '2026-11-27T15:59:37+00:00'
 slug: audit-comment-compact
 n: 3
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-comment-compact/3
@@ -24,7 +24,7 @@ The command exited 1:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-comment-compact 3`.
+Showing the first sentence of each field, with the fix visible and full paths, leaves the visible part at up to 5,233 bytes; the fixes and long paths are most of it.
 
 ## Files
 
