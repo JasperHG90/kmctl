@@ -102,3 +102,4 @@
 {"at": "2026-11-27T15:24:14+00:00", "branch": "pr/severity", "kind": "commit", "schema_version": "1.0", "sha": "2240607ab35e457d132a170d084e6fea1f90d124", "subject": "docs(okf): ack the summary after ADR 0060's Correction"}
 {"at": "2026-11-27T16:23:19+00:00", "branch": "pr/compact", "kind": "commit", "schema_version": "1.0", "sha": "ee834ce0371e59b76c82ac2be63e6964a8b4a7c1", "subject": "docs(okf): ack the summary after the ADR 0057 and 0060 Corrections"}
 {"at": "2026-11-27T18:45:15+00:00", "branch": "pr/adr0046", "kind": "commit", "schema_version": "1.0", "sha": "a4410f58c83fed951cd23ca07ba085a4717adc4f", "subject": "docs(okf): ADR 0046 names the CI reread as the one feature outside its placement rule"}
+{"at": "2026-11-27T19:00:02+00:00", "branch": "spike/dispatch-check", "kind": "commit", "schema_version": "1.0", "sha": "ef25e77e8bc7ba12a02b5890e86f6ba21d6227a1", "subject": "spike: dispatch-only workflow"}
