@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T18:55:56+00:00'
+  at: '2026-11-27T18:56:28+00:00'
 slug: audit-keeps-state
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-keeps-state/1
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-keeps-state 1`.
+Runs raise findings on pages the previous run passed. Over the 6 successful pull request runs on pr-reread-only (#83), 5 findings landed on pages the run before had checked and passed (0, 1, 1, 0 and 3 per run); the last run's 3 findings were all of that kind.
 
 ## Files
 
