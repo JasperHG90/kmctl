@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T18:56:19+00:00'
+  at: '2026-11-27T18:56:29+00:00'
 slug: audit-keeps-state
 n: 2
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-keeps-state/2
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-keeps-state 2`.
+The risk does not hold. The newest workflow_dispatch run in the repository (45852994754, Release) left 5 check runs from its check suite on its head commit, so a dispatched run's check shows on the commit a pull request's required check reads. knowledge-audit.yml is on main, which dispatching it by name needs; a dispatch with --ref runs that ref's copy of the file.
 
 ## Files
 
