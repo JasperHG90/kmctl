@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/audit-comment-compact",
   "branch": "loop/audit-comment-compact",
-  "stamps": [],
+  "stamps": [
+    "da44db3fa1e95d109c28d302b8afd301acbd959b059c9413c7b1f60e11e59185"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude",
     "hash": "11a17c0ca4aadc3f30882f49c75bfa4026548e0290155fcd2575ee72374823b7",
@@ -122,5 +124,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T16:04:53+00:00"
+  "at": "2026-11-27T16:11:30+00:00"
 }
