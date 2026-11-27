@@ -3,7 +3,7 @@
   "slug": "starter-pr-audit",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -28,8 +28,27 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
-  "plan_hash": "b4a59d8261e78c7ec476654e8438b380162d55456d9d2e4871395e5894a02483",
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "6fe6e4c2aaee03870a293623c26701ed63f31108a1c6bd325fc58aa280bc35f0",
+    "started_at": "2026-11-27T12:56:16+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
+  "plan_hash": "6fe6e4c2aaee03870a293623c26701ed63f31108a1c6bd325fc58aa280bc35f0",
   "intent": {
     "epic": null,
     "depends_on": [],
@@ -44,5 +63,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T12:56:01+00:00"
+  "at": "2026-11-27T12:56:16+00:00"
 }
