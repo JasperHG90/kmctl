@@ -8,3 +8,4 @@
 {"at": "2026-11-27T16:03:52+00:00", "binds": "555657f69c1c21f5b3b3b4e2b00c1bd56fe4c059d5f675b0e3084d8365044b8f", "kind": "round-start", "n": 2, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
 {"at": "2026-11-27T16:04:46+00:00", "dispatched_at": "2026-11-27T16:03:52+00:00", "kind": "round-close", "n": 2, "outcome": "pass", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-11-27T16:04:22+00:00"}}
 {"at": "2026-11-27T16:04:48+00:00", "by": "advance", "from": "planning", "kind": "transition", "schema_version": "1.0", "to": "ready"}
+{"at": "2026-11-27T16:04:49+00:00", "grant": "g11", "hash": "11a17c0ca4aadc3f30882f49c75bfa4026548e0290155fcd2575ee72374823b7", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude", "step": "eval-sign"}
