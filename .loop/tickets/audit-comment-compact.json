@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "slug": "audit-comment-compact",
-  "stage": "ready",
-  "attempts": 0,
+  "stage": "building",
+  "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
@@ -17,8 +17,8 @@
   "closed_outside": false,
   "dropped": false,
   "archived": false,
-  "worktree": null,
-  "branch": null,
+  "worktree": "/home/vscode/workspace.worktrees/audit-comment-compact",
+  "branch": "loop/audit-comment-compact",
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude",
@@ -113,8 +113,14 @@
       "to": "ready",
       "at": "2026-11-27T16:04:48+00:00",
       "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-27T16:04:53+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T16:04:49+00:00"
+  "at": "2026-11-27T16:04:53+00:00"
 }
