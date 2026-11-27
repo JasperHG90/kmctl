@@ -3,7 +3,7 @@
   "slug": "audit-severity-threshold",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 1,
+  "plan_rounds": 2,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -30,9 +30,9 @@
   "overrides": [],
   "round": {
     "kind": "plan",
-    "n": 1,
-    "binds": "95f5d978916121b45702d4bbba0ca00d81453045f3a079929843080c1521f241",
-    "started_at": "2026-11-27T15:02:22+00:00",
+    "n": 2,
+    "binds": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
+    "started_at": "2026-11-27T15:04:43+00:00",
     "passes": [
       "plan-reviewer"
     ],
@@ -45,10 +45,10 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": true,
-    "outcome": "fail"
+    "closed": false,
+    "outcome": null
   },
-  "plan_hash": "95f5d978916121b45702d4bbba0ca00d81453045f3a079929843080c1521f241",
+  "plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
   "intent": {
     "epic": null,
     "depends_on": [],
@@ -63,5 +63,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T15:04:39+00:00"
+  "at": "2026-11-27T15:04:43+00:00"
 }

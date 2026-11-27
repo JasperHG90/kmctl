@@ -45,8 +45,12 @@ are gone), a Correction on ADR 0060 (the comment's threshold), and the
 tutorial's wording on why ADR 0046 is in scope.
 
 It worked when a report with only low findings posts a comment with them by
-default, the rubric names a contradicted claim as high, and the three pages
-no longer say what the run found.
+default, the rubric names a contradicted claim as high, the three pages
+no longer say what the run found, and no page still states the old default
+(`docs/how-to/install-the-plugin-and-the-ci-action.md`,
+`.okf/architecture/overview.md`) or the old rubric (the tutorial). ADR
+0017's mention of `high` sits in an old Correction about the issue era and
+stays as history.
 
 ## Problems
 
@@ -65,8 +69,8 @@ no longer say what the run found.
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `action.yml`, `action/agent.py`, `.github/workflows/knowledge-audit.yml`, `tests/test_agent.py`, `packages/kmctl/tests/test_action.py`, `tests/scripts/test_workflows.py`
-- checked by: a test that `publish` with a report of only low findings and no `--min-severity` posts a comment listing them; that `action.yml`'s `min_severity` default is `low`; that this repository's workflow passes no `--min-severity high`
+- touches: `action.yml`, `action/agent.py`, `.github/workflows/knowledge-audit.yml`, `tests/test_agent.py`, `packages/kmctl/tests/test_action.py`, `tests/scripts/test_workflows.py`, `docs/how-to/install-the-plugin-and-the-ci-action.md`, `.okf/architecture/overview.md`
+- checked by: a test that `publish` with a report of only low findings and no `--min-severity` posts a comment listing them; that `action.yml`'s `min_severity` default is `low`; that this repository's workflow passes no `--min-severity high`; an eval row that no live page says the default is high or that the comment posts only when a finding is high
 - seen by: operator
 
 ### O2: The rubric rates a contradicted claim high
@@ -74,8 +78,8 @@ no longer say what the run found.
 - goal: G1
 - fixes: P2
 - needs: none
-- touches: `action/agent.py`, `tests/test_agent.py`
-- checked by: a test that the system prompt says a claim the code contradicts is high, and keeps medium for probably wrong or not checkable
+- touches: `action/agent.py`, `tests/test_agent.py`, `docs/tutorials/audit-your-repository-with-the-agent.md`
+- checked by: a test that the system prompt says a claim the code contradicts is high, and an eval row that the tutorial's rubric says so too; it, keeps medium for probably wrong or not checkable
 - seen by: operator
 
 ### O3: The three pages the run flagged are fixed
