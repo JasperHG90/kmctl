@@ -3,7 +3,7 @@
   "slug": "audit-on-demand",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 2,
+  "plan_rounds": 3,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -30,9 +30,9 @@
   "overrides": [],
   "round": {
     "kind": "plan",
-    "n": 2,
-    "binds": "85e0be948aaf2ec54ca52e7afcc9b448c936745fd40bdb0c5d0c34c5f428daf7",
-    "started_at": "2026-11-27T19:21:40+00:00",
+    "n": 3,
+    "binds": "c386b3739107c0a857359df8fa91933537a3af857eac2919603e5dcc1e396fe5",
+    "started_at": "2026-11-27T19:28:02+00:00",
     "passes": [
       "plan-reviewer"
     ],
@@ -48,7 +48,7 @@
     "closed": false,
     "outcome": null
   },
-  "plan_hash": "85e0be948aaf2ec54ca52e7afcc9b448c936745fd40bdb0c5d0c34c5f428daf7",
+  "plan_hash": "c386b3739107c0a857359df8fa91933537a3af857eac2919603e5dcc1e396fe5",
   "intent": {
     "epic": null,
     "depends_on": [
@@ -65,5 +65,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T19:21:57+00:00"
+  "at": "2026-11-27T19:28:03+00:00"
 }
