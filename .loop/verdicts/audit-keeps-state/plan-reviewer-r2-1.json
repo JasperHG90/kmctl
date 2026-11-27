@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "Dispatch moved to audit-on-demand. Spike 3 shows a --ref dispatch runs at the branch head and leaves its check there. The --ref and head-sha rules are in that plan.",
+      "anchor": "## Intent",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "A `previous` action mode with pull-requests: read and actions: read uploads previous-report. Audit mode takes it as a same-run artifact. Both workflows add the job (r8, r10, r11). Dispatch inputs moved to audit-on-demand.",
+      "anchor": "## Outcomes, O2",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r8"
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "Earlier findings are answered by id, and the validator enforces in code both every earlier id answered and no new finding on an unchanged page (r2, r3). A previous commit missing from history is handled (r4).",
+      "anchor": "## Intent, bullets 2-4",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r3"
+    },
+    {
+      "id": "p4",
+      "disposition": "open",
+      "claim": "On the pull_request trigger, the commit the report records will be gone by the next run, so the state may never carry over. actions/checkout checks out refs/pull/N/merge, and HEAD is a merge commit GitHub makes for each run. The next run's fetch (fetch-depth 0: branches, tags and the new merge ref) does not include the old merge commit. If report.json records HEAD, every later run takes the 'commit not in history' path (r4): it ignores the previous report and works as today, and the ticket changes nothing. The plan never says which commit is recorded. It should record the PR's head commit (HEAD^2 of the merge checkout, or github.event.pull_request.head.sha passed in) and diff from it to the current head (HEAD^2), so commits merged in from main do not open pages to new findings. r4's unit test builds its own history and cannot catch this. A spike can answer it: in a pull_request run, after a new push, is the previous run's GITHUB_SHA (merge commit) reachable in a fetch-depth 0 checkout, and is the previous head sha?",
+      "anchor": "## Intent, bullets 3-5 ('git diff PREV..HEAD', 'report.json records its commit')",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r4"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "39bad7269c37d0ac6ac158d5371275fe3dc4f8d07a1b3ba601ea3bbc46d1321c"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T19:02:45+00:00",
+  "checklist": null
+}
