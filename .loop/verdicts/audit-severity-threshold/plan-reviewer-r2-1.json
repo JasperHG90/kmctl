@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "Pages that document the old default and rubric are missing from touches and from the eval.",
+      "anchor": "docs/how-to/install-the-plugin-and-the-ci-action.md:359",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "r5 depends on the date and checks only okf-vs-change.",
+      "anchor": ".loop/evals/audit-severity-threshold/rows.json",
+      "category": "test-mismatch",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r5"
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "r8 does not test the tutorial's rubric, so it passes for the tutorial with no change. The tutorial writes the old rubric as '`high` for something wrong that someone must fix' (line 203), with a backtick between 'high' and 'for', so the negative pattern 'high for something wrong that someone must fix' never matches it. The positive check, grep 'contradicts', already passes on today's file because line 144 says 'as what contradicts it'. Anchor both checks to the rubric sentence itself, for example by negating 'for something wrong that someone must fix' and requiring a phrase like 'high` for a claim the code contradicts'.",
+      "anchor": "docs/tutorials/audit-your-repository-with-the-agent.md:203",
+      "category": "test-mismatch",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r8"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T15:05:16+00:00",
+  "checklist": null
+}
