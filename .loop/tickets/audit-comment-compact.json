@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-comment-compact",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
@@ -94,8 +94,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "555657f69c1c21f5b3b3b4e2b00c1bd56fe4c059d5f675b0e3084d8365044b8f",
   "intent": {
@@ -127,8 +127,14 @@
       "to": "verifying",
       "at": "2026-11-27T16:11:40+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-27T16:14:00+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T16:11:42+00:00"
+  "at": "2026-11-27T16:14:00+00:00"
 }
