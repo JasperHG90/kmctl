@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/audit-severity-threshold",
   "branch": "loop/audit-severity-threshold",
-  "stamps": [],
+  "stamps": [
+    "36ad71587a86b790749569d099fe4bee028b8184f31546cee667eefaf3a310c9"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude",
     "hash": "552456cece6b71890302cefa22407b698842ef0530a0c83c861ba9b73a8fd511",
@@ -136,5 +138,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T15:06:13+00:00"
+  "at": "2026-11-27T15:12:10+00:00"
 }
