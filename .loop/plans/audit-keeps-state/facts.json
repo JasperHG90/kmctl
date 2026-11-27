@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-keeps-state",
-  "plan_hash": "39bad7269c37d0ac6ac158d5371275fe3dc4f8d07a1b3ba601ea3bbc46d1321c",
+  "plan_hash": "dbf3cead0c9f6e348751f8efba95db792b232a95f613fa5fa186876ee5fa6b3f",
   "problems": [
     {
       "id": "P1",
@@ -30,7 +30,7 @@
         "action/prompt.md",
         "tests/test_agent.py"
       ],
-      "checked_by": "tests that `run --previous` lists the earlier findings by id with their commit in the prompt; that the validator sends back a report leaving an earlier id unanswered, and a new finding on a page whose page and sources did not change since that commit, and accepts one on a changed page; that a previous commit missing from history makes the run ignore the report and say so; that `report.json` records the commit and the fixed ids; that the comment opens with the fixed, still open and new counts and lists the fixed titles; and that a run with no previous report renders as today",
+      "checked_by": "tests that `run --previous` lists the earlier findings by id with their commit in the prompt; that the validator sends back a report leaving an earlier id unanswered, and a new finding on a page whose page and sources did not change since that commit, and accepts one on a changed page; that a previous commit missing from history makes the run ignore the report and say so; that `report.json` records the head given by `--head` (or `HEAD`) and the fixed ids; that a previous report with no commit counts as none; that the comment opens with the fixed, still open and new counts and lists the fixed titles; and that a run with no previous report renders as today",
       "seen_by": "operator"
     },
     {
@@ -55,7 +55,7 @@
         "tests/scripts/test_workflows.py",
         "packages/kmctl/tests/test_starter.py"
       ],
-      "checked_by": "tests that `agent.py previous --pr N` downloads the linked run's report with a fake gh and writes nothing without a comment or link; that the action's `previous` mode runs it and uploads `previous-report`; that audit mode passes `--previous` only when the artifact arrived; that this repository's workflow and the rendered starter workflow have a `previous` job with `pull-requests: read` and `actions: read`, an audit job that needs it and holds no token; and that every agent command they build parses with the real parser",
+      "checked_by": "tests that `agent.py previous --pr N` downloads the linked run's report with a fake gh and writes nothing without a comment or link; that the action's `previous` mode runs it and uploads `previous-report`; that audit mode passes `--previous` only when the artifact arrived, and `--head` with the pull request's head commit; that this repository's workflow and the rendered starter workflow have a `previous` job with `pull-requests: read` and `actions: read`, an audit job that needs it and holds no token; and that every agent command they build parses with the real parser",
       "seen_by": "operator"
     },
     {
