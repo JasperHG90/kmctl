@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T19:03:37+00:00'
+  at: '2026-11-27T19:03:56+00:00'
 slug: audit-keeps-state
 n: 4
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-keeps-state/4
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-keeps-state 4`.
+The previous head is in the checkout. The newer pull_request run 46051807839 (head a4410f58) fetched +refs/heads/*:refs/remotes/origin/* as well as the per-run merge ref, and the older run's head ee834ce0 is an ancestor of the newer head (compare: ahead). The merge commit HEAD points at is built per run and is not fetched again, so a report must record the pull request's head commit, not HEAD.
 
 ## Files
 
