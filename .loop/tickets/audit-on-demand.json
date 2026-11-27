@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/audit-on-demand",
   "branch": "loop/audit-on-demand",
-  "stamps": [],
+  "stamps": [
+    "4c9c3732ff466cdca9bc3f9ba566533def089e6fd6d772cf569a91a8db14dd9e"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude",
     "hash": "d05c589b8362455496e8b5a156e62b1dfeb9357159040fcade3e8260194fcd74",
@@ -159,5 +161,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T19:34:09+00:00"
+  "at": "2026-11-27T19:44:51+00:00"
 }
