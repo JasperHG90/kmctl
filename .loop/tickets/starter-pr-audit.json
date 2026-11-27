@@ -24,8 +24,8 @@
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude",
-    "hash": "a9656f171260c325cf5e4fdd1797469703b1c50268990bc1ab102ee30b8e7ea9",
-    "at": "2026-11-27T12:58:55+00:00"
+    "hash": "ea59b72a3e7abfa6b9ccefe54e47c31fa4649d7d4b4e7030ad117b9ab33bbf80",
+    "at": "2026-11-27T13:11:49+00:00"
   },
   "delegation": null,
   "budget_base": null,
@@ -62,7 +62,7 @@
       "id": "r5",
       "behavior": "the starter how-to names pr_audit, audit_model, audit_base_url and the AUDIT_API_KEY secret, and the install how-to points to pr_audit without a new pinned install line",
       "fails_when": "either how-to lacks the names, or test_release.py's pinned-line count breaks",
-      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_docs_how_to_names_the_audit_questions tests/scripts/test_release.py",
+      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_docs_how_to_names_the_audit_questions && uv run pytest -q tests/scripts/test_release.py",
       "judgment": false
     },
     {
@@ -73,7 +73,22 @@
       "judgment": false
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude",
+      "reason": "r5: the two test directories each have a conftest, so one pytest call fails to collect; run them as two calls",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r5": [
+            "command"
+          ]
+        }
+      },
+      "at": "2026-11-27T13:11:49+00:00"
+    }
+  ],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
@@ -124,5 +139,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T13:06:34+00:00"
+  "at": "2026-11-27T13:11:49+00:00"
 }

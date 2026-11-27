@@ -10,3 +10,4 @@
 {"at": "2026-11-27T12:58:53+00:00", "by": "advance", "from": "planning", "kind": "transition", "schema_version": "1.0", "to": "ready"}
 {"at": "2026-11-27T12:58:55+00:00", "grant": "g11", "hash": "a9656f171260c325cf5e4fdd1797469703b1c50268990bc1ab102ee30b8e7ea9", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude", "step": "eval-sign"}
 {"at": "2026-11-27T12:58:58+00:00", "by": "advance", "from": "ready", "kind": "transition", "schema_version": "1.0", "to": "building"}
+{"at": "2026-11-27T13:11:49+00:00", "diff": {"added": [], "changed": {"r5": ["command"]}, "removed": []}, "grant": "g11", "hash": "ea59b72a3e7abfa6b9ccefe54e47c31fa4649d7d4b4e7030ad117b9ab33bbf80", "kind": "signoff", "reason": "r5: the two test directories each have a conftest, so one pytest call fails to collect; run them as two calls", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude", "step": "eval-sign"}

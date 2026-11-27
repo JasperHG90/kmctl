@@ -6,12 +6,12 @@ tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T12:58:55+00:00'
+  at: '2026-11-27T13:11:49+00:00'
 slug: starter-pr-audit
 signoff:
   signer: delegated:jasperginn@gmail.com/claude
-  hash: a9656f171260c325cf5e4fdd1797469703b1c50268990bc1ab102ee30b8e7ea9
-  at: '2026-11-27T12:58:55+00:00'
+  hash: ea59b72a3e7abfa6b9ccefe54e47c31fa4649d7d4b4e7030ad117b9ab33bbf80
+  at: '2026-11-27T13:11:49+00:00'
 verified: null
 ---
 

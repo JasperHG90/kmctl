@@ -29,7 +29,7 @@
    "id": "r5",
    "behavior": "the starter how-to names pr_audit, audit_model, audit_base_url and the AUDIT_API_KEY secret, and the install how-to points to pr_audit without a new pinned install line",
    "fails_when": "either how-to lacks the names, or test_release.py's pinned-line count breaks",
-   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_docs_how_to_names_the_audit_questions tests/scripts/test_release.py"
+   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_docs_how_to_names_the_audit_questions && uv run pytest -q tests/scripts/test_release.py"
   },
   {
    "id": "r6",
