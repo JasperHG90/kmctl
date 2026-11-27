@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-severity-threshold",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 2,
@@ -32,7 +32,7 @@
   "split": "j-20261127T150439+0000-0857b80b",
   "split_plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "d94cd5ecee7e349aff1810e43e38548f2b796737",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -173,8 +173,14 @@
       "to": "verifying",
       "at": "2026-11-27T15:18:51+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-27T15:19:33+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T15:19:31+00:00"
+  "at": "2026-11-27T15:19:33+00:00"
 }
