@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-comment-compact",
-  "plan_hash": "7b58d0bf8554400b46446d5d703e93e358e16d183ee518ff899377a4c5c7ecc7",
+  "plan_hash": "555657f69c1c21f5b3b3b4e2b00c1bd56fe4c059d5f675b0e3084d8365044b8f",
   "problems": [
     {
       "id": "P1",
@@ -37,9 +37,10 @@
         "action/agent.py",
         "action/prompt.md",
         "tests/test_agent.py",
-        "new:tests/fixtures/agent-report-46024647635.json"
+        "new:tests/fixtures/agent-report-46024647635.json",
+        "docs/tutorials/audit-your-repository-with-the-agent.md"
       ],
-      "checked_by": "a test that renders the last run's report (kept as a fixture) and checks the part above `<details>` is under 3,000 bytes, starts with the counts line, has one bullet per finding with its short claim, one holds line with a `kmctl verify` command, no `##` heading, and every citation and fix inside `<details>`; a test that the prompt asks for one-sentence finding summaries and no holds list in the summary",
+      "checked_by": "a test that renders the last run's report (kept as a fixture) and checks the part above `<details>` is under 3,000 bytes, starts with the counts line, has one bullet per finding with its short claim, one holds line with a `kmctl verify` command, no `##` heading from `render()` (publish adds the comment's own), and every citation and fix inside `<details>`; tests for an empty report and an all-hold report; a test that the prompt asks for one-sentence finding summaries, no holds list in the summary, and the in-scope reason in `against`; the tutorial quotes the new empty-report output",
       "seen_by": "operator"
     },
     {
@@ -60,7 +61,7 @@
         "action/agent.py",
         "tests/test_agent.py"
       ],
-      "checked_by": "a test that publish with `--min-severity medium` and a report of one medium and one low finding posts a comment with the medium one, without the low one, and saying one finding below medium was left out",
+      "checked_by": "a test that publish with `--min-severity medium` and a report of one medium and one low finding posts a comment with the medium one, without the low one, saying one finding below medium was left out, with counts that match the bullets and the low finding's page left off the holds line; and that the replacement comment for a run with nothing at the threshold says how many it left out",
       "seen_by": "operator"
     },
     {
