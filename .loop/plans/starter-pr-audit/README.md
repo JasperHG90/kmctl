@@ -33,6 +33,13 @@ this repository's defaults. The key comes from the `AUDIT_API_KEY` secret,
 which copier cannot set, so the audit job skips the agent with a notice until
 the secret exists instead of failing.
 
+The starter how-to lists the new questions and the secret, and the install
+how-to's pull request section gains one sentence pointing to `pr_audit` for
+projects made from the template. It gains no `uses: JasperHG90/kmctl@` line:
+`tests/scripts/test_release.py` expects exactly the 6 pinned install lines it
+has. `scripts/release.py` never reads `starter/`, so a second starter
+workflow needs no release change.
+
 There is no history to measure: no generated project runs the audit today,
 and the template is how new projects start. The operator asked for the
 question directly.
@@ -63,13 +70,13 @@ both pins and keeps content a project added below them.
 - checked by: tests that render with `pr_audit=true` and check the workflow's triggers, job conditions, permissions, checkout options, both `uses:` lines at the release, the model, base URL and key wiring, and the key check that skips the agent with a notice when the secret is empty; that the default and `pr_audit=false` write no such file and ask no model question; and that `copier update` to a new `kmctl_ref` moves both pins and keeps a project's own step below each
 - seen by: operator
 
-### O2: The starter how-to and kmctl's README name the question
+### O2: The starter how-to names the questions, and the install how-to points to them
 - kind: support
 - goal: G1
 - fixes: P1
 - needs: O1
 - touches: `docs/how-to/start-a-repository-with-kmctl-starter.md`, `docs/how-to/install-the-plugin-and-the-ci-action.md`
-- checked by: a test that the starter how-to names `pr_audit`, `audit_model`, `audit_base_url` and `AUDIT_API_KEY`
+- checked by: a test that the starter how-to names `pr_audit`, `audit_model`, `audit_base_url` and `AUDIT_API_KEY`, and that the install how-to names `pr_audit`; `tests/scripts/test_release.py` still passes with its 6 pinned install lines
 - seen by: operator
 
 ## Could invalidate this plan
