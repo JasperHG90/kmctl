@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-keeps-state",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 2,
@@ -79,7 +79,7 @@
   "split": "j-20261127T190400+0000-b420b49d",
   "split_plan_hash": "dbf3cead0c9f6e348751f8efba95db792b232a95f613fa5fa186876ee5fa6b3f",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "8f011ce54d7d5e00d1d23fb797f8d72c37ec12a1",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -255,8 +255,14 @@
       "to": "verifying",
       "at": "2026-11-27T19:27:48+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-27T19:28:48+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T19:28:45+00:00"
+  "at": "2026-11-27T19:28:48+00:00"
 }
