@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "starter-pr-audit",
-  "stage": "planning",
+  "stage": "ready",
   "attempts": 0,
   "plan_rounds": 2,
   "review_rounds": 0,
@@ -107,8 +107,14 @@
       "to": "planning",
       "at": "2026-11-27T12:53:57+00:00",
       "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-27T12:58:53+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T12:58:46+00:00"
+  "at": "2026-11-27T12:58:53+00:00"
 }
