@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "starter-pr-audit",
-  "plan_hash": "6fe6e4c2aaee03870a293623c26701ed63f31108a1c6bd325fc58aa280bc35f0",
+  "plan_hash": "e7f1564ba9aa6bbdb116b76434ebd8524738c6c57c74768d18776ca86735ccd2",
   "problems": [
     {
       "id": "P1",
@@ -35,7 +35,7 @@
     },
     {
       "id": "O2",
-      "change": "The starter how-to and kmctl's README name the question",
+      "change": "The starter how-to names the questions, and the install how-to points to them",
       "kind": "support",
       "goal": "G1",
       "goal_index": 0,
@@ -51,7 +51,7 @@
         "docs/how-to/start-a-repository-with-kmctl-starter.md",
         "docs/how-to/install-the-plugin-and-the-ci-action.md"
       ],
-      "checked_by": "a test that the starter how-to names `pr_audit`, `audit_model`, `audit_base_url` and `AUDIT_API_KEY`",
+      "checked_by": "a test that the starter how-to names `pr_audit`, `audit_model`, `audit_base_url` and `AUDIT_API_KEY`, and that the install how-to names `pr_audit`; `tests/scripts/test_release.py` still passes with its 6 pinned install lines",
       "seen_by": "operator"
     }
   ]
