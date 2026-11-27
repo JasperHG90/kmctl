@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-27T12:55:45+00:00'
+  at: '2026-11-27T12:55:58+00:00'
 slug: starter-pr-audit
 n: 3
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike starter-pr-audit/3
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note starter-pr-audit 3`.
+The risk does not hold. On a scratch template with a file named {% if pr_audit %}audit.yml{% endif %}.jinja, the default copy wrote no file; pr_audit=true wrote it with the pin at v1; after the project added a step below the anchor and committed, copier update --data ref=v2 moved the pin to v2, kept the step, and left no conflict.
 
 ## Files
 
