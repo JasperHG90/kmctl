@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "starter-pr-audit",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 2,
@@ -30,7 +30,7 @@
   "split": "j-20261127T125811+0000-d0d314a5",
   "split_plan_hash": "e7f1564ba9aa6bbdb116b76434ebd8524738c6c57c74768d18776ca86735ccd2",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "519f2819415dfb56358992cc499661c143595b74",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -173,8 +173,14 @@
       "to": "verifying",
       "at": "2026-11-27T13:24:07+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-27T13:24:58+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-27T13:24:55+00:00"
+  "at": "2026-11-27T13:24:58+00:00"
 }
