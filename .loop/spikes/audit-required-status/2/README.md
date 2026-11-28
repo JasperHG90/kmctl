@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-28T09:42:14+00:00'
+  at: '2026-11-28T09:42:49+00:00'
 slug: audit-required-status
 n: 2
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-required-status/2
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-required-status 2`.
+The risk does not hold, now for the gate itself. A temporary ruleset (28287138, deleted after) required {context: audit-spike, integration_id: 15368} on a throwaway base branch. A pull request into it (#86, closed after) was BLOCKED until a dispatch run (46131678588) posted audit-spike as success with its GITHUB_TOKEN, then UNSTABLE, which is mergeable with only optional checks pending. A ruleset entry with the GitHub Actions app id accepts a commit status from a dispatch run.
 
 ## Files
 
