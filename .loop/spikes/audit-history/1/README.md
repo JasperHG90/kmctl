@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-28T09:38:58+00:00'
+  at: '2026-11-28T09:39:13+00:00'
 slug: audit-history
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-history/1
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-history 1`.
+The risk does not hold. The 9 successful audit runs on pull request #83 made reports of 7,058 to 16,844 bytes, 106,386 in all; 100 runs at the largest would be 1.7 MB. A digest of all 9 (one line per run and per finding) is 41 lines, so a cap of 60 lines keeps about a dozen runs and drops the oldest first.
 
 ## Files
 
