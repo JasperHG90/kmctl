@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "run() makes a staging folder with tempfile.mkdtemp for the history and never removes it, so local runs leave copies of earlier reports in the system temp folder",
+      "anchor": "action/agent.py:962",
+      "category": "hardening",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the design overview and the how-to's audit section listed the agent-report artifact without history/",
+      "anchor": ".okf/architecture/overview.md:377",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "c1067a911be43f045ce3ddd81bb9f83e5c31fc042064149d35e5a695369696cf",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-28T10:31:02+00:00",
+  "checklist": null
+}
