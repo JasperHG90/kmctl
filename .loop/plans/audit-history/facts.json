@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-history",
-  "plan_hash": "a4c810722e7e208e9e55951fb2b1238d1e42049f146bca7b427046420ec13d34",
+  "plan_hash": "60e124e6969ddbac582f54b20282ea58c090fc4b3d312beb629ec84caeb350e0",
   "problems": [
     {
       "id": "P1",
@@ -29,7 +29,7 @@
         "action/agent.py",
         "tests/test_agent.py"
       ],
-      "checked_by": "tests that `run --previous` copies the previous artifact's `history/` and the previous report into `--out/history/` in run order named with the commit, that a run without `--previous` writes an empty `history/`, and that an earlier report that does not parse is copied but left out of the digest",
+      "checked_by": "tests that `run --previous` copies the history beside the previous report and the report itself into `--out/history/`, numbered from the highest existing number with the commit or `nocommit`; that it does so on the empty-scope path and when the previous report is ignored (no commit, or a commit gone); that a run without `--previous` writes an empty `history/`; and that an earlier report that does not parse is copied but left out of the digest",
       "seen_by": "operator"
     },
     {
@@ -51,7 +51,7 @@
         "action/prompt.md",
         "tests/test_agent.py"
       ],
-      "checked_by": "tests that the prompt carries one digest block per earlier run with its commit and each finding's severity, title and page and the fixed ones, holds no finding's summary, fix or citations, and stays within the line cap by dropping the oldest runs first; and that the comment names how many earlier runs the trail holds",
+      "checked_by": "tests that the prompt carries one digest block per earlier run with its commit and each finding's severity, title and page and the fixed ones, holds no finding's summary, fix or citations, and stays within the 60-line cap by dropping the oldest runs first and cutting the newest run's lines when it alone runs over; and that the comment names how many earlier runs the trail holds from `history_count`",
       "seen_by": "operator"
     },
     {
