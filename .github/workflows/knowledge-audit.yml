@@ -3,12 +3,14 @@ name: knowledge audit
 # A model rereads each .okf/ and docs/ page whose sources a pull request
 # changed, and one comment says which still hold (ADR 0060, ADR 0061). It
 # runs when someone starts it on a ready pull request, on that pull
-# request's branch, so its check lands on the pull request's head:
+# request's branch, so it audits the pull request's head commit:
 #
 #   gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
 #
-# Mark the audit check required: a refusal fails it, and a push after a run
-# leaves the new commit waiting for another run. Findings never fail it.
+# Require the audit commit status in the branch rules: the pending workflow
+# marks it pending on each push, and publish settles it, success when the
+# audit ran and failure when it did not. A refusal leaves it pending.
+# Findings never fail it.
 on:
   workflow_dispatch:
     inputs:
@@ -141,6 +143,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      statuses: write
     steps:
       # Only to read the script.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -164,3 +167,17 @@ jobs:
           ${{ runner.temp }}/agent-report/report.json
           --pr ${{ needs.previous.outputs.pr }}
           --title "Knowledge audit"
+      # Settles the required audit status the pending workflow set: success
+      # when the audit job ran (findings never fail it), failure when it did
+      # not. A refused dispatch never reaches this job, so pending stays.
+      - name: Settle the audit status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.audit.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state=failure
+          [ "$RESULT" = success ] && state=success
+          uv run --no-config --script action/agent.py status "${{ needs.previous.outputs.head }}" "$state" --url "$RUN"

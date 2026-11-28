@@ -366,6 +366,7 @@ Publish mode takes two more:
 | `min_severity` | the lowest severity (`info`, `low`, `medium` or `high`) that posts or updates the comment; default `low` |
 | `title` | the comment's heading, which also marks it so the next run replaces it; default `Knowledge audit` |
 | `pr` | on a dispatch, the pull request to post to, from the previous job's `pr` output |
+| `head`, `audit_result` | with both, set the required `audit` commit status on `head`: success when `audit_result` is `success`, failure otherwise; needs `statuses: write` |
 
 1. Add a repository secret named `AUDIT_API_KEY` with your provider's API
    key. Skip this for an endpoint that takes no key.
@@ -450,6 +451,7 @@ Publish mode takes two more:
        permissions:
          contents: read
          pull-requests: write
+         statuses: write
        steps:
          - uses: actions/checkout@v4
            with:
@@ -458,6 +460,8 @@ Publish mode takes two more:
            with:
              mode: publish
              pr: ${{ needs.previous.outputs.pr }}
+             head: ${{ needs.previous.outputs.head }}
+             audit_result: ${{ needs.audit.result }}
    ```
 
 A project made from the copier template gets this workflow by answering
@@ -468,23 +472,57 @@ yes to `pr_audit`
 run cannot hold the runner for GitHub's six-hour default.
 
 **Run it once the pull request is ready.** The workflow runs on
-`workflow_dispatch` only. Start it on the pull request's branch, so its
-check lands on the pull request's head commit:
+`workflow_dispatch` only. Start it on the pull request's branch, so it
+audits the pull request's head commit:
 
 ```
 gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
 ```
 
-or pick the branch and enter the number in the Actions tab. Then make it
-mandatory: in branch protection, mark `audit` a required check. A push after
-a run leaves the new commit without the check, so the pull request waits for
-another run. The previous job refuses a pull request that is closed, a
-draft, from a fork, or whose head is not the run's commit (a run on the
-wrong branch, or before the latest push), and the audit job then fails
-rather than skips, since GitHub counts a skipped job as passing a required
-check. A fork's pull request cannot be dispatched, so a required check
-blocks it. Publish runs only once the pull request was resolved, and posts
-nothing when the audit failed.
+or pick the branch and enter the number in the Actions tab.
+
+**Make it required.** GitHub does not count a dispatched run's own check for
+a pull request, so the audit reports a **commit status** named `audit`
+instead, which it does count. Add a second workflow,
+`.github/workflows/knowledge-audit-pending.yml`, that marks it pending on
+each push; its **Details** link opens the workflow's Run workflow button:
+
+```yaml
+name: knowledge audit pending
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  statuses: write
+jobs:
+  # Not named audit: a green pull_request job named audit would pass the rule.
+  mark:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}"
+          -f state=pending -f context=audit
+          -f description="Run the knowledge audit on this branch"
+          -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/workflows/knowledge-audit.yml"
+```
+
+The publish job in the example above has `statuses: write` and passes
+`head` and `audit_result`, so publish sets `audit` to success when the
+audit ran and failure when it did not. Then, in your branch rules, mark
+`audit` a required check. A push after a run sets it pending again, so the
+pull request waits for another run. (The action's `mode: pending` does the
+same as the workflow above.)
+
+The previous job refuses a pull request that is closed, a draft, from a
+fork, or whose head is not the run's commit (a run on the wrong branch, or
+before the latest push). The audit job then fails, publish does not run,
+and the `audit` status stays pending, so the pull request stays blocked. A
+fork's pull request cannot be dispatched and gets no pending status, so a
+required `audit` blocks it. Publish runs only once the pull request was
+resolved, and posts nothing when the audit failed.
 
 **Each run starts from the last.** The `mode: previous` job, which needs
 `pull-requests: read` and `actions: read`, finds the audit comment, follows
