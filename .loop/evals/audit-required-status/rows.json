@@ -1,0 +1,53 @@
+{
+ "schema_version": "1.0",
+ "rows": [
+  {
+   "id": "r1",
+   "behavior": "agent.py status SHA STATE --url URL posts the commit status audit on SHA with that state, a description per state and the target URL",
+   "fails_when": "the call is missing, or a field is wrong",
+   "command": "uv run pytest -q tests/test_agent.py::test_status_posts_the_audit_status"
+  },
+  {
+   "id": "r2",
+   "behavior": "agent.py status refuses a state other than pending, success or failure",
+   "fails_when": "another state is posted",
+   "command": "uv run pytest -q tests/test_agent.py::test_status_refuses_an_unknown_state"
+  },
+  {
+   "id": "r3",
+   "behavior": "the pending workflow runs on pull_request with only statuses: write, no checkout and no secret, guards on a same-repository pull request, names no job audit, and posts audit pending on pull_request.head.sha with a link to the knowledge-audit workflow",
+   "fails_when": "another permission, a checkout, a secret, no guard, a job named audit, the merge commit, or a wrong status call",
+   "command": "uv run pytest -q tests/scripts/test_workflows.py::test_pending_workflow_posts_audit_pending"
+  },
+  {
+   "id": "r4",
+   "behavior": "the audit workflow's publish job has statuses: write and posts success or failure on the resolved head from the audit job's result; its commands parse with the real parser",
+   "fails_when": "the permission or the status step is missing, the state ignores the audit result, or a command fails to parse",
+   "command": "uv run pytest -q tests/scripts/test_workflows.py::test_knowledge_audit_settles_the_audit_status"
+  },
+  {
+   "id": "r5",
+   "behavior": "the action's pending mode posts the pending status, and publish mode sets success or failure from audit_result on head",
+   "fails_when": "either mode skips the status or reads the wrong input",
+   "command": "uv run pytest -q packages/kmctl/tests/test_action.py::test_pending_and_publish_modes_set_the_audit_status"
+  },
+  {
+   "id": "r6",
+   "behavior": "the starter writes the pending workflow with pr_audit and not without, pinned to kmctl_ref, with statuses: write declared, no job named audit and a same-repository guard; its publish job declares statuses: write and passes the audit result and head",
+   "fails_when": "the file is missing or present wrongly, unpinned, a permission is missing, a job is named audit, or the publish inputs are missing",
+   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_writes_the_pending_workflow"
+  },
+  {
+   "id": "r7",
+   "behavior": "the how-to names the pending workflow, the audit commit status and its Details link; ADR 0061's last Correction says a required check reads the audit status",
+   "fails_when": "a page or record lacks it",
+   "command": "grep -q 'knowledge-audit-pending' docs/how-to/install-the-plugin-and-the-ci-action.md && grep -q 'commit status' docs/how-to/install-the-plugin-and-the-ci-action.md && grep -q 'Details' docs/how-to/install-the-plugin-and-the-ci-action.md && awk '/^## Correction, /{s=\"\"; c=1} c{s=s $0 \"\\n\"} END{if(!c) exit 1; printf \"%s\", s}' .okf/decisions/0061-*.md | tr '\\n' ' ' | grep -q 'commit status'"
+  },
+  {
+   "id": "r8",
+   "behavior": "the repository's hooks pass on every file",
+   "fails_when": "prek run --all-files exits nonzero",
+   "command": "prek run --all-files"
+  }
+ ]
+}
