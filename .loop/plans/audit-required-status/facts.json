@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-required-status",
-  "plan_hash": "360cde94b72fe1b82015c50092a92919a4ed6d82a2fbdd0a2e094fa5421f2bf0",
+  "plan_hash": "3d4fc1f7789f17beefc25893054ad39288362be3c3c1cadbb258355ad003e9be",
   "problems": [
     {
       "id": "P1",
@@ -51,7 +51,7 @@
         ".github/workflows/knowledge-audit.yml",
         "tests/scripts/test_workflows.py"
       ],
-      "checked_by": "tests that the pending workflow runs on pull_request with only `statuses: write`, no checkout and no secret, and posts `audit` pending on the head commit with a link to the knowledge-audit workflow; that the audit workflow's publish job has `statuses: write`, runs after a resolved pull request, and posts success or failure on the resolved head from the audit job's result; and that every agent command parses with the real parser",
+      "checked_by": "tests that the pending workflow runs on pull_request with only `statuses: write`, no checkout and no secret, guards on a same-repository pull request, names no job `audit`, and posts `audit` pending on `pull_request.head.sha` with a link to the knowledge-audit workflow; that the audit workflow's publish job has `statuses: write`, runs after a resolved pull request, and posts success or failure on the resolved head from the audit job's result; and that every agent command parses with the real parser",
       "seen_by": "operator"
     },
     {
@@ -73,9 +73,10 @@
         "packages/kmctl/tests/test_action.py",
         "new:starter/.github/workflows/{% if pr_audit %}knowledge-audit-pending.yml{% endif %}.jinja",
         "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja",
+        "copier.yml",
         "packages/kmctl/tests/test_starter.py"
       ],
-      "checked_by": "tests that `mode: pending` posts the pending status and publish mode sets success or failure from `audit_result` on `head`; that the starter writes the pending workflow with pr_audit and not without, pinned to kmctl_ref with its anchor; and that the starter's publish job passes the audit result and head",
+      "checked_by": "tests that `mode: pending` posts the pending status and publish mode sets success or failure from `audit_result` on `head`; that the starter writes the pending workflow with pr_audit and not without, pinned to kmctl_ref with its anchor, with `statuses: write` declared, no job named `audit` and a same-repository guard; and that the starter's publish job declares `statuses: write` and passes the audit result and head",
       "seen_by": "operator"
     },
     {
