@@ -26,10 +26,71 @@
   "worktree": null,
   "branch": null,
   "stamps": [],
-  "signoff": null,
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude",
+    "hash": "61643aacb038254de3f7f1c081f193a763ae0148000fa5c2eb9361d926cfb3af",
+    "at": "2026-11-28T09:44:55+00:00"
+  },
   "delegation": null,
   "budget_base": null,
-  "signed_rows": [],
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "run --previous copies the history beside the previous report and the report itself into --out/history/, numbered from the highest existing number with the commit or nocommit",
+      "fails_when": "an earlier report is missing, renumbered over another, or misnamed",
+      "command": "uv run pytest -q tests/test_agent.py::test_run_carries_the_history_into_its_artifact",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "a run without --previous writes an empty history/; the empty-scope path and an ignored previous report (no commit, or a commit gone) still carry the history",
+      "fails_when": "history/ is missing or wrong on any of those paths",
+      "command": "uv run pytest -q tests/test_agent.py::test_first_run_writes_an_empty_history tests/test_agent.py::test_history_survives_an_empty_scope_and_an_ignored_report",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "an earlier report in the history that does not parse is copied but left out of the digest",
+      "fails_when": "the run fails, drops the file, or puts it in the digest",
+      "command": "uv run pytest -q tests/test_agent.py::test_unreadable_history_report_is_kept_but_not_digested",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "the prompt carries one digest block per earlier run with its commit and each finding's severity, title and page and the fixed ones, and no finding's summary, fix or citations",
+      "fails_when": "a run is missing, or full report text reaches the prompt",
+      "command": "uv run pytest -q tests/test_agent.py::test_prompt_digests_every_earlier_report",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "the digest stays within 60 lines, dropping the oldest runs first and cutting the newest run's lines when it alone runs over",
+      "fails_when": "the digest runs over the cap, or drops a newer run before an older one",
+      "command": "uv run pytest -q tests/test_agent.py::test_digest_drops_the_oldest_runs_over_the_cap",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "the comment names how many earlier runs the trail holds, from the history_count field run sets",
+      "fails_when": "the count is missing or wrong",
+      "command": "uv run pytest -q tests/test_agent.py::test_render_names_the_trail",
+      "judgment": false
+    },
+    {
+      "id": "r7",
+      "behavior": "the how-to says the artifact's history/ holds every earlier report and the agent gets a digest; the tutorial's artifact list names history/",
+      "fails_when": "a page lacks it",
+      "command": "grep -q 'history/' docs/how-to/install-the-plugin-and-the-ci-action.md && grep -qi 'digest' docs/how-to/install-the-plugin-and-the-ci-action.md && grep -q 'history/' docs/tutorials/audit-your-repository-with-the-agent.md",
+      "judgment": false
+    },
+    {
+      "id": "r8",
+      "behavior": "the repository's hooks pass on every file",
+      "fails_when": "prek run --all-files exits nonzero",
+      "command": "prek run --all-files",
+      "judgment": false
+    }
+  ],
   "resigns": [],
   "accepted_risks": [],
   "waivers": [],
@@ -84,5 +145,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-28T09:44:48+00:00"
+  "at": "2026-11-28T09:44:55+00:00"
 }
