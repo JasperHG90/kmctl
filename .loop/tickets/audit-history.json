@@ -3,7 +3,7 @@
   "slug": "audit-history",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 2,
+  "plan_rounds": 3,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -30,9 +30,9 @@
   "overrides": [],
   "round": {
     "kind": "plan",
-    "n": 2,
-    "binds": "a4c810722e7e208e9e55951fb2b1238d1e42049f146bca7b427046420ec13d34",
-    "started_at": "2026-11-28T09:43:15+00:00",
+    "n": 3,
+    "binds": "60e124e6969ddbac582f54b20282ea58c090fc4b3d312beb629ec84caeb350e0",
+    "started_at": "2026-11-28T09:43:38+00:00",
     "passes": [
       "plan-reviewer"
     ],
@@ -48,7 +48,7 @@
     "closed": false,
     "outcome": null
   },
-  "plan_hash": "a4c810722e7e208e9e55951fb2b1238d1e42049f146bca7b427046420ec13d34",
+  "plan_hash": "60e124e6969ddbac582f54b20282ea58c090fc4b3d312beb629ec84caeb350e0",
   "intent": {
     "epic": null,
     "depends_on": [
@@ -65,5 +65,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-28T09:43:30+00:00"
+  "at": "2026-11-28T09:43:38+00:00"
 }
