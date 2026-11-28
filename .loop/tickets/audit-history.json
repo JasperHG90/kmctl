@@ -1,13 +1,19 @@
 {
   "schema_version": "1.0",
   "slug": "audit-history",
-  "stage": "planning",
+  "stage": "blocked",
   "attempts": 0,
   "plan_rounds": 3,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
-  "blocker": null,
+  "blocker": {
+    "code": "plan-cap",
+    "message": "the plan round cap (3) is reached with findings open",
+    "plan_hash": "60e124e6969ddbac582f54b20282ea58c090fc4b3d312beb629ec84caeb350e0",
+    "at": "2026-11-28T09:44:24+00:00",
+    "resign_eval": false
+  },
   "fix": null,
   "ask": null,
   "split": "j-20261128T094330+0000-c390e784",
@@ -45,8 +51,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "blocked"
   },
   "plan_hash": "60e124e6969ddbac582f54b20282ea58c090fc4b3d312beb629ec84caeb350e0",
   "intent": {
@@ -62,8 +68,14 @@
       "to": "planning",
       "at": "2026-11-28T09:38:23+00:00",
       "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "blocked",
+      "at": "2026-11-28T09:44:24+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-28T09:43:38+00:00"
+  "at": "2026-11-28T09:44:24+00:00"
 }
