@@ -25,20 +25,30 @@ with the environment LangSmith documents: `LANGSMITH_TRACING=true`,
 secret. ADR 0060 removed the earlier Langfuse tracing as not serving the
 pull request check; this brings tracing back, to LangSmith only.
 
-- **The script.** `action/agent.py` declares `langsmith[otel]` and
+- **One destination: the agent address.** In LangSmith a project and an
+  agent address compete: an explicit `project_name` wins and silently drops
+  `LANGSMITH_AGENT_ID` and `LANGSMITH_AGENT_ENVIRONMENT`, and with
+  `LANGSMITH_PROJECT` and both agent variables set, `configure` logs a
+  warning, returns False and traces nothing. The operator's environment
+  names an agent (`kmctl`, environment `local` or `ci`), so traces go to
+  that address: `run` calls `configure()` without `project_name`, and when
+  `LANGSMITH_PROJECT` is set beside the agent variables it says so on
+  stderr and leaves it out, rather than tracing nothing.
+- **The script.** `action/agent.py` declares `langsmith[otel]==0.16.2`,
+  pinned like pydantic-ai since the address behaviour is recent, and
   `opentelemetry-exporter-otlp` in its inline header (`uv add --script`,
   since the script carries its own dependencies). When
-  `LANGSMITH_TRACING` is `true` and `LANGSMITH_API_KEY` is set, `run` calls
-  `langsmith.integrations.otel.configure(project_name=...)` with
-  `LANGSMITH_PROJECT` (default `kmctl-audit`) and `Agent.instrument_all()`,
-  so each run, model request and tool call is traced, and flushes the spans
-  before it exits, also when the run fails or times out. Otherwise it does
-  neither and sends nothing.
-- **CI.** This repository's audit job passes `LANGSMITH_TRACING`,
-  `LANGSMITH_ENDPOINT`, `LANGSMITH_PROJECT`, `LANGSMITH_AGENT_ID` and
+  `LANGSMITH_TRACING` is `true` and `LANGSMITH_API_KEY` is set, `run`
+  imports langsmith inside the function, calls `configure()` and
+  `Agent.instrument_all()`, so each run, model request and tool call is
+  traced to the agent address, and shuts the tracer provider down in a
+  `finally` around the agent call, so the spans flush also when the run
+  fails or times out. Otherwise it does neither and sends nothing.
+- **CI.** This repository's audit job and the starter's audit step pass
+  `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT`, `LANGSMITH_AGENT_ID` and
   `LANGSMITH_AGENT_ENVIRONMENT` from repository variables and
   `LANGSMITH_API_KEY` from a secret, with `LANGSMITH_AGENT_ENVIRONMENT`
-  defaulting to `ci`. The audit job still holds no GitHub token; the agent
+  defaulting to `ci`; no `LANGSMITH_PROJECT`. The audit job still holds no GitHub token; the agent
   has no shell, so it cannot read the LangSmith key either. A repository
   using the action sets the same variables in the step's `env`.
 - **Records.** A draft ADR records tracing to LangSmith, and ADR 0060 gets a
@@ -65,7 +75,7 @@ secret to the audit step.
 - fixes: P1
 - needs: none
 - touches: `action/agent.py`, `tests/test_agent.py`
-- checked by: tests that with `LANGSMITH_TRACING=true` and a key the run posts OTLP spans for the agent run, a model request and a tool call to a local receiver set as `LANGSMITH_ENDPOINT`, also when the run times out; that without the variables nothing is sent; and that the script header lists `langsmith[otel]` and `opentelemetry-exporter-otlp`
+- checked by: tests that with `LANGSMITH_TRACING=true`, a key and the agent variables the run posts OTLP spans for the agent run, a model request and a tool call to a local receiver set as `LANGSMITH_ENDPOINT`, addressed to the agent (the export carries the agent id and environment, not a project), also when the run times out; that `LANGSMITH_PROJECT` beside the agent variables is left out with a note and tracing still happens; that without the variables nothing is sent; and that the script header lists `langsmith[otel]==0.16.2` and `opentelemetry-exporter-otlp`
 - seen by: operator
 
 ### O2: CI passes the LangSmith environment to the audit step
@@ -74,7 +84,7 @@ secret to the audit step.
 - fixes: P1
 - needs: O1
 - touches: `.github/workflows/knowledge-audit.yml`, `tests/scripts/test_workflows.py`, `starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja`, `packages/kmctl/tests/test_starter.py`
-- checked by: workflow tests that the audit step's env takes `LANGSMITH_API_KEY` from a secret, the other LANGSMITH_ settings from repository variables with `LANGSMITH_AGENT_ENVIRONMENT` defaulting to `ci`, and that no other job gets them
+- checked by: workflow tests that the audit step's env takes `LANGSMITH_API_KEY` from a secret, `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT` and `LANGSMITH_AGENT_ID` from repository variables and `LANGSMITH_AGENT_ENVIRONMENT` from one defaulting to `ci`, sets no `LANGSMITH_PROJECT`, and that no other job gets them
 - seen by: operator
 
 ### O3: The docs and records follow
@@ -88,4 +98,4 @@ secret to the audit step.
 
 ## Could invalidate this plan
 
-- 1. Export: LangSmith's OTel setup might not send to `LANGSMITH_ENDPOINT`, or the spans might not flush before the script exits, so CI runs would leave no trace. spike:audit-tracing/1 settled it: an offline run sent `invoke_agent`, `chat` and `execute_tool` spans to `LANGSMITH_ENDPOINT/otel/v1/traces` on a local receiver, flushed by shutting the tracer provider down before exit.
+- 1. Export: LangSmith's OTel setup might not send to `LANGSMITH_ENDPOINT`, or the spans might not flush before the script exits, so CI runs would leave no trace. Where they land (project or agent address) is settled in the prose: the agent address, with no project. spike:audit-tracing/1 settled it: an offline run sent `invoke_agent`, `chat` and `execute_tool` spans to `LANGSMITH_ENDPOINT/otel/v1/traces` on a local receiver, flushed by shutting the tracer provider down before exit.
