@@ -1,4 +1,4 @@
 # kmctl summary ack: .okf/summary.md was read against these concepts and still holds.
-at: 2026-11-27T10:43:05Z
+at: 2026-11-28T10:20:25Z
 against:
-  - decisions/0059-kmctl-verify-takes-a-folder-id
+  - architecture/overview
