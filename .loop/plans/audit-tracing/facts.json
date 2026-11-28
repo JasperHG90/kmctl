@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-tracing",
-  "plan_hash": "f74b36647923032a9af11c8ab82859e08b9538cb7a75e6a59ad7f60ca2db5d3a",
+  "plan_hash": "2214f3302e3c860cd7f25d082b81a493e3b192c276f8f84c3027db4d946bda6b",
   "problems": [
     {
       "id": "P1",
@@ -29,7 +29,7 @@
         "action/agent.py",
         "tests/test_agent.py"
       ],
-      "checked_by": "tests that with `LANGSMITH_TRACING=true` and a key the run posts OTLP spans for the agent run, a model request and a tool call to a local receiver set as `LANGSMITH_ENDPOINT`, also when the run times out; that without the variables nothing is sent; and that the script header lists `langsmith[otel]` and `opentelemetry-exporter-otlp`",
+      "checked_by": "tests that with `LANGSMITH_TRACING=true`, a key and the agent variables the run posts OTLP spans for the agent run, a model request and a tool call to a local receiver set as `LANGSMITH_ENDPOINT`, addressed to the agent (the export carries the agent id and environment, not a project), also when the run times out; that `LANGSMITH_PROJECT` beside the agent variables is left out with a note and tracing still happens; that without the variables nothing is sent; and that the script header lists `langsmith[otel]==0.16.2` and `opentelemetry-exporter-otlp`",
       "seen_by": "operator"
     },
     {
@@ -52,7 +52,7 @@
         "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja",
         "packages/kmctl/tests/test_starter.py"
       ],
-      "checked_by": "workflow tests that the audit step's env takes `LANGSMITH_API_KEY` from a secret, the other LANGSMITH_ settings from repository variables with `LANGSMITH_AGENT_ENVIRONMENT` defaulting to `ci`, and that no other job gets them",
+      "checked_by": "workflow tests that the audit step's env takes `LANGSMITH_API_KEY` from a secret, `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT` and `LANGSMITH_AGENT_ID` from repository variables and `LANGSMITH_AGENT_ENVIRONMENT` from one defaulting to `ci`, sets no `LANGSMITH_PROJECT`, and that no other job gets them",
       "seen_by": "operator"
     },
     {
