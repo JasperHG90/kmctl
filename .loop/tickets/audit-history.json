@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-history",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 2,
@@ -33,7 +33,7 @@
   "split": "j-20261128T094426+0000-b5b293aa",
   "split_plan_hash": "70240af434d15f3edd4f1f4f9dd9cf2d5e4add8630f16b5994d0906a614335da",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "59d18d674eb9f99c4648ac64b7f13efd4bdd6361",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -196,8 +196,14 @@
       "to": "verifying",
       "at": "2026-11-28T10:30:35+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-28T10:31:19+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-28T10:31:17+00:00"
+  "at": "2026-11-28T10:31:19+00:00"
 }
