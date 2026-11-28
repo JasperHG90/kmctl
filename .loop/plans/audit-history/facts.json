@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-history",
-  "plan_hash": "60e124e6969ddbac582f54b20282ea58c090fc4b3d312beb629ec84caeb350e0",
+  "plan_hash": "70240af434d15f3edd4f1f4f9dd9cf2d5e4add8630f16b5994d0906a614335da",
   "problems": [
     {
       "id": "P1",
@@ -11,7 +11,7 @@
   "goals": [
     {
       "id": "G1",
-      "text": "The newest audit artifact of a pull request holds every report it has had, and the agent sees the whole trail in compact form."
+      "text": "The newest audit artifact of a pull request holds every report since its first audit comment, and the agent sees the whole trail in compact form."
     }
   ],
   "outcomes": [
