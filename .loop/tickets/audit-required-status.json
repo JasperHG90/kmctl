@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-required-status",
-  "stage": "building",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 0,
@@ -135,8 +135,14 @@
       "to": "building",
       "at": "2026-11-28T09:45:15+00:00",
       "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-28T09:53:11+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-28T09:52:55+00:00"
+  "at": "2026-11-28T09:53:11+00:00"
 }
