@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-comment-per-run",
-  "plan_hash": "4d76673184d586b966e36acb290eadd8d9b43039d84b55c51b648a9d76c130cb",
+  "plan_hash": "4b4c83ac3521cecdb19182448d811f43c5684bec069b6f0f29f54cc02a7c2fc2",
   "problems": [
     {
       "id": "P1",
@@ -17,19 +17,23 @@
   "outcomes": [
     {
       "id": "O1",
-      "change": "Publish posts a new comment and hides the earlier ones",
+      "change": "Publish posts a new comment and hides the earlier one",
       "kind": "behaviour",
       "goal": "G1",
       "goal_index": 0,
       "fixes": "P1",
       "fixes_index": 0,
-      "needs": [],
-      "needs_index": [],
+      "needs": [
+        "O2"
+      ],
+      "needs_index": [
+        1
+      ],
       "touches": [
         "action/agent.py",
         "tests/test_agent.py"
       ],
-      "checked_by": "tests with a stateful fake gh that a second publish adds a comment and minimizes the first with reason OUTDATED, never one that only quotes the marker; that a run with nothing at the threshold and an earlier comment posts the compact report with its delta and trail; and that a first run with nothing at the threshold posts nothing",
+      "checked_by": "tests with a stateful fake gh that a second publish adds a comment and minimizes the first with reason OUTDATED, a third minimizes only the second, never one that only quotes the marker, and a failed minimize warns and exits 0; that a run with nothing at the threshold and an earlier comment posts the compact report with its delta and trail; and that a first run with nothing at the threshold posts nothing",
       "seen_by": "operator"
     },
     {
@@ -40,12 +44,8 @@
       "goal_index": 0,
       "fixes": "P1",
       "fixes_index": 0,
-      "needs": [
-        "O1"
-      ],
-      "needs_index": [
-        0
-      ],
+      "needs": [],
+      "needs_index": [],
       "touches": [
         "action/agent.py",
         "tests/test_agent.py"
