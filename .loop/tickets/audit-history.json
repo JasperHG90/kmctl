@@ -1,19 +1,13 @@
 {
   "schema_version": "1.0",
   "slug": "audit-history",
-  "stage": "blocked",
+  "stage": "ready",
   "attempts": 0,
   "plan_rounds": 3,
   "review_rounds": 0,
   "extra_plan_rounds": 1,
   "extra_review_rounds": 0,
-  "blocker": {
-    "code": "plan-cap",
-    "message": "the plan round cap (3) is reached with findings open",
-    "plan_hash": "60e124e6969ddbac582f54b20282ea58c090fc4b3d312beb629ec84caeb350e0",
-    "at": "2026-11-28T09:44:24+00:00",
-    "resign_eval": false
-  },
+  "blocker": null,
   "fix": null,
   "ask": null,
   "split": "j-20261128T094426+0000-b5b293aa",
@@ -100,6 +94,12 @@
       "reason": "plan cap hit after round 2 was voided by a plan edit; round 3's one finding (G1 wording) is fixed",
       "by": "delegated:jasperginn@gmail.com/claude",
       "at": "2026-11-28T09:44:48+00:00"
+    },
+    {
+      "edge": "blocked->ready",
+      "reason": "plan cap hit after round 2 was voided by a plan edit; round 3's one finding (G1 wording) is fixed",
+      "by": "delegated:jasperginn@gmail.com/claude",
+      "at": "2026-11-28T09:45:05+00:00"
     }
   ],
   "round": {
@@ -142,8 +142,14 @@
       "to": "blocked",
       "at": "2026-11-28T09:44:24+00:00",
       "by": "review close"
+    },
+    {
+      "from": "blocked",
+      "to": "ready",
+      "at": "2026-11-28T09:45:05+00:00",
+      "by": "unblock"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-28T09:44:55+00:00"
+  "at": "2026-11-28T09:45:05+00:00"
 }

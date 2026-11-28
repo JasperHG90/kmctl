@@ -9,3 +9,5 @@
 {"at": "2026-11-28T09:44:24+00:00", "dispatched_at": "2026-11-28T09:43:38+00:00", "kind": "round-close", "n": 3, "outcome": "blocked", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-11-28T09:44:08+00:00"}}
 {"at": "2026-11-28T09:44:48+00:00", "by": "delegated:jasperginn@gmail.com/claude", "edge": "plan-cap", "grant": "g11", "kind": "override", "reason": "plan cap hit after round 2 was voided by a plan edit; round 3's one finding (G1 wording) is fixed", "schema_version": "1.0", "step": "ticket-override"}
 {"at": "2026-11-28T09:44:55+00:00", "grant": "g11", "hash": "61643aacb038254de3f7f1c081f193a763ae0148000fa5c2eb9361d926cfb3af", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude", "step": "eval-sign"}
+{"at": "2026-11-28T09:45:05+00:00", "by": "delegated:jasperginn@gmail.com/claude", "edge": "blocked->ready", "grant": "g11", "kind": "override", "reason": "plan cap hit after round 2 was voided by a plan edit; round 3's one finding (G1 wording) is fixed", "schema_version": "1.0", "step": "ticket-override"}
+{"at": "2026-11-28T09:45:05+00:00", "kind": "unblock", "schema_version": "1.0"}
