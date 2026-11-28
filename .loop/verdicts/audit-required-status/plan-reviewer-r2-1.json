@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "Spike 2 settles it. With a temporary ruleset requiring {context: audit-spike, integration_id: 15368} on a throwaway base branch, a pull request was BLOCKED before a dispatch run posted the status with GITHUB_TOKEN, and not BLOCKED (UNSTABLE) after. Risk 1 cites both spikes.",
+      "anchor": ".loop/plans/audit-required-status/README.md#could-invalidate-this-plan",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "The plan now says the pending job is never named audit, and O2, O3, r3 and r6 check it.",
+      "anchor": ".loop/plans/audit-required-status/README.md#o2-the-pending-workflow-and-the-publish-job-set-the-status",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r3"
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "The starter's pending workflow and publish job declare statuses: write themselves, copier.yml is in O3's touches with the pr_audit help naming both files, and r6 checks both permissions.",
+      "anchor": ".loop/plans/audit-required-status/README.md#o3-the-action-and-the-starter-carry-it",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r6"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "3d4fc1f7789f17beefc25893054ad39288362be3c3c1cadbb258355ad003e9be"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-28T09:44:10+00:00",
+  "checklist": null
+}
