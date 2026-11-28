@@ -5,7 +5,7 @@
   "attempts": 0,
   "plan_rounds": 3,
   "review_rounds": 0,
-  "extra_plan_rounds": 0,
+  "extra_plan_rounds": 1,
   "extra_review_rounds": 0,
   "blocker": {
     "code": "plan-cap",
@@ -33,7 +33,14 @@
   "resigns": [],
   "accepted_risks": [],
   "waivers": [],
-  "overrides": [],
+  "overrides": [
+    {
+      "edge": "plan-cap",
+      "reason": "plan cap hit after round 2 was voided by a plan edit; round 3's one finding (G1 wording) is fixed",
+      "by": "delegated:jasperginn@gmail.com/claude",
+      "at": "2026-11-28T09:44:48+00:00"
+    }
+  ],
   "round": {
     "kind": "plan",
     "n": 3,
@@ -77,5 +84,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-28T09:44:26+00:00"
+  "at": "2026-11-28T09:44:48+00:00"
 }
