@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-28T09:36:39+00:00'
+  at: '2026-11-28T09:37:25+00:00'
 slug: audit-required-status
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-required-status/1
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-required-status 1`.
+The risk does not hold. A one-job dispatch-only workflow on a throwaway branch posted the commit status "audit-spike" with its own GITHUB_TOKEN (statuses: write); run 46131252068 at 3a3ccc2e. A draft pull request from that branch (#85, closed and deleted after) showed it in its status rollup as "audit-spike SUCCESS", created by github-actions[bot], the GitHub Actions app main's ruleset names (integration 15368). A check run from a dispatch is not in a pull request's rollup; a commit status is.
 
 ## Files
 
