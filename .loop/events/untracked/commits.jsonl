@@ -110,3 +110,4 @@
 {"at": "2026-11-27T20:43:18+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "e144d417b32b8d421e9906ffdd81b913a8d5fda0", "subject": "docs(okf): record the pages verified by human:jasper"}
 {"at": "2026-11-27T20:44:20+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "9e9c0a4930b4f40d53ff8fde4630c9af2060b347", "subject": "docs: record the docs pages verified by human:jasper"}
 {"at": "2026-11-27T20:53:29+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "1269ffa4bc1faadcad9c5c78c542fb5268a6531c", "subject": "docs: fix the three mismatches the knowledge audit found"}
+{"at": "2026-11-28T09:36:15+00:00", "branch": "spike/status-check", "kind": "commit", "schema_version": "1.0", "sha": "3a3ccc2ecf8007ea2465746231fbcca1f7c12ae6", "subject": "spike: post a commit status from a dispatch"}
