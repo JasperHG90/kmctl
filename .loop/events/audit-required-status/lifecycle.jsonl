@@ -11,3 +11,5 @@
 {"at": "2026-11-28T09:52:55+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "building"}
 {"at": "2026-11-28T09:53:11+00:00", "by": "advance", "from": "building", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
 {"at": "2026-11-28T09:53:12+00:00", "binds": "c1a33f45a2e2515e4cbd5d1c73d6c7a32bb5c61251d2ec783a467aa7a8093acc", "kind": "round-start", "n": 1, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "707c89fa5cfda7c90f2c93287a7774476ed32952"}
+{"at": "2026-11-28T09:55:54+00:00", "by": "review close", "from": "verifying", "kind": "transition", "schema_version": "1.0", "to": "fixing"}
+{"at": "2026-11-28T09:55:54+00:00", "dispatched_at": "2026-11-28T09:53:12+00:00", "kind": "round-close", "n": 1, "outcome": "fail", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-28T09:55:36+00:00"}}
