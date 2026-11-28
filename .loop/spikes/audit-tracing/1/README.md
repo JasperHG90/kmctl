@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-28T17:45:16+00:00'
+  at: '2026-11-28T17:46:44+00:00'
 slug: audit-tracing
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-tracing/1
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-tracing 1`.
+The risk does not hold. With the pinned pydantic-ai-slim 2.57.0, langsmith 0.16.2 [otel] and opentelemetry-exporter-otlp, configure(project_name=...) plus Agent.instrument_all() sent an offline test-model run with one tool to LANGSMITH_ENDPOINT + /otel/v1/traces on a local receiver: spans "invoke_agent agent", two "chat test" and "execute_tool read_file", flushed by shutting the tracer provider down before exit.
 
 ## Files
 
