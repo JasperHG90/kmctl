@@ -112,3 +112,4 @@
 {"at": "2026-11-27T20:53:29+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "1269ffa4bc1faadcad9c5c78c542fb5268a6531c", "subject": "docs: fix the three mismatches the knowledge audit found"}
 {"at": "2026-11-28T09:36:15+00:00", "branch": "spike/status-check", "kind": "commit", "schema_version": "1.0", "sha": "3a3ccc2ecf8007ea2465746231fbcca1f7c12ae6", "subject": "spike: post a commit status from a dispatch"}
 {"at": "2026-11-28T09:41:47+00:00", "branch": "spike/gate-head", "kind": "commit", "schema_version": "1.0", "sha": "41d9a66e25201b0b2ea56dab4d4aeaf85660216f", "subject": "spike: required status gate"}
+{"at": "2026-11-28T10:08:05+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "f333a35db33af3158166d1dde7df478a6153f808", "subject": "docs(okf): the overview names the pending mode and the audit commit status"}
