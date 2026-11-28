@@ -27,10 +27,15 @@ orphan replies.
 
 - **A new comment per run.** Publish posts the report as a new comment
   whenever it would have written one: a finding at or above `min_severity`,
-  or an earlier audit comment to follow up. Then it hides every earlier
-  audit comment it finds by the marker with GitHub's GraphQL
-  `minimizeComment`, reason `OUTDATED`. The publish job's
-  `pull-requests: write` token can do that. A person's comment that quotes
+  or an earlier audit comment to follow up. Then it hides the newest earlier
+  audit comment, the one just before its own, with GitHub's GraphQL
+  `minimizeComment`, reason `OUTDATED`; the publish job's
+  `pull-requests: write` token can do that. Each run hides only its
+  predecessor, which the run before it left visible, so no comment is
+  hidden twice and REST, which does not say whether a comment is hidden, is
+  enough. A hide that fails prints a warning and leaves publish green: the
+  new comment is already posted, and an extra visible old comment is noise,
+  not a wrong report. A person's comment that quotes
   the marker is never hidden, since only a body that starts with the marker
   is ours.
 - **The empty run says what changed.** A run with nothing at the threshold
@@ -42,9 +47,9 @@ orphan replies.
 ADR 0057's "one comment, replaced on each push" changes, so a draft ADR
 records it and ADR 0057 gets a Correction.
 
-It worked when two runs on one pull request leave two audit comments, the
-first hidden as outdated, the second visible with the report, and the
-previous job follows the second.
+It worked when three runs on one pull request leave three audit comments,
+the first two hidden as outdated, each by the run after it, the third
+visible with the report, and the previous job follows the newest.
 
 ## Problems
 
@@ -56,20 +61,20 @@ previous job follows the second.
 
 ## Outcomes
 
-### O1: Publish posts a new comment and hides the earlier ones
+### O1: Publish posts a new comment and hides the earlier one
 - kind: behaviour
 - goal: G1
 - fixes: P1
-- needs: none
+- needs: O2
 - touches: `action/agent.py`, `tests/test_agent.py`
-- checked by: tests with a stateful fake gh that a second publish adds a comment and minimizes the first with reason OUTDATED, never one that only quotes the marker; that a run with nothing at the threshold and an earlier comment posts the compact report with its delta and trail; and that a first run with nothing at the threshold posts nothing
+- checked by: tests with a stateful fake gh that a second publish adds a comment and minimizes the first with reason OUTDATED, a third minimizes only the second, never one that only quotes the marker, and a failed minimize warns and exits 0; that a run with nothing at the threshold and an earlier comment posts the compact report with its delta and trail; and that a first run with nothing at the threshold posts nothing
 - seen by: operator
 
 ### O2: Previous follows the newest audit comment
 - kind: behaviour
 - goal: G1
 - fixes: P1
-- needs: O1
+- needs: none
 - touches: `action/agent.py`, `tests/test_agent.py`
 - checked by: a test that with two audit comments the previous command downloads the newer one's run
 - seen by: operator
