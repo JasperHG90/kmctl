@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-28T17:46:18+00:00'
+  at: '2026-11-28T17:46:42+00:00'
 slug: audit-comment-per-run
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-comment-per-run/1
@@ -24,7 +24,7 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-comment-per-run 1`.
+The risk does not hold. A dispatch-only workflow with pull-requests: write on a throwaway branch (run 46172223161) posted a comment on a draft pull request (#87, closed after) and hid it with GraphQL minimizeComment, classifier OUTDATED, using its own GITHUB_TOKEN and the comment's node_id from the REST response. Read back: author github-actions, isMinimized true, minimizedReason outdated.
 
 ## Files
 
