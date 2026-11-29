@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-comment-per-run",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 3,
@@ -31,7 +31,7 @@
   "split": "j-20261128T174909+0000-074e160c",
   "split_plan_hash": "4b4c83ac3521cecdb19182448d811f43c5684bec069b6f0f29f54cc02a7c2fc2",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "0f1b00db6909df695caa5f62e2b9b0f451a2381e",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -186,8 +186,14 @@
       "to": "verifying",
       "at": "2026-11-29T08:10:04+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-29T08:10:55+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-29T08:10:51+00:00"
+  "at": "2026-11-29T08:10:55+00:00"
 }
