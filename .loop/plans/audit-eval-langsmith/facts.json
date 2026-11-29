@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-eval-langsmith",
-  "plan_hash": "a8921ae6c5221950ab8ac2352df1f0a987e8532af2049c51d53947615fec2017",
+  "plan_hash": "452f49c1573afbb83e7966312ed1ccdf8ce5829430d7c435da0d7007f3c08be8",
   "problems": [
     {
       "id": "P1",
@@ -101,7 +101,7 @@
         "new:.okf/prototypes/audit-eval/evaluate.py",
         "new:tests/test_audit_eval_prototype.py"
       ],
-      "checked_by": "an offline test that runs the experiment target on one seeded case with the function model and a local receiver standing in for LangSmith, and sees the agent's spans carry the case run as their parent; the operator's first live run, linked in the README",
+      "checked_by": "an offline test that runs the experiment target on one seeded case with the function model and a local receiver standing in for LangSmith, and sees the agent's spans carry the case run as their parent and go to the experiment project with no agent header (the setup spike:audit-eval-langsmith/3 names: `configure(project_name=...)`, no `LANGSMITH_AGENT_*`, a fixed experiment name, the row run's OTel context around the agent run); the operator's first live run, linked in the README",
       "seen_by": "operator"
     },
     {
