@@ -167,3 +167,13 @@ The agent traces again, to LangSmith only and only when asked:
 [ADR 0063](0063-the-agent-traces-to-langsmith-over-otlp-when-asked.md)
 sends its run, model requests and tool calls over OTLP when
 `LANGSMITH_TRACING` is `true` and a key is set.
+
+## Correction, 2026-11-29, a comment per run
+
+The Decision says the publish job replaces its comment on each push, and the
+first Correction says an earlier comment is replaced with one saying the
+latest run found nothing. Neither holds now:
+[ADR 0062](0062-each-audit-run-posts-a-new-comment-and-hides-the-old.md)
+has each run post a new comment and hide the previous audit comment as
+outdated. With nothing at or above `min_severity`, a run posts only when an
+earlier audit comment exists, and then the counts and what was fixed.
