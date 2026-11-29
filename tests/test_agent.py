@@ -1963,4 +1963,6 @@ def test_no_tracing_without_the_environment(
         repo, tmp_path, _langsmith(receiver, LANGSMITH_AGENT_ENVIRONMENT="ci")
     )
     assert receiver.requests == []
-    assert "must be one of local, development, staging, production" in proc.stderr
+    assert "LangSmith did not set up tracing" in proc.stderr
+    assert "one of local, development, staging, production" in proc.stderr
+    assert "LANGSMITH_AGENT_ID ('kmctl')" in proc.stderr

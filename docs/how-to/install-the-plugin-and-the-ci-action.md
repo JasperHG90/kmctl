@@ -548,7 +548,9 @@ the audit step's `env` (this repository's workflow and the starter's do):
 | `LANGSMITH_AGENT_ENVIRONMENT` | variable | `local`, `development`, `staging` or `production`; the workflows default to `production` |
 
 The agent traces each run, model request and tool call to that LangSmith
-agent. Do not set `LANGSMITH_PROJECT`: LangSmith treats a project and an
+agent. A trace holds their content: the prompt, every file the agent read
+and the model's replies, so turn it on only for a repository whose content
+you are content to send to LangSmith. Do not set `LANGSMITH_PROJECT`: LangSmith treats a project and an
 agent as competing destinations and traces nothing with both, so the agent
 leaves it out and says so. Locally, export the same variables with
 `LANGSMITH_AGENT_ENVIRONMENT=local`.

@@ -993,8 +993,10 @@ def start_tracing():
     if not configure():
         print(
             "agent: tracing: LangSmith did not set up tracing, so the run is not "
-            "traced. LANGSMITH_AGENT_ENVIRONMENT must be one of "
-            f"{', '.join(AGENT_ENVIRONMENTS)}, not {env['LANGSMITH_AGENT_ENVIRONMENT']!r}.",
+            "traced; its warning above says why. Check LANGSMITH_AGENT_ID "
+            f"({env['LANGSMITH_AGENT_ID']!r}) and LANGSMITH_AGENT_ENVIRONMENT "
+            f"({env['LANGSMITH_AGENT_ENVIRONMENT']!r}, one of "
+            f"{', '.join(AGENT_ENVIRONMENTS)}).",
             file=sys.stderr,
         )
         return None

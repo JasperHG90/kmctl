@@ -1150,7 +1150,8 @@ def test_pr_audit_passes_the_langsmith_environment(
     env = _kmctl_step(jobs["audit"]["steps"])["env"]
 
     assert env["LANGSMITH_API_KEY"] == "${{ secrets.LANGSMITH_API_KEY }}"
-    assert env["LANGSMITH_TRACING"] == "${{ vars.LANGSMITH_TRACING }}"
+    for name in ("LANGSMITH_TRACING", "LANGSMITH_ENDPOINT", "LANGSMITH_AGENT_ID"):
+        assert env[name] == f"${{{{ vars.{name} }}}}", name
     assert env["LANGSMITH_AGENT_ENVIRONMENT"] == (
         "${{ vars.LANGSMITH_AGENT_ENVIRONMENT || 'production' }}"
     )

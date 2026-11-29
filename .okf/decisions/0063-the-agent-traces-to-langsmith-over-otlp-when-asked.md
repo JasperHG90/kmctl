@@ -37,7 +37,10 @@ is `true` and `LANGSMITH_API_KEY` is set, and sends nothing otherwise.
   environment; the agent says so when it refuses one.
 - **What is traced.** The agent run, each model request and each tool call
   (`Agent.instrument_all()` after `langsmith.integrations.otel.configure()`),
-  flushed when the run ends, also after a failure or a timeout.
+  flushed when the run ends, also after a failure or a timeout. A trace
+  holds their content: the prompt, every file the agent read and the
+  model's replies, which is why tracing stays off until a repository turns
+  it on.
 - **CI.** The audit job takes the key from the `LANGSMITH_API_KEY` secret and
   the other settings from repository variables. The audit job still holds
   no GitHub token, and the agent has no shell, so it cannot read the key.
