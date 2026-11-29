@@ -1,0 +1,49 @@
+=== agent: exit 0
+  stderr: agent: configure() -> True
+  stderr: agent: client tracing mode langsmith
+  stderr: Run compression is not enabled. Please update to the latest version of LangSmith. Falling back to regular multipart ingestion.
+  REST calls: ['GET /info', 'GET /sessions', 'PATCH /sessions/33333333-3333-4333-8333-333333333333', 'POST /runs/multipart']
+  target run: id 01a228b8-f941-770b-8e40-72dc02dca500 trace 01a228b8-f941-770b-8e40-72dc02dca500 session spike-exp example 22222222-2222-4222-8222-222222222222
+  OTLP POST /otel/v1/traces destination headers {'langsmith-agent-id': 'kmctl', 'langsmith-agent-environment': 'local'}
+    span 'chat function:model_fn:' trace 47d09a187f4d78a58247ed8050bd3b3a id ae9c318704cd2b11 parent 00aefd23c619cc03 
+    span 'execute_tool read_file' trace 47d09a187f4d78a58247ed8050bd3b3a id 5fd03553829e366f parent 00aefd23c619cc03 
+    span 'chat function:model_fn:' trace 47d09a187f4d78a58247ed8050bd3b3a id 56f6fce743c52ece parent 00aefd23c619cc03 
+    span 'invoke_agent reread' trace 47d09a187f4d78a58247ed8050bd3b3a id 00aefd23c619cc03 parent - 
+  invoke_agent: same trace False; parent = first 8 bytes of run id False; parent maps to run id by zero-pad ingest rule False; exported to experiment project only False
+=== project: exit 0
+  stderr: project: configure() -> True
+  stderr: project: client tracing mode langsmith
+  stderr: Run compression is not enabled. Please update to the latest version of LangSmith. Falling back to regular multipart ingestion.
+  REST calls: ['GET /info', 'GET /sessions', 'PATCH /sessions/33333333-3333-4333-8333-333333333333', 'POST /runs/multipart']
+  target run: id 01a228b8-fcdf-762d-8949-97b7f175043a trace 01a228b8-fcdf-762d-8949-97b7f175043a session spike-exp example 22222222-2222-4222-8222-222222222222
+  OTLP POST /otel/v1/traces destination headers {'langsmith-project': 'spike-exp'}
+    span 'chat function:model_fn:' trace c4116f21a6225793ce30ba4417791c44 id 88825fd731231aa1 parent 86ef8e9b5982205f 
+    span 'execute_tool read_file' trace c4116f21a6225793ce30ba4417791c44 id 2744a77872baf596 parent 86ef8e9b5982205f 
+    span 'chat function:model_fn:' trace c4116f21a6225793ce30ba4417791c44 id d1a80d1c97172dcb parent 86ef8e9b5982205f 
+    span 'invoke_agent reread' trace c4116f21a6225793ce30ba4417791c44 id 86ef8e9b5982205f parent - 
+  invoke_agent: same trace False; parent = first 8 bytes of run id False; parent maps to run id by zero-pad ingest rule False; exported to experiment project only True
+=== hybrid: exit 0
+  stderr: hybrid: configure() -> True
+  stderr: hybrid: client tracing mode hybrid
+  REST calls: ['GET /info', 'GET /sessions', 'PATCH /sessions/33333333-3333-4333-8333-333333333333', 'POST /runs/multipart']
+  target run: id 01a228b9-0067-7255-ac23-930315b12035 trace 01a228b9-0067-7255-ac23-930315b12035 session spike-exp example 22222222-2222-4222-8222-222222222222
+  OTLP POST /otel/v1/traces destination headers {'langsmith-project': 'spike-exp'}
+    span 'chat function:model_fn:' trace 01a228b900677255ac23930315b12035 id a70c025dd1484088 parent 1c5a523611078caa 
+    span 'execute_tool read_file' trace 01a228b900677255ac23930315b12035 id e77b6a749e8545b3 parent 1c5a523611078caa 
+    span 'chat function:model_fn:' trace 01a228b900677255ac23930315b12035 id 0b780b748cc084be parent 1c5a523611078caa 
+    span 'invoke_agent reread' trace 01a228b900677255ac23930315b12035 id 1c5a523611078caa parent 01a228b900677255 
+    span 'AsyncTarget' trace 92813b97f51de8db0740bf21f96e0653 id a1a0bc9a6222d3e1 parent - {'langsmith.span.kind': 'chain', 'langsmith.trace.name': 'AsyncTarget', 'langsmith.trace.session_name': 'spike-exp', 'langsmith.metadata.revision_id': 'v0.18.0-520-g7db91605', 'langsmith.metadata.num_repetitions': '', 'langsmith.metadata.example_version': '2026-11-29T00:00:00+00:00', 'langsmith.metadata.ls_method': 'traceable', 'langsmith.metadata.LANGSMITH_ENDPOINT': 'http://127.0.0.1:38853', 'langsmith.metadata.LANGSMITH_TRACING': 'true', 'langsmith.metadata.LANGSMITH_TRACING_MODE': 'hybrid'}
+  invoke_agent: same trace True; parent = first 8 bytes of run id True; parent maps to run id by zero-pad ingest rule False; exported to experiment project only True
+=== context: exit 0
+  stderr: context: configure() -> True
+  stderr: context: client tracing mode langsmith
+  stderr: Run compression is not enabled. Please update to the latest version of LangSmith. Falling back to regular multipart ingestion.
+  REST calls: ['GET /info', 'GET /sessions', 'PATCH /sessions/33333333-3333-4333-8333-333333333333', 'POST /runs/multipart']
+  target run: id 01a228b9-041b-7a6d-86e5-224428a3916f trace 01a228b9-041b-7a6d-86e5-224428a3916f session spike-exp example 22222222-2222-4222-8222-222222222222
+  OTLP POST /otel/v1/traces destination headers {'langsmith-project': 'spike-exp'}
+    span 'chat function:model_fn:' trace 01a228b9041b7a6d86e5224428a3916f id 496ab06fb8e532a1 parent e22bbc6b130e6045 
+    span 'execute_tool read_file' trace 01a228b9041b7a6d86e5224428a3916f id 72c899119f5e8a8b parent e22bbc6b130e6045 
+    span 'chat function:model_fn:' trace 01a228b9041b7a6d86e5224428a3916f id 9684db0b7bf4dc49 parent e22bbc6b130e6045 
+    span 'invoke_agent reread' trace 01a228b9041b7a6d86e5224428a3916f id e22bbc6b130e6045 parent 01a228b9041b7a6d 
+  invoke_agent: same trace True; parent = first 8 bytes of run id True; parent maps to run id by zero-pad ingest rule False; exported to experiment project only True
+variants that point the agent span at the row run: ['hybrid', 'context']
