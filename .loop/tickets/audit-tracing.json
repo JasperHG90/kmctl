@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-tracing",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
@@ -123,8 +123,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "2214f3302e3c860cd7f25d082b81a493e3b192c276f8f84c3027db4d946bda6b",
   "intent": {
@@ -156,8 +156,14 @@
       "to": "verifying",
       "at": "2026-11-29T08:22:54+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-29T08:26:38+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-29T08:23:01+00:00"
+  "at": "2026-11-29T08:26:38+00:00"
 }
