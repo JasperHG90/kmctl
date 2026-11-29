@@ -331,7 +331,8 @@ no report. It writes its report to the job summary and keeps it as an
 `transcript.json`, and `history/` with every earlier report on the pull
 request). A second job, with `mode: publish`, posts it as one
 comment on the pull request when there is a finding at `low` or above (or
-the severity you choose), and replaces that comment on each run. A finding
+the severity you choose); each later run posts a new comment and hides the
+previous one as outdated. A finding
 never fails the check.
 
 To try the agent on your machine first and learn to read its report, follow
@@ -368,7 +369,7 @@ Publish mode takes two more:
 | Input | What it is |
 |---|---|
 | `min_severity` | the lowest severity (`info`, `low`, `medium` or `high`) that posts or updates the comment; default `low` |
-| `title` | the comment's heading, which also marks it so the next run replaces it; default `Knowledge audit` |
+| `title` | the comment's heading, which also marks it so the next run finds and hides it; default `Knowledge audit` |
 | `pr` | on a dispatch, the pull request to post to, from the previous job's `pr` output |
 | `head`, `audit_result` | with both, set the required `audit` commit status on `head`: success when `audit_result` is `success`, failure otherwise; needs `statuses: write` |
 
@@ -550,9 +551,13 @@ The comment is short: a count, one bullet per finding at or above
 `min_severity` (title, where, and one sentence), the pages that still hold,
 and a folded block with each fix, its evidence and the `kmctl verify`
 command for the holding pages. It says how many findings below
-`min_severity` it left out. A later run replaces it; when a run finds
-nothing at that severity, the comment says so. A run that fails or is skipped makes no report, so it leaves the last
-comment as it was, which may then be out of date. To title the comment
+`min_severity` it left out. Each later run posts a new comment, at the
+bottom of the thread where GitHub notifies people, and hides the previous
+audit comment as outdated, so earlier reports stay folded on the pull
+request. When a run finds nothing at that severity but an earlier comment
+exists, the new comment shows the counts and what was fixed. A run that
+fails or is skipped makes no report, so it posts nothing and leaves the last
+comment visible, which may then be out of date. To title the comment
 differently, set `title` under the publish step's `with:`.
 
 Each run on a pull request that changes a file a page names costs one model

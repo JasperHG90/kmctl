@@ -263,3 +263,11 @@ Two statements in the Decision are now narrower than the code
   dispatch it fails when the previous job refused the pull request (closed,
   a draft, from a fork, or not at the run's commit), and in the starter's
   workflow when `AUDIT_API_KEY` is missing. A finding still never fails it.
+
+## Correction, 2026-11-29, a comment per run
+
+Publish no longer replaces one comment on each push.
+[ADR 0062](0062-each-audit-run-posts-a-new-comment-and-hides-the-old.md)
+has each run post a new comment and hide the previous audit comment as
+outdated, so a re-run notifies and the current report sits at the bottom of
+the thread, with earlier reports folded but kept.

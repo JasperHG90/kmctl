@@ -477,3 +477,7 @@
 - Verified `prototypes/token-costs/README` (human:jasper).
 - Verified `architecture/audit-pipeline` (human:jasper).
 - Verified `architecture/overview` (human:jasper).
+
+## 2026-11-29
+
+- Added `decisions/0062-each-audit-run-posts-a-new-comment-and-hides-the-old` with `kmctl new decision`.

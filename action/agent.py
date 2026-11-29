@@ -1181,7 +1181,9 @@ RUN_LINK = re.compile(r"/actions/runs/(\d+)")
 
 
 def find_comment(pr: int, mark: str) -> dict | None:
-    """Return pull request ``pr``'s comment whose body starts with ``mark``, or None.
+    """Return pull request ``pr``'s newest comment whose body starts with ``mark``, or None.
+
+    Each run posts a new audit comment, so the newest is the last run's.
 
     Raises
     ------
@@ -1199,7 +1201,31 @@ def find_comment(pr: int, mark: str) -> dict | None:
     )
     flat = [c for page in pages for c in (page if isinstance(page, list) else [page])]
     # Only a body that starts with the mark is ours; a quote of it starts with "> ".
-    return next((c for c in flat if str(c.get("body", "")).startswith(mark)), None)
+    ours = [c for c in flat if str(c.get("body", "")).startswith(mark)]
+    return max(
+        ours,
+        key=lambda c: (str(c.get("created_at", "")), int(c.get("id", 0))),
+        default=None,
+    )
+
+
+def hide_outdated(comment: dict) -> None:
+    """Hide ``comment`` as outdated on its pull request with GraphQL ``minimizeComment``.
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot hide it.
+    """
+    gh(
+        "api",
+        "graphql",
+        "-f",
+        "query=mutation($id: ID!) { minimizeComment(input: {subjectId: $id, "
+        "classifier: OUTDATED}) { minimizedComment { isMinimized } } }",
+        "-f",
+        f"id={comment['node_id']}",
+    )
 
 
 class PullRequest(BaseModel):
@@ -1358,10 +1384,13 @@ def status(args: argparse.Namespace) -> int:
 
 
 def publish_comment(args: argparse.Namespace, report: Report, over: list) -> int:
-    """Post the report as one comment on pull request ``args.pr``, replacing the last one.
+    """Post the report as a new comment on pull request ``args.pr`` and hide the last one.
 
-    With nothing at or above the threshold and no earlier comment, it posts
-    nothing.
+    It posts when a finding is at or above the threshold, or when an earlier
+    audit comment needs its follow-up; with neither it posts nothing. It
+    then hides the newest earlier audit comment as outdated, the one the
+    last run left visible, so each run hides only its predecessor. A hide
+    that fails warns and still exits 0: the new comment is already up.
     """
     mark = COMMENT_MARK.format(title=args.title)
     link = run_link()
@@ -1373,40 +1402,28 @@ def publish_comment(args: argparse.Namespace, report: Report, over: list) -> int
                 file=sys.stderr,
             )
             return 0
-        body = f"{mark}\n## {args.title}\n\n"
-        if over:
-            body += render(report, args.min_severity)
-        else:
-            left = len(report.findings)
-            body += f"The latest run found nothing at or above {args.min_severity}" + (
-                f"; {left} finding(s) below it left out.\n" if left else ".\n"
-            )
+        body = f"{mark}\n## {args.title}\n\n" + render(report, args.min_severity)
         if link:
             body += f"\nRun and its report artifact: {link}\n"
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
             handle.write(body)
         try:
-            if earlier is not None:
-                gh(
-                    "api",
-                    "-X",
-                    "PATCH",
-                    f"repos/{{owner}}/{{repo}}/issues/comments/{earlier['id']}",
-                    "-F",
-                    f"body=@{handle.name}",
-                )
-                print(
-                    f"agent: replaced the audit comment on pull request #{args.pr}.",
-                    file=sys.stderr,
-                )
-            else:
-                gh("pr", "comment", str(args.pr), "--body-file", handle.name)
-                print(f"agent: commented on pull request #{args.pr}.", file=sys.stderr)
+            gh("pr", "comment", str(args.pr), "--body-file", handle.name)
+            print(f"agent: commented on pull request #{args.pr}.", file=sys.stderr)
         finally:
             os.unlink(handle.name)
     except GhFailed as err:
         print(f"agent: {err}", file=sys.stderr)
         return 1
+    if earlier is not None:
+        try:
+            hide_outdated(earlier)
+            print("agent: hid the previous audit comment as outdated.", file=sys.stderr)
+        except GhFailed as err:
+            print(
+                f"agent: warning: could not hide the previous audit comment: {err}",
+                file=sys.stderr,
+            )
     return 0
 
 
