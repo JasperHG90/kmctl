@@ -14,3 +14,4 @@
 {"at": "2026-11-29T07:58:15+00:00", "dispatched_at": "2026-11-29T07:55:49+00:00", "kind": "round-close", "n": 1, "outcome": "fail", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-29T07:57:24+00:00"}}
 {"at": "2026-11-29T07:58:39+00:00", "diff": {"added": [], "changed": {"r3": ["command"]}, "removed": []}, "grant": "g12", "hash": "07bea9b8fca8fc5b6d949f63368a35777655dea89cc9640b49c1ac5aa943c960", "kind": "signoff", "reason": "r3 now also runs the first-empty-run test, which its fails_when covers", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude", "step": "eval-sign"}
 {"at": "2026-11-29T08:03:38+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "fixing"}
+{"at": "2026-11-29T08:04:07+00:00", "by": "review fixed", "from": "fixing", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
