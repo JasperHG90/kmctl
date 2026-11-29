@@ -27,7 +27,7 @@
   },
   {
    "id": "r5",
-   "behavior": "the audit step's env takes LANGSMITH_API_KEY from a secret, LANGSMITH_TRACING, LANGSMITH_ENDPOINT and LANGSMITH_AGENT_ID from repository variables, LANGSMITH_AGENT_ENVIRONMENT from one defaulting to ci, no LANGSMITH_PROJECT, and no other job gets them",
+   "behavior": "the audit step's env takes LANGSMITH_API_KEY from a secret, LANGSMITH_TRACING, LANGSMITH_ENDPOINT and LANGSMITH_AGENT_ID from repository variables, LANGSMITH_AGENT_ENVIRONMENT from one defaulting to production, no LANGSMITH_PROJECT, and no other job gets them",
    "fails_when": "a value comes from the wrong place, the default is missing, or another job gets them",
    "command": "uv run pytest -q tests/scripts/test_workflows.py::test_knowledge_audit_passes_the_langsmith_environment"
   },

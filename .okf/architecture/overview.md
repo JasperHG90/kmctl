@@ -184,7 +184,7 @@ flowchart LR
     agentPy -- "write: --out" --> artifact
     agentPy -- "report.md" --> summary
     artifact -- "report.json, the only thing<br/>the two jobs share" --> publishPy
-    publishPy -- "gh pr comment, or replace<br/>the comment its title marks" --> summary
+    publishPy -- "gh pr comment, then hide<br/>the previous one as outdated" --> summary
     ci --> summary
 
     releaseYml -- "next version from the package's tags" --> nextVersion
@@ -385,10 +385,10 @@ kmctl, from the action's own checkout.
 - **publish** runs in a separate job on a fresh runner, the only one with
   `GH_TOKEN` and `pull-requests: write`. It downloads the artifact and runs
   `action/agent.py publish REPORT --pr N`: when a finding is at or above
-  `min_severity` (default low), it posts one comment on the pull request
-  marked with `title`, or replaces the earlier one; below the threshold it
-  replaces an earlier comment with one that says the latest run found
-  nothing, and with none it posts nothing. With no artifact it posts
+  `min_severity` (default low), or when an earlier audit comment exists, it
+  posts a new comment marked with `title` and hides the previous audit
+  comment as outdated (ADR 0062); with nothing at the threshold and no
+  earlier comment it posts nothing. With no artifact it posts
   nothing and passes.
 
 ## Releases

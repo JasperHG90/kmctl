@@ -725,14 +725,25 @@ def _pr_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "    value = args[args.index(flag) + 1]\n"
         "    return open(value[len(prefix):]).read()\n"
         "if args[:2] == ['pr', 'comment']:\n"
-        "    comments.append({'id': len(comments) + 1, 'body': body_of('--body-file')})\n"
-        "elif args[0] == 'api' and '-X' in args and args[args.index('-X') + 1] == 'PATCH':\n"
-        "    cid = int(next(a for a in args if '/issues/comments/' in a).rsplit('/', 1)[1])\n"
+        "    n = len(comments) + 1\n"
+        "    comments.append({'id': n, 'node_id': f'IC_{n}', 'created_at': f'2026-01-01T00:00:{n:02d}Z',\n"
+        "                     'body': body_of('--body-file'), 'minimized': None})\n"
+        "elif args[:2] == ['api', 'graphql']:\n"
+        "    import os\n"
+        "    if os.environ.get('FAKE_GH_MINIMIZE_FAILS'):\n"
+        "        sys.stderr.write('minimize refused')\n"
+        "        sys.exit(1)\n"
+        "    node = next(a for a in args if a.startswith('id=')).split('=', 1)[1]\n"
+        "    query = next(a for a in args if a.startswith('query='))\n"
         "    for c in comments:\n"
-        "        if c['id'] == cid:\n"
-        "            c['body'] = body_of('-F', 'body=@')\n"
+        "        if c['node_id'] == node:\n"
+        "            c['minimized'] = c['minimized'] or []\n"
+        "            c['minimized'].append('OUTDATED' if 'OUTDATED' in query else 'OTHER')\n"
+        "elif args[0] == 'api' and '-X' in args and args[args.index('-X') + 1] == 'PATCH':\n"
+        "    sys.stderr.write('edits are not expected')\n"
+        "    sys.exit(1)\n"
         "elif args[0] == 'api':\n"
-        "    print(json.dumps(comments))\n"
+        "    print(json.dumps([comments]))\n"
         "json.dump(comments, open(store, 'w'))\n"
     )
     (bin_dir / "gh").chmod(0o755)
@@ -740,25 +751,31 @@ def _pr_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return store
 
 
-def test_publish_pr_creates_then_replaces_comment(
+def test_publish_posts_a_new_comment_and_hides_the_old(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Each run posts a new comment and hides only its predecessor as outdated."""
     store = _pr_gh(tmp_path, monkeypatch)
     first = _report_file(tmp_path, ["high"])
 
     assert _publish(first) == 0
-    comments = json.loads(store.read_text())
-    assert len(comments) == 1 and "concept/0" in comments[0]["body"]
+    (one,) = json.loads(store.read_text())
+    assert "concept/0" in one["body"] and one["minimized"] is None
 
-    second = tmp_path / "second.json"
-    report = json.loads(first.read_text())
-    report["findings"][0]["title"] = "concept/changed"
-    second.write_text(json.dumps(report))
-    assert _publish(second) == 0
+    for title in ("concept/second", "concept/third"):
+        report = json.loads(first.read_text())
+        report["findings"][0]["title"] = title
+        first.write_text(json.dumps(report))
+        assert _publish(first) == 0
+
     comments = json.loads(store.read_text())
-    assert len(comments) == 1
-    assert "concept/changed" in comments[0]["body"]
-    assert "concept/0" not in comments[0]["body"]
+    assert [c["minimized"] for c in comments] == [["OUTDATED"], ["OUTDATED"], None]
+    assert "concept/third" in comments[2]["body"]
+    assert "concept/0" in comments[0]["body"], "earlier reports are kept, not edited"
+
+    monkeypatch.setenv("FAKE_GH_MINIMIZE_FAILS", "1")
+    assert _publish(first) == 0, "a failed hide warns and exits 0"
+    assert len(json.loads(store.read_text())) == 4
 
 
 def test_publish_default_threshold_posts_low_findings(
@@ -994,11 +1011,9 @@ def test_publish_lists_only_findings_at_or_above_the_threshold(
     report["findings"] = [report["findings"][1]]
     path.write_text(json.dumps(report))
     assert _publish(path, "--min-severity", "medium") == 0
-    (comment,) = json.loads(store.read_text())
-    assert (
-        "found nothing at or above medium; 1 finding(s) below it left out."
-        in comment["body"]
-    )
+    follow_up = json.loads(store.read_text())[-1]
+    assert "**No finding at or above medium**" in follow_up["body"]
+    assert "1 finding(s) below medium left out." in follow_up["body"]
 
 
 def test_publish_below_threshold_posts_nothing_new(
@@ -1013,16 +1028,29 @@ def test_publish_below_threshold_posts_nothing_new(
     assert "no comment was written" in capsys.readouterr().err
 
 
-def test_publish_below_threshold_replaces_an_earlier_comment(
+def test_publish_follow_up_shows_the_compact_report(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """With nothing at the threshold, a follow-up posts the compact report, delta and trail included."""
     store = _pr_gh(tmp_path, monkeypatch)
     assert _publish(_report_file(tmp_path, ["high"])) == 0
+    path = tmp_path / "report.json"
+    report = json.loads(path.read_text())
+    report["findings"] = []
+    report["previous_commit"] = "abc"
+    report["fixed_titles"] = ["concept/0"]
+    report["history_count"] = 1
+    path.write_text(json.dumps(report))
 
-    assert _publish(_report_file(tmp_path, ["low"]), "--min-severity", "high") == 0
+    assert _publish(path, "--min-severity", "high") == 0
 
-    (comment,) = json.loads(store.read_text())
-    assert "found nothing at or above high" in comment["body"]
+    comments = json.loads(store.read_text())
+    assert len(comments) == 2 and comments[0]["minimized"] == ["OUTDATED"]
+    body = comments[1]["body"]
+    assert "Since the last run: 1 fixed · 0 still open · 0 new" in body
+    assert "Fixed: concept/0." in body
+    assert "Trail: 1 earlier run(s)" in body
+    assert "found nothing" not in body
 
 
 def test_publish_custom_title_marks_the_comment(
@@ -1038,22 +1066,30 @@ def test_publish_custom_title_marks_the_comment(
     )
 
 
-def test_publish_pr_ignores_a_person_quoting_the_marker(
+def test_publish_never_hides_a_quoting_comment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A person's comment quoting the marker is neither followed nor hidden."""
     store = _pr_gh(tmp_path, monkeypatch)
     mark = agent.COMMENT_MARK.format(title="Knowledge audit")
     quoted = f"> {mark}\n> ## Knowledge audit\n\nIs this finding right?"
-    store.write_text(json.dumps([{"id": 1, "body": quoted}]))
+    person = {
+        "id": 1,
+        "node_id": "IC_1",
+        "created_at": "2026-01-01T00:00:01Z",
+        "body": quoted,
+        "minimized": None,
+    }
+    store.write_text(json.dumps([person]))
     report = _report_file(tmp_path, ["high"])
 
     assert _publish(report) == 0
     assert _publish(report) == 0
 
     comments = json.loads(store.read_text())
-    assert comments[0] == {"id": 1, "body": quoted}
-    assert len(comments) == 2
-    assert comments[1]["body"].startswith(mark)
+    assert comments[0] == person
+    assert [c["minimized"] for c in comments[1:]] == [["OUTDATED"], None]
+    assert comments[2]["body"].startswith(mark)
 
 
 def test_publish_fails_when_gh_fails(
@@ -1966,3 +2002,28 @@ def test_no_tracing_without_the_environment(
     assert "LangSmith did not set up tracing" in proc.stderr
     assert "one of local, development, staging, production" in proc.stderr
     assert "LANGSMITH_AGENT_ID ('kmctl')" in proc.stderr
+
+
+def test_previous_follows_the_newest_audit_comment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With two audit comments, previous downloads the newer one's run."""
+    mark = agent.COMMENT_MARK.format(title="Knowledge audit")
+    comments = [
+        {
+            "id": 1,
+            "created_at": "2026-01-01T00:00:01Z",
+            "body": f"{mark}\nRun and its report artifact: https://github.com/o/r/actions/runs/111\n",
+        },
+        {
+            "id": 2,
+            "created_at": "2026-01-01T00:00:02Z",
+            "body": f"{mark}\nRun and its report artifact: https://github.com/o/r/actions/runs/222\n",
+        },
+    ]
+    _prev_gh(tmp_path, monkeypatch, comments)
+    out = tmp_path / "prev"
+
+    assert agent.main(["previous", "--pr", "12", "--out", str(out)]) == 0
+
+    assert json.loads((out / "report.json").read_text()) == {"run": "222"}

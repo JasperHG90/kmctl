@@ -238,3 +238,11 @@ a release. This repository's workflow runs the pull request's own
 `action/agent.py` and `action/prompt.md`, so a same-repository pull request
 here can change what the audit does; review and branch protection see that
 change.
+
+## Correction, 2026-11-29, a comment per run
+
+Publish no longer replaces one comment on each push.
+[ADR 0062](0062-each-audit-run-posts-a-new-comment-and-hides-the-old.md)
+has each run post a new comment and hide the previous audit comment as
+outdated, so a re-run notifies and the current report sits at the bottom of
+the thread, with earlier reports folded but kept.
