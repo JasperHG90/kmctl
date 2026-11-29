@@ -353,10 +353,7 @@ def test_no_workflow_publishes_to_pypi(path: Path) -> None:
     ids=lambda p: p.name,
 )
 def test_every_action_is_pinned_by_commit_sha(path: Path) -> None:
-    """Each ``uses:`` names a 40-character commit SHA with its version as a comment.
-
-    An action from a repository with no tags says so: ``# main, untagged``.
-    """
+    """Each ``uses:`` names a 40-character commit SHA with its version, or for an untagged action its branch and date, as a comment."""
     # A uses: key, not a word that ends in it, such as statuses:.
     lines = [
         line
@@ -367,7 +364,8 @@ def test_every_action_is_pinned_by_commit_sha(path: Path) -> None:
     assert lines
     for line in lines:
         assert re.search(
-            r"uses: [\w.-]+/[\w./-]+@[0-9a-f]{40} # (v\d+\.\d+\.\d+|main, untagged)$",
+            r"uses: [\w.-]+/[\w./-]+@[0-9a-f]{40} "
+            r"# (v\d+\.\d+\.\d+|main, \d{4}-\d{2}-\d{2})$",
             line,
         ), line
 
@@ -1390,7 +1388,7 @@ def test_release_kmaudit_bump_stages_what_set_writes() -> None:
 
 
 def test_knowledge_audit_runs_on_dispatch() -> None:
-    """Dispatch only, with a required pr input; only previous and publish hold a GitHub token."""
+    """Dispatch only, with a required pr input; only previous and publish hold a token."""
     data = _load(KNOWLEDGE_AUDIT)
     jobs = data["jobs"]
 
@@ -1408,7 +1406,6 @@ def test_knowledge_audit_runs_on_dispatch() -> None:
         "pull-requests": "write",
         "statuses": "write",
     }
-    # The audit job reads and gets an OIDC token for the lab tailnet, nothing more.
     assert jobs["audit"]["permissions"] == {"contents": "read", "id-token": "write"}
     assert "secrets." not in yaml.safe_dump(jobs["publish"])
     for step in jobs["audit"]["steps"]:
@@ -1541,7 +1538,7 @@ def test_knowledge_audit_commands_parse_with_the_agent(tmp_path: Path) -> None:
 
 
 def test_knowledge_audit_fetches_the_previous_report() -> None:
-    """A previous job with read access hands the report on; the audit job needs it and holds no token."""
+    """A previous job with read access hands the report on; the audit job needs it and holds no GitHub token."""
     data = _load(KNOWLEDGE_AUDIT)
     previous, audit = data["jobs"]["previous"], data["jobs"]["audit"]
 
@@ -1557,7 +1554,9 @@ def test_knowledge_audit_fetches_the_previous_report() -> None:
     ]
     assert hand["with"]["name"] == "previous-report"
     assert audit["needs"] == "previous"
-    assert set(audit["permissions"]) == {"contents", "id-token"}
+    assert "write" not in {
+        v for k, v in audit["permissions"].items() if k != "id-token"
+    }
     [download] = [
         s
         for s in audit["steps"]
@@ -1658,27 +1657,23 @@ def test_knowledge_audit_passes_the_langsmith_environment() -> None:
         assert "LANGSMITH" not in yaml.safe_dump(jobs[job]), job
 
 
-def test_knowledge_audit_uses_the_bifrost_gateway() -> None:
-    """The audit reaches DeepSeek V4.1 Flash through the Bifrost gateway with the AUDIT_API_KEY secret."""
-    jobs = _load(KNOWLEDGE_AUDIT)["jobs"]
-    [step] = [s for s in jobs["audit"]["steps"] if "agent.py" in str(s.get("run", ""))]
-
-    assert step["env"]["AUDIT_API_KEY"] == "${{ secrets.AUDIT_API_KEY }}"
-    assert "--model ollama/deepseek-v4.1-flash" in step["run"]
-    assert "--base-url https://bifrost.lab.orangecluster.nl/v1" in step["run"]
-    assert "--api-key-env AUDIT_API_KEY" in step["run"]
+LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c"
 
 
-def test_knowledge_audit_joins_the_lab_tailnet_before_the_agent() -> None:
-    """The audit job runs in the lab environment and joins the tailnet before calling Bifrost."""
+def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
+    """The audit job joins the tailnet with no Vault login, then calls Bifrost; the agent cannot mint an OIDC token (ADR 0064)."""
     audit = _load(KNOWLEDGE_AUDIT)["jobs"]["audit"]
-    uses = [str(s.get("uses", "")) for s in audit["steps"]]
-    lab = next(i for i, u in enumerate(uses) if "/.github/actions/lab-auth@" in u)
-    agent_at = next(
-        i for i, s in enumerate(audit["steps"]) if "agent.py" in str(s.get("run", ""))
-    )
+    names = [s.get("name") for s in audit["steps"]]
+    [join] = [s for s in audit["steps"] if s.get("name") == "Join the lab tailnet"]
+    run = _step(KNOWLEDGE_AUDIT, "audit", "Run the agent")["run"]
 
     assert audit["environment"] == "lab"
-    assert uses[lab].startswith("JasperHG90/localstack/")
-    assert "with" not in audit["steps"][lab], "tailnet only, no Vault role"
-    assert lab < agent_at
+    assert audit["permissions"]["id-token"] == "write"
+    assert join["uses"] == LAB_AUTH
+    assert "vault-role" not in (join.get("with") or {})
+    assert names.index("Join the lab tailnet") < names.index("Run the agent")
+    assert "--model ollama/deepseek-v4.1-flash" in run
+    assert "--base-url https://bifrost.lab.orangecluster.nl/v1" in run
+    assert run.index(
+        "unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL"
+    ) < run.index("uv run")

@@ -73,9 +73,9 @@ jobs:
     needs: previous
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    # The lab Environment and an OIDC token let lab-auth put the runner on the
+    # lab tailnet, the only way to reach Bifrost (ADR 0064). No GitHub token.
     environment: lab
-    # A job-level block replaces the workflow's, so contents: read is listed
-    # again; id-token: write lets lab-auth join the tailnet.
     permissions:
       contents: read
       id-token: write
@@ -97,11 +97,14 @@ jobs:
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           enable-cache: false
-      # DeepSeek V4.1 Flash through our Bifrost gateway on the lab network:
-      # AUDIT_API_KEY holds the kmctl-ci virtual key, sent as a Bearer token. Any
-      # OpenAI-compatible endpoint works (Ollama, OpenRouter, a vendor's API):
-      # change --model and --base-url and put its key in AUDIT_API_KEY. A weaker
-      # model may miss drift. With no page in scope the agent calls no model.
+      # DeepSeek V4.1 Flash through the operator's Bifrost gateway, which only
+      # the lab tailnet reaches: AUDIT_API_KEY holds Bifrost's kmctl-ci virtual
+      # key (ADR 0064). Any provider works. Change base_url and model to your
+      # own endpoint (Ollama, Bifrost, OpenRouter, a vendor's API) and put its
+      # key in the AUDIT_API_KEY secret, or drop --base-url and name a
+      # PydanticAI provider, such as --model openai:gpt-5 with OPENAI_API_KEY
+      # set. A weaker model may miss drift. With no page in scope the agent
+      # calls no model.
       # The first run on a pull request has no previous report.
       - name: Download the previous report
         continue-on-error: true
@@ -109,9 +112,11 @@ jobs:
         with:
           name: previous-report
           path: ${{ runner.temp }}/previous-report
-      # Joins the lab tailnet so bifrost.lab.orangecluster.nl (192.168.2.30)
-      # is reachable. No vault-role: tailnet only, no Vault login.
-      - uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, untagged
+      # Joins the lab tailnet as an ephemeral tag:ci node, which reaches the
+      # lab's HTTPS edge only. No vault-role: no Vault login, which would
+      # refuse any branch but main.
+      - name: Join the lab tailnet
+        uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
       # --head: the checkout is a merge commit made for this run alone, so the
       # report records the pull request's head, which the next run has.
       - name: Run the agent
@@ -127,6 +132,8 @@ jobs:
           LANGSMITH_AGENT_ID: ${{ vars.LANGSMITH_AGENT_ID }}
           LANGSMITH_AGENT_ENVIRONMENT: ${{ vars.LANGSMITH_AGENT_ENVIRONMENT || 'production' }}
         run: |
+          # The agent's process gets no way to ask GitHub for an OIDC token.
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
           args=(run
             --model ollama/deepseek-v4.1-flash
             --base-url https://bifrost.lab.orangecluster.nl/v1
