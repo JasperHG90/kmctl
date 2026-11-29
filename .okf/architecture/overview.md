@@ -188,6 +188,7 @@ flowchart LR
     agentPy -. "reads, never commits or pushes" .-> repo
     agentPy -- "write: --out" --> artifact
     agentPy -- "report.md" --> summary
+    agentPy -. "only with LANGSMITH_TRACING=true:<br/>run, model requests, tool calls" .-> langsmith
     artifact -- "report.json, all publish<br/>gets from the audit job" --> publishPy
     publishPy -- "gh pr comment, then hide<br/>the previous one as outdated" --> summary
     ci --> summary
@@ -385,7 +386,9 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   one on an unchanged page, and one that covers a page outside the scope
   without an `added_because` saying why the change affects it, and `--head` records the pull request's head
   commit for the next run. `model` names any PydanticAI provider, or with `base_url`
-  any OpenAI-compatible endpoint. Its tools are `read_file`, `search_files`
+  any OpenAI-compatible endpoint. With `LANGSMITH_TRACING=true` and a key
+  it traces the run, its model requests and tool calls to LangSmith over
+  OTLP (ADR 0063). Its tools are `read_file`, `search_files`
   and `list_files`, which refuse any path outside the repository; it has no
   shell. It returns a typed report, writes `report.json`, `report.md`,
   `transcript.json` and `history/` (every earlier report on the pull
@@ -506,7 +509,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   and `packages/kmaudit/apm/claude/.apm/agents/kmaudit-check-writer.md`, `packages/kmaudit/src/kmaudit/mcp_server.py`,
   `packages/kmctl/apm/claude/.apm/instructions/`,
   `packages/kmctl/apm/antigravity/.apm/instructions/`; `action.yml`,
-  `action/knowledge-ci.sh`, `action/agent.py` (run and publish), `action/prompt.md` (the one
+  `action/knowledge-ci.sh`, `action/agent.py` (run, previous, status and publish), `action/prompt.md` (the one
   task); `.github/workflows/knowledge-audit.yml`.
 - Releases: `.github/workflows/release.yml`, `.github/workflows/release-tag.yml`,
   `scripts/release.py`, `scripts/next_release_version.py`,
