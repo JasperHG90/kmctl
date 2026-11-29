@@ -1,4 +1,0 @@
-# kmctl summary ack: .okf/summary.md was read against these concepts and still holds.
-at: 2026-11-29T17:57:19Z
-against:
-  - decisions/0062-each-audit-run-posts-a-new-comment-and-hides-the-old

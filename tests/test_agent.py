@@ -49,6 +49,7 @@ REPORT = {
             "subject": "README.md",
             "against": "itself",
             "evidence": ["README.md:1-2"],
+            "added_because": "",
         }
     ],
     "findings": [
@@ -947,7 +948,7 @@ def test_prompt_asks_for_short_fields() -> None:
     assert "summary: one or two sentences" in text
     assert "Do not list the pages that hold or a command" in text
     assert "subject is the page's path and nothing else" in text
-    assert "in its checked entry's against" in text
+    assert "added_because says why the change affects it" in text
     assert "End the summary with the pages that still hold" not in text
 
 
@@ -2084,3 +2085,57 @@ def test_no_tracing_without_the_environment(
     assert "LangSmith did not set up tracing" in proc.stderr
     assert "one of local, development, staging, production" in proc.stderr
     assert "LANGSMITH_AGENT_ID ('kmctl')" in proc.stderr
+
+
+def test_an_added_page_must_say_why(repo: Path, tmp_path: Path) -> None:
+    """A page outside the scope, checked or found, is sent back until added_because says why."""
+    (repo / "docs" / "other.md").write_text("# other\nsays x\n")
+    bare = {
+        **REPORT,
+        "checked": [
+            *REPORT["checked"],
+            {"subject": "docs/other.md", "against": "src/app.py", "evidence": []},
+        ],
+        "findings": [{**REPORT["findings"][0], "path": "docs/other.md"}],
+    }
+    why = {
+        **bare,
+        "checked": [
+            *REPORT["checked"],
+            {
+                "subject": "docs/other.md",
+                "against": "src/app.py",
+                "evidence": [],
+                "added_because": "it quotes x from src/app.py",
+            },
+        ],
+    }
+    rec = Recorder(reports=[bare, why])
+
+    assert _main(repo, tmp_path, FunctionModel(rec)) == 0
+
+    (retry,) = rec.retries
+    assert "docs/other.md: not in scope, and added_because is empty" in retry
+    assert "a finding on a page not in scope" in retry
+    assert "README.md" not in retry, "only pages under .okf/ and docs/ count"
+    markdown = (tmp_path / "out" / "report.md").read_text()
+    assert "(added: it quotes x from src/app.py)" in markdown
+
+
+def test_a_page_in_scope_needs_no_reason(repo: Path, tmp_path: Path) -> None:
+    """The page whose sources the change touched is checked without added_because."""
+    report = {
+        **REPORT,
+        "checked": [
+            {
+                "subject": "docs/how-to/run-it.md",
+                "against": "src/app.py",
+                "evidence": [],
+            }
+        ],
+    }
+    rec = Recorder(reports=[report])
+
+    assert _main(repo, tmp_path, FunctionModel(rec)) == 0
+
+    assert rec.retries == []

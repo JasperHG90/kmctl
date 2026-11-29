@@ -382,7 +382,8 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   changed files. With `--previous`, it adds the previous report's findings
   by id and the pages changed since its commit; the output validator sends
   back a report that leaves an earlier finding unanswered or raises a new
-  one on an unchanged page, and `--head` records the pull request's head
+  one on an unchanged page, and one that covers a page outside the scope
+  without an `added_because` saying why the change affects it, and `--head` records the pull request's head
   commit for the next run. `model` names any PydanticAI provider, or with `base_url`
   any OpenAI-compatible endpoint. Its tools are `read_file`, `search_files`
   and `list_files`, which refuse any path outside the repository; it has no

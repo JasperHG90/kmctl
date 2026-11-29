@@ -177,7 +177,9 @@ sed -n 179,181p packages/kmctl/src/kmctl/candidates.py
 
 The agent cannot make up a citation. The script notes each line that its
 `read_file` and `search_files` tools returned, and sends back any report
-that cites another line. After five retries the run fails with no report.
+that cites another line. It also sends back a report that covers a page
+outside the list without saying, in that page's `added_because`, why the
+change affects it. After five retries the run fails with no report.
 
 ### 8. Clean up
 

@@ -110,13 +110,15 @@ class Checked(BaseModel):
     subject: str = Field(
         description="The page's path relative to the repository, and nothing else."
     )
-    against: str = Field(
-        description=(
-            "What it was compared against, in a few words; for a page you added, "
-            "also why the change affects it."
-        )
-    )
+    against: str = Field(description="What it was compared against, in a few words.")
     evidence: list[str] = Field(description="path:line strings you read.")
+    added_because: str = Field(
+        default="",
+        description=(
+            "Only for a page that is not in the list of pages in scope: why the "
+            "change affects it. Leave it empty for a page in scope."
+        ),
+    )
 
 
 class Finding(BaseModel):
@@ -697,6 +699,29 @@ def first_sentence(text: str) -> str:
     return text
 
 
+def unexplained_additions(report: Report, scope: set[str]) -> list[str]:
+    """Return a problem for each page outside ``scope`` the report covers without saying why.
+
+    A page the agent added must say why the change affects it, in its checked
+    entry's ``added_because``; a finding on such a page needs that entry too.
+    """
+    explained = {
+        page_path(c.subject) for c in report.checked if c.added_because.strip()
+    }
+    problems = []
+    for c in report.checked:
+        path = page_path(c.subject)
+        if is_page(path) and path not in scope and path not in explained:
+            problems.append(f"{path}: not in scope, and added_because is empty")
+    for f in report.findings:
+        if is_page(f.path) and f.path not in scope and f.path not in explained:
+            problems.append(
+                f"{f.path}: a finding on a page not in scope needs a checked entry "
+                "whose added_because says why the change affects it"
+            )
+    return list(dict.fromkeys(problems))
+
+
 def page_path(subject: str) -> str:
     """Return the path a checked entry names, without a note an older report added after it."""
     words = subject.strip().split()
@@ -821,7 +846,10 @@ def render(report: Report, min_severity: str = "info") -> str:
     lines += [f"Checked ({len(report.checked)}):", ""]
     for c in report.checked:
         evidence = ", ".join(f"`{e}`" for e in c.evidence)
-        lines.append(f"- `{page_path(c.subject)}` against {c.against}: {evidence}")
+        added = f" (added: {c.added_because})" if c.added_because.strip() else ""
+        lines.append(
+            f"- `{page_path(c.subject)}` against {c.against}{added}: {evidence}"
+        )
     lines += ["", "</details>"]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
 
@@ -878,13 +906,15 @@ async def run_agent(
     max_requests: int,
     previous: Report | None = None,
     touched: set[str] | None = None,
+    scope: set[str] | None = None,
 ):
     """Run the agent once and return PydanticAI's result.
 
     The report goes back to the agent, up to ``OUTPUT_RETRIES`` times, while
     it cites a line the agent did not see, or, given ``previous``, while it
     leaves an earlier finding unanswered or keeps a new finding on a page not
-    in ``touched``.
+    in ``touched``, or, given ``scope``, while it covers a page outside it
+    without saying why.
     """
     agent = Agent(
         model,
@@ -902,6 +932,12 @@ async def run_agent(
                 "Cite only lines you read with read_file or got as a search_files "
                 "hit. Read or search these, or drop them, then send the report "
                 "again:\n" + "\n".join(f"- {b}" for b in bad)
+            )
+        if scope is not None and (added := unexplained_additions(report, scope)):
+            raise ModelRetry(
+                "Say why the change affects each page you added, in its checked "
+                "entry's added_because, or drop it, then send the report again:\n"
+                + "\n".join(f"- {a}" for a in added)
             )
         if previous is not None:
             ws.unanswered = state_problems(report, previous, touched or set())
@@ -1063,6 +1099,7 @@ def run(args: argparse.Namespace, model: Model | str | None = None) -> int:
                 args.max_requests,
                 previous,
                 touched,
+                {p.path for p in pages},
             )
         )
     except TimeoutError:
