@@ -29,7 +29,8 @@ jobs:
   # Looks the pull request up and refuses one that is closed, a draft, from a
   # fork, or whose head is not this run's commit; then reads the audit
   # comment and hands the report of the run it links to the audit job. Only
-  # this job and publish hold a token.
+  # this job and publish hold a GitHub token; the audit job gets only an OIDC
+  # token, for lab-auth to join the tailnet.
   previous:
     runs-on: ubuntu-latest
     outputs:
