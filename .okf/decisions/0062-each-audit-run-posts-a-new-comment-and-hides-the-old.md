@@ -6,9 +6,12 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-11-29T07:49:22Z
-status: draft
+status: stable
 sources:
   - resource: "action/agent.py"
+verified:
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
 ---
 
 # ADR 0062: Each audit run posts a new comment and hides the old

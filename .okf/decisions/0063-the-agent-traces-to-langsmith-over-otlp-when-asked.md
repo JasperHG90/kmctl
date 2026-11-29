@@ -6,10 +6,13 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-11-29T08:17:31Z
-status: draft
+status: stable
 sources:
   - resource: "action/agent.py"
   - resource: ".github/workflows/knowledge-audit.yml"
+verified:
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
 ---
 
 # ADR 0063: The agent traces to LangSmith over OTLP when asked

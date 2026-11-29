@@ -10,6 +10,8 @@ status: stable
 verified:
   - by: human:jasper
     at: 2026-11-27T20:42:36Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
 ---
 
 # Architecture overview

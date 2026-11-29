@@ -3,6 +3,8 @@ description: "Start a new repository from kmctl's copier template, keep it curre
 verified:
   - by: human:jasper
     at: 2026-11-27T20:44:03Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
 ---
 
 # Start a repository with kmctl-starter

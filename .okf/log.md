@@ -485,3 +485,17 @@
 ## 2026-11-29
 
 - Added `decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked` with `kmctl new decision`.
+- Accepted `decisions/0062-each-audit-run-posts-a-new-comment-and-hides-the-old` (human:jasperginn@gmail.com).
+- Accepted `decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked` (human:jasperginn@gmail.com).
+- Verified `architecture/overview` (human:jasper).
+- Verified `decisions/0025-the-starter-template-lives-in-kmctl-and-shares-its-release-tags` (human:jasper).
+- Verified `decisions/0026-the-kmctl-on-path-runs-the-release-a-project-s-lock-pins` (human:jasper).
+- Verified `decisions/0045-each-package-keeps-its-apm-package-and-version` (human:jasper).
+- Verified `decisions/0046-kmctl-works-from-code-toward-knowledge-and-kmaudit-from-knowledge-toward-code` (human:jasper).
+- Verified `decisions/0056-the-ci-action-fails-a-pull-request-whose-summary-is-behind` (human:jasper).
+- Verified `decisions/0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated` (human:jasper).
+- Verified `decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed` (human:jasper).
+- Verified `decisions/0061-the-reread-runs-on-demand-on-a-ready-pull-request` (human:jasper).
+- Verified `decisions/0062-each-audit-run-posts-a-new-comment-and-hides-the-old` (human:jasper).
+- Verified `decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked` (human:jasper).
+- Verified `summary` (human:jasper).

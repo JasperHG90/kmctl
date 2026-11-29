@@ -3,6 +3,8 @@ description: "Add kmctl's skills, rules and session hook for Claude Code or Anti
 verified:
   - by: human:jasper
     at: 2026-11-27T20:44:03Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
 ---
 
 # Install the plugin and the CI action
