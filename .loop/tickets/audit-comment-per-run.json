@@ -1,14 +1,32 @@
 {
   "schema_version": "1.0",
   "slug": "audit-comment-per-run",
-  "stage": "fixing",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 2,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 2,
+    "fingerprint": "9f6b6b96b7f335e0a1489734325dfc71575b394ffa23dabf5b80e6ae6a695d0e",
+    "tree": "7793e42d76b12d352b806b8a6f5c5d88310d4363",
+    "decisions": [
+      {
+        "finding": "reviewer:f4",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261129T081004+0000-3b32d60a",
+        "paths": [
+          ".okf/.acks/20261129T075841Z-8c0fe3df.yaml",
+          ".okf/.acks/20261129T080510Z-de0df0ca.yaml",
+          ".okf/architecture/overview.md"
+        ]
+      }
+    ],
+    "at": "2026-11-29T08:10:04+00:00"
+  },
   "ask": null,
   "split": "j-20261128T174909+0000-074e160c",
   "split_plan_hash": "4b4c83ac3521cecdb19182448d811f43c5684bec069b6f0f29f54cc02a7c2fc2",
@@ -162,8 +180,14 @@
       "to": "fixing",
       "at": "2026-11-29T08:05:03+00:00",
       "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-29T08:10:04+00:00",
+      "by": "review fixed"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-29T08:09:42+00:00"
+  "at": "2026-11-29T08:10:04+00:00"
 }
