@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-29T19:05:51+00:00'
+  at: '2026-11-29T19:06:22+00:00'
 slug: audit-eval-langsmith
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-eval-langsmith/1
@@ -24,7 +24,7 @@ uv run --no-config --with langsmith[otel]==0.16.2 --with pydantic-ai-slim[openai
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-eval-langsmith 1`.
+Exit 1 came from a wrong check, not from mixing. Two cases ran at once (max concurrent targets 2); each read_file read only its own temp dir (MARKER-A / MARKER-B) and each case's invoke_agent and execute_tool spans sat in its own target run's trace with parent = that run's id. The failing check counted the two `AsyncTarget` spans that the hybrid-mode client exports itself: they carry fresh trace ids, not the run tree's, so they sit apart from the agent spans. That is a placement fact for risk 1, not a leak between cases. Does not settle risk 2; spike 2 reruns with the check limited to agent spans.
 
 ## Files
 
