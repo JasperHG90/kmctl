@@ -129,3 +129,4 @@
 {"at": "2026-11-29T18:50:02+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "3ac32cfadb256b628bac6b613d06aa1f960e0c46", "subject": "docs: fix the three gaps the knowledge audit found"}
 {"at": "2026-11-29T18:50:36+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "a0651c2c8e9f728d044ad3c4e92dac8879a467e5", "subject": "ci: the workflow comment says the audit job holds only an OIDC token"}
 {"at": "2026-11-29T18:56:37+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "211989afdd957c077670549a1abdd4b512193161", "subject": "docs(okf): ADR 0060 gets a Correction for the audit job's OIDC token"}
+{"at": "2026-11-29T19:55:23+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "86c5fe573ba1c3dae268ef5af44e9c0952228596", "subject": "feat(action): the agent traces over plain OTLP to any collector (ADR 0065)"}
