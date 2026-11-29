@@ -1,8 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = [
-#   "langsmith[otel]==0.16.2",
-#   "opentelemetry-exporter-otlp>=1.45.2",
+#   "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+#   "opentelemetry-sdk>=1.45.2",
 #   "pydantic-ai-slim[openai]==2.57.0",
 #   "pyyaml>=6.0.3",
 # ]
@@ -986,59 +986,48 @@ def write_report(out: Path, report: Report, transcript: bytes) -> None:
     )
 
 
-#: The agent environments LangSmith accepts; it refuses any other.
-AGENT_ENVIRONMENTS = ("local", "development", "staging", "production")
+#: Where traces go; with neither set, the agent traces nothing.
+OTLP_ENDPOINT_VARS = (
+    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+)
+#: The service name traces carry when OTEL_SERVICE_NAME is unset.
+SERVICE_NAME = "kmctl-audit"
 
 
 def start_tracing():
-    """Send the agent's spans to LangSmith over OTLP when the environment asks; return the provider or None.
+    """Send the agent's spans to an OTLP collector when the environment names one; return the provider or None.
 
-    Tracing is on only with ``LANGSMITH_TRACING=true`` and ``LANGSMITH_API_KEY``
-    set. The spans go to the LangSmith agent address that
-    ``LANGSMITH_AGENT_ID`` and ``LANGSMITH_AGENT_ENVIRONMENT`` name, at
-    ``LANGSMITH_ENDPOINT``. A project and an agent address compete in
-    LangSmith, and with both it traces nothing, so a ``LANGSMITH_PROJECT``
-    beside the agent variables is left out with a note. A missing agent id
-    or environment defaults to ``kmctl`` and ``local``, with a note, rather
-    than leaving LangSmith to trace nothing. langsmith is imported only here.
+    Tracing is on when ``OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`` (used as given)
+    or ``OTEL_EXPORTER_OTLP_ENDPOINT`` (``/v1/traces`` appended) is set, and
+    off otherwise. Any OTLP/HTTP collector works, such as MLflow, Phoenix,
+    Langfuse or LangSmith: the exporter reads the standard ``OTEL_*``
+    variables, so ``OTEL_EXPORTER_OTLP_HEADERS`` carries a backend's auth or
+    routing headers (for MLflow, ``x-mlflow-experiment-id=ID``) and
+    ``OTEL_SERVICE_NAME`` and ``OTEL_RESOURCE_ATTRIBUTES`` label the traces.
+    The service name defaults to ``kmctl-audit``. OpenTelemetry is imported
+    only here.
     """
     env = os.environ
-    if env.get("LANGSMITH_TRACING", "").strip().lower() != "true" or not env.get(
-        "LANGSMITH_API_KEY"
-    ):
+    if not any(env.get(name, "").strip() for name in OTLP_ENDPOINT_VARS):
         return None
-    for name, default in (
-        ("LANGSMITH_AGENT_ID", "kmctl"),
-        ("LANGSMITH_AGENT_ENVIRONMENT", "local"),
-    ):
-        if not env.get(name):
-            print(
-                f"agent: tracing: {name} is unset, so it is {default}.", file=sys.stderr
-            )
-            env[name] = default
-    if env.pop("LANGSMITH_PROJECT", None):
-        print(
-            "agent: tracing: LANGSMITH_PROJECT is left out; traces go to the agent "
-            f"{env['LANGSMITH_AGENT_ID']} ({env['LANGSMITH_AGENT_ENVIRONMENT']}), and "
-            "LangSmith traces nothing when given both.",
-            file=sys.stderr,
-        )
-    from langsmith.integrations.otel import configure
     from opentelemetry import trace
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.sdk.resources import SERVICE_NAME as SERVICE_KEY
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-    if not configure():
-        print(
-            "agent: tracing: LangSmith did not set up tracing, so the run is not "
-            "traced; its warning above says why. Check LANGSMITH_AGENT_ID "
-            f"({env['LANGSMITH_AGENT_ID']!r}) and LANGSMITH_AGENT_ENVIRONMENT "
-            f"({env['LANGSMITH_AGENT_ENVIRONMENT']!r}, one of "
-            f"{', '.join(AGENT_ENVIRONMENTS)}).",
-            file=sys.stderr,
-        )
-        return None
+    # Given attributes beat the environment's, so only default an unnamed service.
+    named = env.get("OTEL_SERVICE_NAME") or "service.name=" in env.get(
+        "OTEL_RESOURCE_ATTRIBUTES", ""
+    )
+    resource = Resource.create({} if named else {SERVICE_KEY: SERVICE_NAME})
+    provider = TracerProvider(resource=resource)
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    trace.set_tracer_provider(provider)
     Agent.instrument_all()
-    provider = trace.get_tracer_provider()
-    return provider if hasattr(provider, "shutdown") else None
+    return provider
 
 
 def run(args: argparse.Namespace, model: Model | str | None = None) -> int:

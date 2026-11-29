@@ -500,3 +500,4 @@
 - Verified `decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked` (human:jasper).
 - Verified `summary` (human:jasper).
 - Added `decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet` with `kmctl new decision`.
+- Added `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` with `kmctl new decision`.

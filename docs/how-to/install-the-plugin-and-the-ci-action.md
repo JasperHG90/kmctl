@@ -541,25 +541,30 @@ did, and the run sends back any other. The comment then opens with what is
 fixed, still open and new. The first run on a pull request, or one after a
 rebase or force push that removed the last report's commit, starts fresh.
 
-**Trace runs in LangSmith.** Tracing is off unless you turn it on. Add the
-secret `LANGSMITH_API_KEY` and these repository variables, and pass them to
-the audit step's `env` (this repository's workflow and the starter's do):
+**Trace runs to an OpenTelemetry collector.** Tracing is off unless you turn
+it on. The agent sends its traces over OTLP/HTTP to any collector, such as
+MLflow, Phoenix, Langfuse or LangSmith, and reads only the standard
+OpenTelemetry variables. Set them as a repository variable and secret; this
+repository's workflow and the starter's pass them to the audit step's `env`:
 
 | Name | Kind | Value |
 |---|---|---|
-| `LANGSMITH_API_KEY` | secret | your LangSmith API key |
-| `LANGSMITH_TRACING` | variable | `true` |
-| `LANGSMITH_ENDPOINT` | variable | your region, such as `https://eu.api.smith.langchain.com` |
-| `LANGSMITH_AGENT_ID` | variable | the agent to trace to; default `kmctl` |
-| `LANGSMITH_AGENT_ENVIRONMENT` | variable | `local`, `development`, `staging` or `production`; the workflows default to `production` |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | variable | the collector's traces URL; setting it turns tracing on |
+| `OTEL_EXPORTER_OTLP_HEADERS` | secret | the collector's headers, as `key=value,key=value`: auth, and routing such as MLflow's experiment |
 
-The agent traces each run, model request and tool call to that LangSmith
-agent. A trace holds their content: the prompt, every file the agent read
-and the model's replies, so turn it on only for a repository whose content
-you are content to send to LangSmith. Do not set `LANGSMITH_PROJECT`: LangSmith treats a project and an
-agent as competing destinations and traces nothing with both, so the agent
-leaves it out and says so. Locally, export the same variables with
-`LANGSMITH_AGENT_ENVIRONMENT=local`.
+For example:
+
+| Collector | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | `OTEL_EXPORTER_OTLP_HEADERS` |
+|---|---|---|
+| MLflow 3.6 or later | `https://<mlflow server>/v1/traces` | `x-mlflow-experiment-id=<experiment id>` |
+| Phoenix | `http://<phoenix host>:6006/v1/traces` | none, or its API key |
+| LangSmith | `https://eu.api.smith.langchain.com/otel/v1/traces` | `x-api-key=<key>,Langsmith-Agent-Id=<agent>,Langsmith-Agent-Environment=production` |
+
+The agent traces each run, model request and tool call, with the service
+name `kmctl-audit` unless `OTEL_SERVICE_NAME` names another. A trace holds
+their content: the prompt, every file the agent read and the model's
+replies, so turn it on only for a collector you are content to send that to.
+Locally, export the same variables before `uv run action/agent.py run`.
 
 **Every report stays in the artifact.** Each run's `agent-report` artifact
 has a `history/` folder with every earlier report on the pull request since

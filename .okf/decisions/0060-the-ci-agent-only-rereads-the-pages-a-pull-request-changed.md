@@ -188,3 +188,12 @@ still holds no GitHub token, but in this repository's workflow it now has
 ([ADR 0064](0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet.md));
 the agent step unsets the OIDC request variables, so the agent cannot mint
 one. The starter's audit job holds no token at all.
+
+## Correction, 2026-11-29, tracing to any collector
+
+The agent no longer traces through LangSmith's SDK or reads the
+`LANGSMITH_*` variables.
+[ADR 0065](0065-the-agent-traces-over-plain-otlp-to-any-collector.md) has it
+send the same spans over plain OTLP/HTTP to any collector that
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` names, with `OTEL_EXPORTER_OTLP_HEADERS`
+for its headers; LangSmith is one such collector.

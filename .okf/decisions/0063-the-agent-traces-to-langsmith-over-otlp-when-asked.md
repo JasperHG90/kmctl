@@ -61,3 +61,12 @@ Rejected:
 - Turning tracing on is a repository setting: one secret and a few
   variables. A repository using the action sets the same in the step's env.
 - ADR 0060 gets a Correction that points here.
+
+## Correction, 2026-11-29, plain OTLP
+
+The agent no longer traces through LangSmith's SDK or reads the
+`LANGSMITH_*` variables.
+[ADR 0065](0065-the-agent-traces-over-plain-otlp-to-any-collector.md) has it
+send the same spans over plain OTLP/HTTP to any collector that
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` names, with `OTEL_EXPORTER_OTLP_HEADERS`
+for its headers; LangSmith is one such collector.

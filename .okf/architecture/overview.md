@@ -113,6 +113,7 @@ flowchart LR
     provider["any model provider<br/>or OpenAI-compatible endpoint"]
     decider["decision endpoint<br/>(Jev or Clef), per-user audit.toml"]
     langsmith["LangSmith (optional)"]
+    otlp["OTLP collector (optional):<br/>MLflow, Phoenix, Langfuse, LangSmith"]
     summary["job summary and<br/>pull request comment"]
 
     consumer -- "SessionStart hook:<br/>kmctl briefing" --> briefing
@@ -188,7 +189,7 @@ flowchart LR
     agentPy -. "reads, never commits or pushes" .-> repo
     agentPy -- "write: --out" --> artifact
     agentPy -- "report.md" --> summary
-    agentPy -. "only with LANGSMITH_TRACING=true:<br/>run, model requests, tool calls" .-> langsmith
+    agentPy -. "only with OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:<br/>run, model requests, tool calls" .-> otlp
     artifact -- "report.json, all publish<br/>gets from the audit job" --> publishPy
     publishPy -- "gh pr comment, then hide<br/>the previous one as outdated" --> summary
     ci --> summary
@@ -386,9 +387,9 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   one on an unchanged page, and one that covers a page outside the scope
   without an `added_because` saying why the change affects it, and `--head` records the pull request's head
   commit for the next run. `model` names any PydanticAI provider, or with `base_url`
-  any OpenAI-compatible endpoint. With `LANGSMITH_TRACING=true` and a key
-  it traces the run, its model requests and tool calls to LangSmith over
-  OTLP (ADR 0063). Its tools are `read_file`, `search_files`
+  any OpenAI-compatible endpoint. With `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
+  set it traces the run, its model requests and tool calls over OTLP/HTTP to
+  that collector, with `OTEL_EXPORTER_OTLP_HEADERS` for its headers (ADR 0065). Its tools are `read_file`, `search_files`
   and `list_files`, which refuse any path outside the repository; it has no
   shell. It returns a typed report, writes `report.json`, `report.md`,
   `transcript.json` and `history/` (every earlier report on the pull

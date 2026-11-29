@@ -1,4 +1,6 @@
 # kmctl summary ack: .okf/summary.md was read against these concepts and still holds.
-at: 2026-11-29T18:56:28Z
+at: 2026-11-29T19:53:40Z
 against:
+  - architecture/overview
   - decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed
+  - decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked

@@ -349,8 +349,9 @@ def test_prompt_names_draft_verify_and_summary_ack() -> None:
 def test_script_declares_the_tracing_dependencies() -> None:
     header = SCRIPT.read_text().split("# ///", 2)[1]
 
-    assert '"langsmith[otel]==0.16.2"' in header
-    assert "opentelemetry-exporter-otlp" in header
+    assert "opentelemetry-sdk" in header
+    assert "opentelemetry-exporter-otlp-proto-http" in header
+    assert "langsmith" not in header, "tracing is generic OTLP, not one vendor's SDK"
 
 
 # scope --------------------------------------------------------------------
@@ -1902,7 +1903,7 @@ def test_previous_follows_the_newest_audit_comment(
 
 
 class _Receiver:
-    """A local OTLP/HTTP endpoint that keeps each request's path, headers and span names."""
+    """A local OTLP/HTTP endpoint that keeps each request's path, headers, span names and service names."""
 
     def __init__(self) -> None:
         import http.server
@@ -1913,6 +1914,7 @@ class _Receiver:
         )
 
         self.requests: list[tuple[str, dict, list[str]]] = []
+        self.services: set[str] = set()
         receiver = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -1925,6 +1927,12 @@ class _Receiver:
                     for scope in resource.scope_spans
                     for span in scope.spans
                 ]
+                receiver.services |= {
+                    attr.value.string_value
+                    for resource in message.resource_spans
+                    for attr in resource.resource.attributes
+                    if attr.key == "service.name"
+                }
                 receiver.requests.append(
                     (self.path, {k.lower(): v for k, v in self.headers.items()}, names)
                 )
@@ -1959,7 +1967,7 @@ def _traced_run(
     clean = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith("LANGSMITH_") and k not in agent.TOKEN_VARS
+        if not k.startswith(("LANGSMITH_", "OTEL_")) and k not in agent.TOKEN_VARS
     }
     return subprocess.run(
         [
@@ -1983,35 +1991,45 @@ def _traced_run(
     )
 
 
-def _langsmith(receiver: _Receiver, **more: str) -> dict:
-    """The environment that turns tracing on, pointed at ``receiver``."""
+def _otlp(receiver: _Receiver, **more: str) -> dict:
+    """The environment that turns tracing on, pointed at ``receiver`` with an MLflow-style header."""
     return {
-        "LANGSMITH_TRACING": "true",
-        "LANGSMITH_ENDPOINT": receiver.url,
-        "LANGSMITH_API_KEY": "k",
-        "LANGSMITH_AGENT_ID": "kmctl",
-        "LANGSMITH_AGENT_ENVIRONMENT": "production",
+        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": f"{receiver.url}/v1/traces",
+        "OTEL_EXPORTER_OTLP_HEADERS": "x-mlflow-experiment-id=7",
         **more,
     }
 
 
-def test_run_traces_to_langsmith_when_asked(
+def test_run_traces_to_an_otlp_collector_when_asked(
     repo: Path, tmp_path: Path, receiver: _Receiver
 ) -> None:
-    """Spans for the run, a model request and a tool call reach the endpoint, addressed to the agent."""
-    proc = _traced_run(repo, tmp_path, _langsmith(receiver, LANGSMITH_PROJECT="demo"))
+    """Spans for the run, a model request and a tool call reach the endpoint with its headers."""
+    proc = _traced_run(repo, tmp_path, _otlp(receiver))
 
     assert receiver.requests, proc.stderr
     path, headers, _ = receiver.requests[0]
-    assert path == "/otel/v1/traces"
-    assert headers["langsmith-agent-id"] == "kmctl"
-    assert headers["langsmith-agent-environment"] == "production"
-    assert not any("project" in key for key in headers)
+    assert path == "/v1/traces"
+    assert headers["x-mlflow-experiment-id"] == "7"
+    assert receiver.services == {"kmctl-audit"}
     spans = receiver.spans
     assert any(s.startswith("invoke_agent") for s in spans), spans
     assert any(s.startswith("chat") for s in spans), spans
     assert any(s.startswith("execute_tool") for s in spans), spans
-    assert "LANGSMITH_PROJECT is left out" in proc.stderr
+
+
+def test_tracing_reads_the_standard_otel_variables(
+    repo: Path, tmp_path: Path, receiver: _Receiver
+) -> None:
+    """The base endpoint gets /v1/traces appended, and OTEL_SERVICE_NAME names the service."""
+    env = {
+        "OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url,
+        "OTEL_SERVICE_NAME": "docs-check",
+    }
+    proc = _traced_run(repo, tmp_path, env)
+
+    assert receiver.requests, proc.stderr
+    assert {path for path, _, _ in receiver.requests} == {"/v1/traces"}
+    assert receiver.services == {"docs-check"}
 
 
 #: A child process that runs the agent with a model slower than its time limit.
@@ -2040,7 +2058,7 @@ def test_tracing_flushes_on_timeout(
     clean = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith("LANGSMITH_") and k not in agent.TOKEN_VARS
+        if not k.startswith(("LANGSMITH_", "OTEL_")) and k not in agent.TOKEN_VARS
     }
     proc = subprocess.run(
         [
@@ -2060,7 +2078,7 @@ def test_tracing_flushes_on_timeout(
             "--timeout",
             "1",
         ],
-        env={**clean, **_langsmith(receiver)},
+        env={**clean, **_otlp(receiver)},
         capture_output=True,
         text=True,
         check=False,
@@ -2074,17 +2092,16 @@ def test_tracing_flushes_on_timeout(
 def test_no_tracing_without_the_environment(
     repo: Path, tmp_path: Path, receiver: _Receiver
 ) -> None:
-    """Without LANGSMITH_TRACING=true nothing is sent, and a refused environment says why."""
-    _traced_run(repo, tmp_path, {**_langsmith(receiver), "LANGSMITH_TRACING": "false"})
-    assert receiver.requests == []
+    """With no OTLP endpoint set nothing is sent, even with the old LANGSMITH_* variables."""
+    old = {
+        "LANGSMITH_TRACING": "true",
+        "LANGSMITH_ENDPOINT": receiver.url,
+        "LANGSMITH_API_KEY": "k",
+        "OTEL_EXPORTER_OTLP_HEADERS": "x-mlflow-experiment-id=7",
+    }
+    _traced_run(repo, tmp_path, old)
 
-    proc = _traced_run(
-        repo, tmp_path, _langsmith(receiver, LANGSMITH_AGENT_ENVIRONMENT="ci")
-    )
     assert receiver.requests == []
-    assert "LangSmith did not set up tracing" in proc.stderr
-    assert "one of local, development, staging, production" in proc.stderr
-    assert "LANGSMITH_AGENT_ID ('kmctl')" in proc.stderr
 
 
 def test_an_added_page_must_say_why(repo: Path, tmp_path: Path) -> None:

@@ -1636,25 +1636,22 @@ def test_knowledge_audit_settles_the_audit_status(tmp_path: Path) -> None:
         assert parsed.state == state, result
 
 
-LANGSMITH_ENV = {
-    "LANGSMITH_TRACING": "${{ vars.LANGSMITH_TRACING }}",
-    "LANGSMITH_ENDPOINT": "${{ vars.LANGSMITH_ENDPOINT }}",
-    "LANGSMITH_API_KEY": "${{ secrets.LANGSMITH_API_KEY }}",
-    "LANGSMITH_AGENT_ID": "${{ vars.LANGSMITH_AGENT_ID }}",
-    "LANGSMITH_AGENT_ENVIRONMENT": "${{ vars.LANGSMITH_AGENT_ENVIRONMENT || 'production' }}",
+OTLP_ENV = {
+    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "${{ vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}",
+    "OTEL_EXPORTER_OTLP_HEADERS": "${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}",
 }
 
 
-def test_knowledge_audit_passes_the_langsmith_environment() -> None:
-    """The agent step gets the LangSmith settings, the key from a secret; no other job gets them."""
+def test_knowledge_audit_passes_the_otlp_environment() -> None:
+    """The agent step gets the OTLP endpoint from a variable and headers from a secret; no other job does."""
     jobs = _load(KNOWLEDGE_AUDIT)["jobs"]
     [agent] = [s for s in jobs["audit"]["steps"] if "agent.py" in str(s.get("run", ""))]
 
-    for name, value in LANGSMITH_ENV.items():
+    for name, value in OTLP_ENV.items():
         assert agent["env"][name] == value, name
-    assert "LANGSMITH_PROJECT" not in agent["env"]
+    assert not [k for k in agent["env"] if k.startswith("LANGSMITH")]
     for job in ("previous", "publish"):
-        assert "LANGSMITH" not in yaml.safe_dump(jobs[job]), job
+        assert "OTEL_" not in yaml.safe_dump(jobs[job]), job
 
 
 LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c"
