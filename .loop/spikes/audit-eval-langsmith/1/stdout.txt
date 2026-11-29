@@ -1,0 +1,21 @@
+client otel_exporter set: True
+View the evaluation results for experiment: 'spike-880466ac' at:
+http://localhost/o/6db903b2-7f1d-401f-b890-16b493a30c09/datasets/5e08b0cf-c81f-445d-b78a-4d51551b100a/compare?selectedSessions=73f50a2c-9aff-411b-bae7-74d886e6de51
+
+
+max concurrent targets: 2
+rows: [({'summary': 'b'}, {'case': 'b'}), ({'summary': 'a'}, {'case': 'a'})]
+b {"run_id": "01a228b2-fb70-7c5c-bf7d-7cc243ffeea2", "trace_id": "01a228b2-fb70-7c5c-bf7d-7cc243ffeea2", "tool_content": "marker.txt, lines 1-1:\n1|MARKER-B\n[end of file]", "read": ["/tmp/case-b-6nhhscz6/marker.txt"]}
+a {"run_id": "01a228b2-fb69-72fe-b663-b3a1fb88f2b9", "trace_id": "01a228b2-fb69-72fe-b663-b3a1fb88f2b9", "tool_content": "marker.txt, lines 1-1:\n1|MARKER-A\n[end of file]", "read": ["/tmp/case-a-4mfolii8/marker.txt"]}
+span names: ['AsyncTarget', 'chat function:fn:', 'execute_tool read_file', 'invoke_agent agent']
+execute_tool read_file spans: 2
+case b: trace 01a228b2fb707c5cbf7d7cc243ffeea2 run-span 01a228b2fb707c5c tool spans 1
+case b chain: execute_tool read_file <- invoke_agent agent | top parent: 01a228b2fb707c5c
+case a: trace 01a228b2fb6972feb663b3a1fb88f2b9 run-span 01a228b2fb6972fe tool spans 1
+case a chain: execute_tool read_file <- invoke_agent agent | top parent: 01a228b2fb6972fe
+spans outside both case traces: ['AsyncTarget', 'AsyncTarget']
+FAIL: spans outside the case traces
+info: AsyncTarget span dc958704cda4687036ce0008f3d9a00a a15ac14a2c50a435 parent -
+info: AsyncTarget span aa3a64d8c2f4febc08f1921f29e6818c 7e83449ea859c276 parent -
+server calls: ['GET /info', 'PATCH /sessions/73f50a2c-9aff-411b-bae7-74d886e6de51', 'POST /otel/v1/traces', 'POST /runs/multipart', 'POST /sessions']
+RESULT: risk holds
