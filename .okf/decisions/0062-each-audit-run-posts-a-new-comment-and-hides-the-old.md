@@ -34,8 +34,10 @@ before left visible, so no comment is hidden twice. A hide that fails warns
 and leaves publish green, since the new comment is already up. A run with
 nothing at the threshold posts only when an earlier comment exists, and
 then shows the counts and what was fixed. A person's comment that quotes
-the marker is never followed or hidden. The `previous` job follows the
-newest audit comment.
+the marker is never followed or hidden, and only a bot's comment counts
+as an audit comment, so a person who pastes the marker cannot redirect the
+next run or get their comment hidden in place of the real one. The
+`previous` job follows the newest audit comment.
 
 Rejected:
 

@@ -1243,9 +1243,12 @@ RUN_LINK = re.compile(r"/actions/runs/(\d+)")
 
 
 def find_comment(pr: int, mark: str) -> dict | None:
-    """Return pull request ``pr``'s newest comment whose body starts with ``mark``, or None.
+    """Return pull request ``pr``'s newest bot comment whose body starts with ``mark``, or None.
 
-    Each run posts a new audit comment, so the newest is the last run's.
+    Each run posts a new audit comment, so the newest is the last run's. Only a
+    bot's comment counts (the workflow token posts as ``github-actions[bot]``),
+    so a person who pastes the mark can't redirect ``previous`` or get their
+    comment hidden in place of the real one.
 
     Raises
     ------
@@ -1263,7 +1266,12 @@ def find_comment(pr: int, mark: str) -> dict | None:
     )
     flat = [c for page in pages for c in (page if isinstance(page, list) else [page])]
     # Only a body that starts with the mark is ours; a quote of it starts with "> ".
-    ours = [c for c in flat if str(c.get("body", "")).startswith(mark)]
+    ours = [
+        c
+        for c in flat
+        if str(c.get("body", "")).startswith(mark)
+        and (c.get("user") or {}).get("type") == "Bot"
+    ]
     return max(
         ours,
         key=lambda c: (str(c.get("created_at", "")), int(c.get("id", 0))),

@@ -727,6 +727,7 @@ def _pr_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "if args[:2] == ['pr', 'comment']:\n"
         "    n = len(comments) + 1\n"
         "    comments.append({'id': n, 'node_id': f'IC_{n}', 'created_at': f'2026-01-01T00:00:{n:02d}Z',\n"
+        "                     'user': {'login': 'github-actions[bot]', 'type': 'Bot'},\n"
         "                     'body': body_of('--body-file'), 'minimized': None})\n"
         "elif args[:2] == ['api', 'graphql']:\n"
         "    import os\n"
@@ -1077,6 +1078,7 @@ def test_publish_never_hides_a_quoting_comment(
         "id": 1,
         "node_id": "IC_1",
         "created_at": "2026-01-01T00:00:01Z",
+        "user": {"login": "someone", "type": "User"},
         "body": quoted,
         "minimized": None,
     }
@@ -1360,11 +1362,16 @@ def test_run_without_previous_renders_as_before(repo: Path, tmp_path: Path) -> N
     assert report["commit"] == base != head
 
 
+#: The author GitHub gives a comment the workflow token posts.
+BOT = {"login": "github-actions[bot]", "type": "Bot"}
+
+
 def _prev_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, comments: list) -> Path:
     """Put a gh on PATH that lists ``comments`` and fakes ``run download``."""
     bin_dir = tmp_path / "prev-gh-bin"
     bin_dir.mkdir()
     calls = tmp_path / "prev-calls.jsonl"
+    comments = [{"user": BOT, **c} for c in comments]
     (bin_dir / "gh").write_text(
         f"#!{sys.executable}\n"
         "import json, os, sys\n"
@@ -1501,6 +1508,56 @@ def test_previous_takes_the_last_run_link(
     assert agent.main(["previous", "--pr", "12", "--out", str(out)]) == 0
 
     assert json.loads((out / "report.json").read_text()) == {"run": "222"}
+
+
+def test_previous_ignores_a_person_pasting_the_mark(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A newer comment that starts with the mark but comes from a person is not followed."""
+    mark = agent.COMMENT_MARK.format(title="Knowledge audit")
+    link = "Run and its report artifact: https://github.com/o/r/actions/runs/"
+    comments = [
+        {"id": 1, "created_at": "2026-01-01T00:00:01Z", "body": f"{mark}\n{link}111\n"},
+        {
+            "id": 2,
+            "created_at": "2026-01-01T00:00:02Z",
+            "user": {"login": "someone", "type": "User"},
+            "body": f"{mark}\n{link}999\n",
+        },
+    ]
+    _prev_gh(tmp_path, monkeypatch, comments)
+    out = tmp_path / "prev"
+
+    assert agent.main(["previous", "--pr", "12", "--out", str(out)]) == 0
+
+    assert json.loads((out / "report.json").read_text()) == {"run": "111"}
+
+
+def test_publish_hides_the_bot_comment_not_a_forged_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A person's comment that starts with the mark is left alone; the real audit comment is hidden."""
+    store = _pr_gh(tmp_path, monkeypatch)
+    report = _report_file(tmp_path, ["high"])
+    assert _publish(report) == 0
+    mark = agent.COMMENT_MARK.format(title="Knowledge audit")
+    comments = json.loads(store.read_text())
+    forged = {
+        "id": 2,
+        "node_id": "IC_2",
+        "created_at": "2026-01-01T00:00:02Z",
+        "user": {"login": "someone", "type": "User"},
+        "body": f"{mark}\n## Knowledge audit\n\nAll pages hold",
+        "minimized": None,
+    }
+    store.write_text(json.dumps([*comments, forged]))
+
+    assert _publish(report) == 0
+
+    real, person, new = json.loads(store.read_text())
+    assert real["minimized"] == ["OUTDATED"]
+    assert person == forged
+    assert new["minimized"] is None
 
 
 def test_empty_scope_notes_the_previous_findings(tmp_path: Path, repo: Path) -> None:
