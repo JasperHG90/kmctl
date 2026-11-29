@@ -55,8 +55,8 @@ inputs:
       timeout-minutes on the step, since a composite action cannot set it on
       its own steps. publish runs in a separate job (needs: the audit job,
       and pull-requests: write): it downloads report_name and posts it with
-      action/agent.py publish as one comment on the pull request, replaced on
-      each run. With no report it posts nothing and passes. The agent's job
+      action/agent.py publish as a new comment on the pull request, and hides
+      the previous audit comment as outdated. With no report it posts nothing and passes. The agent's job
       and this one share nothing but the artifact, so nothing the agent
       changed runs with the token.
     required: false
