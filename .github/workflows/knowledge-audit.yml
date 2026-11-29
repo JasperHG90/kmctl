@@ -132,8 +132,9 @@ jobs:
           if-no-files-found: ignore
 
   # A fresh runner that shares only the artifact with the agent's job, so
-  # nothing the agent changed runs with the token. It posts one comment on
-  # the pull request when there is a finding, and replaces it on each run. It
+  # nothing the agent changed runs with the token. It posts a new comment on
+  # the pull request when there is a finding or an earlier one to follow
+  # up, and hides that earlier one as outdated (ADR 0062). It
   # runs once the pull request was resolved, unless the run was cancelled; a
   # missing report posts nothing, and the failed audit job shows why.
   publish:

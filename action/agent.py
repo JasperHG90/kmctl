@@ -15,8 +15,8 @@ file changed since ``--base``, hands that list and the shipped prompt
 it writes an empty report without calling the model. The agent can only read,
 search and list files in the repository; it has no shell.
 
-``publish`` posts that report as one comment on a pull request, and replaces
-it on the next run, with ``gh``. Run it in a job of its own, which gets the
+``publish`` posts that report as a new comment on a pull request and hides the
+previous audit comment as outdated, with ``gh``. Run it in a job of its own, which gets the
 report as an artifact and nothing else from the agent's job, so nothing the
 agent changed runs with the token.
 """
@@ -50,7 +50,7 @@ from pydantic_ai.usage import UsageLimits
 HERE = Path(__file__).resolve().parent
 #: The task the agent gets, before the list of pages in scope.
 PROMPT = HERE / "prompt.md"
-#: Marks publish's pull request comment, so the next run finds and replaces it.
+#: Marks publish's pull request comments, so the next run finds the last and hides it.
 COMMENT_MARK = "<!-- kmctl-audit: {title} -->"
 
 READ_BYTES = 100_000
@@ -1181,7 +1181,9 @@ RUN_LINK = re.compile(r"/actions/runs/(\d+)")
 
 
 def find_comment(pr: int, mark: str) -> dict | None:
-    """Return pull request ``pr``'s comment whose body starts with ``mark``, or None.
+    """Return pull request ``pr``'s newest comment whose body starts with ``mark``, or None.
+
+    Each run posts a new audit comment, so the newest is the last run's.
 
     Raises
     ------
@@ -1199,7 +1201,31 @@ def find_comment(pr: int, mark: str) -> dict | None:
     )
     flat = [c for page in pages for c in (page if isinstance(page, list) else [page])]
     # Only a body that starts with the mark is ours; a quote of it starts with "> ".
-    return next((c for c in flat if str(c.get("body", "")).startswith(mark)), None)
+    ours = [c for c in flat if str(c.get("body", "")).startswith(mark)]
+    return max(
+        ours,
+        key=lambda c: (str(c.get("created_at", "")), int(c.get("id", 0))),
+        default=None,
+    )
+
+
+def hide_outdated(comment: dict) -> None:
+    """Hide ``comment`` as outdated on its pull request with GraphQL ``minimizeComment``.
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot hide it.
+    """
+    gh(
+        "api",
+        "graphql",
+        "-f",
+        "query=mutation($id: ID!) { minimizeComment(input: {subjectId: $id, "
+        "classifier: OUTDATED}) { minimizedComment { isMinimized } } }",
+        "-f",
+        f"id={comment['node_id']}",
+    )
 
 
 class PullRequest(BaseModel):
@@ -1358,10 +1384,13 @@ def status(args: argparse.Namespace) -> int:
 
 
 def publish_comment(args: argparse.Namespace, report: Report, over: list) -> int:
-    """Post the report as one comment on pull request ``args.pr``, replacing the last one.
+    """Post the report as a new comment on pull request ``args.pr`` and hide the last one.
 
-    With nothing at or above the threshold and no earlier comment, it posts
-    nothing.
+    It posts when a finding is at or above the threshold, or when an earlier
+    audit comment needs its follow-up; with neither it posts nothing. It
+    then hides the newest earlier audit comment as outdated, the one the
+    last run left visible, so each run hides only its predecessor. A hide
+    that fails warns and still exits 0: the new comment is already up.
     """
     mark = COMMENT_MARK.format(title=args.title)
     link = run_link()
@@ -1373,45 +1402,33 @@ def publish_comment(args: argparse.Namespace, report: Report, over: list) -> int
                 file=sys.stderr,
             )
             return 0
-        body = f"{mark}\n## {args.title}\n\n"
-        if over:
-            body += render(report, args.min_severity)
-        else:
-            left = len(report.findings)
-            body += f"The latest run found nothing at or above {args.min_severity}" + (
-                f"; {left} finding(s) below it left out.\n" if left else ".\n"
-            )
+        body = f"{mark}\n## {args.title}\n\n" + render(report, args.min_severity)
         if link:
             body += f"\nRun and its report artifact: {link}\n"
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
             handle.write(body)
         try:
-            if earlier is not None:
-                gh(
-                    "api",
-                    "-X",
-                    "PATCH",
-                    f"repos/{{owner}}/{{repo}}/issues/comments/{earlier['id']}",
-                    "-F",
-                    f"body=@{handle.name}",
-                )
-                print(
-                    f"agent: replaced the audit comment on pull request #{args.pr}.",
-                    file=sys.stderr,
-                )
-            else:
-                gh("pr", "comment", str(args.pr), "--body-file", handle.name)
-                print(f"agent: commented on pull request #{args.pr}.", file=sys.stderr)
+            gh("pr", "comment", str(args.pr), "--body-file", handle.name)
+            print(f"agent: commented on pull request #{args.pr}.", file=sys.stderr)
         finally:
             os.unlink(handle.name)
     except GhFailed as err:
         print(f"agent: {err}", file=sys.stderr)
         return 1
+    if earlier is not None:
+        try:
+            hide_outdated(earlier)
+            print("agent: hid the previous audit comment as outdated.", file=sys.stderr)
+        except GhFailed as err:
+            print(
+                f"agent: warning: could not hide the previous audit comment: {err}",
+                file=sys.stderr,
+            )
     return 0
 
 
 def publish(args: argparse.Namespace) -> int:
-    """Run the ``publish`` command: post the report as one pull request comment.
+    """Run the ``publish`` command: post the report as a new pull request comment, hiding the last.
 
     A missing report, from an audit that was skipped or failed, posts nothing
     and exits 0.
@@ -1604,12 +1621,12 @@ def parser() -> argparse.ArgumentParser:
     )
     p = sub.add_parser(
         "publish",
-        help="Post a report as one pull request comment.",
+        help="Post a report as a new pull request comment and hide the last one.",
         description=(
-            "Post report.json as one comment on pull request --pr with gh, marked "
-            "with --title, and replace that comment on the next run. With no "
-            "finding at or above --min-severity and no earlier comment, post "
-            "nothing. With no report.json, post nothing and exit 0. Needs gh, "
+            "Post report.json as a new comment on pull request --pr with gh, marked "
+            "with --title, and hide the previous audit comment as outdated. With "
+            "nothing at or above --min-severity and no earlier comment, post "
+            "nothing; with an earlier one, post the counts and what was fixed. With no report.json, post nothing and exit 0. Needs gh, "
             "GH_TOKEN and pull-requests: write; run it in a job of its own, not "
             "the agent's. Exit codes: 0 done, 1 gh failed, 2 a bad option or an "
             "unreadable report."
@@ -1627,7 +1644,7 @@ def parser() -> argparse.ArgumentParser:
         "--min-severity",
         choices=SEVERITIES,
         default="low",
-        help="The lowest severity that posts or updates the comment. Default: low.",
+        help="The lowest severity that posts a comment when no earlier one exists. Default: low.",
     )
     p.add_argument(
         "--title",
