@@ -536,6 +536,26 @@ did, and the run sends back any other. The comment then opens with what is
 fixed, still open and new. The first run on a pull request, or one after a
 rebase or force push that removed the last report's commit, starts fresh.
 
+**Trace runs in LangSmith.** Tracing is off unless you turn it on. Add the
+secret `LANGSMITH_API_KEY` and these repository variables, and pass them to
+the audit step's `env` (this repository's workflow and the starter's do):
+
+| Name | Kind | Value |
+|---|---|---|
+| `LANGSMITH_API_KEY` | secret | your LangSmith API key |
+| `LANGSMITH_TRACING` | variable | `true` |
+| `LANGSMITH_ENDPOINT` | variable | your region, such as `https://eu.api.smith.langchain.com` |
+| `LANGSMITH_AGENT_ID` | variable | the agent to trace to; default `kmctl` |
+| `LANGSMITH_AGENT_ENVIRONMENT` | variable | `local`, `development`, `staging` or `production`; the workflows default to `production` |
+
+The agent traces each run, model request and tool call to that LangSmith
+agent. A trace holds their content: the prompt, every file the agent read
+and the model's replies, so turn it on only for a repository whose content
+you are content to send to LangSmith. Do not set `LANGSMITH_PROJECT`: LangSmith treats a project and an
+agent as competing destinations and traces nothing with both, so the agent
+leaves it out and says so. Locally, export the same variables with
+`LANGSMITH_AGENT_ENVIRONMENT=local`.
+
 **Every report stays in the artifact.** Each run's `agent-report` artifact
 has a `history/` folder with every earlier report on the pull request since
 its first audit comment, numbered in run order with its commit, so the

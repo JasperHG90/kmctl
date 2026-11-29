@@ -642,7 +642,7 @@ def test_pr_audit_on_writes_the_audit_workflow(template: Path, tmp_path: Path) -
         "base": "${{ needs.previous.outputs.base }}",
         "head": "${{ needs.previous.outputs.head }}",
     }
-    assert run["env"] == {"AUDIT_API_KEY": "${{ secrets.AUDIT_API_KEY }}"}
+    assert run["env"]["AUDIT_API_KEY"] == "${{ secrets.AUDIT_API_KEY }}"
     assert "if" not in run
     post = _kmctl_step(_audit_steps(wf, "publish"))
     assert post == {
@@ -1138,3 +1138,23 @@ def test_docs_decision_records_why_and_the_costs() -> None:
         "file://",
     ):
         assert words in text, words
+
+
+def test_pr_audit_passes_the_langsmith_environment(
+    template: Path, tmp_path: Path
+) -> None:
+    """The rendered audit step gets the LangSmith settings, the key from a secret, no project."""
+    out = tmp_path / "demo"
+    assert _copier(template, out, "pr_audit=true").returncode == 0
+    jobs = yaml.safe_load((out / AUDIT_WF).read_text())["jobs"]
+    env = _kmctl_step(jobs["audit"]["steps"])["env"]
+
+    assert env["LANGSMITH_API_KEY"] == "${{ secrets.LANGSMITH_API_KEY }}"
+    for name in ("LANGSMITH_TRACING", "LANGSMITH_ENDPOINT", "LANGSMITH_AGENT_ID"):
+        assert env[name] == f"${{{{ vars.{name} }}}}", name
+    assert env["LANGSMITH_AGENT_ENVIRONMENT"] == (
+        "${{ vars.LANGSMITH_AGENT_ENVIRONMENT || 'production' }}"
+    )
+    assert "LANGSMITH_PROJECT" not in env
+    for job in ("previous", "publish"):
+        assert "LANGSMITH" not in yaml.safe_dump(jobs[job]), job

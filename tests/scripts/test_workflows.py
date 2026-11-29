@@ -1630,3 +1630,24 @@ def test_knowledge_audit_settles_the_audit_status(tmp_path: Path) -> None:
         parsed = parser.parse_args(args)
         assert parsed.command == "status" and parsed.sha == "abc123"
         assert parsed.state == state, result
+
+
+LANGSMITH_ENV = {
+    "LANGSMITH_TRACING": "${{ vars.LANGSMITH_TRACING }}",
+    "LANGSMITH_ENDPOINT": "${{ vars.LANGSMITH_ENDPOINT }}",
+    "LANGSMITH_API_KEY": "${{ secrets.LANGSMITH_API_KEY }}",
+    "LANGSMITH_AGENT_ID": "${{ vars.LANGSMITH_AGENT_ID }}",
+    "LANGSMITH_AGENT_ENVIRONMENT": "${{ vars.LANGSMITH_AGENT_ENVIRONMENT || 'production' }}",
+}
+
+
+def test_knowledge_audit_passes_the_langsmith_environment() -> None:
+    """The agent step gets the LangSmith settings, the key from a secret; no other job gets them."""
+    jobs = _load(KNOWLEDGE_AUDIT)["jobs"]
+    [agent] = [s for s in jobs["audit"]["steps"] if "agent.py" in str(s.get("run", ""))]
+
+    for name, value in LANGSMITH_ENV.items():
+        assert agent["env"][name] == value, name
+    assert "LANGSMITH_PROJECT" not in agent["env"]
+    for job in ("previous", "publish"):
+        assert "LANGSMITH" not in yaml.safe_dump(jobs[job]), job
