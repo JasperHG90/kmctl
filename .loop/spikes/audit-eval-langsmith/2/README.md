@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-29T19:07:06+00:00'
+  at: '2026-11-29T19:07:23+00:00'
 slug: audit-eval-langsmith
 n: 2
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike audit-eval-langsmith/2
@@ -24,7 +24,8 @@ uv run --no-config --with langsmith[otel]==0.16.2 --with pydantic-ai-slim[openai
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note audit-eval-langsmith 2`.
+The risk does not hold for mixing. langsmith 0.16.2 `aevaluate(max_concurrency=2)` ran two async in-process targets at once (max concurrent 2). Each target built `action/agent.py`'s Workspace at its own temp dir and called `run_agent` with a FunctionModel, after one `configure()` and one `Agent.instrument_all()` for the process. Each read_file got only its own marker and read only its own dir. With `LANGSMITH_TRACING_MODE=hybrid`, each case's `invoke_agent`, `chat` and `execute_tool` spans carried that case's target run trace id, and `invoke_agent`'s parent was that run's id, first 8 bytes. No agent span landed in the other case's trace or outside both. agent.py keeps no module-level state that leaked; the target contract needs no subprocess.
+Limits: offline, against a fake LangSmith server; temp dirs, not git worktrees; 2 cases. The hybrid client's own `AsyncTarget` spans carry fresh trace ids that do not match the run tree's, and LangSmith maps a span id to a run id right-aligned, so whether the agent spans show under the row in the real UI is still risk 1.
 
 ## Files
 
