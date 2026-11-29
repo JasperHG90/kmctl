@@ -1651,3 +1651,19 @@ def test_knowledge_audit_passes_the_langsmith_environment() -> None:
     assert "LANGSMITH_PROJECT" not in agent["env"]
     for job in ("previous", "publish"):
         assert "LANGSMITH" not in yaml.safe_dump(jobs[job]), job
+
+
+def test_knowledge_audit_takes_the_model_from_repository_variables() -> None:
+    """The model and endpoint are repository variables, read through env, with Ollama as the default."""
+    jobs = _load(KNOWLEDGE_AUDIT)["jobs"]
+    [step] = [s for s in jobs["audit"]["steps"] if "agent.py" in str(s.get("run", ""))]
+
+    assert (
+        step["env"]["AUDIT_MODEL"] == "${{ vars.AUDIT_MODEL || 'deepseek-v4.1-flash' }}"
+    )
+    assert step["env"]["AUDIT_BASE_URL"] == (
+        "${{ vars.AUDIT_BASE_URL || 'https://ollama.com/v1' }}"
+    )
+    assert '--model "$AUDIT_MODEL"' in step["run"]
+    assert '--base-url "$AUDIT_BASE_URL"' in step["run"]
+    assert "vars." not in step["run"], "variables go through env, not into the script"
