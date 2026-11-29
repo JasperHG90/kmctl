@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "audit-tracing",
-  "plan_hash": "2214f3302e3c860cd7f25d082b81a493e3b192c276f8f84c3027db4d946bda6b",
+  "plan_hash": "df3ae7d337739a41e71f99c0f79a8bc0cfc1f9c9790e6323bf1fa42973e976dd",
   "problems": [
     {
       "id": "P1",
@@ -52,7 +52,7 @@
         "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja",
         "packages/kmctl/tests/test_starter.py"
       ],
-      "checked_by": "workflow tests that the audit step's env takes `LANGSMITH_API_KEY` from a secret, `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT` and `LANGSMITH_AGENT_ID` from repository variables and `LANGSMITH_AGENT_ENVIRONMENT` from one defaulting to `ci`, sets no `LANGSMITH_PROJECT`, and that no other job gets them",
+      "checked_by": "workflow tests that the audit step's env takes `LANGSMITH_API_KEY` from a secret, `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT` and `LANGSMITH_AGENT_ID` from repository variables and `LANGSMITH_AGENT_ENVIRONMENT` from one defaulting to `production`, sets no `LANGSMITH_PROJECT`, and that no other job gets them",
       "seen_by": "operator"
     },
     {
