@@ -73,6 +73,12 @@ jobs:
     needs: previous
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    environment: lab
+    # A job-level block replaces the workflow's, so contents: read is listed
+    # again; id-token: write lets lab-auth join the tailnet.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Stop unless the pull request was resolved
         env:
@@ -91,8 +97,8 @@ jobs:
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           enable-cache: false
-      # DeepSeek V4.1 Flash through our Bifrost gateway: AUDIT_API_KEY holds a
-      # Bifrost virtual key (sk-bf-...), sent as a Bearer token. Any
+      # DeepSeek V4.1 Flash through our Bifrost gateway on the lab network:
+      # AUDIT_API_KEY holds the kmctl-ci virtual key, sent as a Bearer token. Any
       # OpenAI-compatible endpoint works (Ollama, OpenRouter, a vendor's API):
       # change --model and --base-url and put its key in AUDIT_API_KEY. A weaker
       # model may miss drift. With no page in scope the agent calls no model.
@@ -103,6 +109,9 @@ jobs:
         with:
           name: previous-report
           path: ${{ runner.temp }}/previous-report
+      # Joins the lab tailnet so bifrost.lab.orangecluster.nl (192.168.2.30)
+      # is reachable. No vault-role: tailnet only, no Vault login.
+      - uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, untagged
       # --head: the checkout is a merge commit made for this run alone, so the
       # report records the pull request's head, which the next run has.
       - name: Run the agent
