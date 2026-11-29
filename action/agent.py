@@ -1,6 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = [
+#   "langsmith[otel]==0.16.2",
+#   "opentelemetry-exporter-otlp>=1.45.2",
 #   "pydantic-ai-slim[openai]==2.57.0",
 #   "pyyaml>=6.0.3",
 # ]
@@ -948,6 +950,59 @@ def write_report(out: Path, report: Report, transcript: bytes) -> None:
     )
 
 
+#: The agent environments LangSmith accepts; it refuses any other.
+AGENT_ENVIRONMENTS = ("local", "development", "staging", "production")
+
+
+def start_tracing():
+    """Send the agent's spans to LangSmith over OTLP when the environment asks; return the provider or None.
+
+    Tracing is on only with ``LANGSMITH_TRACING=true`` and ``LANGSMITH_API_KEY``
+    set. The spans go to the LangSmith agent address that
+    ``LANGSMITH_AGENT_ID`` and ``LANGSMITH_AGENT_ENVIRONMENT`` name, at
+    ``LANGSMITH_ENDPOINT``. A project and an agent address compete in
+    LangSmith, and with both it traces nothing, so a ``LANGSMITH_PROJECT``
+    beside the agent variables is left out with a note. A missing agent id
+    or environment defaults to ``kmctl`` and ``local``, with a note, rather
+    than leaving LangSmith to trace nothing. langsmith is imported only here.
+    """
+    env = os.environ
+    if env.get("LANGSMITH_TRACING", "").strip().lower() != "true" or not env.get(
+        "LANGSMITH_API_KEY"
+    ):
+        return None
+    for name, default in (
+        ("LANGSMITH_AGENT_ID", "kmctl"),
+        ("LANGSMITH_AGENT_ENVIRONMENT", "local"),
+    ):
+        if not env.get(name):
+            print(
+                f"agent: tracing: {name} is unset, so it is {default}.", file=sys.stderr
+            )
+            env[name] = default
+    if env.pop("LANGSMITH_PROJECT", None):
+        print(
+            "agent: tracing: LANGSMITH_PROJECT is left out; traces go to the agent "
+            f"{env['LANGSMITH_AGENT_ID']} ({env['LANGSMITH_AGENT_ENVIRONMENT']}), and "
+            "LangSmith traces nothing when given both.",
+            file=sys.stderr,
+        )
+    from langsmith.integrations.otel import configure
+    from opentelemetry import trace
+
+    if not configure():
+        print(
+            "agent: tracing: LangSmith did not set up tracing, so the run is not "
+            "traced. LANGSMITH_AGENT_ENVIRONMENT must be one of "
+            f"{', '.join(AGENT_ENVIRONMENTS)}, not {env['LANGSMITH_AGENT_ENVIRONMENT']!r}.",
+            file=sys.stderr,
+        )
+        return None
+    Agent.instrument_all()
+    provider = trace.get_tracer_provider()
+    return provider if hasattr(provider, "shutdown") else None
+
+
 def run(args: argparse.Namespace, model: Model | str | None = None) -> int:
     """Run the ``run`` command; ``model`` overrides ``--model`` (for tests)."""
     repo = Path(args.repo).resolve()
@@ -994,6 +1049,7 @@ def run(args: argparse.Namespace, model: Model | str | None = None) -> int:
         touched = pages_touched(repo, previous.commit, head)
         prompt += earlier_text(previous, touched)
     prompt += history_digest(history)
+    tracer = start_tracing()
     try:
         result = asyncio.run(
             run_agent(
@@ -1028,6 +1084,10 @@ def run(args: argparse.Namespace, model: Model | str | None = None) -> int:
         else:
             print(f"agent: stopped; the model failed: {err}", file=sys.stderr)
         return 1
+    finally:
+        # Send what was traced, also when the run failed or ran out of time.
+        if tracer is not None:
+            tracer.shutdown()
     report = result.output
     report.commit = head
     report.history_count = len(history)

@@ -111,6 +111,13 @@ jobs:
         env:
           AUDIT_API_KEY: ${{ secrets.AUDIT_API_KEY }}
           PREVIOUS: ${{ runner.temp }}/previous-report/report.json
+          # Traces to LangSmith when the repository variable LANGSMITH_TRACING
+          # is true and the LANGSMITH_API_KEY secret is set (ADR 0063).
+          LANGSMITH_TRACING: ${{ vars.LANGSMITH_TRACING }}
+          LANGSMITH_ENDPOINT: ${{ vars.LANGSMITH_ENDPOINT }}
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+          LANGSMITH_AGENT_ID: ${{ vars.LANGSMITH_AGENT_ID }}
+          LANGSMITH_AGENT_ENVIRONMENT: ${{ vars.LANGSMITH_AGENT_ENVIRONMENT || 'production' }}
         run: |
           args=(run
             --model deepseek-v4.1-flash

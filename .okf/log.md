@@ -481,3 +481,7 @@
 ## 2026-11-29
 
 - Added `decisions/0062-each-audit-run-posts-a-new-comment-and-hides-the-old` with `kmctl new decision`.
+
+## 2026-11-29
+
+- Added `decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked` with `kmctl new decision`.
