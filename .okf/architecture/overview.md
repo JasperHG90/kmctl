@@ -184,7 +184,7 @@ flowchart LR
     agentPy -- "write: --out" --> artifact
     agentPy -- "report.md" --> summary
     artifact -- "report.json, the only thing<br/>the two jobs share" --> publishPy
-    publishPy -- "gh pr comment, or replace<br/>the comment its title marks" --> summary
+    publishPy -- "gh pr comment, then hide<br/>the previous one as outdated" --> summary
     ci --> summary
 
     releaseYml -- "next version from the package's tags" --> nextVersion
