@@ -402,3 +402,7 @@
 - Added `decisions/0061-the-reread-runs-on-demand-on-a-ready-pull-request` with `kmctl new decision`.
 - Added `decisions/0059-kmctl-verify-takes-a-folder-id` with `kmctl new decision`.
 - Accepted `decisions/0059-kmctl-verify-takes-a-folder-id` (human:jasper).
+
+## 2026-11-29
+
+- Added `decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked` with `kmctl new decision`.

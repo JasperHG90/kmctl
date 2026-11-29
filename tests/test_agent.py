@@ -345,13 +345,11 @@ def test_prompt_names_draft_verify_and_summary_ack() -> None:
     assert "kmctl summary ack" in text
 
 
-def test_script_has_no_tracing() -> None:
-    text = SCRIPT.read_text()
-    header = text.split("# ///", 2)[1]
+def test_script_declares_the_tracing_dependencies() -> None:
+    header = SCRIPT.read_text().split("# ///", 2)[1]
 
-    assert "opentelemetry" not in header
-    assert "LANGFUSE" not in text
-    assert "Instrumentation" not in text
+    assert '"langsmith[otel]==0.16.2"' in header
+    assert "opentelemetry-exporter-otlp" in header
 
 
 # scope --------------------------------------------------------------------
@@ -1779,3 +1777,190 @@ def test_render_names_the_trail() -> None:
     assert "Trail" not in agent.render(
         agent.Report(summary="S.", checked=[], findings=[])
     )
+
+
+# tracing to LangSmith ---------------------------------------------------------
+
+
+class _Receiver:
+    """A local OTLP/HTTP endpoint that keeps each request's path, headers and span names."""
+
+    def __init__(self) -> None:
+        import http.server
+        import threading
+
+        from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
+            ExportTraceServiceRequest,
+        )
+
+        self.requests: list[tuple[str, dict, list[str]]] = []
+        receiver = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                message = ExportTraceServiceRequest.FromString(body)
+                names = [
+                    span.name
+                    for resource in message.resource_spans
+                    for scope in resource.scope_spans
+                    for span in scope.spans
+                ]
+                receiver.requests.append(
+                    (self.path, {k.lower(): v for k, v in self.headers.items()}, names)
+                )
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *args: object) -> None:
+                pass
+
+        self.server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    @property
+    def spans(self) -> list[str]:
+        """Every span name received."""
+        return [n for _, _, names in self.requests for n in names]
+
+
+@pytest.fixture
+def receiver():
+    """A running local OTLP receiver, shut down after the test."""
+    found = _Receiver()
+    yield found
+    found.server.shutdown()
+
+
+def _traced_run(
+    repo: Path, tmp_path: Path, env: dict, *extra: str
+) -> subprocess.CompletedProcess:
+    """Run the script with the offline test model in its own process, so tracing set-up stays there."""
+    clean = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("LANGSMITH_") and k not in agent.TOKEN_VARS
+    }
+    return subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "run",
+            "--model",
+            "test",
+            "--base",
+            "base",
+            "--repo",
+            str(repo),
+            "--out",
+            str(tmp_path / "out"),
+            *extra,
+        ],
+        env={**clean, **env},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _langsmith(receiver: _Receiver, **more: str) -> dict:
+    """The environment that turns tracing on, pointed at ``receiver``."""
+    return {
+        "LANGSMITH_TRACING": "true",
+        "LANGSMITH_ENDPOINT": receiver.url,
+        "LANGSMITH_API_KEY": "k",
+        "LANGSMITH_AGENT_ID": "kmctl",
+        "LANGSMITH_AGENT_ENVIRONMENT": "production",
+        **more,
+    }
+
+
+def test_run_traces_to_langsmith_when_asked(
+    repo: Path, tmp_path: Path, receiver: _Receiver
+) -> None:
+    """Spans for the run, a model request and a tool call reach the endpoint, addressed to the agent."""
+    proc = _traced_run(repo, tmp_path, _langsmith(receiver, LANGSMITH_PROJECT="demo"))
+
+    assert receiver.requests, proc.stderr
+    path, headers, _ = receiver.requests[0]
+    assert path == "/otel/v1/traces"
+    assert headers["langsmith-agent-id"] == "kmctl"
+    assert headers["langsmith-agent-environment"] == "production"
+    assert not any("project" in key for key in headers)
+    spans = receiver.spans
+    assert any(s.startswith("invoke_agent") for s in spans), spans
+    assert any(s.startswith("chat") for s in spans), spans
+    assert any(s.startswith("execute_tool") for s in spans), spans
+    assert "LANGSMITH_PROJECT is left out" in proc.stderr
+
+
+#: A child process that runs the agent with a model slower than its time limit.
+SLOW_RUN = """
+import importlib.util, sys, time
+from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
+spec = importlib.util.spec_from_file_location("ci_agent", sys.argv[1])
+agent = importlib.util.module_from_spec(spec)
+sys.modules["ci_agent"] = agent
+spec.loader.exec_module(agent)
+
+def slow(messages, info):
+    if len(messages) == 1:
+        return ModelResponse(parts=[ToolCallPart("read_file", {"path": "README.md"})])
+    time.sleep(5)
+
+sys.exit(agent.main(sys.argv[2:], model=FunctionModel(slow)))
+"""
+
+
+def test_tracing_flushes_on_timeout(
+    repo: Path, tmp_path: Path, receiver: _Receiver
+) -> None:
+    """A run stopped by its time limit still sends what it traced."""
+    clean = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("LANGSMITH_") and k not in agent.TOKEN_VARS
+    }
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            SLOW_RUN,
+            str(SCRIPT),
+            "run",
+            "--model",
+            "unused",
+            "--base",
+            "base",
+            "--repo",
+            str(repo),
+            "--out",
+            str(tmp_path / "out"),
+            "--timeout",
+            "1",
+        ],
+        env={**clean, **_langsmith(receiver)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 1 and "time limit" in proc.stderr, proc.stderr
+    spans = receiver.spans
+    assert any(s.startswith("execute_tool") for s in spans), spans
+
+
+def test_no_tracing_without_the_environment(
+    repo: Path, tmp_path: Path, receiver: _Receiver
+) -> None:
+    """Without LANGSMITH_TRACING=true nothing is sent, and a refused environment says why."""
+    _traced_run(repo, tmp_path, {**_langsmith(receiver), "LANGSMITH_TRACING": "false"})
+    assert receiver.requests == []
+
+    proc = _traced_run(
+        repo, tmp_path, _langsmith(receiver, LANGSMITH_AGENT_ENVIRONMENT="ci")
+    )
+    assert receiver.requests == []
+    assert "must be one of local, development, staging, production" in proc.stderr

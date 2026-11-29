@@ -157,3 +157,10 @@ The reread no longer runs on every `pull_request` push.
 [ADR 0061](0061-the-reread-runs-on-demand-on-a-ready-pull-request.md) runs
 it on `workflow_dispatch`, started on a ready pull request's branch, with a
 check a repository can require.
+
+## Correction, 2026-11-29, tracing
+
+The agent traces again, to LangSmith only and only when asked:
+[ADR 0063](0063-the-agent-traces-to-langsmith-over-otlp-when-asked.md)
+sends its run, model requests and tool calls over OTLP when
+`LANGSMITH_TRACING` is `true` and a key is set.
