@@ -179,3 +179,12 @@ latest run found nothing. Neither holds now:
 has each run post a new comment and hide the previous audit comment as
 outdated. With nothing at or above `min_severity`, a run posts only when an
 earlier audit comment exists, and then the counts and what was fixed.
+
+## Correction, 2026-11-29, an OIDC token for the tailnet
+
+The previous-report Correction says the audit job still holds no token. It
+still holds no GitHub token, but in this repository's workflow it now has
+`id-token: write`, so lab-auth can join the lab tailnet to reach Bifrost
+([ADR 0064](0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet.md));
+the agent step unsets the OIDC request variables, so the agent cannot mint
+one. The starter's audit job holds no token at all.
