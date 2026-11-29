@@ -365,7 +365,7 @@ Publish mode takes two more:
 
 | Input | What it is |
 |---|---|
-| `min_severity` | the lowest severity (`info`, `low`, `medium` or `high`) that posts or updates the comment; default `low` |
+| `min_severity` | the lowest severity (`info`, `low`, `medium` or `high`) the new comment lists; with nothing at or above it, a run posts only to follow up an earlier comment; default `low` |
 | `title` | the comment's heading, which also marks it so the next run finds and hides it; default `Knowledge audit` |
 | `pr` | on a dispatch, the pull request to post to, from the previous job's `pr` output |
 | `head`, `audit_result` | with both, set the required `audit` commit status on `head`: success when `audit_result` is `success`, failure otherwise; needs `statuses: write` |
@@ -612,7 +612,7 @@ The agent reads your repository's files, so anything checked into it,
 secrets included, is in its view, and its findings quote what it read into
 the pull request comment.
 
-`pull-requests: write` lets the publish job post and replace its comment.
+`pull-requests: write` lets the publish job post its comment and hide the previous one.
 When the audit fails or is skipped, publish finds no report, posts nothing
 and passes, and the last comment stays as it was.
 

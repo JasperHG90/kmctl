@@ -92,9 +92,9 @@ inputs:
     default: 30m
   min_severity:
     description: >-
-      Publish mode: the lowest severity (info, low, medium or high) that posts
-      or updates the comment; below it, an earlier comment says the latest run
-      found nothing, and with none no comment is written. Default low, so
+      Publish mode: the lowest severity (info, low, medium or high) the new
+      comment lists; with nothing at or above it, a run posts only when an
+      earlier audit comment exists, and then the counts and what was fixed. Default low, so
       the comment lists every finding but notes.
     required: false
     default: low

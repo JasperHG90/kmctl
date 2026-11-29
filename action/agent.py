@@ -15,8 +15,8 @@ file changed since ``--base``, hands that list and the shipped prompt
 it writes an empty report without calling the model. The agent can only read,
 search and list files in the repository; it has no shell.
 
-``publish`` posts that report as one comment on a pull request, and replaces
-it on the next run, with ``gh``. Run it in a job of its own, which gets the
+``publish`` posts that report as a new comment on a pull request and hides the
+previous audit comment as outdated, with ``gh``. Run it in a job of its own, which gets the
 report as an artifact and nothing else from the agent's job, so nothing the
 agent changed runs with the token.
 """
@@ -50,7 +50,7 @@ from pydantic_ai.usage import UsageLimits
 HERE = Path(__file__).resolve().parent
 #: The task the agent gets, before the list of pages in scope.
 PROMPT = HERE / "prompt.md"
-#: Marks publish's pull request comment, so the next run finds and replaces it.
+#: Marks publish's pull request comments, so the next run finds the last and hides it.
 COMMENT_MARK = "<!-- kmctl-audit: {title} -->"
 
 READ_BYTES = 100_000
@@ -1428,7 +1428,7 @@ def publish_comment(args: argparse.Namespace, report: Report, over: list) -> int
 
 
 def publish(args: argparse.Namespace) -> int:
-    """Run the ``publish`` command: post the report as one pull request comment.
+    """Run the ``publish`` command: post the report as a new pull request comment, hiding the last.
 
     A missing report, from an audit that was skipped or failed, posts nothing
     and exits 0.
@@ -1621,12 +1621,12 @@ def parser() -> argparse.ArgumentParser:
     )
     p = sub.add_parser(
         "publish",
-        help="Post a report as one pull request comment.",
+        help="Post a report as a new pull request comment and hide the last one.",
         description=(
-            "Post report.json as one comment on pull request --pr with gh, marked "
-            "with --title, and replace that comment on the next run. With no "
-            "finding at or above --min-severity and no earlier comment, post "
-            "nothing. With no report.json, post nothing and exit 0. Needs gh, "
+            "Post report.json as a new comment on pull request --pr with gh, marked "
+            "with --title, and hide the previous audit comment as outdated. With "
+            "nothing at or above --min-severity and no earlier comment, post "
+            "nothing; with an earlier one, post the counts and what was fixed. With no report.json, post nothing and exit 0. Needs gh, "
             "GH_TOKEN and pull-requests: write; run it in a job of its own, not "
             "the agent's. Exit codes: 0 done, 1 gh failed, 2 a bad option or an "
             "unreadable report."
@@ -1644,7 +1644,7 @@ def parser() -> argparse.ArgumentParser:
         "--min-severity",
         choices=SEVERITIES,
         default="low",
-        help="The lowest severity that posts or updates the comment. Default: low.",
+        help="The lowest severity that posts a comment when no earlier one exists. Default: low.",
     )
     p.add_argument(
         "--title",
