@@ -53,10 +53,13 @@ Measured on this repository (main, first-parent, since 2026-10-01): 67 of
 194 non-loop commits touched `.okf/log.md`, one merge-conflict site that git
 history already covers.
 
-Outcome that shows it worked: on a repository with an `.okf/log.md`, running
-`kmctl new decision`, `kmctl decision accept`, `kmctl decision supersede`,
-`kmctl mv` and `kmctl init` leaves the log byte for byte unchanged, and
-`kmctl init` on an empty repository writes no `.okf/log.md`.
+Outcome that shows it worked: on a repository with an `.okf/log.md`,
+creating a concept, accepting a decision, superseding one, renaming a concept
+and running `kmctl init` leave the log byte for byte unchanged, and
+`kmctl init` on an empty repository writes no `.okf/log.md`. The tests drive
+the library functions behind those verbs (`new_concept`, the accept function,
+supersede, mv) and `kmctl init`, which `kmctl-thin-cli` keeps, so they hold
+whichever of the two tickets lands first (review finding p2, plan round 2).
 
 ## Problems
 
@@ -76,7 +79,7 @@ Outcome that shows it worked: on a repository with an `.okf/log.md`, running
 - fixes: P1
 - needs: none
 - touches: `packages/kmctl/src/kmctl/concepts.py`, `packages/kmctl/src/kmctl/supersede.py`, `packages/kmctl/src/kmctl/mv.py`, `packages/kmctl/src/kmctl/scaffold.py`, `packages/kmctl/src/kmctl/accept.py`, `packages/kmctl/src/kmctl/verify.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/tests/test_init.py`, `packages/kmctl/tests/test_mv.py`, `packages/kmctl/tests/test_supersede.py`, `packages/kmctl/tests/test_new_concept.py`, `packages/kmctl/tests/test_decision_accept.py`
-- checked by: tests that `kmctl new`, `decision accept`, `decision supersede`, `mv`, `init` (and `verify`, if it still exists) leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and its first decision (`scaffold._write_first_decision`, which reads the log today) is written without error and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no verb's help or `--json` names a log line
+- checked by: tests that the library functions behind `new`, `decision accept`, `decision supersede` and `mv`, and `kmctl init` (and `verify`, if it still exists), leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and its first decision (`scaffold._write_first_decision`, which reads the log today) is written without error and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no kept verb's help or `--json`, nor any MCP tool description once `kmctl-mcp-server` lands, names a log line
 - seen by: operator
 
 ### O2: A decision record: kmctl writes nothing to the log
