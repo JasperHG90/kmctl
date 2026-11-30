@@ -1,0 +1,4 @@
+# kmctl summary ack: .okf/summary.md was read against these concepts and still holds.
+at: 2026-11-30T08:56:57Z
+against:
+  - proposals/kmctl-helps-write-knowledge-and-checks-only-its-structure

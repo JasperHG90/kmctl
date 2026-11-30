@@ -399,3 +399,7 @@
 - Verified `decisions/0058-a-draft-decision-does-not-put-the-summary-behind` (human:jasper).
 - Added `decisions/0059-kmctl-verify-takes-a-folder-id` with `kmctl new decision`.
 - Accepted `decisions/0059-kmctl-verify-takes-a-folder-id` (human:jasper).
+
+## 2026-11-30
+
+- Added `proposals/kmctl-helps-write-knowledge-and-checks-only-its-structure` with `kmctl new proposal`.
