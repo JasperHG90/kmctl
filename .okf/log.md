@@ -514,3 +514,5 @@
 - Verified `decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked` (human:jasper).
 - Verified `decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet` (human:jasper).
 - Verified `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` (human:jasper).
+- Accepted `decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet` (human:jasperginn@gmail.com).
+- Accepted `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` (human:jasperginn@gmail.com).

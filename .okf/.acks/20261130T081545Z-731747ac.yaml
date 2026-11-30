@@ -1,0 +1,5 @@
+# kmctl summary ack: .okf/summary.md was read against these concepts and still holds.
+at: 2026-11-30T08:15:45Z
+against:
+  - decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet
+  - decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector

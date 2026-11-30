@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-11-29T17:38:48Z
-status: draft
+status: stable
 sources:
   - resource: ".github/workflows/knowledge-audit.yml"
 verified:
