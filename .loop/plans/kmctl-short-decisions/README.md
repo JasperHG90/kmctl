@@ -10,6 +10,7 @@ generated:
 slug: kmctl-short-decisions
 epic: kmctl-structure-only
 depends_on:
+- kmctl-decision-quality
 - kmctl-decision-bar
 - kmctl-accept-by-suggestion
 priority: null
