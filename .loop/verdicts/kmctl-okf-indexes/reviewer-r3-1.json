@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "before the merge, a slug rename that keeps its number was reported as a number clash",
+      "anchor": "packages/kmctl/src/kmctl/checks.py:700",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the clash message for two records both new on the branch pointed at the wrong fix",
+      "anchor": "packages/kmctl/src/kmctl/checks.py:735",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "bfdb67aa753fa104cb2e4a067de9ffa2ea9934b1e6f69f8af35724fbaa42d318",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T16:48:00+00:00",
+  "checklist": null
+}
