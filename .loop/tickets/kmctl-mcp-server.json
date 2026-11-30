@@ -1,13 +1,19 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-mcp-server",
-  "stage": "planning",
+  "stage": "blocked",
   "attempts": 0,
   "plan_rounds": 3,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
-  "blocker": null,
+  "blocker": {
+    "code": "plan-cap",
+    "message": "the plan round cap (3) is reached",
+    "plan_hash": "9c78e7aa9732b4a2ab721f17259bdcaa0b8bcffdb9f27044a43d57a6eb4c0dd6",
+    "at": "2026-11-30T17:37:28+00:00",
+    "resign_eval": false
+  },
   "fix": null,
   "ask": null,
   "split": "j-20261130T173716+0000-d37cae92",
@@ -71,8 +77,14 @@
       "to": "planning",
       "at": "2026-11-30T11:49:49+00:00",
       "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "blocked",
+      "at": "2026-11-30T17:37:28+00:00",
+      "by": "review start"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T17:37:17+00:00"
+  "at": "2026-11-30T17:37:28+00:00"
 }
