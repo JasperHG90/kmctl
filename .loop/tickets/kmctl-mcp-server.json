@@ -5,7 +5,7 @@
   "attempts": 0,
   "plan_rounds": 3,
   "review_rounds": 0,
-  "extra_plan_rounds": 0,
+  "extra_plan_rounds": 1,
   "extra_review_rounds": 0,
   "blocker": {
     "code": "plan-cap",
@@ -40,7 +40,14 @@
     }
   ],
   "waivers": [],
-  "overrides": [],
+  "overrides": [
+    {
+      "edge": "plan-cap",
+      "reason": "plan passed round 3; the only change since is citing spike:kmctl-mcp-server/1, which settles risk 2 (agy starts a uvx git+ MCP server from the project config); the operator told the agent to settle this risk",
+      "by": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "at": "2026-11-30T17:37:42+00:00"
+    }
+  ],
   "round": {
     "kind": "plan",
     "n": 3,
@@ -86,5 +93,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T17:37:28+00:00"
+  "at": "2026-11-30T17:37:42+00:00"
 }
