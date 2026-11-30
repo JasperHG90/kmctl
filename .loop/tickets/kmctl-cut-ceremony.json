@@ -1,14 +1,42 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-cut-ceremony",
-  "stage": "fixing",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 1,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "a6c26c8638727988e09b5b3dd8264856a9bb97391828776259da5063de15e743",
+    "tree": "fb8175f61f1e40e95bda50fb5e2c11c1e6da0dca",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          ".okf/architecture/overview.md"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261130T170547+0000-d71501cc",
+        "paths": [
+          ".claude/rules/docs-layout.md",
+          "packages/kmctl/apm/antigravity/.apm/instructions/docs-layout.instructions.md",
+          "packages/kmctl/apm/claude/.apm/instructions/docs-layout.instructions.md",
+          "packages/kmctl/tests/test_apm_package.py"
+        ]
+      }
+    ],
+    "at": "2026-11-30T17:05:47+00:00"
+  },
   "ask": null,
   "split": "j-20261130T134416+0000-079cfa46",
   "split_plan_hash": "15ee65441ccd8072ae7394231e5ed8623b59ad6d2f1e420d5e7334900fbf269c",
@@ -141,8 +169,14 @@
       "to": "fixing",
       "at": "2026-11-30T16:56:04+00:00",
       "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-30T17:05:47+00:00",
+      "by": "review fixed"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T17:04:01+00:00"
+  "at": "2026-11-30T17:05:47+00:00"
 }
