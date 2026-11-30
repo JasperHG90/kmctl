@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-briefing-ci-explainer",
-  "plan_hash": "9229f75aa02a437465eae04004245f5ac5a219db87db69c4d89c35884f942c0e",
+  "plan_hash": "acb5f9a1e075286c29159718d51565ff044351bf14126f64a0acf68c6ba9ef60",
   "problems": [
     {
       "id": "P1",
@@ -39,9 +39,14 @@
       "needs_index": [],
       "touches": [
         "packages/kmctl/src/kmctl/briefing.py",
-        "packages/kmctl/tests/test_briefing.py"
+        "packages/kmctl/src/kmctl/__init__.py",
+        "packages/kmctl/src/kmctl/plugin.py",
+        "packages/kmctl/apm/claude/.apm/hooks/hooks.json",
+        "packages/kmctl/tests/test_briefing.py",
+        "packages/kmctl/tests/test_plugin.py",
+        "kmctl briefing"
       ],
-      "checked_by": "briefing tests that the state line and `--json` carry no due count and that `briefing.py` no longer calls `review_due`, and the I3 test that it stays under the 500-token budget",
+      "checked_by": "briefing tests that the state line and `--json` carry no due count and that `briefing.py` no longer calls `review_due`, and the I3 test that it stays under the 500-token budget; `briefing.py`'s docstring, the `kmctl briefing` help, `HOOK_DESCRIPTION` and the description in the Claude Code `hooks.json` say nothing about what is due, and `HOOK_DESCRIPTION` still equals the `hooks.json` description",
       "seen_by": "operator"
     },
     {
@@ -134,7 +139,7 @@
         "new:docs/explanation/what-you-do-and-when.md",
         "docs/explanation/README.md"
       ],
-      "checked_by": "the page walks session start (nothing to do), the agent writing pages and draft decisions, the person accepting each draft once with `kmctl decision accept`, pull request CI checking structure and drafts left on a ready pull request, merge, and `kmctl review due` on demand; a docs test that every verb it names exists in `kmctl --help`; `kmctl check --fix` lists it in the folder index",
+      "checked_by": "the page walks session start (nothing to do), the agent writing pages and draft decisions, the person accepting each draft once with `kmctl decision accept`, pull request CI checking structure and drafts left on a ready pull request, merge, and, any time later, asking the agent what is due for review, with no CLI verb named for that step; a docs test that every `kmctl` verb it names exists in `kmctl --help`, which treats an MCP tool name (such as `review_due`, once `kmctl-mcp-server` adds it) separately and never looks it up in `kmctl --help`; `kmctl check --fix` lists it in the folder index",
       "seen_by": "operator"
     }
   ]
