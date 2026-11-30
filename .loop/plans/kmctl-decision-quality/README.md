@@ -110,9 +110,14 @@ script in the folder):
    the records into a scratch repository set up by that ref's `kmctl init`,
    runs that ref's `kmctl check`, and when it reports findings on the records
    gives the writer one more call with the findings. The revised answer is
-   the one scored; the first is kept beside it. On the baseline ref the check
-   has no length rule, so this changes nothing there; on the after ref it is
-   how the caps reach the records, as they do in a real session. Skills are not in the
+   the one scored; the first is kept beside it. The runner adds each record
+   the way a session does, through that ref's library function `new_concept`
+   (which writes the index entry) and then the record's body, so the check
+   never reports bookkeeping the writer cannot fix; only findings on the
+   record's own content are passed back, and a record with none gets no
+   revise call (review finding p5, plan round 2). On the baseline ref the
+   check has no length rule, so few or no revise calls happen there; on the
+   after ref it is how the caps reach the records, as in a real session. Skills are not in the
    context: none is used when an agent writes a record during a change.
 5. **Scoring.** `scripts/match.py ARM` asks a judge (same call) whether each
    written record's Decision matches the gold sentence on choice, rejected
@@ -148,7 +153,7 @@ once (1) to (3) are saved.
 
 **Expected cost of one arm**: 90 writer calls at about $0.04 (decision-gaps'
 $0.018 plus about 4,000 words of rules in, a record out) and up to 90 judge
-calls at about $0.02, so about $5 to $6, under $10, and about 25 minutes;
+calls at about $0.02, plus at most one revise call per sample that has content findings, so about $5 to $12 per arm and about 30 minutes;
 spike question 1 measures the per-call figure.
 
 **Outcome that shows it worked:** the prototype README reports the baseline
@@ -176,7 +181,7 @@ byte for byte.
 - goal: G1
 - fixes: P2
 - needs: none
-- touches: `new:.okf/prototypes/decision-quality/scripts/select.py`, `new:.okf/prototypes/decision-quality/scripts/drafts.py`
+- touches: `new:.okf/prototypes/decision-quality/scripts/select.py`, `new:.okf/prototypes/decision-quality/scripts/drafts.py`, `new:tests/test_decision_quality_prototype.py`, `new:.okf/prototypes/decision-quality/results/sample.json`, `new:.okf/prototypes/decision-quality/results/drafts.json`
 - checked by: `new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit that has something to draft from (a hidden ADR, a spike rewrite or a judge claim), taken from the spike rewrite where one exists, and none for the 4 plain negatives; rerunning `select.py` gives the same file
 - seen by: operator
 
@@ -185,7 +190,7 @@ byte for byte.
 - goal: G1
 - fixes: P2
 - needs: O1
-- touches: `new:.okf/prototypes/decision-quality/scripts/label.py`, `new:tests/test_decision_quality_prototype.py`
+- touches: `new:.okf/prototypes/decision-quality/scripts/label.py`, `tests/test_decision_quality_prototype.py`, `new:.okf/prototypes/decision-quality/results/gold.json`
 - checked by: a test in `new:tests/test_decision_quality_prototype.py` posts an answer of each kind to the server on a temporary copy and finds it saved in `gold.json`; the operator's real labels for (1) to (3), then (4), are in `new:.okf/prototypes/decision-quality/results/gold.json` marked `human:`
 - seen by: operator
 
@@ -194,7 +199,7 @@ byte for byte.
 - goal: G1
 - fixes: P3
 - needs: O1
-- touches: `new:.okf/prototypes/decision-quality/scripts/run_arm.py`
+- touches: `new:.okf/prototypes/decision-quality/scripts/run_arm.py`, `tests/test_decision_quality_prototype.py`, `new:.okf/prototypes/decision-quality/results/baseline/context.md`, `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl`
 - checked by: `new:.okf/prototypes/decision-quality/results/baseline/context.md` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)
 - seen by: operator
 
@@ -203,7 +208,7 @@ byte for byte.
 - goal: G1
 - fixes: P1
 - needs: O2, O3
-- touches: `new:.okf/prototypes/decision-quality/scripts/match.py`, `new:.okf/prototypes/decision-quality/scripts/score.py`, `new:.okf/prototypes/decision-quality/results/baseline/scores.json`
+- touches: `new:.okf/prototypes/decision-quality/scripts/match.py`, `new:.okf/prototypes/decision-quality/scripts/score.py`, `new:.okf/prototypes/decision-quality/results/baseline/matches.jsonl`, `new:.okf/prototypes/decision-quality/results/baseline/scores.json`
 - checked by: score.py prints judge agreement with the operator's (4) and the Spearman rho of each readability candidate with (3), and marks a metric unvalidated when it misses its bar (85%, 0.6)
 - seen by: operator
 
@@ -213,7 +218,7 @@ byte for byte.
 - fixes: P1
 - needs: O2, O3, O4
 - touches: `new:.okf/prototypes/decision-quality/README.md`, `.okf/prototypes/index.md`
-- checked by: `tests/test_decision_quality_prototype.py` finds every number `score.py` prints for the baseline arm in the README; the README holds the after-arm command; `kmctl check` and strict OKF validation pass
+- checked by: `tests/test_decision_quality_prototype.py` finds, for every results/ARM/scores.json that exists (the baseline now, the after arm once `kmctl-decision-quality-after` runs it), each of its numbers in the README; the README holds the after-arm command; `kmctl check` and strict OKF validation pass
 - seen by: operator
 
 ## Could invalidate this plan
