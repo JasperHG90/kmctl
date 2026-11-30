@@ -81,6 +81,28 @@ def link_text(title: str) -> str:
     return one_line(title).replace("[", "(").replace("]", ")")
 
 
+def index_entry(title: str, rel: str, description: str) -> str:
+    """One section index entry, ``- [title](rel): description``, as every kmctl verb writes it.
+
+    Parameters
+    ----------
+    title : str
+        The concept's title, put on one line with ``link_text``.
+    rel : str
+        The concept's path from its section folder.
+    description : str
+        The concept's description, put on one line; an empty one leaves the
+        entry without its ``: description`` part.
+
+    Returns
+    -------
+    str
+        The entry, one line.
+    """
+    entry = f"- [{link_text(title)}]({rel})"
+    return entry + (f": {one_line(description)}" if description.strip() else "")
+
+
 def _add_months(when: datetime, months: int) -> datetime:
     """``when`` moved ``months`` calendar months on, its day clamped to the new month's last day."""
     year, month = divmod(when.month - 1 + months, 12)
@@ -357,9 +379,7 @@ def new_concept(
             + f"\n# {title}\n\n{body}\n",
             encoding="utf-8",
         )
-        _replace_entry(
-            section / "index.md", rel, f"- [{link_text(title)}]({rel}): {description}"
-        )
+        _replace_entry(section / "index.md", rel, index_entry(title, rel, description))
         cid = existing.relative_to(okf).with_suffix("").as_posix()
         # An update is an edit, not a lifecycle event, so it writes no log line (ADR 0049).
         return NewConcept(
@@ -399,7 +419,7 @@ def new_concept(
         + f"\n# {title}\n\n{body}\n",
         encoding="utf-8",
     )
-    _append_entry(section / "index.md", f"- [{link_text(title)}]({rel}): {description}")
+    _append_entry(section / "index.md", index_entry(title, rel, description))
     cid = path.relative_to(okf).with_suffix("").as_posix()
     if kind == "prototype":
         cid = path.parent.relative_to(okf).as_posix()

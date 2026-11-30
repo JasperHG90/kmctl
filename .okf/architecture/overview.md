@@ -161,6 +161,10 @@ flowchart LR
     mvPy -- "git ls-files: mentions" --> summaryPy
     checks & docs & scaffold -- "generate, compare" --> docsIndex
     app -- "check --fix" --> docsIndex
+    app -- "check --fix: section_index,<br/>check --base" --> checks
+    supersede -- "section_index" --> checks
+    checks -- "write: .okf/SECTION/index.md" --> repo
+    checks -. "git ls-tree BASE (--base)" .-> repo
     docsIndex & checks --> okf
     scaffold & concepts & docs & supersede -- "skeletons, status values" --> kinds
     kinds -- "ALLOWED_FIELDS" --> okf
@@ -224,7 +228,7 @@ cached, and the copy on PATH adds the newer-release line from
 | Verb | Module | Writes |
 |---|---|---|
 | `kmctl init`, `kmctl update` (an alias) | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry and log line (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014) |
-| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit and whether it is behind (a warning) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) |
+| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit and whether it is behind (a warning) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git |
 | `kmctl briefing` | `briefing.py`, with `review_due.py`, `handoffs.py`, `summary.py` for whether the summary is current, `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
 | `kmctl review due` | `review_due.py`, with `summary.py` for the summary's one reason, `concepts changed` (ADR 0027) | nothing |
 | `kmctl summary ack` | `summary.py` | one ack file in `.okf/.acks/`, and it removes any old `checked` block from `.okf/summary.md`'s front matter; an agent's word that the summary holds, not a person's review (ADR 0023, ADR 0027, ADR 0048) |
@@ -232,7 +236,7 @@ cached, and the copy on PATH adds the newer-release line from
 | `kmctl schema` | `kinds.py`, with `okf.py` for the field names | nothing |
 | `kmctl new decision`, `practice`, `proposal`, `prototype`, `handoff` | `concepts.py`, with `okf.py` to find each `--source` the way `review_due.py` does | the concept, its section index entry and a log line; `--stale-after` and `--source` write its `stale_after` and `sources` |
 | `kmctl new doc` | `docs.py`, with `docs_index.py` | the page with its front matter, its folder's generated `README.md`, and a `docs/README.md` link to the folder when missing (ADR 0022) |
-| `kmctl decision supersede` | `supersede.py` | both decision records and a log line |
+| `kmctl decision supersede` | `supersede.py`, with `checks.py` for the decisions index | both decision records, `.okf/decisions/index.md` as `kmctl check --fix` writes it, and a log line |
 | `kmctl decision candidates` | `candidates.py`, reading git history from the repository's top level | nothing |
 | `kmctl mv` | `mv.py`, with `checks.py` to find links as `kmctl check` does and `concepts.py` for the name check and the log line | the renamed concept (its file, or a prototype's folder), each `.okf/` and `docs/` page with a link to it, a decision's new number in its `title` and heading, the summary's `checked.against`, and a log line; lines elsewhere that still name it are listed, not rewritten (ADR 0034) |
 | `kmctl verify` | `verify.py`, with `concepts.py` for `--stale-after` and the log line | a `verified` entry (and, with `--stale-after`, `stale_after`) in one concept or docs page, and a log line for a concept; only a person verifies, never an audit (ADR 0005, ADR 0023) |

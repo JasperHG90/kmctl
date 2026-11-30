@@ -18,7 +18,7 @@ from kmctl.briefing import (
     render,
 )
 from kmctl.candidates import candidates as list_candidates
-from kmctl.checks import run_checks
+from kmctl.checks import fix_okf_indexes, run_checks
 from kmctl.concepts import ConceptError, Kind, new_concept
 from kmctl.docs import DocType, new_doc
 from kmctl.docs_index import fix_folder_indexes
@@ -197,7 +197,15 @@ app.command(
         "  kmctl check --strict\n\n"
         "  kmctl check --no-drafts\n\n"
         "  kmctl check --summary-current\n\n"
-        "Exit 0 when nothing fails, 1 when a check fails. A warning (such as "
+        "  kmctl check --base origin/main\n\n"
+        "--fix rebuilds each .okf/ section index.md from the concepts in its "
+        "folder, one entry per concept as kmctl new writes it, so an index left "
+        "with merge conflict lines is fixed by running it again.\n\n"
+        "Two decision records with one number (two branches that both ran kmctl "
+        "new decision) fail, naming the kmctl mv that moves one to the next free "
+        "number. --base names which one: the record the base lacks.\n\n"
+        "Exit 0 when nothing fails, 1 when a check fails, 2 when git finds no "
+        "--base commit. A warning (such as "
         "docs/README.md not linking a docs/ folder, or a summary over 500 words) "
         "is printed but does not fail, unless --strict is given. "
         "A missing docs/ or .okf/ is reported as skipped, not failed. The "
@@ -230,8 +238,9 @@ def check(
         typer.Option(
             "--fix",
             help=(
-                "First write each docs/ folder README.md index kmctl generates that is "
-                "missing or out of date, then check. It changes no other file."
+                "First write each docs/ folder README.md index kmctl generates and "
+                "each .okf/ section index.md that is missing or out of date, then "
+                "check. It changes no other file."
             ),
         ),
     ] = False,
@@ -267,13 +276,37 @@ def check(
             ),
         ),
     ] = False,
+    base: Annotated[
+        str | None,
+        typer.Option(
+            "--base",
+            metavar="origin/main",
+            help=(
+                "The branch or commit this branch merges into. A decision whose "
+                "number the branch added since it split from it fails when it "
+                "gives that number to another file (a rename that keeps the "
+                "number is fine), and the finding names the kmctl mv that moves the record "
+                "to the next number free on both sides. kmctl's CI action passes "
+                "origin/ and the pull request's base branch. Default: none, so "
+                "only numbers clashing in this tree fail."
+            ),
+        ),
+    ] = None,
 ) -> None:
     """Check indexes agree with their folders, decision numbers, docs front matter, prototype READMEs and links."""
+    fixed: list[str] = []
     if fix:
-        created, updated = fix_folder_indexes(path)
-        for rel in created + updated:
+        for created, updated in (fix_folder_indexes(path), fix_okf_indexes(path)):
+            fixed += created + updated
+        for rel in fixed:
             typer.echo(f"fixed {rel}", err=as_json)
-    findings = run_checks(path, no_drafts=no_drafts, summary_current=summary_current)
+    try:
+        findings = run_checks(
+            path, no_drafts=no_drafts, summary_current=summary_current, base=base
+        )
+    except ValueError as error:
+        typer.echo(f"kmctl check: refused: {error}", err=True)
+        raise typer.Exit(2) from error
     errors = [f for f in findings if f.level == "error"]
     warnings = [f for f in findings if f.level == "warning"]
     if as_json:
@@ -288,6 +321,8 @@ def check(
             if strict:
                 summary += " (failing: --strict)"
         typer.echo(summary)
+        if fixed:
+            typer.echo(next_step(f"git add {' '.join(fixed)}", "kmctl check"))
     if errors or (strict and warnings):
         raise typer.Exit(1)
 
@@ -1032,7 +1067,9 @@ def decision_accept(
         "  kmctl decision supersede 3 --by 7\n\n"
         "  kmctl decision supersede 0003 --by 0007 --json\n\n"
         "The old record keeps its body: it gets status deprecated and an appended "
-        "Correction section. Write the new record first with kmctl new decision."
+        "Correction section. Write the new record first with kmctl new decision. "
+        "It rewrites .okf/decisions/index.md as kmctl check --fix does, so the old "
+        "record's entry ends in (superseded by ADR NNNN)."
     ),
 )
 def decision_supersede(

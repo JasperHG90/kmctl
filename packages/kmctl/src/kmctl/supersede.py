@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from kmctl.checks import section_index
 from kmctl.concepts import ConceptError, append_log
 from kmctl.kinds import CORRECTION, DEPRECATED
 from kmctl.okf import BadFrontMatter, field, front_matter
@@ -39,16 +40,6 @@ def _record(decisions: Path, number: str) -> Path:
     return found[0]
 
 
-def _entry_end(lines: list[str], start: int) -> int:
-    """The last line of the entry starting at ``start``: it runs to a blank line or the next item."""
-    end = start
-    for i in range(start + 1, len(lines)):
-        if not lines[i].strip() or re.match(r"^\s*[-*+]\s", lines[i]):
-            break
-        end = i
-    return end
-
-
 def _deprecate(text: str) -> str:
     """``text`` with its front matter ``status`` set to deprecated, body untouched."""
     end = text.index("\n---", 4)
@@ -66,6 +57,10 @@ def supersede(
     root: Path, old: str, new: str, now: datetime | None = None
 ) -> Superseded:
     """Mark decision ``old`` superseded by decision ``new`` and link them both ways.
+
+    The decisions index is then written whole by ``section_index``, as
+    ``kmctl check --fix`` writes it, so ``old``'s entry ends in
+    " (superseded by ADR NNNN)".
 
     Parameters
     ----------
@@ -105,14 +100,6 @@ def supersede(
             )
     except BadFrontMatter as error:
         raise ConceptError(f"{error}; fix its front matter first") from error
-    index = decisions / "index.md"
-    lines = index.read_text(encoding="utf-8").splitlines() if index.is_file() else []
-    hits = [i for i, line in enumerate(lines) if f"]({old_path.name})" in line]
-    if not hits:
-        raise ConceptError(
-            f"{index} has no entry for {old_path.name}; add a line "
-            f"'- [title]({old_path.name}): description' to it, then run this again"
-        )
 
     date = now.date().isoformat()
     old_text = _deprecate(old_path.read_text(encoding="utf-8")).rstrip("\n")
@@ -125,8 +112,8 @@ def supersede(
     new_path.write_text(
         new_text + f"\n\nSupersedes [ADR {old_n}]({old_path.name}).\n", encoding="utf-8"
     )
-    lines[_entry_end(lines, hits[0])] += f" (superseded by ADR {new_n})"
-    index.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # The same writer as kmctl check --fix, so the two never disagree.
+    (decisions / "index.md").write_text(section_index(decisions), encoding="utf-8")
     old_id = f"decisions/{old_path.stem}"
     new_id = f"decisions/{new_path.stem}"
     append_log(okf / "log.md", f"- Superseded `{old_id}` with `{new_id}`.", now)

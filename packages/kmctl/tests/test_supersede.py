@@ -107,36 +107,19 @@ def test_supersede_refusals(tmp_path: Path) -> None:
     assert {p: p.read_text() for p in (root / ".okf").rglob("*.md")} == snapshot
 
 
-def test_supersede_refuses_without_index_entry(tmp_path: Path) -> None:
+def test_supersede_then_fix_superseded_marker_unchanged(tmp_path: Path) -> None:
+    """kmctl check --fix after a supersede leaves the index, marker included, as supersede wrote it."""
     root = _repo(tmp_path)
     index = root / ".okf/decisions/index.md"
     index.write_text(
-        "\n".join(
-            line
-            for line in index.read_text().splitlines()
-            if "0002-use-a-queue.md" not in line
-        )
-        + "\n"
+        index.read_text().replace("Use a stream.", "Use a stream. (amended: hand note)")
     )
+    assert _supersede(root).exit_code == 0
+    written = index.read_text()
 
-    result = _supersede(root)
+    result = _invoke("check", "--fix", "--path", str(root))
 
-    assert result.exit_code == 1
-    assert "add a line" in result.stderr
-    assert front_matter(root / OLD)["status"] == "stable"
-
-
-def test_supersede_note_goes_after_a_wrapped_entry(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
-    index = root / ".okf/decisions/index.md"
-    index.write_text(
-        index.read_text().replace(
-            "(0002-use-a-queue.md): Use a queue.",
-            "(0002-use-a-queue.md): Use a\n  queue for jobs.",
-        )
-    )
-
-    _supersede(root)
-
-    text = index.read_text()
-    assert "Use a\n  queue for jobs. (superseded by ADR 0003)\n" in text
+    assert result.exit_code == 0, result.output
+    assert index.read_text() == written
+    [line] = [line for line in written.splitlines() if "(0002-use-a-queue.md)" in line]
+    assert line.endswith(": Use a queue. (superseded by ADR 0003)")
