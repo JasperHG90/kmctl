@@ -76,7 +76,7 @@ flowchart LR
         candidatesPy["candidates.py<br/>decision candidates"]
         mvPy["mv.py<br/>mv"]
         acceptPy["accept.py<br/>decision accept"]
-        summaryPy["summary.py<br/>summary ack; when<br/>summary.md is behind"]
+        summaryPy["summary.py<br/>summary.md's path<br/>and word limit"]
         pluginPy["plugin.py<br/>plugin patch"]
         doctorPy["doctor.py<br/>doctor: reads the install,<br/>runs apm --version offline"]
         antigravityPy["antigravity.py<br/>the Antigravity plugin folder,<br/>agent translator"]
@@ -144,10 +144,9 @@ flowchart LR
     app -- "main: before any verb" --> pinPy
     pinPy -- "Lock, kmctl_package,<br/>package_ref" --> pluginPy
     pinPy -. "reads apm.lock.yaml" .-> consumer & agConsumer & ocConsumer
-    app --> scaffold & checks & briefing & reviewDue & handoffs & concepts & docs & supersede & candidatesPy & mvPy & acceptPy & summaryPy & pluginPy & doctorPy & kinds
-    checks & briefing -- "changed_concepts" --> summaryPy
-    summaryPy -. "git log, diff, status" .-> repo
-    summaryPy -- "write: an ack file in .okf/.acks/" --> repo
+    app --> scaffold & checks & briefing & reviewDue & handoffs & concepts & docs & supersede & candidatesPy & mvPy & acceptPy & pluginPy & doctorPy & kinds
+    checks -- "WORD_LIMIT, body_words" --> summaryPy
+    summaryPy -. "git, for mv.py" .-> repo
     doctorPy -- "hook and MCP entries,<br/>lock reader" --> pluginPy
     doctorPy -- "plugin_problems" --> antigravityPy
     doctorPy -- "agent_problems, rule_problems,<br/>hook_problems, mcp_present" --> opencodePy
@@ -155,7 +154,7 @@ flowchart LR
     briefing --> reviewDue & handoffs
     briefing -- "skills_dir: names the package's skills" --> pluginPy
     briefing -- "ARCHITECTURE: the setup line" --> kinds
-    concepts & handoffs & reviewDue & supersede & acceptPy & summaryPy --> okf
+    concepts & handoffs & reviewDue & supersede & acceptPy --> okf
     docs & supersede & acceptPy & mvPy --> concepts
     mvPy -- "link parsing" --> checks
     mvPy -- "git ls-files: mentions" --> summaryPy
@@ -228,10 +227,9 @@ cached, and the copy on PATH adds the newer-release line from
 | Verb | Module | Writes |
 |---|---|---|
 | `kmctl init`, `kmctl update` (an alias) | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014), and no `.okf/log.md` (ADR 0066) |
-| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit and whether it is behind (a warning) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git |
-| `kmctl briefing` | `briefing.py`, with `review_due.py`, `handoffs.py`, `summary.py` for whether the summary is current, `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
+| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git |
+| `kmctl briefing` | `briefing.py`, with `review_due.py`, `handoffs.py`, `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
 | `kmctl review due` | `review_due.py`, comparing each page with its own last commit (ADR 0067) | nothing |
-| `kmctl summary ack` | `summary.py` | one ack file in `.okf/.acks/`, and it removes any old `checked` block from `.okf/summary.md`'s front matter; an agent's word that the summary holds, not a person's review (ADR 0027, ADR 0048) |
 | `kmctl handoffs` | `handoffs.py` | nothing |
 | `kmctl schema` | `kinds.py`, with `okf.py` for the field names | nothing |
 | `kmctl new decision`, `practice`, `proposal`, `prototype`, `handoff` | `concepts.py`, with `okf.py` to find each `--source` the way `review_due.py` does | the concept and its section index entry; `--stale-after` and `--source` write its `stale_after` and `sources` |
@@ -385,8 +383,7 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   included, but not deprecated or superseded decisions, handoffs, the log
   or `index.md` pages. With none, it writes an empty report and never calls
   the model. Otherwise it hands the model `action/prompt.md`, which ships
-  with the action and carries the draft and summary rules (ADR 0068,
-  ADR 0056), followed by the pages in scope with their status and
+  with the action and carries the draft rules (ADR 0068), followed by the pages in scope with their status and
   changed files. With `--previous`, it adds the previous report's findings
   by id and the pages changed since its commit; the output validator sends
   back a report that leaves an earlier finding unanswered or raises a new
@@ -493,14 +490,14 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
 - Verbs: `kmctl init`, `kmctl update`, `kmctl check`, `kmctl briefing` (and `--format antigravity`), `kmctl review due`,
   `kmctl handoffs`, `kmctl new decision`, `kmctl new practice`,
   `kmctl new proposal`, `kmctl new prototype`, `kmctl new handoff`,
-  `kmctl new doc`, `kmctl schema`, `kmctl decision accept`, `kmctl decision supersede`, `kmctl decision candidates`, `kmctl mv`, `kmctl summary ack`, `kmctl plugin patch`,
+  `kmctl new doc`, `kmctl schema`, `kmctl decision accept`, `kmctl decision supersede`, `kmctl decision candidates`, `kmctl mv`, `kmctl plugin patch`,
   `kmctl doctor`; kmaudit's `kmaudit mcp`, `kmaudit ui`,
   `kmaudit claims list`, `kmaudit checks list`, `kmaudit namespaces` and
   `kmaudit briefing`.
 - Modules: `packages/kmctl/src/kmctl/__init__.py`, `scaffold.py`, `checks.py`,
   `briefing.py`, `review_due.py`, `handoffs.py`, `concepts.py`,
   `docs.py`, `docs_index.py`, `supersede.py`, `candidates.py` (the changes since the newest decision, ADR 0047), `mv.py`, `accept.py`, `verified.py`, `summary.py` (the
-  summary's freshness rule and ack), `packages/kmctl/src/kmctl/plugin.py` (the hook and MCP
+  summary's path and word limit), `packages/kmctl/src/kmctl/plugin.py` (the hook and MCP
   writers), `packages/kmctl/src/kmctl/antigravity.py` (the Antigravity plugin folder),
   `packages/kmctl/src/kmctl/opencode.py` (the OpenCode agents, rules and briefing plugin),
   `packages/kmctl/src/kmctl/doctor.py` (the install checks), `packages/kmctl/src/kmctl/pin.py` (the

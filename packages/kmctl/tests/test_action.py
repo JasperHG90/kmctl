@@ -1030,3 +1030,58 @@ def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
         "kmctl mv decisions/0003-use-a-file decisions/0005-use-a-file"
         in summary.split("## kmctl review due", 1)[0]
     )
+
+
+# The summary is best-effort: no summary input, no freshness check (ADR 0069) ---
+
+
+def test_summary_input_is_gone_from_the_action_and_the_script() -> None:
+    action = yaml.safe_load((ROOT / "action.yml").read_text())
+    script = SCRIPT.read_text()
+
+    assert "summary" not in action["inputs"]
+    assert "inputs.summary" not in (ROOT / "action.yml").read_text()
+    assert "KMCTL_SUMMARY" not in script
+    assert "--summary-current" not in script
+
+
+def test_summary_untouched_by_a_ready_pull_request_that_accepts_a_decision(
+    tmp_path: Path,
+) -> None:
+    """A branch that adds a concept and accepts a draft passes with no summary edit and no ack."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    repo = _draft_repo(tmp_path / "r")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "feature")
+    runner = CliRunner()
+    for words in (
+        ["new", "practice", "Pin tools", "--description", "Pin tools."],
+        ["decision", "accept", "2", "--by", "human:ada"],
+    ):
+        made = runner.invoke(app, [*words, "--path", str(repo)])
+        assert made.exit_code == 0, made.output
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "a concept and an accept, summary untouched")
+    payload = tmp_path / "event.json"
+    payload.write_text(json.dumps({"pull_request": {"draft": False}}))
+
+    proc, report = _run(
+        repo,
+        _kmctl_bin(tmp_path),
+        tmp_path,
+        {
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_EVENT_PATH": str(payload),
+            "GITHUB_BASE_REF": "main",
+            "KMCTL_SUMMARY": "fail",
+        },
+    )
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + report
+    assert "Draft decisions fail" in report
+    assert "summary ack" not in report
+    assert "behind" not in report
+    assert "(summary:" not in report

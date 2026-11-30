@@ -236,12 +236,9 @@ request ready; without it, the drafts are only checked on the next push. Set
 the action's `drafts` input to `fail` to fail on drafts everywhere, or to
 `pass` to never check them.
 
-It also runs `kmctl check --summary-current`, so the job fails when
-`.okf/summary.md` is behind the concepts that changed after it (ADR 0056).
-Update the summary, or run `kmctl summary ack` when it still holds, and push.
-A draft decision you add, edit or delete does not put the summary behind.
-Accepting the draft does (ADR 0058).
-Set the action's `summary` input to `pass` to only warn.
+The job never fails because `.okf/summary.md` lags behind a concept: the
+summary is best-effort, and the agent updates it when a change makes it
+wrong (ADR 0069). It warns only when the summary runs over 500 words.
 
 On a pull request, the job summary first lists the pages that pull request
 made due, from `kmctl review due --base origin/BASE` (ADR 0055). Those are
@@ -255,7 +252,6 @@ writes this summary and exits 0:
 ## kmctl check
 
 Draft decisions pass here (drafts: fail-when-ready).
-A summary behind its concepts fails (summary: fail); run kmctl summary ack when it is still right.
 
 ```
 all checks passed

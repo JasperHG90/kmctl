@@ -35,6 +35,7 @@ from kmctl import antigravity, app, plugin
 from kmctl.doctor import run_doctor
 from kmctl.kinds import schema, skeleton
 from kmctl.okf import front_matter
+from kmctl.scaffold import BLOCK
 from scripts.release import (
     APM_DOC,
     APM_FILES,
@@ -97,7 +98,8 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: writes the section indexes and the clash check names its kmctl mv;
 #: docs-layout and okf-bundle: ADR 0067, no kmctl verify and review due
 #: compares a page with its own last commit, and ADR 0068, accept writes a
-#: verified entry).
+#: verified entry; okf-bundle: ADR 0069, the summary is best-effort, with no
+#: ack and no freshness check).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -113,7 +115,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "b32e5e06c03be763252d95a8ba755649359d4a11dd07b7bdb138b3e3bdaccb19",
+        "826ab014f5a3bfaa1c1bbdda0fc0d0b24bb78c2482e57ff96e7df0c134a11b4a",
     ),
 }
 
@@ -232,6 +234,41 @@ SHIPPED = (
 def test_no_shipped_surface_names_kmctl_verify(path: Path) -> None:
     """kmctl verify is gone (ADR 0067), so nothing kmctl ships tells anyone to run it."""
     assert "kmctl verify" not in " ".join(path.read_text().split()), path
+
+
+#: What named the summary ack, gone with it (ADR 0069).
+SUMMARY_ACK = re.compile(r"summary ack|\.okf/\.acks|summary-current|summary behind")
+
+
+@pytest.mark.parametrize("path", SHIPPED, ids=lambda p: p.relative_to(ROOT).as_posix())
+def test_no_shipped_surface_names_the_summary_ack(path: Path) -> None:
+    """The summary is best-effort (ADR 0069), so nothing kmctl ships names its ack."""
+    flat = " ".join(path.read_text().split())
+
+    assert not SUMMARY_ACK.search(flat), SUMMARY_ACK.search(flat)
+
+
+def test_claude_md_block_names_no_summary_ack() -> None:
+    """The block kmctl init writes still asks for the summary to be kept right, with no ack."""
+    flat = " ".join(BLOCK.split())
+
+    assert not SUMMARY_ACK.search(flat), SUMMARY_ACK.search(flat)
+    assert "update `.okf/summary.md` when a change makes it wrong" in flat.lower()
+
+
+def test_okf_bundle_rules_say_the_summary_is_best_effort() -> None:
+    """Every okf-bundle copy says to update the summary when a change makes it wrong, and nothing checks it (ADR 0069)."""
+    for path in (
+        INSTRUCTIONS / "okf-bundle.instructions.md",
+        AG_INSTRUCTIONS / "okf-bundle.instructions.md",
+        ROOT / ".claude" / "rules" / "okf-bundle.md",
+    ):
+        flat = " ".join(path.read_text().split())
+        assert "When a change makes `.okf/summary.md` wrong, update it" in flat, path
+        assert "nothing checks that it is current" in flat, path
+        assert "puts the summary behind" not in flat, path
+        assert "put the summary behind" not in flat, path
+        assert not SUMMARY_ACK.search(flat), path
 
 
 def test_okf_bundle_rules_say_accept_writes_verified() -> None:

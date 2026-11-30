@@ -35,8 +35,9 @@ A copier template starts projects pinned to a release.
 
 An agent reads in layers: the SessionStart hook injects `kmctl briefing`,
 the `CLAUDE.md` and `AGENTS.md` block points here, this page
-to the indexes, the indexes to the concepts. When a concept changes
-after this page, the briefing and `kmctl check` say so. Each
+to the indexes, the indexes to the concepts. This page is best-effort:
+the agent updates it when a change makes it wrong, and nothing checks that
+([ADR 0069](decisions/0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md)). Each
 project pins kmctl in `apm.lock.yaml`; the `kmctl` on PATH hands every
 command to that release
 ([ADR 0026](decisions/0026-the-kmctl-on-path-runs-the-release-a-project-s-lock-pins.md)).
@@ -61,16 +62,14 @@ Handoffs in `.okf/handoffs/` carry unfinished work into the next session
   [ADR 0011](decisions/0011-kmctl-init-writes-knowledge-rules-and-a-claude-md-block-for-claude-code.md)).
   Antigravity also relays okf's Stop check
   ([ADR 0018](decisions/0018-kmctl-runs-okf-s-stop-check-for-antigravity.md)).
-- **OKF as it is.** kmctl uses the spec's fields plus two named extensions,
-  `handoff_key` and `checked`, so any bundle works; staleness comes from
+- **OKF as it is.** kmctl uses the spec's fields plus the named extension
+  `handoff_key`, so any bundle works; staleness comes from
   `stale_after`, `sources` and each page's last commit, with no `covers`
   field
   ([ADR 0067](decisions/0067-review-due-compares-each-page-with-its-own-last-commit.md),
-  [ADR 0009](decisions/0009-handoff-key-extension-field.md),
-  [ADR 0027](decisions/0027-the-bundle-opens-with-a-summary-that-kmctl-keeps-in-step.md)).
+  [ADR 0009](decisions/0009-handoff-key-extension-field.md)).
 - **Judging is not trusting.** Audits report and never write; only a person
-  accepts a decision, and the record names them; an agent's
-  `kmctl summary ack` is no review. The CI
+  accepts a decision, and the record names them. The CI
   audit takes any provider and never runs beside a GitHub token
   ([ADR 0005](decisions/0005-audits-report-only.md),
   [ADR 0017](decisions/0017-the-ci-audit-is-a-standalone-pydanticai-agent-script.md),

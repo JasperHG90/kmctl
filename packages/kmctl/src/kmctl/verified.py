@@ -1,40 +1,19 @@
 """The ``verified`` front matter field: who may be named in it, and how to add an entry.
 
-``kmctl decision accept`` writes the one entry kmctl writes (ADR 0068). The
-summary's freshness rule reads a change to ``verified`` or ``stale_after``
-alone as no change (ADR 0054).
+``kmctl decision accept`` writes the one entry kmctl writes (ADR 0068).
 """
 
 import json
 import re
 
 from kmctl.concepts import ConceptError
-from kmctl.okf import BadFrontMatter, split_front_matter, without
 
-#: The fields a person's check touches: ``verified``, and the ``stale_after``
-#: that goes with it. A change to these alone is no change for the summary.
-VERIFY_FIELDS = {"verified", "stale_after"}
 #: A person's id as ``verified[].by`` holds it: ``human:`` and a name or address.
 _PERSON = re.compile(r"human:[A-Za-z0-9._@+-]+")
 #: A front matter line that starts a top-level key.
 _KEY = re.compile(r"[^\s#-][^:]*:")
 #: A trailing YAML comment and the space before it.
 _COMMENT = re.compile(r"(?:^|\s+)#.*$")
-
-
-def outside_verify(text: str | None) -> tuple[object, str] | None:
-    """``text`` without ``verified`` and ``stale_after``, to compare two versions of a file by.
-
-    None for a missing file. A file whose front matter does not parse is
-    compared whole.
-    """
-    if text is None:
-        return None
-    try:
-        parsed = split_front_matter(text)
-    except BadFrontMatter:
-        return None, text
-    return without(parsed[0], VERIFY_FIELDS), parsed[1]
 
 
 def _block(lines: list[str], start: int) -> int:

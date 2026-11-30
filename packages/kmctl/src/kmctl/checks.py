@@ -39,12 +39,9 @@ The index format, which every kmctl verb that writes an index follows:
   there to a concept renamed later could never be fixed.
 - The body of .okf/summary.md, outside its front matter, holds at most
   ``WORD_LIMIT`` words (check name ``summary``); a longer one is a warning.
-  So is a summary behind the concepts that changed after it, and an id in
-  its ``checked.against`` that is not a concept in the bundle.
+  Nothing checks that it is current: it is best-effort (ADR 0069).
 - With ``--no-drafts`` (``run_checks(no_drafts=True)``), a decision record
   whose ``status`` is draft fails (check name ``draft``).
-- With ``--summary-current`` (``run_checks(summary_current=True)``), a
-  summary behind its concepts fails instead of warning (ADR 0056).
 - No concept counts are written or checked.
 """
 
@@ -71,8 +68,7 @@ from kmctl.okf import (
     front_matter,
     split_front_matter,
 )
-from kmctl.summary import SUMMARY, WORD_LIMIT, body_words, changed_concepts, in_bundle
-from kmctl.summary import reason as summary_reason
+from kmctl.summary import SUMMARY, WORD_LIMIT, body_words
 
 RESERVED = {"index.md", "log.md"}
 _TARGET = r"(<[^<>\n]*>|[^<)\s][^)\s]*)(?:\s+(?:\"[^\"]*\"|'[^']*'))?"
@@ -871,16 +867,12 @@ def check_links(root: Path) -> list[Finding]:
     return findings
 
 
-def check_summary(root: Path, current: bool = False) -> list[Finding]:
-    """Check the bundle summary: its body fits ``WORD_LIMIT``, whether it is behind, and its ``checked``.
+def check_summary(root: Path) -> list[Finding]:
+    """Check that the bundle summary's body fits ``WORD_LIMIT``.
 
     A body over the limit is a warning: a summary a few words long is a
-    reason to cut, not to fail CI. A summary behind its concepts is a
-    warning too: it is a report, as in kmctl review due (ADR 0027). With
-    ``current``, as kmctl's CI action runs it, it is an error (ADR 0056). Each
-    id in ``checked.against`` that is not a concept in the bundle is a
-    warning too: ``checked`` records the ack and decides nothing, so a stale
-    id is drift, like a summary behind its concepts.
+    reason to cut, not to fail CI. Nothing checks that the summary is
+    current: the agent updates it when a change makes it wrong (ADR 0069).
     """
     path = root / SUMMARY
     if not path.is_file():
@@ -889,47 +881,18 @@ def check_summary(root: Path, current: bool = False) -> list[Finding]:
         words = body_words(_read(path))
     except _Unreadable:
         return [Finding("summary", SUMMARY, None, "summary is not UTF-8 text")]
-    findings = []
-    if words > WORD_LIMIT:
-        findings.append(
-            Finding(
-                "summary",
-                SUMMARY,
-                None,
-                f"body has {words} words, over the limit of {WORD_LIMIT}; "
-                "cut it, and link down to the concepts for the detail",
-                "warning",
-            )
+    if words <= WORD_LIMIT:
+        return []
+    return [
+        Finding(
+            "summary",
+            SUMMARY,
+            None,
+            f"body has {words} words, over the limit of {WORD_LIMIT}; "
+            "cut it, and link down to the concepts for the detail",
+            "warning",
         )
-    changed = changed_concepts(root)
-    if changed:
-        findings.append(
-            Finding(
-                "summary",
-                SUMMARY,
-                None,
-                f"summary is behind: {summary_reason(changed)}; update it, or run "
-                "kmctl summary ack when it is still right",
-                "error" if current else "warning",
-            )
-        )
-    try:
-        against = field(front_matter(path), "checked.against")
-    except BadFrontMatter:
-        against = None  # the okf validator reports front matter that does not parse
-    for cid in against if isinstance(against, list) else []:
-        if not in_bundle(root, str(cid)):
-            findings.append(
-                Finding(
-                    "summary",
-                    SUMMARY,
-                    None,
-                    f"checked.against names {cid}, which is not a concept in the "
-                    "bundle; remove it from the list",
-                    "warning",
-                )
-            )
-    return findings
+    ]
 
 
 def check_drafts(root: Path) -> list[Finding]:
@@ -977,7 +940,6 @@ def check_drafts(root: Path) -> list[Finding]:
 def run_checks(
     root: Path,
     no_drafts: bool = False,
-    summary_current: bool = False,
     base: str | None = None,
 ) -> list[Finding]:
     """Run every knowledge check on the repository at ``root``.
@@ -988,8 +950,6 @@ def run_checks(
         The repository root, holding docs/ and .okf/.
     no_drafts : bool
         Also fail on each decision record that is still a draft.
-    summary_current : bool
-        Fail, not warn, when the summary is behind its concepts.
     base : str | None
         A branch or commit, such as ``origin/main``, whose decision numbers a
         record it lacks may not take (see ``_check_decisions``).
@@ -1008,7 +968,7 @@ def run_checks(
         check_docs(root)
         + check_okf(root, base)
         + check_prototypes(root)
-        + check_summary(root, current=summary_current)
+        + check_summary(root)
         + check_links(root)
         + (check_drafts(root) if no_drafts else [])
     )

@@ -30,8 +30,6 @@ package in this repository. Its commands are in
 | `kmctl schema` | Print the JSON Schema of one document kind, or list the kinds there are. |
 | `kmctl review` | Find knowledge that is due for review. Verbs: `due`. |
 | `kmctl review due` | List the concepts in `.okf/` and the pages in `docs/` that are due for review, with the reason for each. |
-| `kmctl summary` | Keep `.okf/summary.md`, the bundle's first page, in step with its concepts. Verbs: `ack`. |
-| `kmctl summary ack` | Record that `.okf/summary.md` still holds after the concepts that changed since it. |
 | `kmctl new` | Create a `.okf/` concept or a `docs/` page with its structure. Needs a repository set up by `kmctl init`. |
 | `kmctl new decision` | Create a decision in `.okf/` with its front matter, skeleton and index entry. |
 | `kmctl new practice` | Create a practice in `.okf/`, the same way. |
@@ -86,9 +84,8 @@ Set a repository up. It writes:
   `--source` and give anything time-bound a `--stale-after`, keep
   `.okf/architecture/` matching the code, give `docs/` pages their front
   matter and never edit a folder index by hand (run `kmctl check --fix`),
-  update `.okf/summary.md` after adding or changing a concept (or run
-  `kmctl summary ack` when it still holds), and run `kmctl check` before
-  finishing. A `CLAUDE.md` that is a
+  update `.okf/summary.md` when a change makes it wrong (nothing checks
+  that it is current), and run `kmctl check` before finishing. A `CLAUDE.md` that is a
   symlink to `AGENTS.md` gets one block, and stays a symlink;
 - a new `CLAUDE.md` when there is none. Beside an `AGENTS.md` it holds only
   `@AGENTS.md`, because Claude Code reads `AGENTS.md` only when there is no
@@ -238,13 +235,9 @@ wrong entry is told that corrected title.
 
 In `.okf/`, the body of `summary.md` (outside its front matter, counted as
 words between spaces) holds at most 500 words; over that is a `warning`
-naming the count and the limit (check `summary`). A summary behind the
-concepts that changed after it is a `warning` too (see `kmctl summary ack`),
-or an `error` with `--summary-current`, which kmctl's CI action sets by
-default (ADR 0056).
-So is each id in a `checked.against` list in the summary's front matter
-that is not a concept in the bundle. kmctl wrote that list before ADR 0048;
-the next `kmctl summary ack` removes it.
+naming the count and the limit (check `summary`). Nothing checks that the
+summary is current: the agent updates it when a change makes it wrong
+(ADR 0069).
 
 With `--no-drafts`, each decision record whose `status` is `draft` is an
 error (check `draft`), at the line of its `status`, with the
@@ -271,9 +264,8 @@ nothing to check.
 | `--fix` | First write each generated docs folder index and each `.okf/` section `index.md` that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`) and a `Next:` line naming them to stage, then check. It changes no other file: not `docs/README.md`, not a hand-written folder index, not `.okf/index.md`. | off |
 | `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. | none |
 | `--json` | Print a JSON list of findings (`check`, `file`, `line`, `message`, `level`). | off |
-| `--strict` | Fail on warnings too, such as a summary over 500 words or behind its concepts. | off |
+| `--strict` | Fail on warnings too, such as a summary over 500 words. | off |
 | `--no-drafts` | Also fail on, and list, each decision record whose `status` is `draft`. | off |
-| `--summary-current` | Fail when `.okf/summary.md` is behind the concepts that changed after it. The message says to update it or run `kmctl summary ack`. | off |
 
 Exit codes: 0 when nothing fails (warnings included, unless `--strict`), 1
 when a check fails or, with `--strict`, when there is a warning, 2 when git
@@ -303,10 +295,7 @@ whether the repository is set up: `kmctl init` has run, `.okf/manifesto.md`
 has text beyond its headings, and `.okf/architecture/` has a page other than
 its index. When one is missing, it tells the agent to ask the user to fill
 them in together before any other work; `--json` gives the three as `setup`.
-The state line counts what is due and the live handoffs, and ends with
-`summary current` or `summary behind: N concepts changed` when there is a
-`.okf/summary.md` and git history to tell (`--json`: `state.summary_behind`,
-null otherwise). The rules for writing knowledge are not
+The state line counts what is due and the live handoffs. The rules for writing knowledge are not
 in it: APM puts them in each harness's rules folder with kmctl's package, so
 the briefing says only that the rules your tool loads cover them, and adds
 the one rule they lack. The SessionStart hook in kmctl's APM package,
@@ -384,8 +373,7 @@ A docs page's id is its path without `.md`, such as `docs/how-to/install`;
 a source resolves from the page's folder, then the repository root. The
 `README.md` indexes are left out. Handoffs are listed only once their
 `stale_after` has passed. The summary, `.okf/summary.md`, is a page like any
-other here; `kmctl check` says when it is behind its concepts (see
-`kmctl summary ack`).
+other here.
 
 With `--base REF`, it lists only what the branch made due since it split
 from `REF` (the files `git diff REF...HEAD` names). It keeps a
@@ -405,68 +393,6 @@ page to match what changed and commit it, then `kmctl review due`.
 Exit code: 0, because being due is a report, not a failure. 2 when git
 cannot compare `HEAD` with `--base`: the ref names no commit, or the clone is
 shallow.
-
-### `kmctl summary ack`
-
-Record that `.okf/summary.md` still holds after the concepts that changed
-since it, so `kmctl check` stops warning that it is behind. The summary is
-behind when a concept (the manifesto, a decision, practice, proposal,
-prototype `README.md` or architecture page) changed in a commit that no edit
-of the summary and no ack file has in its history, or is changed or new in
-the working tree while neither the summary nor an ack file is. A merge
-commit does not count as an edit of the summary, so after a merge, an edit
-one branch made after its own ack still counts. Indexes, `log.md`, handoffs
-and the summary itself never count, and neither does a change that touches
-only `verified` and `stale_after` (ADR 0054). Without full git history (no
-repository, or a shallow clone) it is not checked.
-
-Run it when you have read the changed concepts and the summary needs no
-edit; editing the summary clears it too. It writes one ack file,
-`.okf/.acks/TIME-DIGEST.yaml`:
-
-```yaml
-# kmctl summary ack: .okf/summary.md was read against these concepts and still holds.
-at: 2026-10-18T20:15:04Z
-against:
-  - decisions/0002-use-a-queue
-```
-
-`at` is the UTC time to the second. `against` holds the ids of the concepts
-that changed. A concept that is no longer in the bundle, such as a deleted one,
-is left out, and the list is `against: []` when every one was deleted.
-
-Each ack file has its own name: the time, and a digest of `HEAD` and the ids.
-Two branches that both ack therefore write two different files, and git merges
-them without a conflict (ADR 0048).
-
-The command also deletes two things:
-
-- the ack files that were there, which the new one replaces;
-- a `checked` block in the summary's front matter, which kmctl wrote before
-  ADR 0048.
-
-It changes no other line and no other file. Commit the ack file with the
-concepts. A commit that changes an ack file counts like a commit that changes
-the summary, so the summary is no longer behind.
-
-An ack is an agent's word that the summary holds. It is not a person's review
-(ADR 0027). When the summary is current, the
-command writes nothing and prints `nothing to ack`.
-
-
-
-| Option | Meaning | Default |
-|---|---|---|
-| `--path DIR` | The repository to write in: an existing folder. | `.` |
-| `--json` | Print one JSON object (`path`, `at`, `against`, `file`); `at` and `file` are null when nothing was written. | off |
-
-Output: `checked .okf/summary.md at TIME against ID, ...` (`against none`
-when the list is empty), then `Next: kmctl review due`.
-
-Exit code: 1 when kmctl refuses, with the reason on stderr: there is no
-`.okf/summary.md`, its front matter is unreadable or lacks `type: summary`,
-or there is no git history to tell what changed (not a repository, or a
-shallow clone).
 
 ### `kmctl new decision`, `kmctl new practice`, `kmctl new proposal`, `kmctl new prototype`, `kmctl new handoff`
 
@@ -629,9 +555,7 @@ Rename a concept in `.okf/` and rewrite the links to it in `.okf/` and
    to it: `[ADR 0007](0007-use-a-queue.md)` becomes
    `[ADR 0006](0006-use-a-queue.md)`.
 4. Writes the new id for the old one in a `checked.against` list in the
-   front matter of `.okf/summary.md`, which kmctl wrote before ADR 0048. It
-   does not rewrite ack files: no rule reads their ids, and the next
-   `kmctl summary ack` replaces them.
+   front matter of `.okf/summary.md`, which kmctl wrote before ADR 0048.
 5. Lists, as not rewritten, each line anywhere in the repository but
    `.okf/log.md` and `.loop/`, which are history (the files git does not ignore, or every file outside
    `.git/` without git) that still holds the old id or file name (a

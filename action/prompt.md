@@ -29,9 +29,6 @@ What a fix says depends on the page:
   decision it should supersede.
 - Any other page (an architecture page, a practice, a docs page) is edited
   to match the code.
-- After a Correction or an edit to a page under .okf/, the fix adds: run
-  `kmctl summary ack` if .okf/summary.md still holds, since a summary behind
-  its concepts fails the pull request's check.
 
 Keep the report short; the comment shows the first sentence of each field
 and folds the rest away:
