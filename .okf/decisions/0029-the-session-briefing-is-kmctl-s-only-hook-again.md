@@ -6,7 +6,7 @@ tags: [adr, decision, okf]
 generated:
   by: process:kmctl/0.9.1
   at: 2026-10-19T05:20:55Z
-status: stable
+status: deprecated
 verified:
   - by: human:jasper
     at: 2026-11-27T09:48:51Z
@@ -66,3 +66,7 @@ and a commit gate.
   when the verb is missing.
 
 Supersedes [ADR 0028](0028-two-hooks-the-session-briefing-and-the-summary-nudge.md).
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0070](0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md).

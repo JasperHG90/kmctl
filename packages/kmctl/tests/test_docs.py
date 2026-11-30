@@ -319,3 +319,90 @@ def test_upgrade_docs_link_kmaudit() -> None:
     text = (ROOT / "packages" / "kmctl" / "README.md").read_text()
 
     assert "](../kmaudit/README.md)" in text
+
+
+# The explainer: what a user does, and when -------------------------------------
+
+EXPLAINER = DOCS / "explanation" / "what-you-do-and-when.md"
+#: Each step in order: words its heading holds, and words its body holds.
+EXPLAINER_STEPS = (
+    ("session starts", ("nothing",)),
+    ("agent writes", ("pages", "draft")),
+    ("accept", ("kmctl decision accept", "once")),
+    ("pull request", ("structure", "draft", "ready")),
+    ("merge", ()),
+    ("later", ("ask your agent", "due for review")),
+)
+#: A kmctl verb in backticks: ``kmctl`` and the lower-case words after it.
+KMCTL_VERB = re.compile(r"`kmctl((?: [a-z][a-z-]*)+)")
+
+
+def _steps(text: str) -> list[tuple[str, str]]:
+    """The page's numbered ``## N.`` sections, as (heading, body)."""
+    parts = re.split(r"^## (\d+\..*)$", text, flags=re.MULTILINE)
+    return [
+        (parts[i].lower(), " ".join(parts[i + 1].split()))
+        for i in range(1, len(parts), 2)
+        if parts[i][0].isdigit()
+    ]
+
+
+def test_explainer_walks_each_step_in_order() -> None:
+    """The page walks the six steps from session start to a later review, in that order."""
+    steps = _steps(EXPLAINER.read_text())
+
+    assert len(steps) == len(EXPLAINER_STEPS), [h for h, _ in steps]
+    for (heading, body), (heading_words, body_words) in zip(
+        steps, EXPLAINER_STEPS, strict=True
+    ):
+        assert heading_words in heading, heading
+        for words in body_words:
+            assert words in body.lower() or words in body, (heading, words)
+
+
+def test_explainer_review_due_step_names_no_cli_verb() -> None:
+    """The last step says to ask the agent, and names no kmctl command for it."""
+    heading, body = _steps(EXPLAINER.read_text())[-1]
+
+    assert "later" in heading
+    assert "due for review" in body
+    assert "kmctl" not in body
+    assert "review due" not in body
+
+
+def _help_verbs() -> set[tuple[str, ...]]:
+    """Every command kmctl --help lists, and the subcommands under each group."""
+    return {
+        words
+        for words, command in _commands(get_command(app))
+        if not getattr(command, "hidden", False)
+    }
+
+
+def test_explainer_names_only_verbs_kmctl_help_lists() -> None:
+    """Every `kmctl ...` verb on the page is one kmctl --help lists.
+
+    Only spans that start with ``kmctl`` are looked up. An MCP tool name, such
+    as ``review_due`` once kmctl's MCP server serves it, is not a CLI verb and
+    is never looked up in kmctl --help.
+    """
+    verbs = _help_verbs()
+    named = [m.split() for m in KMCTL_VERB.findall(EXPLAINER.read_text())]
+
+    groups = {words[:-1] for words in verbs if len(words) > 1}
+    assert named
+    for words in named:
+        # Walk down the command groups; a word after a plain command is an argument.
+        n = 1
+        while tuple(words[:n]) in groups and n < len(words):
+            n += 1
+        assert tuple(words[:n]) in verbs, (
+            f"kmctl {' '.join(words)} is not in kmctl --help"
+        )
+
+
+def test_explainer_is_in_the_folder_index() -> None:
+    """kmctl check --fix lists the explainer in docs/explanation/README.md."""
+    index = (DOCS / "explanation" / "README.md").read_text()
+
+    assert "(what-you-do-and-when.md)" in index

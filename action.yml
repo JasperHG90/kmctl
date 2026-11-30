@@ -1,8 +1,7 @@
 name: kmctl knowledge checks
 description: >-
-  Run kmctl check and kmctl review due on a repository's docs/ and .okf/ bundle,
-  write both to the job summary, and fail when kmctl check fails or kmctl review due crashes.
-  Concepts that are due for review are reported, never failed. With
+  Run kmctl check on a repository's docs/ and .okf/ bundle, write its report
+  to the job summary, and fail when it fails. With
   mode: audit on a pull request, have a model reread the pages whose sources
   the pull request changed and keep its report as an artifact; with mode:
   publish, in a later job, post that report as one pull request comment.
@@ -23,7 +22,7 @@ inputs:
     default: fail-when-ready
   mode:
     description: >-
-      checks (the default) runs kmctl check and kmctl review due. pending,
+      checks (the default) runs kmctl check. pending,
       in a workflow on pull_request with statuses: write, marks the required
       audit commit status pending on each push, its Details link opening the
       knowledge-audit workflow's Run workflow button; publish, given head and

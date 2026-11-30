@@ -711,7 +711,7 @@ def briefing(
         ),
     ] = "text",
 ) -> None:
-    """Print the session briefing: where knowledge lives, the skills, what is due, and the rule for reading knowledge."""
+    """Print the session briefing: where knowledge lives, the skills, live handoffs, and the rule for reading knowledge."""
     if output_format == "antigravity":
         if as_json:
             raise typer.BadParameter(

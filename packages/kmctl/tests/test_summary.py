@@ -9,8 +9,6 @@ from pathlib import Path
 
 import pytest
 from conftest import okf_validate
-from test_action import _kmctl_bin
-from test_action import _run as _run_action
 from typer.testing import CliRunner, Result
 
 from kmctl import app
@@ -242,55 +240,6 @@ def test_review_due_lists_the_summary_like_any_page(tmp_path: Path) -> None:
     assert _due(root) == {"summary": ["stale_after passed"]}
 
 
-def test_ci_action_lists_what_the_pull_request_made_due(tmp_path: Path) -> None:
-    """ADR 0055: on a pull request the job summary first lists the pages it made due."""
-    root = tmp_path / "repo"
-    root.mkdir()
-    _init(root)
-    for name in ("old.py", "new.py"):
-        (root / name).write_text("x = 1\n")
-    old = _new_with_source(root, "Use a queue", "old.py")
-    _commit(root)
-    (root / "old.py").write_text("x = 2\n")
-    _commit(root, "main changed old.py")
-    _git(root, "remote", "add", "origin", str(root))
-    _git(root, "switch", "-q", "-c", "feature")
-    new = _new_with_source(root, "Use a cache", "new.py")
-    _commit(root, "branch decision")
-    (root / "new.py").write_text("x = 2\n")
-    _commit(root, "branch changed new.py")
-
-    proc, report = _run_action(
-        root, _kmctl_bin(tmp_path), tmp_path, {"GITHUB_BASE_REF": "main"}
-    )
-
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "## Pages this pull request made due" in report
-    section, every = report.split("## Pages this pull request made due", 1)[1].split(
-        "## kmctl review due", 1
-    )
-    assert new in section and old not in section
-    assert old in every and new in every
-
-
-def _new_with_source(root: Path, title: str, source: str) -> str:
-    """Add a decision with kmctl new and one --source; returns its id."""
-    result = _invoke(
-        "new",
-        "decision",
-        title,
-        "--description",
-        "One.",
-        "--source",
-        source,
-        "--path",
-        str(root),
-        "--json",
-    )
-    assert result.exit_code == 0, result.output
-    return json.loads(result.stdout)["id"]
-
-
 # r5: checked is a named extension field ----------------------------------------
 
 
@@ -453,28 +402,3 @@ def test_base_never_lists_the_summary_for_the_branch_concepts(tmp_path: Path) ->
     _new(root, "decision", "Use a cache")
     _commit(root, "branch decision")
     assert "summary" not in listed()
-
-
-def test_ci_action_lists_the_pages_without_fetching(tmp_path: Path) -> None:
-    """A private repository checked out with persist-credentials: false cannot fetch, but has origin/BASE."""
-    root = tmp_path / "repo"
-    root.mkdir()
-    _init(root)
-    _new(root, "decision", "Use a queue")
-    _commit(root)
-    _git(root, "remote", "add", "origin", str(tmp_path / "unreachable"))
-    _git(root, "update-ref", "refs/remotes/origin/main", "main")
-    _git(root, "switch", "-q", "-c", "feature")
-    (root / "app.py").write_text("x = 1\n")
-    new = _new_with_source(root, "Use a cache", "app.py")
-    _commit(root, "branch decision")
-    (root / "app.py").write_text("x = 2\n")
-    _commit(root, "branch changed app.py")
-
-    proc, report = _run_action(
-        root, _kmctl_bin(tmp_path), tmp_path, {"GITHUB_BASE_REF": "main"}
-    )
-
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    section = report.split("## Pages this pull request made due", 1)[1]
-    assert new in section.split("## kmctl review due", 1)[0]

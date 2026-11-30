@@ -1,4 +1,4 @@
-"""The session briefing: where knowledge lives, which skill to use, what is due, and one reading rule (ADR 0002).
+"""The session briefing: where knowledge lives, which skill to use, live handoffs, and one reading rule (ADR 0002).
 
 The SessionStart hook in kmctl's APM package relays it, so it is read
 at the start of every session in every harness. It reads state and writes
@@ -22,7 +22,6 @@ from pydantic import BaseModel, Field, ValidationError
 from kmctl import plugin
 from kmctl.handoffs import live_handoffs
 from kmctl.kinds import ARCHITECTURE
-from kmctl.review_due import review_due
 
 #: The most tokens the briefing may take, estimated at CHARS_PER_TOKEN.
 TOKEN_BUDGET = 500
@@ -70,9 +69,11 @@ _SUMMARY_WORDS = 12
 
 @dataclass(frozen=True)
 class State:
-    """Counts only, so the briefing stays the same size however big the bundle grows."""
+    """Counts only, so the briefing stays the same size however big the bundle grows.
 
-    due: int
+    It carries no due count: review due runs on demand, not at session start.
+    """
+
     live_handoffs: int
     newest_handoff: str | None
 
@@ -201,7 +202,6 @@ def build_briefing(root: Path) -> Briefing:
         return Briefing(routing=EMPTY, setup=setup, state=None, rules=RULES, skills=[])
     handoffs = live_handoffs(root)
     state = State(
-        due=len(review_due(root).due),
         live_handoffs=len(handoffs),
         newest_handoff=_clip(handoffs[0].title) if handoffs else None,
     )
@@ -248,12 +248,8 @@ def render(briefing: Briefing) -> str:
         lines += [f"- {name}: {summary}" for name, summary in briefing.skills]
     if briefing.state is not None:
         s = briefing.state
-        concepts = "concept" if s.due == 1 else "concepts"
         handoffs = "handoff" if s.live_handoffs == 1 else "handoffs"
-        line = (
-            f"State: {s.due} {concepts} due for review (kmctl review due); "
-            f"{s.live_handoffs} live {handoffs}"
-        )
+        line = f"State: {s.live_handoffs} live {handoffs}"
         if s.newest_handoff:
             line += f", newest: {s.newest_handoff}"
         lines.append(line + ".")

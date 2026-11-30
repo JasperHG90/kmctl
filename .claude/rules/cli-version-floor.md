@@ -8,7 +8,7 @@ kmctl's skills, audit agent and knowledge rules ship in its APM package,
 `packages/kmctl/apm/` (`apm/` in releases up to v0.12.2, ADR 0045). The user adds its `apm.yml` entry at the tag of the CLI's own
 version, `ref: v<cli version>`, runs `apm install`, then `kmctl plugin patch`,
 so the package and the CLI match (ADR 0001, ADR 0014, ADR 0021). The one
-hook kmctl's package ships never blocks (ADR 0029, invariant I1 in
+hook kmctl's package ships never blocks (ADR 0070, invariant I1 in
 `.okf/manifesto.md`).
 
 <constraint name="the-package-is-installed-at-the-cli-tag">

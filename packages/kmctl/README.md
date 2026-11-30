@@ -13,7 +13,7 @@
 kmctl keeps a repository's knowledge current: `docs/` for people who use the
 project and an `.okf/` knowledge bundle for people and agents working on it.
 At the start of every Claude Code session its plugin gives the agent a
-briefing on where knowledge lives, what is due for review and which skills
+briefing on where knowledge lives, which handoffs are live and which skills
 to use; the rules for writing knowledge come with its package. Its GitHub Action checks indexes and links on every pull request
 at no model cost, and an opt-in audit agent rereads the pages each pull request may
 have outdated and comments on them, without changing anything.
@@ -264,7 +264,8 @@ next agent works from the stale version. No hook can tell whether a page is
 still true; that takes judgment. So kmctl does two things instead:
 
 - **It puts the right knowledge in front of the agent** at the start of each
-  session: where knowledge lives, how to write it, and what is due for review.
+  session: where knowledge lives and how to write it. What is due for review
+  it lists when you ask, not at session start.
 - **It audits.** A separate agent checks, on request or in CI, that decisions
   still hold, architecture pages still match the code and practices still have
   their evidence. It reports; a person decides.
@@ -299,7 +300,7 @@ still true; that takes judgment. So kmctl does two things instead:
 
 Install kmctl's package for Claude Code as in [Claude Code](#claude-code),
 then start a Claude Code session in the repository. The session opens with a `kmctl briefing`: where knowledge lives,
-what is due for review and which skills to use. In a repository with no
+which handoffs are live and which skills to use. In a repository with no
 `.okf/` yet, the briefing says so and points the agent at `kmctl init`. Until
 the manifesto is written and `.okf/architecture/` has a page, the briefing
 tells the agent to fill them in with you before any other work. Ask:
@@ -418,3 +419,4 @@ The [docs index](../../docs/README.md) links each folder's index. The pages:
 - Explanation: [Why one hook and report-only audits](../../docs/explanation/why-one-hook-and-report-only-audits.md)
 - Explanation: [Where kmctl fits in knowledge management](../../docs/explanation/where-kmctl-fits-in-knowledge-management.md)
 - Explanation: [Who decides a decision record](../../docs/explanation/who-decides-a-decision-record.md)
+- Explanation: [What you do and when](../../docs/explanation/what-you-do-and-when.md)

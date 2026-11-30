@@ -151,7 +151,7 @@ flowchart LR
     doctorPy -- "plugin_problems" --> antigravityPy
     doctorPy -- "agent_problems, rule_problems,<br/>hook_problems, mcp_present" --> opencodePy
     doctorPy -. "reads only" .-> consumer & agConsumer & ocConsumer
-    briefing --> reviewDue & handoffs
+    briefing --> handoffs
     briefing -- "skills_dir: names the package's skills" --> pluginPy
     briefing -- "ARCHITECTURE: the setup line" --> kinds
     concepts & handoffs & reviewDue & supersede & acceptPy --> okf
@@ -187,7 +187,7 @@ flowchart LR
     apmPkg --> okfSkills
     rules -. "applyTo becomes paths:" .-> consumer
 
-    ci -- "kmctl check,<br/>kmctl review due" --> app
+    ci -- "kmctl check" --> app
     agentPy -- "the task, then the pages in scope" --> prompts
     agentPy -. "git diff BASE...HEAD; pages whose<br/>sources name a changed file" .-> repo
     agentPy -- "only with a page in scope: one run,<br/>typed Report (checked, findings),<br/>citations sent back unless read or a search hit,<br/>under --timeout" --> provider
@@ -228,7 +228,7 @@ cached, and the copy on PATH adds the newer-release line from
 |---|---|---|
 | `kmctl init`, `kmctl update` (an alias) | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014), and no `.okf/log.md` (ADR 0066) |
 | `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git |
-| `kmctl briefing` | `briefing.py`, with `review_due.py`, `handoffs.py`, `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
+| `kmctl briefing` | `briefing.py`, with `handoffs.py` (it shows no due count, ADR 0070), `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
 | `kmctl review due` | `review_due.py`, comparing each page with its own last commit (ADR 0067) | nothing |
 | `kmctl handoffs` | `handoffs.py` | nothing |
 | `kmctl schema` | `kinds.py`, with `okf.py` for the field names | nothing |
@@ -314,7 +314,7 @@ and `claude/.apm/instructions/`, for the OpenCode rules.
 - **One hook of kmctl's own.** Each harness's sub-package ships one
   SessionStart hook that runs `kmctl briefing` (for Antigravity,
   `--format antigravity`) and exits 0 even when kmctl is missing or fails
-  (I1, ADR 0029). The briefing is whatever the CLI prints, so upgrading the
+  (I1, ADR 0070). The briefing is whatever the CLI prints, so upgrading the
   CLI updates it, and it has a fixed budget (I3, ADR 0002). The Antigravity
   sub-package also ships okf's Stop check wrapper (ADR 0018).
 - **Rules as instructions.** Each rule is
@@ -367,9 +367,10 @@ kmctl, from the action's own checkout. A pull request audit runs three
 jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
 `pull_request` workflow runs pending.
 
-- **checks** (the default) runs `action/knowledge-ci.sh`: `kmctl check` and
-  `kmctl review due` into the job summary, failing when `kmctl check` fails
-  or `kmctl review due` crashes, never because a concept is due.
+- **checks** (the default) runs `action/knowledge-ci.sh`: `kmctl check`
+  alone into the job summary, failing when it fails. It runs no review due
+  (ADR 0070), but still fetches the full history and the base branch, which
+  `kmctl check --base` reads.
 - **audit** (opt-in) runs `action/agent.py run` with
   `uv run --no-config --script`: one standalone PydanticAI script that does
   not import kmctl (ADR 0017), with one job (ADR 0060). It runs on a

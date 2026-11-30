@@ -123,7 +123,7 @@ HOOK_COMMAND = (
 )
 HOOK_DESCRIPTION = (
     "kmctl: print the knowledge briefing (where knowledge lives, the skills, "
-    "what is due, one reading rule). Never blocks."
+    "live handoffs, one reading rule). Never blocks."
 )
 HOOK_TIMEOUT = 10
 #: The most characters of a tool's output a PluginError carries.
