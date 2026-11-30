@@ -3,7 +3,7 @@
   "slug": "kmctl-mcp-server",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -35,8 +35,27 @@
   ],
   "waivers": [],
   "overrides": [],
-  "round": null,
-  "plan_hash": "1c698f1627a64e0f3a1616945c968dbbfb369ac9a920082e5e58b5dcd4ae5b77",
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "aa9a209bf6600f25d1d2b15dee77ed43d97f77ec241ee71fa8320b2ca15a889c",
+    "started_at": "2026-11-30T13:18:03+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
+  "plan_hash": "aa9a209bf6600f25d1d2b15dee77ed43d97f77ec241ee71fa8320b2ca15a889c",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [
@@ -55,5 +74,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:16:48+00:00"
+  "at": "2026-11-30T13:18:03+00:00"
 }
