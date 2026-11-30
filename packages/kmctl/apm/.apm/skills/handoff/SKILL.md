@@ -27,8 +27,8 @@ The key ties the handoff to this Claude Code session, so a second `/handoff`
 in the same session updates the same handoff instead of adding another. Pass
 `--key` only when `CLAUDE_CODE_SESSION_ID` is set and not empty (the
 `${CLAUDE_CODE_SESSION_ID:+...}` form above does this); kmctl refuses an empty
-key. kmctl writes the front matter, the index entry and the log
-line, and prints the path. If it refuses because `.okf/` is missing, say so and
+key. kmctl writes the front matter and the index entry, and prints the
+path. If it refuses because `.okf/` is missing, say so and
 suggest `kmctl init`; do not write the file yourself.
 
 ## 3. Write the four sections

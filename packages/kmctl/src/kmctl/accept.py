@@ -1,4 +1,4 @@
-"""Accept a draft decision record: its status becomes stable and the log names who accepted it.
+"""Accept a draft decision record: its status becomes stable.
 
 Only a person accepts (ADR 0050). An agent runs this only when the person it
 names has said yes to the record; CI never does. Only the ``status`` line of
@@ -8,10 +8,9 @@ the front matter changes; the body and every other key stay as they were.
 import re
 import subprocess
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 
-from kmctl.concepts import ConceptError, append_log
+from kmctl.concepts import ConceptError
 from kmctl.kinds import DRAFT, STABLE
 from kmctl.okf import BadFrontMatter, field, front_matter
 from kmctl.supersede import _number, _record
@@ -39,10 +38,11 @@ def git_person(root: Path) -> str | None:
     return f"human:{email}" if done.returncode == 0 and email else None
 
 
-def accept(
-    root: Path, number: str, by: str | None = None, now: datetime | None = None
-) -> Accepted:
-    """Set decision ``number``'s status from draft to stable and log who accepted it.
+def accept(root: Path, number: str, by: str | None = None) -> Accepted:
+    """Set decision ``number``'s status from draft to stable, as accepted by ``by``.
+
+    It writes nothing to .okf/log.md (ADR 0066); the commit records the
+    change, and the result names the person.
 
     Parameters
     ----------
@@ -53,8 +53,6 @@ def accept(
     by : str | None
         The person who accepted it, as ``human:<id>``; the repository's git
         ``user.email`` when omitted.
-    now : datetime | None
-        The date of the log line; now when omitted.
 
     Returns
     -------
@@ -68,7 +66,6 @@ def accept(
         its front matter is unreadable, or its status is not draft. Nothing is
         written.
     """
-    now = now or datetime.now(UTC)
     if by is None:
         by = git_person(root)
         if by is None:
@@ -100,5 +97,4 @@ def accept(
         r"^status:.*$", f"status: {STABLE}", text[:end], count=1, flags=re.MULTILINE
     )
     path.write_bytes((head + text[end:]).replace("\n", newline).encode("utf-8"))
-    append_log(okf / "log.md", f"- Accepted `{cid}` ({by}).", now)
     return Accepted(id=cid, path=f".okf/{cid}.md", by=by)

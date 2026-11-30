@@ -1,11 +1,12 @@
 import re
 from pathlib import Path
 
-from conftest import okf_validate
+from conftest import HAND_LOG, okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app
 from kmctl.okf import front_matter
+from kmctl.supersede import supersede
 
 OLD = ".okf/decisions/0002-use-a-queue.md"
 NEW = ".okf/decisions/0003-use-a-stream.md"
@@ -74,14 +75,22 @@ def test_supersede_updates_index(tmp_path: Path) -> None:
     assert "(superseded by ADR 0003)" in line
 
 
-def test_supersede_logs_and_validates(tmp_path: Path) -> None:
+def test_supersede_no_log_write(tmp_path: Path) -> None:
+    """Superseding a record leaves a kept log as it was."""
+    root = _repo(tmp_path)
+    log = root / ".okf/log.md"
+    log.write_bytes(HAND_LOG)
+
+    supersede(root, "0002", "0003")
+
+    assert log.read_bytes() == HAND_LOG
+
+
+def test_supersede_validates(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
     _supersede(root)
 
-    last = (root / ".okf/log.md").read_text().strip().splitlines()[-1]
-    assert "`decisions/0002-use-a-queue`" in last
-    assert "`decisions/0003-use-a-stream`" in last
     check = okf_validate(root / ".okf")
     assert check.returncode == 0, check.stdout + check.stderr
     assert _invoke("check", "--path", str(root)).exit_code == 0

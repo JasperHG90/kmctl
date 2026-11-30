@@ -80,11 +80,12 @@ sequenceDiagram
 
 ## Why it is this way
 
-**A person says yes, and the log says who.** `stable` has to mean somebody
-chose it. So only a person accepts (ADR 0050): `kmctl decision accept`
-refuses a `--by` that is not `human:<id>`, the knowledge rules tell the agent
-to run it only on the author's explicit yes, and CI never runs it. The log
-line names the person.
+**A person says yes.** `stable` has to mean somebody chose it. So only a
+person accepts (ADR 0050): `kmctl decision accept` refuses a `--by` that is
+not `human:<id>`, the knowledge rules tell the agent to run it only on the
+author's explicit yes, and CI never runs it. kmctl adds no log line for it (ADR 0066), and
+the commit's author may be the agent, so until accept writes a `verified`
+entry naming the person, the name given to `--by` is printed but not kept.
 
 **The author, not the reviewer.** The author was there when the choice was
 made and can explain it. A reviewer's approval covers the whole change, not

@@ -459,7 +459,7 @@ def _verified_draft(root: Path, kind: str = "decision") -> None:
 
 def test_accepting_a_verified_draft_is_not_an_edit(tmp_path: Path) -> None:
     _verified_draft(tmp_path)
-    accept(tmp_path, "1", by="human:j", now=datetime.fromisoformat(NEW))
+    accept(tmp_path, "1", by="human:j")
     _commit(tmp_path, date=NEW)
 
     assert "stable" in (tmp_path / DECISION[1]).read_text()
@@ -468,7 +468,7 @@ def test_accepting_a_verified_draft_is_not_an_edit(tmp_path: Path) -> None:
 
 def test_accepting_and_editing_a_draft_is_an_edit(tmp_path: Path) -> None:
     _verified_draft(tmp_path)
-    accept(tmp_path, "1", by="human:j", now=datetime.fromisoformat(NEW))
+    accept(tmp_path, "1", by="human:j")
     _edit(tmp_path, DECISION[1], "body")
     _commit(tmp_path, date=NEW)
 

@@ -58,7 +58,6 @@ You should see:
 ```
 created docs/README.md
 created .okf/index.md
-created .okf/log.md
 created .okf/manifesto.md
 created .okf/summary.md
 created CLAUDE.md
@@ -73,8 +72,8 @@ links each docs folder, and each folder gets its own `README.md` listing its
 pages, which kmctl writes.
 `.okf/` is the knowledge bundle for people and agents working on it:
 `summary.md` is where a reader starts, a page of at most 500 words that
-links down to the rest; `index.md` links every section, `log.md` records
-each change, and `manifesto.md` is where your project's design will go. You can write the
+links down to the rest; `index.md` links every section, and `manifesto.md`
+is where your project's design will go. You can write the
 manifesto later; this tutorial leaves it as kmctl wrote it.
 
 The rest is for an agent such as Claude Code working in the repository.
@@ -85,7 +84,8 @@ names; this tutorial does not need them. Decision 0001 records the first choice:
 project's knowledge in `.okf/`.
 
 `.gitattributes` tells git to keep the lines of both branches when two of
-them add to `log.md` or an index, so a merge does not stop on those files.
+them add to an index, so a merge does not stop on those files. kmctl keeps
+no log of changes: git history is that record.
 
 ### 3. Check it
 
@@ -112,8 +112,8 @@ created .okf/decisions/0002-store-data-in-sqlite.md
 Next: write the sections of .okf/decisions/0002-store-data-in-sqlite.md, then kmctl check
 ```
 
-kmctl numbered the record after decision 0001, listed it in
-`.okf/decisions/index.md`, and added a line to `.okf/log.md`. The record has front matter and three empty
+kmctl numbered the record after decision 0001 and listed it in
+`.okf/decisions/index.md`. The record has front matter and three empty
 sections:
 
 ```
@@ -216,7 +216,7 @@ the folder's link in `docs/README.md` together.
   file that is already there, apart from its block in `CLAUDE.md`. After
   upgrading kmctl, `kmctl update` refreshes the block.
 - `kmctl new decision` writes the structure of a record (number, front matter,
-  index entry, log line) and you write the prose.
+  index entry) and you write the prose.
 - `kmctl check` fails when an index and its folder disagree, and
   `kmctl check --fix` writes the docs folder indexes for you.
 
