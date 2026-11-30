@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "slug": "kmctl-decision-quality-after",
+  "plan_hash": "248cecda0dd09a9d1b5ca1a97bd6eb0be56c4cd945e052c7a4e43ba09df5c34c",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "Nothing measures whether the new decision bar and the short shape produce better decision records than today's rules on the same changes"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "The epic's effect on decision records is a measured before and after on the operator's gold set"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "The after arm runs on the new rules and the prototype README reports both arms side by side",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "new:.okf/prototypes/decision-quality/results/after/context.md",
+        "new:.okf/prototypes/decision-quality/results/after/scores.json"
+      ],
+      "checked_by": "the decision-quality prototype's own test that the README reports exactly the numbers `score.py` prints, now with an after column; the run's cost recorded beside the baseline's",
+      "seen_by": "operator"
+    }
+  ]
+}
