@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The suggestion comment asks whoever reads it to click Commit suggestion to accept the record as human:<PR author>, so a reviewer with write access who clicks it writes a verified entry naming the author, a person who did not say yes. ADR 0068 requires the entry to name the person who accepted. The comment, and ADR 0072's Consequences, should address the author by login and say that only they commit it.",
+      "anchor": "action/agent.py:1700",
+      "category": "design",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "1220028fa98d18e582973ab3fa8563516515b013aa0c257a61fe727a26a71bcc",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T20:19:53+00:00",
+  "checklist": null
+}
