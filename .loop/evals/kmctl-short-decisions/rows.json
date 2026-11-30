@@ -3,8 +3,8 @@
   "rows": [
     {
       "id": "r1",
-      "behavior": "kmctl new decision writes the short shape: a Context section asking for at most three sentences, a Decision section asking for one \"We chose X over Y because Z\" sentence with an optional \"Also rejected: A, because ...; B, because ...\" line that gives each further rejected option a short reason, and a \"Supersedes ADR N because ...\" line when the record supersedes another, a Consequences section asking for at most three bullets, and a plain-language comment; kmctl schema decision names the shape and the caps.",
-      "fails_when": "a freshly created decision lacks any of the three section comments or the plain-language comment, the Decision comment does not ask for a reason on each further rejected option and on a superseded record, or kmctl schema decision does not name the shape and the 200/400 and 25/40 caps",
+      "behavior": "kmctl new decision writes the short shape: a Context section asking for at most three sentences, a Decision section asking for one \"We chose X over Y because Z\" sentence with an optional \"Also rejected: A, because ...; B, because ...\" line that gives each further rejected option a short reason, a Consequences section asking for at most three bullets, a note that the supersede tool writes an optional last ## Supersedes section, and a plain-language comment; kmctl schema decision names the shape and the caps.",
+      "fails_when": "a freshly created decision lacks any of the three section comments or the plain-language comment, the Decision comment does not ask for a reason on each further rejected option, the template asks the writer to type a supersedes line by hand, or kmctl schema decision does not name the shape and the 200/400 and 25/40 caps",
       "command": "uv run pytest -q packages/kmctl/tests/test_new_concept.py packages/kmctl/tests/test_schema.py -k 'short_shape'"
     },
     {
@@ -48,6 +48,12 @@
       "behavior": "A docs reference page states the shape and the caps and says the caps check new records only; the new decision record passes the caps, and the bundle and docs pass kmctl check and strict OKF validation.",
       "fails_when": "the reference page is missing or does not say the caps check new records only, kmctl check reports any finding, or strict OKF validation fails",
       "command": "test -f docs/reference/decision-records.md && grep -qi 'new records only' docs/reference/decision-records.md && uv run kmctl check"
+    },
+    {
+      "id": "r10",
+      "behavior": "A decision record's shape is Context, Decision, Consequences, then the optional ## Supersedes and ## Corrections sections in that order; a stale fact gets a dated line '- YYYY-MM-DD: <fact>.' under ## Corrections, which the schema, the rule copies, the audit prompt and the docs all say; old records' dated ## Correction headings still pass kmctl check; the length caps skip both optional sections.",
+      "fails_when": "kmctl schema decision lists another order or no Corrections format, a rule copy, the prompt or a docs page still says to add a dated Correction heading, an old record's heading fails kmctl check, or words under either optional section count toward a cap",
+      "command": "uv run pytest -q packages/kmctl/tests/test_schema.py packages/kmctl/tests/test_check.py packages/kmctl/tests/test_apm_package.py -k 'corrections_section'"
     },
     {
       "id": "r9",

@@ -22,8 +22,8 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "708d84b41d35f9300441e9213aff6f5ee618186dae6cfe3cd0b1c2b884334f3a",
-    "at": "2026-11-30T17:38:59+00:00"
+    "hash": "b1ccc1dc0607863125b183d77acc9c4fa27a5f6385c3c60c49885d3d37e48ad9",
+    "at": "2026-11-30T20:55:02+00:00"
   },
   "delegation": null,
   "budget_base": null,
@@ -78,6 +78,13 @@
       "judgment": false
     },
     {
+      "id": "r9",
+      "behavior": "Superseding writes, as the new record's last section, '## Supersedes' with one bullet '- [ADR N](file): <reason>.' per superseded record (or '- The <part> of [ADR N](file): <reason>.'), and a dated 'superseded by' line under the old record's ## Corrections; the MCP supersede tool requires the reason; kmctl check fails on a Supersedes bullet whose link does not resolve or whose record is not deprecated; the index marker reads the new line; ADRs 0066 to 0072 list what they supersede in that section only.",
+      "fails_when": "the section or bullet form differs, the tool accepts no reason, a broken or non-deprecated Supersedes link passes kmctl check, the index loses a marker, or one of ADRs 0066 to 0072 says 'supersedes' anywhere else in its body",
+      "command": "uv run pytest -q packages/kmctl/tests/test_supersede.py packages/kmctl/tests/test_check.py packages/kmctl/tests/test_mcp_server.py -k 'supersedes_section or supersede_reason' && uv run kmctl check",
+      "judgment": false
+    },
+    {
       "id": "r8",
       "behavior": "In an interactive Claude Code session, asking the agent to accept a draft shows the dialog and only the person's Accept writes the record; the by-hand run is recorded in the build notes.",
       "fails_when": "no by-hand run is recorded, or it shows a write without the person's answer",
@@ -85,7 +92,20 @@
       "judgment": true
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "operator chose a ## Supersedes section written by the supersede tool with a required reason, and the old record's line under ## Corrections; new row r9 for O9",
+      "diff": {
+        "added": [
+          "r9"
+        ],
+        "removed": [],
+        "changed": {}
+      },
+      "at": "2026-11-30T20:55:02+00:00"
+    }
+  ],
   "accepted_risks": [
     {
       "risk_hash": "e34de6695bf51820b75dbf5a162616e342c24f11f77046cb719cd35473874dfc",
@@ -154,5 +174,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T17:38:59+00:00"
+  "at": "2026-11-30T20:55:02+00:00"
 }

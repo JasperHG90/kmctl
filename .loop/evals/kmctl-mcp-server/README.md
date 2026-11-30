@@ -1,17 +1,17 @@
 ---
 type: eval
 title: 'Eval: kmctl-mcp-server'
-description: 'Definition of done for kmctl-mcp-server: 8 row(s).'
+description: 'Definition of done for kmctl-mcp-server: 9 row(s).'
 tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-30T17:38:59+00:00'
+  at: '2026-11-30T20:55:02+00:00'
 slug: kmctl-mcp-server
 signoff:
   signer: delegated:jasperginn@gmail.com/claude-opus-5-5
-  hash: 708d84b41d35f9300441e9213aff6f5ee618186dae6cfe3cd0b1c2b884334f3a
-  at: '2026-11-30T17:38:59+00:00'
+  hash: b1ccc1dc0607863125b183d77acc9c4fa27a5f6385c3c60c49885d3d37e48ad9
+  at: '2026-11-30T20:55:02+00:00'
 verified: null
 ---
 
@@ -31,5 +31,7 @@ Rows: rows.json; the fields each row takes: loopctl schema eval-rows.
   Fails when: the routing misses a tool, the budget test fails, or the sync check fails
 - r7: A reference page lists every tool the server lists; the explainer names the dialog for accepting and the review_due tool; the reference page and the explainer warn Antigravity users that no dialog shows and to use kmctl decision accept or the pull request suggestion; a new decision record names the MCP surface; kmctl check passes.
   Fails when: a tool is missing from the reference page, the warning or dialog line is missing, or kmctl check fails
+- r9: Superseding writes, as the new record's last section, '## Supersedes' with one bullet '- [ADR N](file): <reason>.' per superseded record (or '- The <part> of [ADR N](file): <reason>.'), and a dated 'superseded by' line under the old record's ## Corrections; the MCP supersede tool requires the reason; kmctl check fails on a Supersedes bullet whose link does not resolve or whose record is not deprecated; the index marker reads the new line; ADRs 0066 to 0072 list what they supersede in that section only.
+  Fails when: the section or bullet form differs, the tool accepts no reason, a broken or non-deprecated Supersedes link passes kmctl check, the index loses a marker, or one of ADRs 0066 to 0072 says 'supersedes' anywhere else in its body
 - r8 (judgment): In an interactive Claude Code session, asking the agent to accept a draft shows the dialog and only the person's Accept writes the record; the by-hand run is recorded in the build notes.
   Fails when: no by-hand run is recorded, or it shows a write without the person's answer

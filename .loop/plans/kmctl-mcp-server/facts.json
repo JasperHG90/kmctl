@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-mcp-server",
-  "plan_hash": "9c78e7aa9732b4a2ab721f17259bdcaa0b8bcffdb9f27044a43d57a6eb4c0dd6",
+  "plan_hash": "72bd384ee3c41c19a13c6487d4e02fb73aee2c4d9b5ed2592e1fe2c431927648",
   "problems": [
     {
       "id": "P1",
@@ -18,6 +18,10 @@
     {
       "id": "P4",
       "text": "Neither the briefing nor the shipped rules say that okf's MCP server searches and reads knowledge, nor list the open decisions; they route agents to CLI verbs only, so an agent greps the bundle or parses `kmctl check --no-drafts` output to find what is open."
+    },
+    {
+      "id": "P5",
+      "text": "A superseding record says why in three forms: the bare `Supersedes [ADR N](link).` line `kmctl decision supersede` appends, an unlinked hand-written \"Supersedes ADR N because ...\" in the Decision section (ADRs 0069, 0070), and other wordings (ADR 0066's bullet, ADR 0072's partial line); the operator found it inconsistent on 2026-11-30"
     }
   ],
   "goals": [
@@ -36,6 +40,10 @@
     {
       "id": "G4",
       "text": "Agents use one tool per job: okf's tools to search and read, kmctl's `decisions` to find open decisions, kmctl's tools to write."
+    },
+    {
+      "id": "G5",
+      "text": "Every superseding record lists each record it supersedes under one `## Supersedes` heading, with a link and a reason, written by code and checked"
     }
   ],
   "outcomes": [
@@ -242,6 +250,35 @@
         ".okf/architecture/overview.md"
       ],
       "checked_by": "`kmctl check` passes; the new decision record takes the next free number, picked at build time with `kmctl new decision` (0064 and 0065 are taken, and earlier tickets in the epic add records, so 0067 in touches is a placeholder); a docs test that every tool the server lists appears in the reference page; the explainer page names the dialog for accepting a decision; the reference page and the explainer carry the Antigravity warning (no dialog; use the CLI or the pull request suggestion); the overview's Depicts list names `kmctl mcp` and `mcp_server.py` and every id in it resolves",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O9",
+      "change": "A superseding record lists what it supersedes under a `## Supersedes` heading, written by code with a required reason",
+      "kind": "behaviour",
+      "goal": "G5",
+      "goal_index": 4,
+      "fixes": "P5",
+      "fixes_index": 4,
+      "needs": [
+        "O1",
+        "O2"
+      ],
+      "needs_index": [
+        0,
+        1
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/supersede.py",
+        "packages/kmctl/src/kmctl/kinds.py",
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/tests/test_supersede.py",
+        "packages/kmctl/tests/test_check.py",
+        ".okf/decisions/0066-kmctl-writes-nothing-to-the-log.md",
+        ".okf/decisions/0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md",
+        ".okf/decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md"
+      ],
+      "checked_by": "tests that the library's supersede adds, as the last section of the new record, a `## Supersedes` heading with one bullet per superseded record, `- [ADR N](file): <reason>.` (with a `part`, `- The <part> of [ADR N](file): <reason>.` for a record already superseded); that superseding writes the old record's line `- YYYY-MM-DD: superseded by [ADR N](file).` under its `## Corrections` section (the shape `kmctl-short-decisions` defines) and the `.okf/` index's \"(superseded by ADR N)\" marker reads that line as well as old records' `Superseded by` line; that the MCP `supersede` tool's input schema marks the reason required and refuses an empty one with the fix; that the decision schema (`kmctl schema decision`) names the section as optional and last; that `kmctl check` fails when a `## Supersedes` bullet's link does not resolve or names a record that is not deprecated, naming the fix; that the CLI verb is unchanged (`kmctl-thin-cli` removes it); and that ADRs 0066 to 0072 each list every record they supersede in that section, with no other \"supersedes\" wording left in their bodies (the operator chose a heading over a sentence on 2026-11-30)",
       "seen_by": "operator"
     }
   ]

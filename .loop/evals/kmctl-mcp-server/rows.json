@@ -44,6 +44,12 @@
       "command": "uv run pytest -q packages/kmctl/tests/test_docs.py -k 'mcp' && uv run kmctl check"
     },
     {
+      "id": "r9",
+      "behavior": "Superseding writes, as the new record's last section, '## Supersedes' with one bullet '- [ADR N](file): <reason>.' per superseded record (or '- The <part> of [ADR N](file): <reason>.'), and a dated 'superseded by' line under the old record's ## Corrections; the MCP supersede tool requires the reason; kmctl check fails on a Supersedes bullet whose link does not resolve or whose record is not deprecated; the index marker reads the new line; ADRs 0066 to 0072 list what they supersede in that section only.",
+      "fails_when": "the section or bullet form differs, the tool accepts no reason, a broken or non-deprecated Supersedes link passes kmctl check, the index loses a marker, or one of ADRs 0066 to 0072 says 'supersedes' anywhere else in its body",
+      "command": "uv run pytest -q packages/kmctl/tests/test_supersede.py packages/kmctl/tests/test_check.py packages/kmctl/tests/test_mcp_server.py -k 'supersedes_section or supersede_reason' && uv run kmctl check"
+    },
+    {
       "id": "r8",
       "behavior": "In an interactive Claude Code session, asking the agent to accept a draft shows the dialog and only the person's Accept writes the record; the by-hand run is recorded in the build notes.",
       "fails_when": "no by-hand run is recorded, or it shows a write without the person's answer",

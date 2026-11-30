@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-short-decisions",
-  "plan_hash": "f444aa417f4eca090f19d13a5d82fcec985522dc0fa031f38dac00278bacf87d",
+  "plan_hash": "8438562e5610088fa02b6414e96319f23c9c6b79cacda08a9fb85d7a25343bf3",
   "problems": [
     {
       "id": "P1",
@@ -18,6 +18,10 @@
     {
       "id": "P4",
       "text": "No `docs/` page tells a user the shape and length a record must have, and no decision records the choice"
+    },
+    {
+      "id": "P5",
+      "text": "A record collects any number of dated `## Correction, YYYY-MM-DD` headings, one per fix, so long-lived records end in a pile of headings; the operator asked on 2026-11-30 for one section, as for Supersedes"
     }
   ],
   "goals": [
@@ -28,6 +32,10 @@
     {
       "id": "G2",
       "text": "A new record that is too long is flagged before merge, and an existing record, edited or not, never blocks a pull request"
+    },
+    {
+      "id": "G3",
+      "text": "Every decision record has a fixed shape: Context, Decision, Consequences, then the optional `## Supersedes` and `## Corrections` sections, in that order"
     }
   ],
   "outcomes": [
@@ -47,7 +55,7 @@
         "packages/kmctl/tests/test_new_concept.py",
         "packages/kmctl/tests/test_schema.py"
       ],
-      "checked_by": "a test that a new decision's body holds the three section comments (three sentences, the \"We chose X over Y because Z\" sentence with the optional \"Also rejected: A, because ...; B, because ...\" line and, for a superseding record, the \"Supersedes ADR N because ...\" line, three bullets) and the plain-language comment, and that `kmctl schema decision` names the shape and caps",
+      "checked_by": "a test that a new decision's body holds the three section comments (three sentences, the \"We chose X over Y because Z\" sentence with the optional \"Also rejected: A, because ...; B, because ...\" line three bullets, and a note that the supersede tool writes an optional last `## Supersedes` section) and the plain-language comment, and that `kmctl schema decision` names the shape and caps",
       "seen_by": "operator"
     },
     {
@@ -161,6 +169,37 @@
         ".okf/decisions/index.md"
       ],
       "checked_by": "the page and the `kmctl check` section say the caps check new records only and never an edit; `kmctl check --fix` regenerates the index and passes, strict OKF validation passes, and the new record has no `decision-length` finding",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O7",
+      "change": "A record's corrections go in one `## Corrections` section of dated lines",
+      "kind": "behaviour",
+      "goal": "G3",
+      "goal_index": 2,
+      "fixes": "P5",
+      "fixes_index": 4,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/kinds.py",
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
+        "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md",
+        ".claude/rules/okf-bundle.md",
+        "action/prompt.md",
+        "docs/tutorials/audit-your-repository-with-the-agent.md",
+        "docs/how-to/install-the-plugin-and-the-ci-action.md",
+        "docs/reference/commands.md",
+        "packages/kmctl/tests/test_schema.py",
+        "packages/kmctl/tests/test_check.py",
+        "packages/kmctl/tests/test_apm_package.py"
+      ],
+      "checked_by": "tests that `kmctl schema decision` names the sections Context, Decision, Consequences, then optional `## Supersedes` and `## Corrections` in that order, with `- YYYY-MM-DD: <fact>.` lines under Corrections; that the rule copies, the audit prompt and the three docs pages say a stale fact gets a dated line under `## Corrections` (no new heading); that `kmctl check` accepts old records' dated `## Correction, YYYY-MM-DD` headings as they are; and that the length caps skip `## Supersedes` and `## Corrections`. `kmctl-mcp-server` makes supersede write its line under the old record's `## Corrections`",
       "seen_by": "operator"
     }
   ]
