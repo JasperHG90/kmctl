@@ -10,3 +10,4 @@
 {"at": "2026-11-15T05:28:20+00:00", "dispatched_at": "2026-11-15T05:13:42+00:00", "kind": "round-close", "n": 1, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-15T05:23:48+00:00"}}
 {"at": "2026-11-15T05:28:28+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "42daf3d677f225cd0e9f7b959ed27cdf84a6727c"}
 {"at": "2026-11-15T05:32:44+00:00", "branch": "loop/kmaudit-namespaces-nested-store", "kind": "land", "schema_version": "1.0", "sha": "7593de7db6d50957afc634309fcd6dddef2f5c33"}
+{"at": "2026-11-30T13:16:17+00:00", "by": "reconcile", "kind": "state-write", "schema_version": "1.0", "stage": "done"}

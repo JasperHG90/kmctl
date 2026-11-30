@@ -137,8 +137,10 @@
   },
   "plan_hash": "b820da51e625c7a4c1d68a1b4b9e0f7c233efd8f5235387c45bb506e01ab3862",
   "intent": {
-    "epic": null,
-    "depends_on": [],
+    "epic": "monorepo-release",
+    "depends_on": [
+      "kmctl-to-packages"
+    ],
     "priority": null
   },
   "history": [
@@ -185,6 +187,6 @@
       "by": "done"
     }
   ],
-  "by": "process:loopctl/2.3.1.dev65+g93b143856",
-  "at": "2026-11-14T21:50:47+00:00"
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:16:13+00:00"
 }

@@ -31,8 +31,11 @@
   "round": null,
   "plan_hash": "d61072099a3d4aa7ae8413836725ba75e9d38d1ab5dd41fd3b1f70404a8385ec",
   "intent": {
-    "epic": null,
-    "depends_on": [],
+    "epic": "kmctl-structure-only",
+    "depends_on": [
+      "kmctl-mcp-server",
+      "kmctl-cut-ceremony"
+    ],
     "priority": null
   },
   "history": [
@@ -44,5 +47,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:10:02+00:00"
+  "at": "2026-11-30T13:16:08+00:00"
 }

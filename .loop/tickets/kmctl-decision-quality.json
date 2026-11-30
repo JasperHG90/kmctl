@@ -31,7 +31,7 @@
   "round": null,
   "plan_hash": "736411f88bcee857d4e724448c503fb1dffc091f42f26bb49d053e4a605b4cae",
   "intent": {
-    "epic": null,
+    "epic": "kmctl-structure-only",
     "depends_on": [],
     "priority": null
   },
@@ -44,5 +44,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:14:54+00:00"
+  "at": "2026-11-30T13:16:07+00:00"
 }

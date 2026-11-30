@@ -20,3 +20,4 @@
 {"at": "2026-11-14T12:59:07+00:00", "dispatched_at": "2026-11-14T12:54:23+00:00", "kind": "round-close", "n": 2, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-14T12:58:50+00:00"}}
 {"at": "2026-11-14T12:59:45+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "f7fb724e8c55c6c9500f1d7d2cf1dc3d58aaa4ad"}
 {"at": "2026-11-14T13:02:39+00:00", "branch": "loop/kmaudit-package", "kind": "land", "schema_version": "1.0", "sha": "56587c0d34a4a588d0830254f2138624250fbf8c"}
+{"at": "2026-11-30T13:16:17+00:00", "by": "reconcile", "kind": "state-write", "schema_version": "1.0", "stage": "done"}

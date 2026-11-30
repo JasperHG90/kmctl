@@ -50,8 +50,12 @@
   },
   "plan_hash": "a401a249b4845da7aa40d760830d45bcfdce7ad91add1944bbf953dd17226184",
   "intent": {
-    "epic": null,
-    "depends_on": [],
+    "epic": "kmctl-structure-only",
+    "depends_on": [
+      "kmctl-decision-quality",
+      "kmctl-decision-bar",
+      "kmctl-accept-by-suggestion"
+    ],
     "priority": null
   },
   "history": [
@@ -63,5 +67,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:15:40+00:00"
+  "at": "2026-11-30T13:16:08+00:00"
 }

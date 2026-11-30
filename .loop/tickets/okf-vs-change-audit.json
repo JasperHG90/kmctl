@@ -333,7 +333,9 @@
   "plan_hash": "de47cd0332c496d29af054ae467c31365a7e770e94f6a640ace45f984aacf313",
   "intent": {
     "epic": null,
-    "depends_on": [],
+    "depends_on": [
+      "adr-0057-correction"
+    ],
     "priority": null
   },
   "history": [
@@ -417,5 +419,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-26T22:12:47+00:00"
+  "at": "2026-11-30T13:16:10+00:00"
 }

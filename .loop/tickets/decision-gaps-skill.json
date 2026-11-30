@@ -134,7 +134,9 @@
   "plan_hash": "137fbfaf426472579a4f7cc0b2979beb9e8912f9e3ac43f7dd2bc1cd98a071cb",
   "intent": {
     "epic": null,
-    "depends_on": [],
+    "depends_on": [
+      "decision-candidates"
+    ],
     "priority": null
   },
   "history": [
@@ -193,6 +195,6 @@
       "by": "done"
     }
   ],
-  "by": "process:loopctl/2.3.1.dev65+g93b143856",
-  "at": "2026-11-16T18:34:53+00:00"
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:16:03+00:00"
 }

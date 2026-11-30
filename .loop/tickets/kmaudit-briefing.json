@@ -159,9 +159,11 @@
   },
   "plan_hash": "2a01acebbd7a279e07e84238ab92484b3100f45186684258afbf8ffe111a1de8",
   "intent": {
-    "epic": null,
-    "depends_on": [],
-    "priority": null
+    "epic": "kmaudit",
+    "depends_on": [
+      "kmaudit-namespaces"
+    ],
+    "priority": 1
   },
   "history": [
     {
@@ -207,6 +209,6 @@
       "by": "done"
     }
   ],
-  "by": "process:loopctl/2.3.1.dev65+g93b143856",
-  "at": "2026-11-14T14:28:23+00:00"
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:16:05+00:00"
 }
