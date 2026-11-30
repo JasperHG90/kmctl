@@ -34,7 +34,15 @@ sibling's plan review reopens, and because an outcome in
 
 The after arm runs the command `kmctl-decision-quality` writes into its
 prototype's README (`run_arm.py after HEAD`, then `match.py after`, then
-`score.py`), with the same model, samples and judge as the baseline.
+`score.py`), with the same model, samples, judge and one revise turn against the ref's
+`kmctl check` as the baseline, so the caps `kmctl-short-decisions` enforces
+through the check reach the after arm's records as they would in a session
+(review finding a3, plan round 1). The runner reads the rule file and calls
+only `kmctl init`, `kmctl briefing`, `kmctl check` and the library function
+`new_concept`, which `kmctl-thin-cli` keeps, so it runs on HEAD whether or
+not thin-cli has landed (finding a1). The after arm measures the whole epic's
+writing context at that ref, not the bar and the shape alone; the README says
+so.
 
 It worked when the prototype README holds a table with one row per metric
 (bar precision and recall against gold, judge match on choice, rejected
@@ -62,7 +70,7 @@ it and opens a follow-up; it does not tune the rules to the gold set.
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `new:.okf/prototypes/decision-quality/results/after/context.md`, `new:.okf/prototypes/decision-quality/results/after/scores.json`
+- touches: `new:.okf/prototypes/decision-quality/results/after/context.md`, `new:.okf/prototypes/decision-quality/results/after/records.jsonl`, `new:.okf/prototypes/decision-quality/results/after/matches.jsonl`, `new:.okf/prototypes/decision-quality/results/after/scores.json`, `new:.okf/prototypes/decision-quality/README.md`
 - checked by: the decision-quality prototype's own test that the README reports exactly the numbers `score.py` prints, now with an after column; the run's cost recorded beside the baseline's
 - seen by: operator
 
