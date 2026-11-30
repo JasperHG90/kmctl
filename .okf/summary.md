@@ -58,14 +58,14 @@ Handoffs in `.okf/handoffs/` carry unfinished work into the next session
   knows to look, so knowledge arrives through a hook that never blocks,
   plus rules where the briefing alone left too few records written
   ([ADR 0002](decisions/0002-briefing-and-rules-injected-by-the-cli.md),
-  [ADR 0029](decisions/0029-the-session-briefing-is-kmctl-s-only-hook-again.md),
+  [ADR 0070](decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md),
   [ADR 0011](decisions/0011-kmctl-init-writes-knowledge-rules-and-a-claude-md-block-for-claude-code.md)).
   Antigravity also relays okf's Stop check
   ([ADR 0018](decisions/0018-kmctl-runs-okf-s-stop-check-for-antigravity.md)).
 - **OKF as it is.** kmctl uses the spec's fields plus the named extension
   `handoff_key`, so any bundle works; staleness comes from
   `stale_after`, `sources` and each page's last commit, with no `covers`
-  field
+  field, and is listed only on request
   ([ADR 0067](decisions/0067-review-due-compares-each-page-with-its-own-last-commit.md),
   [ADR 0009](decisions/0009-handoff-key-extension-field.md)).
 - **Judging is not trusting.** Audits report and never write; only a person

@@ -44,7 +44,7 @@ def test_briefing_has_three_parts(tmp_path: Path) -> None:
 
     assert "Knowledge in this repository" in out
     assert "Verbs:" in out
-    assert "due for review" in out
+    assert "State: " in out
     assert "due-is-a-lead" in out
 
 
@@ -80,14 +80,10 @@ def test_briefing_routes_decisions_by_the_decision_bar(tmp_path: Path) -> None:
 
 def test_briefing_state_counts(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    due = json.loads(_invoke("review", "due", "--path", str(root), "--json").stdout)[
-        "due"
-    ]
     live = json.loads(_invoke("handoffs", "--path", str(root), "--json").stdout)
 
     state = json.loads(_briefing(root, "--json").stdout)["state"]
 
-    assert state["due"] == len(due)
     assert state["live_handoffs"] == len(live) == 2
     assert state["newest_handoff"] == live[0]["title"]
     assert "manifesto" not in json.dumps(state)
@@ -153,13 +149,6 @@ def test_briefing_json(tmp_path: Path) -> None:
 
 def test_briefing_state_line_reads_right_for_one(tmp_path: Path) -> None:
     assert _invoke("init", "--path", str(tmp_path)).exit_code == 0
-    # Give the manifesto a past stale_after, so it is the one concept due.
-    manifesto = tmp_path / ".okf/manifesto.md"
-    manifesto.write_text(
-        manifesto.read_text().replace(
-            "\n---\n", "\nstale_after: 2020-01-01T00:00:00Z\n---\n", 1
-        )
-    )
     _invoke(
         "new",
         "handoff",
@@ -172,8 +161,61 @@ def test_briefing_state_line_reads_right_for_one(tmp_path: Path) -> None:
 
     out = _briefing(tmp_path).stdout
 
-    assert "1 concept due for review" in out
     assert "1 live handoff," in out
+
+
+def _due_repo(root: Path) -> Path:
+    """``_repo`` with the manifesto past its stale_after, so kmctl review due lists it."""
+    _repo(root)
+    manifesto = root / ".okf/manifesto.md"
+    manifesto.write_text(
+        manifesto.read_text().replace(
+            "\n---\n", "\nstale_after: 2020-01-01T00:00:00Z\n---\n", 1
+        )
+    )
+    due = json.loads(_invoke("review", "due", "--path", str(root), "--json").stdout)
+    assert due["due"], due
+    return root
+
+
+def test_briefing_shows_no_due_count(tmp_path: Path) -> None:
+    """Review due is on demand: the briefing carries no due count, in text or JSON."""
+    root = _due_repo(tmp_path)
+    newest = json.loads(_invoke("handoffs", "--path", str(root), "--json").stdout)[0]
+
+    state = _state_line(_briefing(root).stdout)
+    data = json.loads(_briefing(root, "--json").stdout)["state"]
+
+    assert state == f"State: 2 live handoffs, newest: {newest['title']}."
+    assert "due" not in state
+    assert data == {"live_handoffs": 2, "newest_handoff": newest["title"]}
+
+
+def test_briefing_module_does_not_call_review_due() -> None:
+    """briefing.py neither imports nor calls review_due, so a session start never runs it."""
+    import ast
+    import importlib
+
+    source = importlib.import_module("kmctl.briefing").__file__
+    assert source
+    tree = ast.parse(Path(source).read_text())
+    imports = [
+        node.module
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module
+    ]
+    names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+
+    assert "kmctl.review_due" not in imports
+    assert "review_due" not in names
+
+
+def test_briefing_help_says_nothing_due() -> None:
+    """kmctl briefing --help describes the briefing without a due count."""
+    out = " ".join(_invoke("briefing", "--help").stdout.split())
+
+    assert "Print the session briefing" in out
+    assert "due" not in out
 
 
 def _skill_names(skills_dir: Path) -> list[str]:

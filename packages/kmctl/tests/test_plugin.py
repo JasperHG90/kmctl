@@ -70,6 +70,19 @@ def test_hook_the_package_ships_is_one_sessionstart_entry() -> None:
     ]
 
 
+def test_hook_description_says_nothing_due_and_matches_hooks_json() -> None:
+    """The hook's description drops what is due, and the shipped hooks.json still carries it word for word."""
+    shipped = json.loads(
+        (ROOT / "packages/kmctl/apm/claude/.apm/hooks/hooks.json").read_text()
+    )
+    [group] = shipped["hooks"]["SessionStart"]
+    [hook] = group["hooks"]
+
+    assert hook["description"] == plugin.HOOK_DESCRIPTION
+    assert "due" not in plugin.HOOK_DESCRIPTION
+    assert "briefing" in plugin.HOOK_DESCRIPTION
+
+
 def _installed_hook_command(repo: Path) -> str:
     """The command of the SessionStart hook kmctl's package ships."""
     return plugin.hook_entry()["command"]

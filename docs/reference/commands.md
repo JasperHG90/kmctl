@@ -26,7 +26,7 @@ package in this repository. Its commands are in
 | `kmctl update` | Same as `kmctl init`. Run it after upgrading kmctl to refresh the `CLAUDE.md` block. |
 | `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, and `--base` fails a new decision whose number the base branch took and warns when the branch rewrites an accepted decision. |
 | `kmctl handoffs` | List the live handoffs in `.okf/handoffs/`, newest first. |
-| `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, what is due, and the rule for reading knowledge. |
+| `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, live handoffs, and the rule for reading knowledge. |
 | `kmctl schema` | Print the JSON Schema of one document kind, or list the kinds there are. |
 | `kmctl review` | Find knowledge that is due for review. Verbs: `due`. |
 | `kmctl review due` | List the concepts in `.okf/` and the pages in `docs/` that are due for review, with the reason for each. |
@@ -302,13 +302,14 @@ List the live handoffs in `.okf/handoffs/`, newest first. Handoffs past their
 
 ### `kmctl briefing`
 
-Print the session briefing: where knowledge lives, what is due, and the
-package's skills, in under 500 tokens. Its first line after the title says
+Print the session briefing: where knowledge lives, the live handoffs, and
+the package's skills, in under 500 tokens. Its first line after the title says
 whether the repository is set up: `kmctl init` has run, `.okf/manifesto.md`
 has text beyond its headings, and `.okf/architecture/` has a page other than
 its index. When one is missing, it tells the agent to ask the user to fill
 them in together before any other work; `--json` gives the three as `setup`.
-The state line counts what is due and the live handoffs. The rules for writing knowledge are not
+The state line counts the live handoffs and names the newest; it has no
+due count, because `kmctl review due` runs on demand (ADR 0070). The rules for writing knowledge are not
 in it: APM puts them in each harness's rules folder with kmctl's package, so
 the briefing says only that the rules your tool loads cover them, and adds
 the one rule they lack. The SessionStart hook in kmctl's APM package,
@@ -395,7 +396,7 @@ With `--base REF`, it lists only what the branch made due since it split
 from `REF` (the files `git diff REF...HEAD` names). It keeps a
 `source changed` reason for a source the branch changed, and any other reason
 for a page the branch added or edited (ADR 0055). Those are the pages to read
-before review. kmctl's CI action shows this list on a pull request.
+before review.
 
 | Option | Meaning | Default |
 |---|---|---|

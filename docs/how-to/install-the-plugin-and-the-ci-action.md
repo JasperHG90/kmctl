@@ -13,8 +13,8 @@ verified:
 
 This page adds kmctl to one repository: kmctl's skills, audit agent and
 knowledge rules for Claude Code, Antigravity or both, with a session hook that
-gives every session a briefing on where knowledge lives and what is due for
-review, and the GitHub Action, which checks docs/ and .okf/ on every pull
+gives every session a briefing on where knowledge lives, and the GitHub
+Action, which checks docs/ and .okf/ on every pull
 request. A last, optional step turns on the LLM audit of each pull request.
 
 How the commands below were run:
@@ -217,11 +217,11 @@ repositories its Actions access setting allows (Settings, Actions, General,
 Access). The ref is a release tag, `vX.Y.Z`. Keep it the same as the tag you
 installed kmctl from in step 1.
 
-`fetch-depth: 0` gives `kmctl review due` the git history it reads. Per
-`action.yml`, this default `checks` mode installs kmctl, runs `kmctl check` and
-`kmctl review due`, writes both to the job summary, and fails when
-`kmctl check` fails or `kmctl review due` crashes, never because a concept is
-due. It needs no API key.
+`fetch-depth: 0` gives `kmctl check --base` the history it needs to compare
+the branch with its base. Per `action.yml`, this default `checks` mode installs
+kmctl, runs `kmctl check` alone, writes its report to the job summary, and
+fails when `kmctl check` fails. It does not list what is due for review; ask
+your agent for that when you want it (ADR 0070). It needs no API key.
 
 The reasons for a failure are in the job summary, not the job log. When the
 job fails, the log ends with an error that names the command that failed and
@@ -240,11 +240,6 @@ The job never fails because `.okf/summary.md` lags behind a concept: the
 summary is best-effort, and the agent updates it when a change makes it
 wrong (ADR 0069). It warns only when the summary runs over 500 words.
 
-On a pull request, the job summary first lists the pages that pull request
-made due, from `kmctl review due --base origin/BASE` (ADR 0055). Those are
-the pages to read before review. A committed edit that brings a page up to
-date takes it off the list.
-
 Run locally on the repository from the tutorial, with two decisions, the script behind this step
 writes this summary and exits 0:
 
@@ -256,15 +251,7 @@ Draft decisions pass here (drafts: fail-when-ready).
 ```
 all checks passed
 ```
-
-## kmctl review due
-
-```
-nothing is due for review
-```
 ````
-
-Concepts that are due are reported, never failed.
 
 To also check in CI that the committed agent files match `apm.lock.yaml`,
 add a job that runs APM's audit, the one that fits your harnesses:
@@ -778,7 +765,7 @@ After you upgrade kmctl, `claude.lock` fails until you move the `apm.yml`
 ref to the new tag, as in step 6.
 
 For the action, open a pull request: the `knowledge` job runs and its summary
-shows the `kmctl check` and `kmctl review due` reports. For the audit, open a
+shows the `kmctl check` report. For the audit, open a
 pull request that changes a file a page names in its `sources`: the pending
 workflow marks its `audit` status pending. Start the audit with
 `gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER`, or the

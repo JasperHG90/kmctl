@@ -20,9 +20,10 @@ deterministic hook can tell whether an architecture page still matches the
 code. kmctl does not pretend otherwise. It does two things instead:
 
 1. **It puts the right knowledge in front of the agent** at the start of
-   every session: where knowledge lives, the rules for writing it, and what
-   is due for review. Injecting into context works in every harness; a page
-   the agent has to find does not (ADR 0002).
+   every session: where knowledge lives, the rules for writing it, and the
+   live handoffs. Injecting into context works in every harness; a page
+   the agent has to find does not (ADR 0002). What is due for review is
+   listed on request, not at session start or in CI (ADR 0070).
 2. **It audits.** A separate agent checks, on request or in CI, that
    decisions still hold, the architecture still matches the code and the
    practices still have their evidence. It reports; a person decides
@@ -106,7 +107,7 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   Claude Code; elsewhere the skills do the batch with the same tools.
   Skills route; `kmctl` and `kmaudit` decide and write.
   The package also ships, per harness, the SessionStart hook that relays
-  `kmctl`'s briefing (ADR 0029), okf's MCP server and, for Antigravity, okf's
+  `kmctl`'s briefing (ADR 0070), okf's MCP server and, for Antigravity, okf's
   Stop check (ADR 0018), so APM (Agent Package Manager) installs all of it
   (ADR 0020). The user adds the package to `apm.yml` at the CLI's own
   version and runs `apm install --target claude` (or `--target
@@ -181,7 +182,7 @@ Each is `planned` until the test named for it passes, then `enforced`.
 
 - A `covers` field mapping concepts to code paths (ADR 0006).
 - Hooks of kmctl's own beyond SessionStart: a nudge after code edits, a
-  reminder at Stop, a commit gate (ADR 0004, ADR 0029).
+  reminder at Stop, a commit gate (ADR 0004, ADR 0070).
 - More harnesses than the three in Parts: Hermes and others come later
   (ADR 0014, ADR 0015).
 - Writing `verified` stamps from an audit (ADR 0005).

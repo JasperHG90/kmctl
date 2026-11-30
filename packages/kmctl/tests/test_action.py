@@ -91,12 +91,11 @@ def _run(
     return proc, summary.read_text()
 
 
-def test_script_passes_and_writes_both_reports(tmp_path: Path) -> None:
+def test_script_passes_and_writes_the_check_report(tmp_path: Path) -> None:
     proc, summary = _run(_repo(tmp_path / "r"), _kmctl_bin(tmp_path), tmp_path)
 
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "## kmctl check" in summary
-    assert "## kmctl review due" in summary
 
 
 def test_script_passes_and_shows_root_missing_folder_link(tmp_path: Path) -> None:
@@ -124,16 +123,61 @@ def test_script_fails_when_check_fails(tmp_path: Path) -> None:
     assert "unlisted.md" in summary
 
 
-def test_script_passes_when_concepts_due(tmp_path: Path) -> None:
+def _ready_pull_request(tmp_path: Path) -> dict[str, str]:
+    """The environment GitHub gives a ready pull request into main."""
+    event = tmp_path / "ready.json"
+    event.write_text(json.dumps({"pull_request": {"draft": False}}))
+    return {
+        "GITHUB_EVENT_NAME": "pull_request",
+        "GITHUB_EVENT_PATH": str(event),
+        "GITHUB_BASE_REF": "main",
+    }
+
+
+def _headings(summary: str) -> list[str]:
+    return [line for line in summary.splitlines() if line.startswith("## ")]
+
+
+def test_checks_mode_runs_no_review_due_on_a_pull_request(tmp_path: Path) -> None:
+    """On a pull request, a due concept passes and the summary holds only kmctl check's report.
+
+    The kmctl here crashes on any review verb, so a pass also shows the
+    script never ran kmctl review due.
+    """
+    repo = _repo(tmp_path / "r", due=True)
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+
     proc, summary = _run(
-        _repo(tmp_path / "r", due=True), _kmctl_bin(tmp_path), tmp_path
+        repo,
+        _kmctl_bin(tmp_path, crash_review_due=True),
+        tmp_path,
+        _ready_pull_request(tmp_path),
     )
 
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "note" in summary.split("## kmctl review due", 1)[1]
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert _headings(summary) == ["## kmctl check"]
+    assert "review due" not in summary
+    assert "made due" not in summary
 
 
-def test_script_deepens_shallow_clone(tmp_path: Path) -> None:
+def test_checks_mode_runs_no_review_due_on_a_push(tmp_path: Path) -> None:
+    """On a push, a due concept passes and the summary holds only kmctl check's report."""
+    proc, summary = _run(
+        _repo(tmp_path / "r", due=True),
+        _kmctl_bin(tmp_path, crash_review_due=True),
+        tmp_path,
+        {"GITHUB_EVENT_NAME": "push"},
+    )
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert _headings(summary) == ["## kmctl check"]
+    assert "review due" not in summary
+
+
+def test_checks_mode_deepens_a_shallow_clone_and_fetches_the_base(
+    tmp_path: Path,
+) -> None:
+    """The script keeps the full history and the base branch that kmctl check --base reads."""
     origin = _repo(tmp_path / "origin", due=True)
     (origin / "extra.txt").write_text("x\n")
     _git(origin, "add", "-A")
@@ -144,28 +188,31 @@ def test_script_deepens_shallow_clone(tmp_path: Path) -> None:
         check=True,
         capture_output=True,
     )
+    _git(clone, "update-ref", "-d", "refs/remotes/origin/main")
 
-    proc, summary = _run(clone, _kmctl_bin(tmp_path), tmp_path)
-    shallow = subprocess.run(
-        ["git", "rev-parse", "--is-shallow-repository"],
-        cwd=clone,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert shallow == "false"
-    assert "not checked" not in summary
-
-
-def test_script_fails_when_review_due_crashes(tmp_path: Path) -> None:
     proc, summary = _run(
-        _repo(tmp_path / "r"), _kmctl_bin(tmp_path, crash_review_due=True), tmp_path
+        clone, _kmctl_bin(tmp_path), tmp_path, _ready_pull_request(tmp_path)
     )
 
-    assert proc.returncode != 0
-    assert "kmctl review due failed" in summary
+    def git_out(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=clone, capture_output=True, text=True, check=True
+        ).stdout.strip()
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert git_out("rev-parse", "--is-shallow-repository") == "false"
+    assert git_out("rev-list", "--count", "HEAD") == "2"
+    assert git_out("rev-parse", "origin/main") == git_out("rev-parse", "HEAD")
+
+
+def test_checks_mode_script_runs_no_review_due() -> None:
+    """knowledge-ci.sh runs kmctl check alone, and keeps the history and base fetches."""
+    script = SCRIPT.read_text()
+
+    assert "kmctl review" not in script
+    assert "review due" not in script
+    assert "git fetch --quiet --unshallow" in script
+    assert 'check_args+=(--base "$base_ref")' in script
 
 
 RUN_ENV = {
@@ -191,21 +238,6 @@ def test_script_prints_error_line_when_check_fails(tmp_path: Path) -> None:
     assert len(lines) == 1, proc.stdout
     assert "kmctl check failed" in lines[0]
     assert "summary page" in lines[0]
-    assert RUN_URL in lines[0]
-
-
-def test_script_prints_error_line_when_review_due_crashes(tmp_path: Path) -> None:
-    proc, _ = _run(
-        _repo(tmp_path / "r"),
-        _kmctl_bin(tmp_path, crash_review_due=True),
-        tmp_path,
-        RUN_ENV,
-    )
-
-    assert proc.returncode != 0
-    lines = _error_lines(proc.stdout)
-    assert len(lines) == 1, proc.stdout
-    assert "kmctl review due failed" in lines[0]
     assert RUN_URL in lines[0]
 
 
@@ -1026,10 +1058,7 @@ def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
     )
 
     assert proc.returncode != 0
-    assert (
-        "kmctl mv decisions/0003-use-a-file decisions/0005-use-a-file"
-        in summary.split("## kmctl review due", 1)[0]
-    )
+    assert "kmctl mv decisions/0003-use-a-file decisions/0005-use-a-file" in summary
 
 
 def test_script_shows_a_rewritten_decision_warning_and_passes(tmp_path: Path) -> None:
