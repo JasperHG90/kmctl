@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-drop-log-writes",
-  "plan_hash": "4020839e3e1be312f3d4223fe423f3175493ca2bfc688517a0299ff046db54c8",
+  "plan_hash": "c72c34db2af05bc7c24744d06a39c44c128e6965ddd925e02666140ce89eb1c1",
   "problems": [
     {
       "id": "P1",
@@ -47,7 +47,7 @@
         "packages/kmctl/tests/test_new_concept.py",
         "packages/kmctl/tests/test_decision_accept.py"
       ],
-      "checked_by": "tests that `kmctl new`, `decision accept`, `decision supersede`, `mv`, `init` (and `verify`, if it still exists) leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and its first decision (`scaffold._write_first_decision`, which reads the log today) is written without error and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no verb's help or `--json` names a log line",
+      "checked_by": "tests that the library functions behind `new`, `decision accept`, `decision supersede` and `mv`, and `kmctl init` (and `verify`, if it still exists), leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and its first decision (`scaffold._write_first_decision`, which reads the log today) is written without error and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no kept verb's help or `--json`, nor any MCP tool description once `kmctl-mcp-server` lands, names a log line",
       "seen_by": "operator"
     },
     {
