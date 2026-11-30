@@ -70,9 +70,8 @@ already used, `kmctl check --base origin/main` prints the exact
 
 ## Problems
 
-- P1: `kmctl check --fix` writes only the docs/ folder indexes, so a conflict in an `.okf/` section `index.md` is resolved by hand (9 merges on origin/main)
+- P1: `kmctl check --fix` writes only the docs/ folder indexes, so a conflict in an `.okf/` section `index.md` is resolved by hand (9 merges on origin/main); a rebuild from front matter alone would also erase the "(superseded by ADR N)" marker `kmctl decision supersede` writes only into the index, which pre-commit's `check --fix` would do on every commit
 - P2: When a branch's new decision takes a number main already used, `kmctl check` names no exact command to renumber the branch's record, and before main is merged in it says nothing
-- P4: A front-matter-only rebuild of `.okf/decisions/index.md` would erase the "(superseded by ADR N)" marker that `kmctl decision supersede` writes only into the index, and pre-commit runs `kmctl check --fix` on every commit
 - P3: The okf-bundle rule, the reference page, the manifesto and the overview say `--fix` leaves `.okf/` alone and the clash fix is only "the next free number"
 
 ## Goals
@@ -82,22 +81,13 @@ already used, `kmctl check --base origin/main` prints the exact
 
 ## Outcomes
 
-### O1: `kmctl check --fix` writes the `.okf/` section indexes from their files
+### O1: `kmctl check --fix` writes the `.okf/` section indexes from their files, keeping each superseded decision's marker
 - kind: behaviour
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `packages/kmctl/src/kmctl/checks.py`, `packages/kmctl/src/kmctl/concepts.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/tests/test_check.py`, `kmctl check --fix`
-- checked by: tests that `kmctl check --fix` rewrites a section `index.md` with one entry per concept in the form `kmctl new` writes (title and description from front matter), that an index with git conflict markers is fixed by one run, that a second run changes nothing, and that `kmctl check` without `--fix` still fails on an index that disagrees with its folder
-- seen by: operator
-
-### O4: A superseded decision's index entry keeps its "(superseded by ADR N)" marker through `check --fix`
-- kind: support
-- goal: G1
-- fixes: P4
-- needs: O1
-- touches: `packages/kmctl/src/kmctl/checks.py`, `packages/kmctl/src/kmctl/supersede.py`, `packages/kmctl/tests/test_check.py`, `packages/kmctl/tests/test_supersede.py`, `kmctl decision supersede`
-- checked by: tests that the generated entry for a record with `status: deprecated` and a "Superseded by [ADR N](...)" body line ends in " (superseded by ADR N)", that one without the line gets no marker, and that `kmctl decision supersede` then `kmctl check --fix` leaves the index unchanged with the marker in place
+- touches: `packages/kmctl/src/kmctl/checks.py`, `packages/kmctl/src/kmctl/concepts.py`, `packages/kmctl/src/kmctl/supersede.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/tests/test_check.py`, `packages/kmctl/tests/test_supersede.py`, `kmctl check --fix`, `kmctl decision supersede`
+- checked by: tests that `kmctl check --fix` rewrites a section `index.md` with one entry per concept in the form `kmctl new` writes (title and description from front matter), that an index with git conflict markers is fixed by one run, that a second run changes nothing, and that `kmctl check` without `--fix` still fails on an index that disagrees with its folder; that the generated entry for a record with `status: deprecated` and a "Superseded by [ADR N](...)" body line ends in " (superseded by ADR N)" and one without the line gets no marker; and that `kmctl decision supersede` then `kmctl check --fix` leaves the index unchanged with the marker in place, so O1 never ships without the marker (review finding p3, plan round 2)
 - seen by: operator
 
 ### O2: `kmctl check` names the `kmctl mv` that renumbers a branch's clashing decision
