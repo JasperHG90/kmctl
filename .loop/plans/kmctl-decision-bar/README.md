@@ -9,7 +9,9 @@ generated:
   at: '2026-11-30T11:49:29+00:00'
 slug: kmctl-decision-bar
 epic: kmctl-structure-only
-depends_on: []
+depends_on:
+- kmctl-decision-quality
+- kmctl-okf-indexes
 priority: null
 schema_version: '2.0'
 ---
