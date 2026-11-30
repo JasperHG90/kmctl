@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-drop-log-writes",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 2,
@@ -43,7 +43,7 @@
   "split": "j-20261130T134429+0000-88da99d8",
   "split_plan_hash": "c72c34db2af05bc7c24744d06a39c44c128e6965ddd925e02666140ce89eb1c1",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "fb1795bd868cdf95e29bbc87f68fa285e0d40622",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -163,8 +163,14 @@
       "to": "verifying",
       "at": "2026-11-30T14:54:49+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T15:04:36+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T15:04:09+00:00"
+  "at": "2026-11-30T15:04:36+00:00"
 }
