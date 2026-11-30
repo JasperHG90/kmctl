@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-cut-ceremony",
-  "stage": "building",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 0,
@@ -128,8 +128,14 @@
       "to": "building",
       "at": "2026-11-30T15:14:10+00:00",
       "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-30T16:46:02+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T16:45:45+00:00"
+  "at": "2026-11-30T16:46:02+00:00"
 }
