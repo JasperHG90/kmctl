@@ -3,7 +3,7 @@
   "slug": "kmctl-drop-log-writes",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -28,8 +28,27 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
-  "plan_hash": "80dfbc06f3879637f4af8cb105d9a3e00022257d075cb376ea08a8874f7e17d8",
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "f59080fdcc50d4cb7e7c6730c2e30f1bbd1ffd1ef0691345ad4e4b1d3c589ede",
+    "started_at": "2026-11-30T13:17:57+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
+  "plan_hash": "f59080fdcc50d4cb7e7c6730c2e30f1bbd1ffd1ef0691345ad4e4b1d3c589ede",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [],
@@ -44,5 +63,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:16:07+00:00"
+  "at": "2026-11-30T13:17:57+00:00"
 }
