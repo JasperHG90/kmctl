@@ -12,3 +12,4 @@
 {"at": "2026-11-30T17:37:42+00:00", "by": "delegated:jasperginn@gmail.com/claude-opus-5-5", "edge": "plan-cap", "grant": "g14", "kind": "override", "reason": "plan passed round 3; the only change since is citing spike:kmctl-mcp-server/1, which settles risk 2 (agy starts a uvx git+ MCP server from the project config); the operator told the agent to settle this risk", "schema_version": "1.0", "step": "ticket-override"}
 {"at": "2026-11-30T17:37:47+00:00", "binds": "9c78e7aa9732b4a2ab721f17259bdcaa0b8bcffdb9f27044a43d57a6eb4c0dd6", "kind": "round-start", "n": 4, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
 {"at": "2026-11-30T17:38:28+00:00", "dispatched_at": "2026-11-30T17:37:47+00:00", "kind": "round-close", "n": 4, "outcome": "pass", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-11-30T17:38:15+00:00"}}
+{"at": "2026-11-30T17:38:33+00:00", "kind": "unblock", "schema_version": "1.0"}
