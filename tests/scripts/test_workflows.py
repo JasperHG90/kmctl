@@ -1674,3 +1674,19 @@ def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
     assert run.index(
         "unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL"
     ) < run.index("uv run")
+
+
+def test_ci_suggest_job_posts_suggestions_on_a_pull_request() -> None:
+    """ci.yml's suggest job runs the action's suggest mode on a pull request, with pull-requests: write and no stored credentials."""
+    data = _load(CI)
+    job = data["jobs"]["suggest"]
+    checkout, action = job["steps"]
+
+    assert data["permissions"] == {"contents": "read"}
+    assert job["if"] == "github.event_name == 'pull_request'"
+    assert job["permissions"] == {"contents": "read", "pull-requests": "write"}
+    assert "needs" not in job, "it posts before the knowledge check fails"
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert checkout["with"] == {"fetch-depth": 0, "persist-credentials": False}
+    assert action == {"uses": "./", "with": {"mode": "suggest"}}
+    assert "secrets." not in yaml.safe_dump(job)

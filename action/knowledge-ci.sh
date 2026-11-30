@@ -18,6 +18,7 @@ fi
 # KMCTL_DRAFTS (the drafts input): fail-when-ready fails on a draft decision
 # only on a pull request that is ready for review, read from the event GitHub
 # wrote to $GITHUB_EVENT_PATH; fail always fails on one; pass never does (ADR 0050).
+# On a pull request only the drafts it adds count; see --base below.
 drafts="${KMCTL_DRAFTS:-fail-when-ready}"
 check_args=()
 case "$drafts" in
@@ -41,13 +42,18 @@ esac
 # fetch-depth: 0 already has origin/BASE; fetch it only when it is missing,
 # since a fetch fails in a private repository checked out with
 # persist-credentials: false. kmctl check --base then fails a new decision
-# whose number the base gives to another file, naming the kmctl mv that fixes it.
+# whose number the base gives to another file, naming the kmctl mv that fixes
+# it, and with --no-drafts fails only on the drafts the pull request adds: a
+# draft already on the base never fails it (ADR 0072). When drafts are checked,
+# --base is passed even if the fetch failed, so kmctl refuses with the fix
+# rather than failing on every draft in the repository.
 base_ref="origin/${GITHUB_BASE_REF:-}"
-if [ -n "${GITHUB_BASE_REF:-}" ] && {
-  git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null ||
-    git fetch --quiet origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$base_ref" 2>/dev/null
-}; then
-  check_args+=(--base "$base_ref")
+if [ -n "${GITHUB_BASE_REF:-}" ]; then
+  if git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null ||
+    git fetch --quiet origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$base_ref" 2>/dev/null ||
+    [ "${check_args[0]-}" = --no-drafts ]; then
+    check_args+=(--base "$base_ref")
+  fi
 fi
 
 {

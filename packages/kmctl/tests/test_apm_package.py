@@ -100,7 +100,8 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: compares a page with its own last commit, and ADR 0068, accept writes a
 #: verified entry; okf-bundle: ADR 0069, the summary is best-effort, with no
 #: ack and no freshness check; okf-bundle: ADR 0071, the decision bar and
-#: accepted records keep their text).
+#: accepted records keep their text; okf-bundle: ADR 0072, list the drafts a
+#: pull request adds with --base, and accept one by Commit suggestion).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -116,7 +117,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "0844f87ab96d9969ab62f67da4f7c67c0c112041891375f9d3e2de02fffef0d3",
+        "220a6e8d47f83b2f2dbf6c623f183fb19cbbfe5e3ba25ac80878827b781c00c0",
     ),
 }
 

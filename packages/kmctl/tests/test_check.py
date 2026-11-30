@@ -1234,3 +1234,125 @@ def test_rewritten_decision_silent_for_a_draft(tmp_path: Path) -> None:
     record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
 
     assert _rewrite_findings(tmp_path) == []
+
+
+# The draft check with --base: only the drafts the branch adds fail ----------
+
+STREAM_FILE = ".okf/decisions/0003-use-a-stream.md"
+
+
+def _draft_findings(root: Path, *args: str) -> list[str]:
+    """The files of the draft findings ``kmctl check --no-drafts --json ARGS`` reports."""
+    result = _check(root, "--no-drafts", "--json", *args)
+    return [f["file"] for f in json.loads(result.stdout) if f["check"] == "draft"]
+
+
+def _add_stream_draft(root: Path) -> None:
+    """On the checked-out branch, add draft decision 0003 and commit it."""
+    made = CliRunner().invoke(
+        app,
+        [
+            "new",
+            "decision",
+            "Use a stream",
+            "--description",
+            "Jobs go through a stream.",
+            "--draft",
+            "--path",
+            str(root),
+        ],
+    )
+    assert made.exit_code == 0, made.output
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "add a draft")
+
+
+def test_added_drafts_fail_and_base_drafts_pass_with_base(tmp_path: Path) -> None:
+    """With --base, the draft the branch adds fails and the base's draft does not."""
+    _accepted_repo(tmp_path, status="draft")
+    _add_stream_draft(tmp_path)
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 1
+    assert _draft_findings(tmp_path, "--base", "main") == [STREAM_FILE]
+
+
+def test_added_drafts_all_fail_without_base(tmp_path: Path) -> None:
+    """Without --base every draft fails, as before."""
+    _accepted_repo(tmp_path, status="draft")
+    _add_stream_draft(tmp_path)
+
+    assert _draft_findings(tmp_path) == [QUEUE_FILE, STREAM_FILE]
+
+
+def test_added_drafts_count_an_uncommitted_new_draft(tmp_path: Path) -> None:
+    """A draft written but not yet committed is the branch's too."""
+    _accepted_repo(tmp_path, status="draft")
+    _add_stream_draft(tmp_path)
+    _git(tmp_path, "reset", "-q", "--soft", "HEAD~1")
+
+    assert _draft_findings(tmp_path, "--base", "main") == [STREAM_FILE]
+
+
+def test_draft_base_body_edit_does_not_fail(tmp_path: Path) -> None:
+    """A branch that edits the body of a draft already on the base does not fail on it."""
+    record = _accepted_repo(tmp_path, status="draft")
+    record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
+    _git(tmp_path, "commit", "-qam", "edit the base draft")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _draft_findings(tmp_path, "--base", "main") == []
+
+
+def test_draft_base_refuses_when_git_cannot_compare(tmp_path: Path) -> None:
+    """A base that shares no history with HEAD is refused with the fix, never checked as every draft."""
+    _accepted_repo(tmp_path, status="draft")
+    _git(tmp_path, "checkout", "-q", "--orphan", "lone")
+    _git(tmp_path, "commit", "-q", "-m", "no shared history")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert "where HEAD split from 'main'" in result.stderr
+    assert "git fetch" in result.stderr
+
+
+def _origin_main(root: Path) -> None:
+    """Point origin/main at main, as a pull request's checkout has it."""
+    _git(root, "update-ref", "refs/remotes/origin/main", "main")
+
+
+def test_base_draft_never_blocks_an_unrelated_branch(tmp_path: Path) -> None:
+    """main holds a draft; a branch that changes only other files passes the draft check."""
+    _accepted_repo(tmp_path, status="draft")
+    _origin_main(tmp_path)
+    _write(tmp_path, "docs/how-to/install.md", "# Install\n\nRun it.\n")
+    _git(tmp_path, "commit", "-qam", "unrelated")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "origin/main")
+
+    assert result.exit_code == 0, result.output
+    assert _draft_findings(tmp_path, "--base", "origin/main") == []
+
+
+def test_base_draft_never_blocks_a_kmctl_mv_link_rewrite(tmp_path: Path) -> None:
+    """kmctl mv on a concept the base draft links to rewrites that link; the draft still passes."""
+    record = _accepted_repo(tmp_path, status="draft")
+    _origin_main(tmp_path)
+    moved = CliRunner().invoke(
+        app,
+        ["mv", "decisions/0001-first", "decisions/0001-keep", "--path", str(tmp_path)],
+    )
+    assert moved.exit_code == 0, moved.output
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "mv")
+    assert "(0001-keep.md)" in record.read_text()
+
+    result = _check(tmp_path, "--no-drafts", "--base", "origin/main")
+
+    assert result.exit_code == 0, result.output
+    assert _draft_findings(tmp_path, "--base", "origin/main") == []

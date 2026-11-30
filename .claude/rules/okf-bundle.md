@@ -132,13 +132,14 @@ said yes to them.
 
 Write a decision you record for a person as a draft
 (`kmctl new decision --draft`). Before the pull request is marked ready for
-review, list its open drafts with `kmctl check --no-drafts` and explain each
-one to its author in a sentence or two. The author says accept, change or
-drop. On an explicit yes, run
-`kmctl decision accept <number> --by human:<their id>`; to drop one, delete
-its file and its line in `.okf/decisions/index.md`. Never accept a draft the
-author did not say yes to. kmctl's CI action fails a pull request that is
-ready for review while a draft is left.
+review, list the drafts it adds with
+`kmctl check --no-drafts --base origin/main` and explain each one to its
+author in a sentence or two. The author says accept, change or drop. On an
+explicit yes, run `kmctl decision accept <number> --by human:<their id>`, or
+the author clicks Commit suggestion on the comment kmctl's CI action posts;
+to drop one, delete its file and its line in `.okf/decisions/index.md`.
+Never accept a draft the author did not say yes to. kmctl's CI action fails a
+pull request that is ready for review while a draft it adds is left.
 </constraint>
 
 <constraint name="okf-changes-are-validated">

@@ -331,7 +331,8 @@ the block. Then ask in plain words:
   ([Find unrecorded decisions](../../docs/how-to/find-unrecorded-decisions.md)).
 - "Which draft decisions are on this branch?" before you mark a pull request
   ready. The agent explains each draft, and on your yes runs
-  `kmctl decision accept`; CI fails a ready pull request while a draft is left
+  `kmctl decision accept`, or you click Commit suggestion on the pull
+  request; CI fails a ready pull request while a draft it adds is left
   ([Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)).
 - `/handoff` at the end of a session saves where the work stands; `/continue`
   at the start of the next picks it up.

@@ -195,14 +195,19 @@ app.command(
         "  kmctl check --strict\n\n"
         "  kmctl check --no-drafts\n\n"
         "  kmctl check --base origin/main\n\n"
+        "  kmctl check --no-drafts --base origin/main\n\n"
         "--fix rebuilds each .okf/ section index.md from the concepts in its "
         "folder, one entry per concept as kmctl new writes it, so an index left "
         "with merge conflict lines is fixed by running it again.\n\n"
         "Two decision records with one number (two branches that both ran kmctl "
         "new decision) fail, naming the kmctl mv that moves one to the next free "
         "number. --base names which one: the record the base lacks.\n\n"
+        "With --no-drafts and --base, only the draft decisions this branch adds "
+        "fail: a draft already in .okf/decisions/ where the branch split from the "
+        "base never does, even when the branch edits it.\n\n"
         "Exit 0 when nothing fails, 1 when a check fails, 2 when git finds no "
-        "--base commit. A warning (such as "
+        "--base commit, or, with --no-drafts, no commit where HEAD split from it "
+        "(fetch full history). A warning (such as "
         "docs/README.md not linking a docs/ folder, or a summary over 500 words) "
         "is printed but does not fail, unless --strict is given. "
         "A missing docs/ or .okf/ is reported as skipped, not failed. The "
@@ -256,9 +261,10 @@ def check(
         typer.Option(
             "--no-drafts",
             help=(
-                "Also fail on, and list, each decision record whose status is draft. "
-                "kmctl's CI action sets it on pull requests that are ready for "
-                "review (ADR 0050). Default: off, so drafts pass."
+                "Also fail on, and list, each decision record whose status is draft; "
+                "with --base, only each draft this branch adds. kmctl's CI action "
+                "sets it on pull requests that are ready for review, with --base "
+                "(ADR 0072). Default: off, so drafts pass."
             ),
         ),
     ] = False,
@@ -275,7 +281,9 @@ def check(
                 "to the next number free on both sides. A changed line of a "
                 "decision that was stable where the branch split is a warning "
                 "(check rewrite) naming the fix: a dated Correction section with "
-                "one line per stale fact, or a superseding record. kmctl's CI "
+                "one line per stale fact, or a superseding record. With "
+                "--no-drafts, a draft fails only when the branch added its file. "
+                "kmctl's CI "
                 "action passes origin/ and the pull request's base branch. "
                 "Default: none, so only numbers clashing in this tree fail."
             ),

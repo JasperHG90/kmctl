@@ -5,6 +5,8 @@ description: >-
   mode: audit on a pull request, have a model reread the pages whose sources
   the pull request changed and keep its report as an artifact; with mode:
   publish, in a later job, post that report as one pull request comment.
+  With mode: suggest on a pull request, post a Commit suggestion that
+  accepts each draft decision it adds.
 inputs:
   path:
     description: The repository folder to check, relative to the workspace.
@@ -15,7 +17,9 @@ inputs:
       How mode checks treats decision records whose status is draft (ADR 0050).
       fail-when-ready (the default) runs kmctl check --no-drafts on a pull
       request that is ready for review, so a draft fails there and passes on a
-      draft pull request or a push. Add ready_for_review to the workflow's
+      draft pull request or a push. On a pull request it also passes --base
+      origin/ and the base branch, so only a draft the pull request adds fails;
+      a draft already on the base never does (ADR 0072). Add ready_for_review to the workflow's
       pull_request types, so marking a pull request ready runs the check again.
       fail always fails on a draft; pass never does.
     required: false
@@ -26,7 +30,14 @@ inputs:
       in a workflow on pull_request with statuses: write, marks the required
       audit commit status pending on each push, its Details link opening the
       knowledge-audit workflow's Run workflow button; publish, given head and
-      audit_result, settles it. previous,
+      audit_result, settles it. suggest, in a job of its own on pull_request
+      with pull-requests: write, after actions/checkout with fetch-depth: 0
+      and persist-credentials: false, posts one review comment per draft
+      decision the pull request adds, whose Commit suggestion accepts it as
+      the pull request's author with the bytes kmctl decision accept writes
+      (ADR 0072); it posts nothing again for a record whose comment is still
+      current, and a fork's or a bot's pull request gets a notice and
+      nothing. previous,
       in a job of its own before the audit (pull-requests: read and actions:
       read), downloads the report of the run the pull request's audit comment
       links and hands it to the audit job as the previous-report artifact; the
@@ -100,8 +111,9 @@ inputs:
       On a workflow_dispatch: the pull request to audit. Previous mode looks
       it up, refuses one that is closed, a draft, from a fork, or whose head
       is not the run's commit, and exposes its number, base branch and head
-      as the outputs pr, base and head; publish posts to it. On a
-      pull_request event it comes from the event.
+      as the outputs pr, base and head; publish posts to it. Suggest mode
+      takes pr, base and head the same way. On a pull_request event it comes
+      from the event.
     required: false
     default: ""
   base:
@@ -152,8 +164,8 @@ runs:
         MODE: ${{ inputs.mode }}
       run: |
         case "$MODE" in
-          checks | pending | previous | audit | publish) ;;
-          *) echo "kmctl action: mode must be checks, pending, previous, audit or publish, not '$MODE'." >&2; exit 1 ;;
+          checks | pending | suggest | previous | audit | publish) ;;
+          *) echo "kmctl action: mode must be checks, pending, suggest, previous, audit or publish, not '$MODE'." >&2; exit 1 ;;
         esac
     # No cache: a cache saved after the agent ran would carry what it wrote
     # into the publish job.
@@ -301,6 +313,27 @@ runs:
           exit 1
         fi
         uv run --no-config --script "${{ github.action_path }}/action/agent.py" status "$SHA" pending --url "$URL"
+    # Suggest mode: a job of its own on pull_request with pull-requests: write.
+    # kmctl comes from this action's checkout, never from the pull request, so
+    # the suggested bytes are what this kmctl's decision accept writes. The
+    # agent reads the pull request's files with git and runs none of them.
+    - name: Suggest accepting each draft decision
+      if: inputs.mode == 'suggest'
+      shell: bash
+      working-directory: ${{ inputs.path }}
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ inputs.pr || github.event.pull_request.number }}
+        BASE_BRANCH: ${{ inputs.base || github.base_ref }}
+        HEAD_SHA: ${{ inputs.head || github.event.pull_request.head.sha }}
+      run: |
+        if [ -z "$PR_NUMBER" ] || [ -z "$BASE_BRANCH" ] || [ -z "$HEAD_SHA" ]; then
+          echo "kmctl suggest: refused for event '$GITHUB_EVENT_NAME'; give the pr, base and head inputs, or run on a pull_request." >&2
+          exit 1
+        fi
+        uv run --no-config --with "${{ github.action_path }}/packages/kmctl" --script "${{ github.action_path }}/action/agent.py" \
+          suggest --pr "$PR_NUMBER" --base "origin/$BASE_BRANCH" --head "$HEAD_SHA"
     # A separate job: a fresh runner that gets only the artifact. A skipped or
     # failed audit leaves no artifact; publish then posts nothing and passes.
     - name: Download the report

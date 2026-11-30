@@ -255,8 +255,10 @@ summary is current: the agent updates it when a change makes it wrong
 With `--no-drafts`, each decision record whose `status` is `draft` is an
 error (check `draft`), at the line of its `status`, with the
 `kmctl decision accept` command that clears it. Without the flag, a draft
-passes. kmctl's CI action sets the flag on a pull request that is ready for
-review (ADR 0050).
+passes. With `--base REF` too, only a draft the branch adds fails: one whose
+file is not in `.okf/decisions/` at `git merge-base HEAD REF`. A draft already
+there never fails, even when the branch edits it (ADR 0072). kmctl's CI action
+sets both flags on a pull request that is ready for review.
 
 In both, every markdown link must reach a file or folder that exists (check
 `link`). A relative link resolves from the page's folder. A `/` link
@@ -278,12 +280,13 @@ nothing to check.
 | `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. A changed line of a decision that was stable at the split is a warning. | none |
 | `--json` | Print a JSON list of findings (`check`, `file`, `line`, `message`, `level`). | off |
 | `--strict` | Fail on warnings too, such as a summary over 500 words. | off |
-| `--no-drafts` | Also fail on, and list, each decision record whose `status` is `draft`. | off |
+| `--no-drafts` | Also fail on, and list, each decision record whose `status` is `draft`; with `--base`, only each draft the branch adds. | off |
 
 Exit codes: 0 when nothing fails (warnings included, unless `--strict`), 1
 when a check fails or, with `--strict`, when there is a warning, 2 when git
-finds no `--base` commit (the reason, with the `git fetch` that fixes it, is
-on stderr).
+finds no `--base` commit or, with `--no-drafts`, no commit where HEAD split
+from it (the reason, with the `git fetch` that fixes it, is on stderr). The
+draft check never falls back to every draft.
 
 As a pre-commit hook: kmctl's repository offers the hook `kmctl-check`,
 which runs `kmctl check` once per commit, without file names. Add
@@ -478,7 +481,8 @@ No other line of the record changes, and nothing is written to `log.md`. The
 output names the person: `accepted decisions/0012-use-a-queue by human:jasper
 (PATH)`. `kmctl check --no-drafts` then stops listing it. Every way to
 accept a decision writes this entry through the same library function,
-`kmctl.accept.accept` (ADR 0068).
+`kmctl.accept.accepted_text`, which `kmctl.accept.accept` writes and the CI
+action's Commit suggestion is built from (ADR 0068, ADR 0072).
 
 Only a person accepts a decision (ADR 0068). An agent runs this only when
 the person named in `--by` has said yes to the record; CI never does. To

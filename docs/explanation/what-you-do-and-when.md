@@ -5,6 +5,7 @@ sources:
   - resource: "packages/kmctl/src/kmctl/briefing.py"
   - resource: "packages/kmctl/src/kmctl/accept.py"
   - resource: "action/knowledge-ci.sh"
+  - resource: "action/agent.py"
 ---
 
 # What you do and when
@@ -37,6 +38,12 @@ Read each draft decision your agent wrote. If you agree with it, tell your
 agent so. It runs `kmctl decision accept N`, where `N` is the record's
 number. That marks the record as accepted and adds your name to it.
 
+Or accept it on the pull request. When CI runs kmctl's `suggest` job, each
+draft your pull request adds gets a review comment that quotes the
+decision and links the whole record. Read it, and if you agree, click
+**Commit suggestion**. GitHub commits the accepted record under your name,
+the same change `kmctl decision accept` makes.
+
 You accept each draft once. If you do not agree, ask your agent to change
 the record or to delete it.
 
@@ -48,8 +55,12 @@ that each folder's index lists its pages and that links work. It costs
 nothing and calls no AI model.
 
 It also checks for draft decisions, but only once you mark the pull request
-ready for review. A draft left on a ready pull request fails the check. If
-that happens, go back to step 3.
+ready for review, and only the drafts your pull request adds. A draft it adds
+that is still left fails the check; if that happens, go back to step 3. A
+draft that was already on `main` never fails your pull request
+([ADR 0072](../../.okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md)).
+Whether a failed check blocks the merge is up to your repository's branch
+protection.
 
 ## 5. You merge
 

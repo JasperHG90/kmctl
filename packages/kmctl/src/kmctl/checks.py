@@ -41,7 +41,9 @@ The index format, which every kmctl verb that writes an index follows:
   ``WORD_LIMIT`` words (check name ``summary``); a longer one is a warning.
   Nothing checks that it is current: it is best-effort (ADR 0069).
 - With ``--no-drafts`` (``run_checks(no_drafts=True)``), a decision record
-  whose ``status`` is draft fails (check name ``draft``).
+  whose ``status`` is draft fails (check name ``draft``). With ``--base REF``
+  too, only a draft the branch adds fails: one whose file was not in
+  .okf/decisions/ where the branch split from REF.
 - With ``--base REF``, a decision that was stable where the branch split
   from REF and whose existing lines the branch changed is a warning (check
   name ``rewrite``, ``check_rewrites``): an accepted record keeps its text.
@@ -993,19 +995,40 @@ def check_summary(root: Path) -> list[Finding]:
     ]
 
 
-def check_drafts(root: Path) -> list[Finding]:
+def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     """One error for each decision record whose ``status`` is draft.
 
     A draft is a choice written down but not yet accepted (ADR 0031). Before
     a pull request is reviewed, its author accepts each draft with
     ``kmctl decision accept`` or deletes it (ADR 0050). A record whose front
     matter does not parse is the okf validator's to report.
+
+    With ``base``, only a draft the branch adds fails: one whose file is not
+    in .okf/decisions/ at ``git merge-base HEAD base``. A draft already
+    there never fails, even when the branch edits it (ADR 0072).
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no commit where HEAD split from
+        it, as in a shallow clone; it never falls back to every draft.
     """
+    on_base: set[str] = set()
+    if base is not None:
+        fork = _fork(root, base)
+        if fork is None:
+            raise ValueError(
+                f"git finds no commit where HEAD split from {base!r}, so it cannot "
+                "tell which drafts this branch adds; fetch the base and full history "
+                "(git fetch --unshallow origin, or git fetch origin main for "
+                "origin/main) or pass a base HEAD shares history with"
+            )
+        on_base = set(_decision_names(root, fork))
     section = root / ".okf" / "decisions"
     findings = []
     for record in sorted(section.glob("*.md")) if section.is_dir() else []:
         match = _RECORD.fullmatch(record.name)
-        if not match:
+        if not match or record.name in on_base:
             continue
         try:
             text = _read(record)
@@ -1047,7 +1070,8 @@ def run_checks(
     root : Path
         The repository root, holding docs/ and .okf/.
     no_drafts : bool
-        Also fail on each decision record that is still a draft.
+        Also fail on each decision record that is still a draft; with
+        ``base``, only on each draft the branch adds (see ``check_drafts``).
     base : str | None
         A branch or commit, such as ``origin/main``, whose decision numbers a
         record it lacks may not take (see ``_check_decisions``).
@@ -1060,7 +1084,8 @@ def run_checks(
     Raises
     ------
     ValueError
-        When ``base`` is given and git finds no such commit.
+        When ``base`` is given and git finds no such commit, or, with
+        ``no_drafts``, no commit where HEAD split from it.
     """
     return (
         check_docs(root)
@@ -1068,6 +1093,6 @@ def run_checks(
         + check_prototypes(root)
         + check_summary(root)
         + check_links(root)
-        + (check_drafts(root) if no_drafts else [])
+        + (check_drafts(root, base) if no_drafts else [])
         + (check_rewrites(root, base) if base is not None else [])
     )
