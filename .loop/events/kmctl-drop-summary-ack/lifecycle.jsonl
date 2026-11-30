@@ -2,3 +2,4 @@
 {"at": "2026-11-30T13:16:17+00:00", "by": "reconcile", "kind": "state-write", "schema_version": "1.0", "stage": "planning"}
 {"at": "2026-11-30T13:17:54+00:00", "binds": "504dc0e5c486ad0f2a309f235adf9bd36dd20a8994dbc23289ffc61f547d2481", "kind": "round-start", "n": 1, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
 {"at": "2026-11-30T13:25:11+00:00", "dispatched_at": "2026-11-30T13:17:54+00:00", "kind": "round-close", "n": 1, "outcome": "pass", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-11-30T13:23:31+00:00"}}
+{"at": "2026-11-30T13:25:20+00:00", "by": "advance", "from": "planning", "kind": "transition", "schema_version": "1.0", "to": "ready"}
