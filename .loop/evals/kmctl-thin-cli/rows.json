@@ -39,8 +39,8 @@
     },
     {
       "id": "r7",
-      "behavior": "Each changed skill's evals are rerun through skill-creator with results recorded beside the old ones, including a by-hand agy run of the audit skill; a decision record, the manifesto and the overview diagram describe the thin CLI and the MCP tools, and every verb in the diagram's Depicts list resolves to a kept CLI verb or an MCP tool.",
-      "fails_when": "a changed skill has no new eval results, the agy audit run is not recorded, the record is missing, or a Depicts verb does not resolve",
+      "behavior": "Each changed skill's evals are rerun in Claude Code through skill-creator against this tree (kmctl mcp served from the checkout by a project .mcp.json), with results recorded beside the old ones; the by-hand agy run of the audit skill is listed as an operator check on the acceptance page, since agy cannot run headless without widened permissions; a decision record, the manifesto and the overview diagram describe the thin CLI and the MCP tools, and every verb in the diagram's Depicts list resolves to a kept CLI verb or an MCP tool.",
+      "fails_when": "a changed skill with evals has no new Claude Code results, the agy audit run is neither recorded nor listed on the acceptance page, the record is missing, or a Depicts verb does not resolve",
       "judgment": true
     }
   ]

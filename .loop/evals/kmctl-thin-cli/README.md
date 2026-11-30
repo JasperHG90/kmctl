@@ -6,12 +6,12 @@ tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-30T23:38:12+00:00'
+  at: '2026-11-30T23:50:06+00:00'
 slug: kmctl-thin-cli
 signoff:
   signer: delegated:jasperginn@gmail.com/claude-opus-5-5
-  hash: 7586803fa7a9b7a20293f3efc290666420b24121f65cc187bebcf358b0b0435d
-  at: '2026-11-30T23:38:12+00:00'
+  hash: e29d4118ebf96fa39a86458a8077e10abd6f286f3d38c756e99e8ab45074812c
+  at: '2026-11-30T23:50:06+00:00'
 verified: null
 ---
 
@@ -29,5 +29,5 @@ Rows: rows.json; the fields each row takes: loopctl schema eval-rows.
   Fails when: packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, a grep finds OpenCode in docs/, starter/ or packages/kmctl/README.md, or a src file other than plugin.py and __init__.py names it
 - r6: The shipped skills call the MCP tools; in Antigravity, which has no kmctl-auditor agent, the audit skill does its review step itself; the knowledge rules name the MCP tools, kmctl accept and the decisions tool; the Antigravity rule copy is in sync.
   Fails when: a skill test fails, the audit skill does not name both paths, or the sync check fails
-- r7 (judgment): Each changed skill's evals are rerun through skill-creator with results recorded beside the old ones, including a by-hand agy run of the audit skill; a decision record, the manifesto and the overview diagram describe the thin CLI and the MCP tools, and every verb in the diagram's Depicts list resolves to a kept CLI verb or an MCP tool.
-  Fails when: a changed skill has no new eval results, the agy audit run is not recorded, the record is missing, or a Depicts verb does not resolve
+- r7 (judgment): Each changed skill's evals are rerun in Claude Code through skill-creator against this tree (kmctl mcp served from the checkout by a project .mcp.json), with results recorded beside the old ones; the by-hand agy run of the audit skill is listed as an operator check on the acceptance page, since agy cannot run headless without widened permissions; a decision record, the manifesto and the overview diagram describe the thin CLI and the MCP tools, and every verb in the diagram's Depicts list resolves to a kept CLI verb or an MCP tool.
+  Fails when: a changed skill with evals has no new Claude Code results, the agy audit run is neither recorded nor listed on the acceptance page, the record is missing, or a Depicts verb does not resolve
