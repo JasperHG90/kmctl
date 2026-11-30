@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: claude-opus/5.5
   at: 2026-10-17T21:30:38Z
-status: stable
+status: deprecated
 verified:
   - by: human:jasper
     at: 2026-11-27T09:48:51Z
@@ -80,3 +80,7 @@ the UTC time; it now identifies the entry.
 ## Correction, 2026-11-30
 
 kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md).

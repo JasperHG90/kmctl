@@ -57,18 +57,14 @@ the OKF spec defines; `kmctl new` writes them for you.
 ## Trust
 
 An agent records itself in `generated.by` as `<producer>/<version>` (for
-example `claude-opus/5.5`) and leaves the concept unverified. Only a person
-who checked the content adds a `verified` entry with `by: human:<id>`.
+example `claude-opus/5.5`). A `verified` entry with `by: human:<id>` is
+written when a person accepts a decision with `kmctl decision accept`, not
+by a check of each page.
 
-A concept with no `verified` entry stays in `kmctl review due`, however often
-an audit finds it holds. To clear one, the person reads it and confirms it is
-still right. Before review, `kmctl review due --base origin/main` lists the
-pages the branch made due. When the person asks you to record their check,
-run one `kmctl verify <id> <id> ... --by human:<their id>` for every page they
-confirmed (ask for their id if you do not know it), or give a folder such as
-`decisions` only when they read every page in it; add `--stale-after 6m`
-when a page is listed as `stale_after passed`. Never run it on an audit
-verdict alone, or for a concept they did not confirm.
+`kmctl review due` lists a page whose source changed after the page's own
+last commit, or whose `stale_after` passed. Before review,
+`kmctl review due --base origin/main` lists the pages the branch made due.
+Bring each one up to date and commit the edit, which takes it off the list.
 
 ## Writing back
 
@@ -76,10 +72,10 @@ Touching a concept means updating its body. A change needs no line in
 `log.md`.
 
 When you add or change a concept, update `.okf/summary.md` in the same
-change, or run `kmctl summary ack` when it still holds. `kmctl review due`
-lists the summary until you do, and kmctl's CI action fails the pull request.
-A `kmctl verify` alone does not put the summary behind, and neither does
-a draft decision you add, edit or delete. Accepting the draft does.
+change, or run `kmctl summary ack` when it still holds. `kmctl check` warns
+until you do, and kmctl's CI action fails the pull request. A draft decision
+you add, edit or delete does not put the summary behind. Accepting the draft
+does.
 
 <constraint name="kmctl-writes-no-log">
 WHY: every line appended to the end of `log.md` lands in the same place, so
@@ -88,10 +84,10 @@ that used kmctl, a third of the commits touched the log, and git history
 already records each of those changes.
 
 No kmctl verb adds a line to `log.md`, and `kmctl init` creates no log.
-Git history is the record of what changed and when, and a page's `verified`
-front matter records a check. A repository may still keep a log by hand, so
-an existing `log.md` is left alone: never rewrite or delete it, and never use
-the name for a concept.
+Git history is the record of what changed and when, and a decision's
+`verified` front matter records who accepted it. A repository may still keep
+a log by hand, so an existing `log.md` is left alone: never rewrite or delete
+it, and never use the name for a concept.
 </constraint>
 
 ## Decisions
@@ -101,8 +97,9 @@ acts on it. The record carries Context, Decision (with the rejected
 alternative) and Consequences. `status` is `draft`, `stable` or
 `deprecated`. A `draft` record holds a choice written down but not yet
 accepted; a proposal in `proposals/` weighs options before there is a
-choice. `kmctl decision accept` makes a draft `stable`. Beyond that, a
-record is never rewritten: a correction is an appended
+choice. `kmctl decision accept` makes a draft `stable` and adds a
+`verified` entry naming the person. Beyond that, a record is never
+rewritten: a correction is an appended
 `## Correction, YYYY-MM-DD` section, and a reversal is written in both
 records (`kmctl decision supersede` does this).
 

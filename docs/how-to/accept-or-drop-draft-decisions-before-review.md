@@ -41,7 +41,8 @@ pull request that is ready for review while a draft is left.
 
    - **Accept.** The agent runs
      `kmctl decision accept 12 --by human:<your id>`. The record's `status`
-     becomes `stable`.
+     becomes `stable`, and a `verified` entry names you and the time.
+     Leave out `--by` and kmctl uses your `gh api user` login.
    - **Change.** Tell the agent what to change. It edits the record, and
      you answer again.
    - **Drop.** The agent deletes the record's file and its line in

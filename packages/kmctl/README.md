@@ -342,9 +342,8 @@ kmctl new decision 'Store data in SQLite' --description 'One SQLite file, no dat
 kmctl new doc how-to 'Back up the database' --description 'Copy the SQLite file safely.'
 kmctl check                      # indexes agree with their folders, links resolve
 kmctl check --fix                # also rewrite the generated docs/ folder indexes
-kmctl review due                 # what is unverified or stale
+kmctl review due                 # pages whose sources changed, or past stale_after
 kmctl decision candidates        # changes since the newest decision, for the decision-gaps skill
-kmctl verify manifesto --by human:you  # you read it and it holds: drop it from review due
 ```
 
 `kmctl init` keeps files that already exist, except the kmctl block, which it

@@ -95,7 +95,7 @@ if [ "$has_base" = true ]; then
     echo
     echo "## Pages this pull request made due"
     echo
-    echo "Read each one; a person who checked them runs kmctl verify ID ID ... --by human:<id>."
+    echo "Read each one before review; an edit that brings a page up to date takes it off the list."
     echo
     echo '```'
   } >> "$summary"

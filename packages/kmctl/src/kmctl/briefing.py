@@ -32,10 +32,11 @@ CHARS_PER_TOKEN = 4
 #: Guidance the knowledge rules kmctl's package installs do not carry.
 RULES = [
     (
-        "unverified-is-a-lead",
+        "due-is-a-lead",
         (
-            "Treat a concept with no verified entry, or past its stale_after, "
-            "as a lead to check, not a fact."
+            "Treat a page kmctl review due lists (a source changed after the "
+            "page's last commit, or its stale_after passed) as a lead to check, "
+            "not a fact."
         ),
     )
 ]

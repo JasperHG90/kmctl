@@ -82,14 +82,15 @@ session
 
 **People must trust what they don't review.** Agents write knowledge faster
 than anyone can read it. People cannot check every page, so they need to
-trust what the system holds and to know which parts a person has checked.
-Every concept in `.okf/` records that: the rules tell an agent to leave what
-it writes unverified and a person to add the `verified` stamp, and
-`kmctl review due` lists what is unverified or stale
-([ADR 0006](../../.okf/decisions/0006-staleness-from-okf-fields.md)). The
+trust what the system holds and to know which parts may have drifted.
+`kmctl review due` lists a page whose sources changed after the page's own
+last commit, or whose `stale_after` passed, so the pages worth a look come
+to them
+([ADR 0067](../../.okf/decisions/0067-review-due-compares-each-page-with-its-own-last-commit.md)).
+A decision names the person who accepted it in a `verified` entry
+([ADR 0068](../../.okf/decisions/0068-accepting-a-draft-decision-names-the-person.md)). The
 audit finds drift but never marks anything verified
-([ADR 0005](../../.okf/decisions/0005-audits-report-only.md)), so a stamp
-should mean a person looked. Nothing checks who wrote it.
+([ADR 0005](../../.okf/decisions/0005-audits-report-only.md)).
 
 **Full automation is neither possible nor wanted.** No hook can tell whether
 an architecture page still matches the code; that takes judgment. And the top
