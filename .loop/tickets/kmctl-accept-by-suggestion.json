@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-accept-by-suggestion",
-  "stage": "planning",
+  "stage": "ready",
   "attempts": 0,
   "plan_rounds": 2,
   "review_rounds": 0,
@@ -69,8 +69,14 @@
       "to": "planning",
       "at": "2026-11-30T11:49:38+00:00",
       "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-30T13:41:31+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:41:12+00:00"
+  "at": "2026-11-30T13:41:31+00:00"
 }
