@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-mcp-server",
-  "plan_hash": "e16f13771793b4d1058b950f9aea4fc1a162354e7c76cd3f55ddf13d26e8dff3",
+  "plan_hash": "9c78e7aa9732b4a2ab721f17259bdcaa0b8bcffdb9f27044a43d57a6eb4c0dd6",
   "problems": [
     {
       "id": "P1",
