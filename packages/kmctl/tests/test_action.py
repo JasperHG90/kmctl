@@ -428,9 +428,9 @@ def test_action_publish_mode_posts_from_the_artifact() -> None:
     assert '"$RUNNER_TEMP/agent-report/report.json"' in post["run"]
     assert post["env"]["GH_TOKEN"] == "${{ github.token }}"
     fetch_previous = _previous_step(steps)
-    statuses = _status_steps(steps)
+    holders = [post, fetch_previous, _suggest_step(steps), *_status_steps(steps)]
     for step in steps:
-        if step is not post and step is not fetch_previous and step not in statuses:
+        if not any(step is holder for holder in holders):
             _no_token(step)
     assert "publish" in action["inputs"]["mode"]["description"]
 
@@ -1152,3 +1152,171 @@ def test_summary_untouched_by_a_ready_pull_request_that_accepts_a_decision(
     assert "summary ack" not in report
     assert "behind" not in report
     assert "(summary:" not in report
+
+
+# The draft check covers only the drafts a pull request adds -----------------
+
+
+def _ready_env(tmp_path: Path, base: str = "main") -> dict[str, str]:
+    """The environment GitHub gives a ready pull request into ``base``."""
+    event = tmp_path / "ready-event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": False}}))
+    return {
+        "GITHUB_EVENT_NAME": "pull_request",
+        "GITHUB_EVENT_PATH": str(event),
+        "GITHUB_BASE_REF": base,
+    }
+
+
+def _branch_off_a_draft(tmp_path: Path) -> Path:
+    """main holds draft 0002 and is origin/main; the checkout is branch feature."""
+    repo = _draft_repo(tmp_path / "r")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "feature")
+    return repo
+
+
+def _kmctl(repo: Path, *words: str) -> None:
+    """Run kmctl ``words`` on ``repo`` in process."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    made = CliRunner().invoke(app, [*words, "--path", str(repo)])
+    assert made.exit_code == 0, made.output
+
+
+def test_draft_base_fails_only_the_added_draft_on_a_ready_pull_request(
+    tmp_path: Path,
+) -> None:
+    """The script passes --base origin/BASE, so only the draft the pull request adds fails."""
+    repo = _branch_off_a_draft(tmp_path)
+    _kmctl(repo, "new", "decision", "Use a log", "--description", "Why.", "--draft")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "add a draft")
+
+    proc, summary = _run(repo, _kmctl_bin(tmp_path), tmp_path, _ready_env(tmp_path))
+
+    assert proc.returncode != 0
+    assert "error  draft  .okf/decisions/0003-use-a-log.md" in summary
+    assert "0002-use-a-queue" not in summary
+
+
+def test_draft_base_refused_when_the_base_cannot_be_read(tmp_path: Path) -> None:
+    """A ready pull request whose base git cannot read fails with the fix, not on every draft."""
+    repo = _branch_off_a_draft(tmp_path)
+
+    proc, summary = _run(
+        repo, _kmctl_bin(tmp_path), tmp_path, _ready_env(tmp_path, base="nope")
+    )
+
+    assert proc.returncode == 2
+    assert "kmctl check: refused" in summary and "origin/nope" in summary
+    assert "error  draft" not in summary
+
+
+def test_base_draft_never_blocks_an_unrelated_pull_request(tmp_path: Path) -> None:
+    """main holds a draft; a ready pull request that changes only other files passes."""
+    repo = _branch_off_a_draft(tmp_path)
+    (repo / "README.md").write_text("# Hello\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "unrelated")
+
+    proc, summary = _run(repo, _kmctl_bin(tmp_path), tmp_path, _ready_env(tmp_path))
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert "Draft decisions fail (drafts: fail-when-ready)." in summary
+    assert "error  draft" not in summary
+
+
+def test_base_draft_never_blocks_a_pull_request_that_runs_kmctl_mv(
+    tmp_path: Path,
+) -> None:
+    """kmctl mv rewrites a link inside the base draft; the ready pull request still passes."""
+    repo = _branch_off_a_draft(tmp_path)
+    [first] = (repo / ".okf" / "decisions").glob("0001-*.md")
+    draft = repo / ".okf" / "decisions" / "0002-use-a-queue.md"
+    draft.write_text(draft.read_text() + f"\nSee [ADR 0001]({first.name}).\n")
+    _git(repo, "commit", "-qam", "link")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _kmctl(repo, "mv", f"decisions/{first.stem}", "decisions/0001-kept")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "mv")
+    assert "(0001-kept.md)" in draft.read_text()
+
+    proc, summary = _run(repo, _kmctl_bin(tmp_path), tmp_path, _ready_env(tmp_path))
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert "error  draft" not in summary
+
+
+# Suggest mode: a Commit suggestion per draft decision the pull request adds ---
+
+
+def _suggest_step(steps: list[dict]) -> dict:
+    """The step that runs agent.py suggest."""
+    return next(s for s in steps if 'agent.py" \\\n  suggest' in str(s.get("run", "")))
+
+
+def test_suggest_mode_runs_the_agent_with_kmctl_from_the_action(
+    tmp_path: Path,
+) -> None:
+    """Suggest mode runs agent.py suggest with this action's kmctl, the token and the pull request's base and head."""
+    action = yaml.safe_load((ROOT / "action.yml").read_text())
+    step = _suggest_step(action["runs"]["steps"])
+
+    assert step["if"] == "inputs.mode == 'suggest'"
+    assert "suggest" in action["inputs"]["mode"]["description"]
+    assert (
+        'uv run --no-config --with "${{ github.action_path }}/packages/kmctl" --script'
+        in step["run"]
+    )
+    assert step["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert step["env"]["PR_NUMBER"] == (
+        "${{ inputs.pr || github.event.pull_request.number }}"
+    )
+    assert step["env"]["HEAD_SHA"] == (
+        "${{ inputs.head || github.event.pull_request.head.sha }}"
+    )
+    assert step["env"]["BASE_BRANCH"] == "${{ inputs.base || github.base_ref }}"
+    uv_args = _run_step(
+        step,
+        tmp_path,
+        "pull_request",
+        PR_NUMBER="12",
+        BASE_BRANCH="main",
+        HEAD_SHA="abc",
+    )
+    assert uv_args[uv_args.index("--with") + 1] == f"{ROOT}/packages/kmctl"
+    parsed = _agent_parser().parse_args(_script_args(uv_args))
+    assert (parsed.command, parsed.pr, parsed.base, parsed.head) == (
+        "suggest",
+        12,
+        "origin/main",
+        "abc",
+    )
+
+
+def test_suggest_step_refuses_without_a_pull_request(tmp_path: Path) -> None:
+    step = _suggest_step(_action_steps())
+    bin_dir, calls = _stub_bin(tmp_path)
+    script = step["run"].replace("${{ github.action_path }}", str(ROOT))
+
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        env=os.environ
+        | {
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "GITHUB_EVENT_NAME": "push",
+            "PR_NUMBER": "",
+            "BASE_BRANCH": "",
+            "HEAD_SHA": "",
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 1
+    assert "kmctl suggest: refused for event 'push'" in proc.stderr
+    assert not calls.exists()

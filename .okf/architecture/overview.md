@@ -24,7 +24,8 @@ package in `packages/kmctl/apm/` (skills, the audit agent and the knowledge rule
 CLI and holds no logic of its own beyond relaying it. The action in
 `action.yml` and `action/` calls the CLI in its default checks mode; its
 audit mode runs `action/agent.py`, a whole audit agent of its own that needs
-nothing from kmctl (ADR 0017). Both audits read and report only.
+nothing from kmctl (ADR 0017). Its suggest mode runs the same script with
+kmctl's `accept.py` from the action's own checkout (ADR 0072). Both audits read and report only.
 APM installs the package from the consumer's `apm.yml`, writing its skills,
 SessionStart hooks, okf's MCP server and per-harness rules (ADR 0014,
 ADR 0020); `kmctl plugin patch` then adds the Antigravity agents as the
@@ -91,6 +92,7 @@ flowchart LR
         prompts["action/prompt.md<br/>the one task"]
         artifact["report_name artifact<br/>report.json, report.md,<br/>transcript.json, history/"]
         publishPy["action/agent.py publish<br/>mode: publish, its own job,<br/>GH_TOKEN, pull-requests: write"]
+        suggestPy["action/agent.py suggest<br/>mode: suggest, its own job,<br/>GH_TOKEN, pull-requests: write"]
     end
 
     subgraph release["releases (ADR 0012)"]
@@ -197,6 +199,8 @@ flowchart LR
     agentPy -. "only with OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:<br/>run, model requests, tool calls" .-> otlp
     artifact -- "report.json, all publish<br/>gets from the audit job" --> publishPy
     publishPy -- "gh pr comment, then hide<br/>the previous one as outdated" --> summary
+    suggestPy -- "accepted_text: the bytes<br/>decision accept writes" --> acceptPy
+    suggestPy -- "one Commit suggestion per draft<br/>the pull request adds" --> summary
     ci --> summary
 
     releaseYml -- "next version from the package's tags" --> nextVersion
@@ -227,7 +231,7 @@ cached, and the copy on PATH adds the newer-release line from
 | Verb | Module | Writes |
 |---|---|---|
 | `kmctl init`, `kmctl update` (an alias) | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014), and no `.okf/log.md` (ADR 0066) |
-| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git, and each record that was stable where the branch split, to warn on a changed line (ADR 0071) |
+| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git, and each record that was stable where the branch split, to warn on a changed line (ADR 0071); with `--no-drafts`, the decision file names at the merge base, so only an added draft fails (ADR 0072) |
 | `kmctl briefing` | `briefing.py`, with `handoffs.py` (it shows no due count, ADR 0070), `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
 | `kmctl review due` | `review_due.py`, comparing each page with its own last commit (ADR 0067) | nothing |
 | `kmctl handoffs` | `handoffs.py` | nothing |
@@ -237,7 +241,7 @@ cached, and the copy on PATH adds the newer-release line from
 | `kmctl decision supersede` | `supersede.py`, with `checks.py` for the decisions index | both decision records, `.okf/decisions/index.md` as `kmctl check --fix` writes it |
 | `kmctl decision candidates` | `candidates.py`, reading git history from the repository's top level | nothing |
 | `kmctl mv` | `mv.py`, with `checks.py` to find links as `kmctl check` does and `concepts.py` for the name check | the renamed concept (its file, or a prototype's folder), each `.okf/` and `docs/` page with a link to it, a decision's new number in its `title` and heading, and the summary's `checked.against`; lines elsewhere that still name it are listed, not rewritten (ADR 0034) |
-| `kmctl decision accept` | `accept.py`, with `verified.py` for the person check and the entry, and `supersede.py` to find the record; `--by` defaults to the `gh api user` login | the draft record's `status: stable` and one `verified` entry naming the person; only a person accepts, never CI (ADR 0068) |
+| `kmctl decision accept` | `accept.py` (`accepted_text` builds the text, which the action's suggest mode also posts), with `verified.py` for the person check and the entry, and `supersede.py` to find the record; `--by` defaults to the `gh api user` login | the draft record's `status: stable` and one `verified` entry naming the person; only a person accepts, never CI (ADR 0068) |
 | `kmctl plugin patch` | `plugin.py`, with `antigravity.py` for the plugin folder and `opencode.py` for OpenCode | never runs APM, only `claude` to remove the old plugin: reads `apm.lock.yaml`; refuses an `apm.yml` that names the package the v0.3.0 way, naming the `apm uninstall`; for claude, removes the hook an older kmctl wrote and the old claude plugin `kmctl@kmctl`; for antigravity, writes `.agents/plugins/kmctl/` with the translated agents and takes APM's broken okf Stop handler out of `.agents/hooks.json` (ADR 0018, ADR 0020, ADR 0021); for opencode, rewrites the three agents in `.opencode/agents/`, writes `.opencode/rules/`, the `instructions` entry in `opencode.json` and `.opencode/plugins/kmctl.js` (ADR 0024); `--undo` deletes the plugin folder and the OpenCode files, and with `--scope user` deletes nothing in the repository and names them |
 | `claims_todo`, `claims_submit`, `claims_list` (MCP tools); `kmaudit claims list` | `verbs.py`, with `sections.py` (the section cutter and keys, reading front matter through its own `frontmatter.py`), `instructions.py`, `models.py` (the answer schema) and `store.py` | only the namespace's store under `.kmaudit/` and `.kmaudit/.gitignore` (`*`), never `.okf/` or `docs/`; no model call (ADR 0036) |
 | `checks_todo`, `checks_try`, `checks_submit`, `checks_run`, `checks_list` (MCP tools); `kmaudit checks list` | `check_verbs.py`, with `steps.py` (the step DSL and runner), `anchors.py` and `lines.py` (what a claim names and the lines around it), `mutate.py` (the weak bar), `check_instructions.py` and `check_store.py` | only `.kmaudit/`: the namespace's store, and its `.gitignore` when missing; `checks_try` writes nothing; no model call; code and query steps load ast-grep-py and jmespath, which kmaudit installs (ADR 0038) |
@@ -362,15 +366,20 @@ and `claude/.apm/instructions/`, for the OpenCode rules.
 
 ## The action
 
-`action.yml` is a composite action with five modes. Only checks installs
-kmctl, from the action's own checkout. A pull request audit runs three
+`action.yml` is a composite action with six modes. Only checks installs
+kmctl, from the action's own checkout; suggest adds that same kmctl to
+`agent.py`'s environment with `uv run --with`. A pull request audit runs three
 jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
 `pull_request` workflow runs pending.
 
 - **checks** (the default) runs `action/knowledge-ci.sh`: `kmctl check`
   alone into the job summary, failing when it fails. It runs no review due
   (ADR 0070), but still fetches the full history and the base branch, which
-  `kmctl check --base` reads.
+  `kmctl check --base` reads. On a ready pull request it passes
+  `--no-drafts --base origin/BASE`, so only a draft decision the pull
+  request adds fails, decided by file at `git merge-base HEAD BASE`; when git
+  cannot find that commit, kmctl refuses rather than check every draft
+  (ADR 0072).
 - **audit** (opt-in) runs `action/agent.py run` with
   `uv run --no-config --script`: one standalone PydanticAI script that does
   not import kmctl (ADR 0017), with one job (ADR 0060). It runs on a
@@ -427,6 +436,19 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   comment as outdated (ADR 0062); with nothing at the threshold and no
   earlier comment it posts nothing. With no artifact it posts
   nothing and passes.
+- **suggest** runs on each push to a pull request, in a job of its own with
+  `pull-requests: write`, after a full-history checkout without stored
+  credentials. `action/agent.py suggest --pr N --base origin/BASE --head SHA`
+  reads the pull request's decision records with git, never runs them, and
+  for each draft it adds (or each draft on the base whose status line the
+  diff shows) posts a review comment whose suggestion holds
+  `kmctl.accept.accepted_text` for `human:<author login>`, quoting the
+  record's Decision sentence or, for an older record, its description, and
+  linking the file at the head. A per-file marker keeps a push from
+  reposting while the comment is current; an outdated one is posted again.
+  An added draft whose lines the diff does not show gets a file comment
+  naming `kmctl decision accept`. A fork's or a bot's pull request gets a
+  notice and nothing (ADR 0072).
 
 ## Releases
 
@@ -458,7 +480,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   with `scripts/check_wheel.py` and `scripts/smoke_wheel.py`. A real run
   commits `scripts/release.py set` (the version in `packages/kmctl/apm/apm.yml` and its
   copies in the root `apm.yml`, `packages/kmctl/apm/claude/apm.yml` and
-  `packages/kmctl/apm/antigravity/apm.yml`, the seven install lines in kmctl's README and the docs, the APM how-to's
+  `packages/kmctl/apm/antigravity/apm.yml`, the eight install lines in kmctl's README and the docs, the APM how-to's
   pin, and `kmctl_ref`'s default in `copier.yml`; for kmaudit, its `apm.yml` and
   the install lines in its README and `docs/reference/kmaudit-commands.md`) on `release/TAG` and opens the version pull
   request. A notes job, in dry runs too, drafts the package's notes with

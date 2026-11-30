@@ -11,7 +11,7 @@ from conftest import HAND_LOG, okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app
-from kmctl.accept import accept
+from kmctl.accept import accept, accepted_text
 from kmctl.concepts import ConceptError
 from kmctl.okf import front_matter
 
@@ -223,3 +223,32 @@ def test_check_no_drafts_fails_until_the_draft_is_accepted(tmp_path: Path) -> No
     assert finding["level"] == "error"
     assert "kmctl decision accept 2" in finding["message"]
     assert after.exit_code == 0, after.output
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_accepted_text_equals_the_bytes_accept_writes(
+    tmp_path: Path, newline: str
+) -> None:
+    """The returned text is byte for byte what accept writes, for LF and CRLF records."""
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    path.write_bytes(path.read_bytes().replace(b"\n", newline.encode()))
+    raw = path.read_bytes()
+
+    text = accepted_text(raw.decode("utf-8"), "human:ada", NOW)
+
+    assert path.read_bytes() == raw, "accepted_text writes nothing"
+    accept(root, "2", "human:ada", NOW)
+    assert text.encode("utf-8") == path.read_bytes()
+    assert text.count(newline) == raw.decode("utf-8").count(newline) + 3
+
+
+def test_accepted_text_refuses_what_accept_refuses(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+    raw = (root / DRAFT).read_text()
+
+    with pytest.raises(ConceptError, match="only a person accepts"):
+        accepted_text(raw, "claude-opus/5.5", NOW)
+    stable = accepted_text(raw, "human:ada", NOW)
+    with pytest.raises(ConceptError, match="has status stable, not draft"):
+        accepted_text(stable, "human:ada", NOW)

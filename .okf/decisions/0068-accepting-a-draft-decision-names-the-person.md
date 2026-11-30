@@ -46,3 +46,7 @@ same entry.
 Supersedes [ADR 0050](0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md).
 
 Supersedes [ADR 0052](0052-accepting-a-draft-does-not-make-a-verified-record-due.md).
+
+## Correction, 2026-11-30
+
+The draft check fails a pull request only on the drafts it adds, and a draft is also accepted by Commit suggestion; see [ADR 0072](0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md).

@@ -51,6 +51,7 @@ def test_ci_per_package_jobs_run_prek_then_knowledge_then_the_tests() -> None:
     assert list(jobs) == [
         "prek",
         "knowledge",
+        "suggest",
         "kmctl",
         "kmaudit",
         "repo",
@@ -58,6 +59,7 @@ def test_ci_per_package_jobs_run_prek_then_knowledge_then_the_tests() -> None:
         "tests",
     ]
     assert "needs" not in jobs["prek"]
+    assert "needs" not in jobs["suggest"]
     assert jobs["knowledge"]["needs"] == "prek"
     for name in [*TEST_JOBS, "starter"]:
         assert jobs[name]["needs"] == "knowledge", name

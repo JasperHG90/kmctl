@@ -228,13 +228,62 @@ job fails, the log ends with an error that names the command that failed and
 gives a link to the run's summary page, for example
 `kmctl check failed; the reasons are on the run's summary page: https://github.com/OWNER/REPO/actions/runs/ID/attempts/1`.
 
-On a pull request that is ready for review, it runs `kmctl check --no-drafts`,
-so a decision record that is still a draft fails the job (ADR 0050). A draft
-pull request and a push to `main` pass with drafts. The `ready_for_review` type
-in `on.pull_request` makes GitHub run the job again when you mark a pull
-request ready; without it, the drafts are only checked on the next push. Set
-the action's `drafts` input to `fail` to fail on drafts everywhere, or to
-`pass` to never check them.
+On a pull request that is ready for review, it runs
+`kmctl check --no-drafts --base origin/<base branch>`, so a draft decision
+the pull request adds fails the job. A draft already on the base branch never
+fails it, even when the pull request edits that draft, for example when
+`kmctl mv` rewrites a link inside it (ADR 0072). Accept or drop those drafts
+with `kmctl decision accept` once, from a checkout. A draft pull request and a
+push to `main` pass with drafts. The `ready_for_review` type in
+`on.pull_request` makes GitHub run the job again when you mark a pull request
+ready; without it, the drafts are only checked on the next push. Set the
+action's `drafts` input to `fail` to fail on drafts everywhere, also on a
+push, or to `pass` to never check them.
+
+**Accept a draft from the pull request.** Add a `suggest` job to the same
+workflow. On each push to a pull request it posts one review comment per
+draft decision the pull request adds. The comment quotes the record's
+Decision sentence, links the whole record at the pull request's head, and
+holds a suggested change that accepts it as the pull request's author. The
+author clicks **Commit suggestion**, which makes a commit under their own
+name and runs CI again. The commit writes the same bytes as
+`kmctl decision accept`, because both come from the same kmctl function.
+
+```yaml
+  suggest:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: JasperHG90/kmctl@v0.18.0
+        with:
+          mode: suggest
+```
+
+The job needs `pull-requests: write` to post, and runs no code from the pull
+request: kmctl comes from the action's own checkout. A second push does not
+post the comment again while GitHub still shows it as current; once a push
+changes the lines it suggests, GitHub marks it outdated and the next run
+posts a new one. GitHub lets a suggestion change only lines in the pull
+request's diff. When the diff does not show a draft's status line, as for a
+draft renamed without other changes, the job posts a comment on the file
+instead, naming the `kmctl decision accept` command to run. A pull request
+from a fork or from Dependabot gets a read-only token, so the job prints a
+notice, posts nothing and passes; its author accepts from a checkout.
+
+**Require the check with branch protection.** The `knowledge` job fails a
+ready pull request on a draft it adds, but GitHub still lets it merge unless
+you require the job. Whether to require it is your choice. To do so, open the
+repository's Settings, Rules, Rulesets (or Branches, for a classic branch
+protection rule), add a rule for `main`, turn on **Require status checks to
+pass**, and add `knowledge`, the job's id. Leave `suggest` out: it posts
+comments and checks nothing.
 
 The job never fails because `.okf/summary.md` lags behind a concept: the
 summary is best-effort, and the agent updates it when a change makes it

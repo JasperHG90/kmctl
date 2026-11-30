@@ -9,7 +9,8 @@
 # ///
 """Reread, on a pull request, the pages whose sources it changed (ADR 0060).
 
-Run it with ``uv run action/agent.py run --help``. It needs nothing from kmctl.
+Run it with ``uv run action/agent.py run --help``. Only ``suggest`` needs
+kmctl, which the action adds from its own checkout with ``uv run --with``.
 ``run`` lists every page under ``.okf/`` and ``docs/`` whose ``sources`` name a
 file changed since ``--base``, hands that list and the shipped prompt
 (``action/prompt.md``) to a model, and writes the typed report to ``--out`` as
@@ -21,6 +22,10 @@ search and list files in the repository; it has no shell.
 previous audit comment as outdated, with ``gh``. Run it in a job of its own, which gets the
 report as an artifact and nothing else from the agent's job, so nothing the
 agent changed runs with the token.
+
+``suggest`` posts one review comment per draft decision a pull request adds,
+whose Commit suggestion accepts it with the bytes ``kmctl decision accept``
+writes (ADR 0072).
 """
 
 from __future__ import annotations
@@ -36,6 +41,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -1533,6 +1539,308 @@ def publish(args: argparse.Namespace) -> int:
     return publish_comment(args, report, over)
 
 
+#: Marks each suggest comment with the record it accepts, so a later run finds it.
+SUGGEST_MARK = "<!-- kmctl-accept: {path} -->"
+#: A decision record's path, its number in group 1.
+DECISION_FILE = re.compile(r"\.okf/decisions/(\d{4,})-[^/]+\.md")
+#: A hunk header; the new side's first line in group 1 and its line count in group 2.
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+
+
+class Author(BaseModel):
+    """A pull request's author as ``gh pr view --json author`` gives it."""
+
+    login: str
+    is_bot: bool = False
+
+
+class SuggestTarget(BaseModel):
+    """The fields of ``gh pr view --json`` that ``suggest`` reads; the names are gh's own."""
+
+    url: str
+    isCrossRepository: bool
+    author: Author
+
+
+def git_text(repo: Path, *args: str) -> str | None:
+    """Run git in ``repo`` and return its whole output as UTF-8 text, or None when git fails."""
+    proc = subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False)
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.decode("utf-8", errors="replace")
+
+
+def diff_ranges(repo: Path, fork: str, head: str) -> dict[str, list[tuple[int, int]]]:
+    """Each decision record changed from ``fork`` to ``head``, with the head-side line ranges its diff shows.
+
+    The ranges are the hunks of a three-line-context diff, as a pull request
+    shows them, so a review comment may sit on any line inside one. A
+    record renamed with no other change has no ranges. Deleted records are
+    left out.
+
+    Raises
+    ------
+    UsageError
+        If git cannot diff the two commits.
+    """
+    spec = ("--relative", "--find-renames", "--diff-filter=d", fork, head)
+    folder = ("--", ".okf/decisions")
+    names = git_lines(repo, "diff", "--name-only", *spec, *folder)
+    ranges: dict[str, list[tuple[int, int]]] = {
+        n: [] for n in names if DECISION_FILE.fullmatch(n)
+    }
+    current, header = None, False
+    for line in git_lines(repo, "diff", "--unified=3", *spec, *folder):
+        if line.startswith("diff --git "):
+            current, header = None, True
+        elif header and line.startswith("+++ "):
+            current = line.removeprefix("+++ b/") if line.startswith("+++ b/") else None
+        elif match := HUNK.match(line):
+            header = False
+            start, count = int(match.group(1)), int(match.group(2) or "1")
+            if current in ranges and count:
+                ranges[current].append((start, start + count - 1))
+    return ranges
+
+
+def changed_lines(old: str, new: str) -> tuple[int, int, list[str]]:
+    """The 1-based first and last lines of ``old`` that differ from ``new``, and the lines that replace them.
+
+    Replacing those lines of ``old`` with the returned ones gives ``new``.
+    A pure insertion takes in the line before it, since a suggestion must
+    replace at least one line.
+    """
+    a, b = old.split("\n"), new.split("\n")
+    p = 0
+    while p < min(len(a), len(b)) and a[p] == b[p]:
+        p += 1
+    s = 0
+    while s < min(len(a), len(b)) - p and a[-1 - s] == b[-1 - s]:
+        s += 1
+    if p == len(a) - s:
+        p -= 1
+    return p + 1, len(a) - s, b[p : len(b) - s]
+
+
+def decision_quote(text: str) -> str:
+    """The record's one Decision sentence ("We chose X over Y because Z"), or its description for an older record."""
+    from kmctl.okf import BadFrontMatter, field, split_front_matter
+
+    try:
+        meta, body = split_front_matter(text.replace("\r\n", "\n"))
+    except BadFrontMatter:
+        return ""
+    section = re.search(
+        r"^## Decision[ \t]*\n(.*?)(?=^#|\Z)", body, re.MULTILINE | re.DOTALL
+    )
+    paragraph = section.group(1).strip().split("\n\n")[0] if section else ""
+    paragraph = " ".join(paragraph.split())
+    if paragraph.startswith("We chose"):
+        return first_sentence(paragraph)
+    return " ".join(str(field(meta, "description", "") or "").split())
+
+
+def review_comments(pr: int) -> list[dict]:
+    """Every review comment on pull request ``pr``.
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot list them.
+    """
+    pages = json.loads(
+        gh(
+            "api",
+            f"repos/{{owner}}/{{repo}}/pulls/{pr}/comments",
+            "--paginate",
+            "--slurp",
+        )
+        or "[]"
+    )
+    return [c for page in pages for c in (page if isinstance(page, list) else [page])]
+
+
+def has_current(comments: list[dict], mark: str) -> bool:
+    """True when a bot's comment that starts with ``mark`` is still current.
+
+    GitHub gives an outdated line comment no ``line``; a file comment never
+    has one and stays. A person's comment that copies the mark does not count.
+    """
+    return any(
+        str(c.get("body", "")).startswith(mark)
+        and (c.get("user") or {}).get("type") == "Bot"
+        and (c.get("subject_type") == "file" or c.get("line") is not None)
+        for c in comments
+    )
+
+
+def post_review_comment(pr: int, payload: dict) -> None:
+    """Post ``payload`` as a review comment on pull request ``pr``.
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot post it.
+    """
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+        json.dump(payload, handle)
+    try:
+        gh(
+            "api",
+            "-X",
+            "POST",
+            f"repos/{{owner}}/{{repo}}/pulls/{pr}/comments",
+            "--input",
+            handle.name,
+        )
+    finally:
+        os.unlink(handle.name)
+
+
+def suggestion_body(
+    mark: str, link: str, name: str, quote: str, by: str, number: int, lines: list[str]
+) -> str:
+    """The text of a Commit suggestion that accepts the record ``name`` as ``by``.
+
+    It is addressed to the author ``by`` names, since a reviewer who committed it
+    would put the author's name on a yes the author never gave.
+    """
+    author = by.removeprefix("human:")
+    block = "\n".join(line.removesuffix("\r") for line in lines)
+    return (
+        f"{mark}\n**[{name}]({link})** is a draft decision. It says:\n\n"
+        f"> {quote or '(no Decision sentence or description)'}\n\n"
+        f"Read the whole record at the link. This suggestion is for {author}, the "
+        "pull request's author: it records them as the person who accepted the "
+        f"decision (`{by}`), so only {author} should click **Commit suggestion**. "
+        f"The commit runs CI. `kmctl decision accept {number}` does the same from "
+        "a checkout.\n\n"
+        f"```suggestion\n{block}\n```\n"
+    )
+
+
+def file_comment_body(mark: str, link: str, name: str, number: int) -> str:
+    """The text of a file comment for an added draft whose lines the diff does not show."""
+    return (
+        f"{mark}\n**[{name}]({link})** is a draft decision this pull request adds, "
+        "but the lines that accept it are not in the pull request's diff, so no "
+        "suggestion can change them. Read it, and if you stand behind it, accept it "
+        f"from a checkout with `kmctl decision accept {number}` and push.\n"
+    )
+
+
+def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
+    """Run the ``suggest`` command: one Commit suggestion per draft decision the pull request adds.
+
+    A draft is added when its file is not in .okf/decisions/ at
+    ``git merge-base HEAD BASE``; a draft already there gets a suggestion
+    only when the diff shows the lines that accept it, and otherwise
+    nothing. An added draft whose lines the diff does not show gets a file
+    comment naming ``kmctl decision accept``. A record with a current
+    comment of ours is skipped, so a push does not repost; an outdated one
+    is posted again. A pull request from a fork or by a bot gets a notice
+    and nothing. The suggested lines come from ``kmctl.accept.accepted_text``,
+    so committing one writes what ``kmctl decision accept`` writes.
+
+    Raises
+    ------
+    UsageError
+        If git cannot find where the head split from the base.
+    """
+    from kmctl.accept import accepted_text
+    from kmctl.concepts import ConceptError
+    from kmctl.okf import BadFrontMatter, field, split_front_matter
+
+    repo = Path(args.repo).resolve()
+    try:
+        pr = SuggestTarget.model_validate_json(
+            gh("pr", "view", str(args.pr), "--json", "url,isCrossRepository,author")
+        )
+    except GhFailed as err:
+        print(f"agent: {err}", file=sys.stderr)
+        return 1
+    if pr.isCrossRepository or pr.author.is_bot:
+        why = (
+            "it comes from a fork, whose token cannot post"
+            if pr.isCrossRepository
+            else f"its author {pr.author.login} is a bot, and only a person accepts a decision"
+        )
+        print(
+            f"::notice::kmctl suggest: skipped pull request #{args.pr}, as {why}. "
+            "Accept each draft from a checkout with kmctl decision accept N."
+        )
+        return 0
+    fork = git_text(repo, "merge-base", args.head, args.base)
+    if fork is None:
+        raise UsageError(
+            f"refused: git finds no commit where {args.head} split from {args.base}; "
+            "fetch the base and full history (actions/checkout with fetch-depth: 0)."
+        )
+    fork = fork.strip()
+    listed = git_text(repo, "ls-tree", "--name-only", f"{fork}:./.okf/decisions")
+    on_base = set((listed or "").splitlines())
+    ranges = diff_ranges(repo, fork, args.head)
+    by = f"human:{pr.author.login}"
+    blob = f"{pr.url.rsplit('/pull/', 1)[0]}/blob/{args.head}"
+    try:
+        comments = review_comments(args.pr)
+    except GhFailed as err:
+        print(f"agent: {err}", file=sys.stderr)
+        return 1
+    failed = 0
+    for path, hunks in sorted(ranges.items()):
+        text = git_text(repo, "show", f"{args.head}:{path}")
+        try:
+            meta, _ = split_front_matter((text or "").replace("\r\n", "\n"))
+        except BadFrontMatter:
+            continue
+        if field(meta, "status") != "draft":
+            continue
+        mark = SUGGEST_MARK.format(path=path)
+        if has_current(comments, mark):
+            print(f"agent: {path} already has a current suggestion.", file=sys.stderr)
+            continue
+        try:
+            new = accepted_text(text or "", by, now)
+        except ConceptError as err:
+            print(f"agent: no suggestion for {path}: {err}", file=sys.stderr)
+            continue
+        start, end, lines = changed_lines(text or "", new)
+        match = DECISION_FILE.fullmatch(path)
+        number = int(match.group(1)) if match else 0
+        name, link = Path(path).name, f"{blob}/{path}"
+        payload: dict[str, object] = {"commit_id": args.head, "path": path}
+        if any(low <= start and end <= high for low, high in hunks):
+            payload |= {
+                "body": suggestion_body(
+                    mark, link, name, decision_quote(text or ""), by, number, lines
+                ),
+                "line": end,
+                "side": "RIGHT",
+            }
+            if start < end:
+                payload |= {"start_line": start, "start_side": "RIGHT"}
+        elif Path(path).name not in on_base:
+            payload |= {
+                "body": file_comment_body(mark, link, name, number),
+                "subject_type": "file",
+            }
+        else:
+            print(
+                f"agent: {path} was a draft on the base already and the diff does not "
+                "show its status line, so it is not this pull request's to accept.",
+                file=sys.stderr,
+            )
+            continue
+        try:
+            post_review_comment(args.pr, payload)
+            print(f"agent: posted a suggestion to accept {path}.", file=sys.stderr)
+        except GhFailed as err:
+            print(f"agent: {err}", file=sys.stderr)
+            failed = 1
+    return failed
+
+
 def parser() -> argparse.ArgumentParser:
     """Return the command-line parser."""
     top = argparse.ArgumentParser(
@@ -1735,6 +2043,46 @@ def parser() -> argparse.ArgumentParser:
         default="Knowledge audit",
         help="The comment's heading, which also marks it for replacing. Default: Knowledge audit.",
     )
+    g = sub.add_parser(
+        "suggest",
+        help="Post a Commit suggestion that accepts each draft decision a pull request adds.",
+        description=(
+            "For each draft decision record the pull request adds since it split "
+            "from --base (its file is not there at git merge-base), post one review "
+            "comment whose suggestion accepts it as human:<author login>, quoting "
+            "its Decision sentence and linking the record at --head; committing it "
+            "writes what kmctl decision accept writes. A draft already on the base "
+            "gets one only when the diff shows its status line. An added draft "
+            "whose lines the diff does not show gets a file comment naming kmctl "
+            "decision accept. A record with a current comment is skipped, so a "
+            "push does not repost; an outdated one is posted again. A pull request "
+            "from a fork or by a bot gets a notice and nothing. Needs gh, GH_TOKEN, "
+            "pull-requests: write, full git history and kmctl importable. Exit "
+            "codes: 0 done, 1 gh failed, 2 a bad option or no shared history."
+        ),
+    )
+    g.add_argument(
+        "--pr",
+        type=int,
+        required=True,
+        metavar="N",
+        help="The pull request to comment on.",
+    )
+    g.add_argument(
+        "--base",
+        required=True,
+        help="The branch the pull request merges into, as git names it, such as origin/main.",
+    )
+    g.add_argument(
+        "--head",
+        required=True,
+        help="The pull request's head commit, which the comments and links name.",
+    )
+    g.add_argument(
+        "--repo",
+        default=".",
+        help="The repository, checked out with full history. Default: the current folder.",
+    )
     return top
 
 
@@ -1748,6 +2096,8 @@ def main(argv: list[str] | None = None, model: Model | str | None = None) -> int
             return previous(args)
         if args.command == "status":
             return status(args)
+        if args.command == "suggest":
+            return suggest(args)
         return run(args, model)
     except UsageError as err:
         print(f"agent: {err}", file=sys.stderr)

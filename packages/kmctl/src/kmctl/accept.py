@@ -3,8 +3,8 @@
 Only a person accepts (ADR 0068). An agent runs this only when the person it
 names has said yes to the record; CI never does. In the front matter the
 ``status`` line changes and one ``verified`` entry is added; the body and
-every other key stay as they were. Every way to accept a decision calls
-``accept``, so each one writes the same entry.
+every other key stay as they were. Every way to accept a decision builds
+its text with ``accepted_text``, so each one writes the same bytes.
 """
 
 import re
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from kmctl.concepts import _STAMP, ConceptError
 from kmctl.kinds import DRAFT, STABLE
-from kmctl.okf import BadFrontMatter, field, front_matter
+from kmctl.okf import BadFrontMatter, field, split_front_matter
 from kmctl.supersede import _number, _record
 from kmctl.verified import _PERSON, with_entry
 
@@ -48,10 +48,72 @@ def gh_person() -> str | None:
     return f"human:{login}" if done.returncode == 0 and login else None
 
 
+def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
+    """The draft decision record ``text`` as ``accept`` writes it, accepted by ``by``; nothing is written.
+
+    The ``status`` line becomes stable and one ``verified`` entry is added
+    at the end of the front matter; every other byte stays, line endings
+    included. The CI action's Commit suggestion is built from this, so it
+    writes the same bytes as ``kmctl decision accept``.
+
+    Parameters
+    ----------
+    text : str
+        The record's whole text, as read from its file.
+    by : str
+        The person who accepts it, as ``human:<id>``.
+    now : datetime | None
+        The time written as the entry's ``at``, to the UTC second; now when
+        omitted.
+
+    Returns
+    -------
+    str
+        The accepted record's whole text.
+
+    Raises
+    ------
+    ConceptError
+        When ``by`` is not ``human:<id>``, the front matter is unreadable,
+        the status is not draft, or the ``verified`` field is in a form
+        kmctl cannot extend.
+    """
+    if not _PERSON.fullmatch(by):
+        raise ConceptError(
+            f"--by {by!r} is not a person; only a person accepts a decision, so give "
+            "it as human:<id>, such as human:jasper"
+        )
+    newline = "\r\n" if "\r\n" in text else "\n"
+    plain = text.replace("\r\n", "\n")
+    try:
+        meta, _ = split_front_matter(plain)
+    except BadFrontMatter as error:
+        raise ConceptError(f"{error}; fix its front matter first") from error
+    status = field(meta, "status")
+    if status != DRAFT:
+        raise ConceptError(
+            f"it has status {status or 'none'}, not {DRAFT}; only a draft is accepted"
+        )
+    at = _stamp(now)
+    end = plain.index("\n---", 4)
+    head = re.sub(
+        r"^status:.*$", f"status: {STABLE}", plain[4:end], count=1, flags=re.MULTILINE
+    )
+    lines = with_entry(head.split("\n"), by, at)
+    new = "---\n" + "\n".join(lines) + plain[end:]
+    return new.replace("\n", newline)
+
+
+def _stamp(now: datetime | None) -> str:
+    """``now`` (or the current time) in UTC, to the second, as a ``verified`` entry's ``at``."""
+    return (now or datetime.now(UTC)).astimezone(UTC).strftime(_STAMP)
+
+
 def accept(root: Path, number: str, by: str, now: datetime | None = None) -> Accepted:
     """Set decision ``number``'s status from draft to stable and add a ``verified`` entry for ``by``.
 
-    It writes nothing to .okf/log.md (ADR 0066); the record names the person.
+    It writes ``accepted_text`` of the record, and nothing to .okf/log.md
+    (ADR 0066); the record names the person.
 
     Parameters
     ----------
@@ -73,35 +135,19 @@ def accept(root: Path, number: str, by: str, now: datetime | None = None) -> Acc
     Raises
     ------
     ConceptError
-        When ``by`` is not ``human:<id>``, the record is missing, its front
-        matter is unreadable, its status is not draft, or its ``verified``
-        field is in a form kmctl cannot extend. Nothing is written.
+        When the record is missing or not UTF-8, or ``accepted_text``
+        refuses it. Nothing is written.
     """
-    if not _PERSON.fullmatch(by):
-        raise ConceptError(
-            f"--by {by!r} is not a person; only a person accepts a decision, so give "
-            "it as human:<id>, such as human:jasper"
-        )
-    okf = root / ".okf"
-    path = _record(okf / "decisions", _number(number))
+    path = _record(root / ".okf" / "decisions", _number(number))
     cid = f"decisions/{path.stem}"
+    now = now or datetime.now(UTC)
     try:
-        status = field(front_matter(path), "status")
-    except BadFrontMatter as error:
-        raise ConceptError(f"{error}; fix its front matter first") from error
-    if status != DRAFT:
-        raise ConceptError(
-            f"{cid} has status {status or 'none'}, not {DRAFT}; only a draft is accepted"
-        )
-    at = (now or datetime.now(UTC)).astimezone(UTC).strftime(_STAMP)
-    raw = path.read_bytes().decode("utf-8")
-    newline = "\r\n" if "\r\n" in raw else "\n"
-    text = raw.replace("\r\n", "\n")
-    end = text.index("\n---", 4)
-    head = re.sub(
-        r"^status:.*$", f"status: {STABLE}", text[4:end], count=1, flags=re.MULTILINE
-    )
-    lines = with_entry(head.split("\n"), by, at)
-    new = "---\n" + "\n".join(lines) + text[end:]
-    path.write_bytes(new.replace("\n", newline).encode("utf-8"))
-    return Accepted(id=cid, path=f".okf/{cid}.md", by=by, at=at)
+        raw = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ConceptError(f"{cid} is not UTF-8 text; fix it first") from error
+    try:
+        new = accepted_text(raw, by, now)
+    except ConceptError as error:
+        raise ConceptError(f"{cid}: {error}") from error
+    path.write_bytes(new.encode("utf-8"))
+    return Accepted(id=cid, path=f".okf/{cid}.md", by=by, at=_stamp(now))
