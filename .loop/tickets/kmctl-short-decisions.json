@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/kmctl-short-decisions",
   "branch": "loop/kmctl-short-decisions",
-  "stamps": [],
+  "stamps": [
+    "03852b415348600a452c4dc608aa9bcf3b3401ed7eca2409d615caa3d08923aa"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
     "hash": "5f9e80415db5b3302d50a4abdfb18ed1b248e2e8e7c7056c5e249396de137b5d",
@@ -197,5 +199,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T20:56:09+00:00"
+  "at": "2026-11-30T21:20:21+00:00"
 }
