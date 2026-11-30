@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-quality-after",
-  "plan_hash": "d5d822461230eaf17a1aec9922ce4da358bd0ee7078447ab230063bfbe0ef797",
+  "plan_hash": "99480aed3000e186a6145a0339459c56fb3fe12ac1bc312aa6d00bf6a273fce8",
   "problems": [
     {
       "id": "P1",
@@ -32,7 +32,7 @@
         "new:.okf/prototypes/decision-quality/results/after/scores.json",
         "new:.okf/prototypes/decision-quality/README.md"
       ],
-      "checked_by": "the decision-quality prototype's own test that the README reports exactly the numbers `score.py` prints, now with an after column; the run's cost recorded beside the baseline's",
+      "checked_by": "tests/test_decision_quality_prototype.py, which `kmctl-decision-quality` writes to check every results/ARM/scores.json that exists against the README, now finds the after arm's numbers there (review finding a4, plan round 2); the run's cost recorded beside the baseline's",
       "seen_by": "operator"
     }
   ]
