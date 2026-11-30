@@ -72,8 +72,8 @@ verdict alone, or for a concept they did not confirm.
 
 ## Writing back
 
-Touching a concept means updating its body. `log.md` records lifecycle
-events only, and it is append-only.
+Touching a concept means updating its body. A change needs no line in
+`log.md`.
 
 When you add or change a concept, update `.okf/summary.md` in the same
 change, or run `kmctl summary ack` when it still holds. `kmctl review due`
@@ -81,20 +81,17 @@ lists the summary until you do, and kmctl's CI action fails the pull request.
 A `kmctl verify` alone does not put the summary behind, and neither does
 a draft decision you add, edit or delete. Accepting the draft does.
 
-<constraint name="the-log-records-lifecycle-events-only">
+<constraint name="kmctl-writes-no-log">
 WHY: every line appended to the end of `log.md` lands in the same place, so
-two open pull requests that both append one conflict there on GitHub. In a
-repository that used kmctl, 52 of 81 merged pull requests wrote to the log,
-and 18 of those wrote only lines about edits. Git history already records an
-edit, and a page's `verified` front matter records a check.
+two open pull requests that both append one conflict there. In a repository
+that used kmctl, a third of the commits touched the log, and git history
+already records each of those changes.
 
-A change appends a line to `log.md` only for a lifecycle event: a concept
-created, renamed, superseded, deprecated, removed, or regenerated after its
-source changed, a decision accepted (`draft` to `stable`), or a concept
-verified. The line names each concept by
-its id, in backticks. An edit to a concept gets no line. A change never
-removes or rewrites an earlier line. kmctl's own verbs write their line; a
-hand change that is a lifecycle event writes its own.
+No kmctl verb adds a line to `log.md`, and `kmctl init` creates no log.
+Git history is the record of what changed and when, and a page's `verified`
+front matter records a check. A repository may still keep a log by hand, so
+an existing `log.md` is left alone: never rewrite or delete it, and never use
+the name for a concept.
 </constraint>
 
 ## Decisions
@@ -104,8 +101,8 @@ acts on it. The record carries Context, Decision (with the rejected
 alternative) and Consequences. `status` is `draft`, `stable` or
 `deprecated`. A `draft` record holds a choice written down but not yet
 accepted; a proposal in `proposals/` weighs options before there is a
-choice. `kmctl decision accept` makes a draft `stable` and logs who accepted
-it. Beyond that, a record is never rewritten: a correction is an appended
+choice. `kmctl decision accept` makes a draft `stable`. Beyond that, a
+record is never rewritten: a correction is an appended
 `## Correction, YYYY-MM-DD` section, and a reversal is written in both
 records (`kmctl decision supersede` does this).
 

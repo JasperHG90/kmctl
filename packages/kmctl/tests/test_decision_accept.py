@@ -2,10 +2,11 @@ import json
 import subprocess
 from pathlib import Path
 
-from conftest import okf_validate
+from conftest import HAND_LOG, okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app
+from kmctl.accept import accept
 from kmctl.okf import front_matter
 
 DRAFT = ".okf/decisions/0002-use-a-queue.md"
@@ -56,15 +57,16 @@ def test_accept_makes_the_draft_stable_and_changes_nothing_else(tmp_path: Path) 
     assert okf_validate(root / ".okf").returncode == 0
 
 
-def test_accept_logs_the_person_from_git(tmp_path: Path) -> None:
+def test_accept_no_log_write(tmp_path: Path) -> None:
+    """Accepting a draft leaves a kept log as it was, whoever accepts it."""
     root = _repo(tmp_path)
+    log = root / ".okf/log.md"
+    log.write_bytes(HAND_LOG)
 
-    _accept(root)
+    accepted = accept(root, "2")
 
-    log = (root / ".okf/log.md").read_text()
-    assert log.rstrip().endswith(
-        "- Accepted `decisions/0002-use-a-queue` (human:ada@example.com)."
-    )
+    assert accepted.by == "human:ada@example.com"
+    assert log.read_bytes() == HAND_LOG
 
 
 def test_by_names_the_person(tmp_path: Path) -> None:
@@ -77,7 +79,6 @@ def test_by_names_the_person(tmp_path: Path) -> None:
         "path": DRAFT,
         "by": "human:jasper",
     }
-    assert "(human:jasper)." in (root / ".okf/log.md").read_text()
 
 
 def test_refuses_without_a_person(tmp_path: Path) -> None:
@@ -106,13 +107,13 @@ def test_refuses_an_agent_as_the_person(tmp_path: Path) -> None:
 def test_refuses_a_record_that_is_not_a_draft(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     _accept(root)
-    log = (root / ".okf/log.md").read_text()
+    before = (root / DRAFT).read_text()
 
     result = _accept(root)
 
     assert result.exit_code == 1
     assert "has status stable, not draft" in result.stderr
-    assert (root / ".okf/log.md").read_text() == log
+    assert (root / DRAFT).read_text() == before
 
 
 def test_refuses_a_missing_record(tmp_path: Path) -> None:

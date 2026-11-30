@@ -58,3 +58,7 @@ one, and kmctl's CI action sets that flag on a pull request that is ready for
 review. `kmctl decision accept` is how a draft becomes `stable`; it writes the
 log line this record asks for. See
 [ADR 0050](0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md).
+
+## Correction, 2026-11-30
+
+kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).

@@ -167,3 +167,7 @@ counts when no commit that edited the summary or added an ack file has that
 change in its history. Merge commits do not count as an edit to the summary.
 After two branches merge, an edit that one branch made after its own ack is
 still reported. The rest of this decision holds.
+
+## Correction, 2026-11-30
+
+kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).

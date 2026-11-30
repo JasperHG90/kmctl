@@ -76,3 +76,7 @@ lists a file edited after it (`edited after verification`), per
 [ADR 0032](0032-kmctl-review-due-decides-by-commit-order.md). A verify on a
 branch therefore survives a squash or rebase merge. `at` is still written as
 the UTC time; it now identifies the entry.
+
+## Correction, 2026-11-30
+
+kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).

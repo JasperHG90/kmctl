@@ -1,11 +1,11 @@
 """Set a repository up with docs/, an OKF bundle and an agent-file block.
 
 It never touches a file that exists, with five exceptions: the kmctl block
-in CLAUDE.md and AGENTS.md, the first decision's index entry and log line
-(ADR 0011), the root index entry and log line of a manifesto or summary it
-writes into a kept bundle (ADR 0027), a docs/ folder index kmctl
-generated (ADR 0022), and the union merge lines it adds to .gitattributes
-(ADR 0051). The knowledge rules come with kmctl's APM package, which
+in CLAUDE.md and AGENTS.md, the first decision's index entry (ADR 0011),
+the root index entry of a manifesto or summary it writes into a kept bundle
+(ADR 0027), a docs/ folder index kmctl generated (ADR 0022), and the union
+merge lines it adds to .gitattributes (ADR 0051). It never writes
+.okf/log.md (ADR 0066). The knowledge rules come with kmctl's APM package, which
 APM installs (ADR 0014, ADR 0020).
 """
 
@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
-from kmctl.concepts import append_log, new_concept
+from kmctl.concepts import new_concept
 from kmctl.docs_index import fix_folder_indexes
 from kmctl.doctor import harnesses_found
 from kmctl.kinds import skeleton
@@ -36,9 +36,10 @@ RULES_FOLDERS = {
     "antigravity": "`.agents/rules/` (Antigravity)",
     "opencode": "`.opencode/rules/` (OpenCode)",
 }
-#: The bookkeeping files that every pull request adding a concept appends to,
-#: at the same place. A union merge keeps the lines of both sides, so a local
-#: merge never stops on them (ADR 0051).
+#: The bookkeeping files that pull requests append to at the same place: the
+#: indexes, and a log people still keep by hand (kmctl writes none, ADR 0066).
+#: A union merge keeps the lines of both sides, so a local merge never stops on
+#: them (ADR 0051).
 UNION_PATTERNS = (".okf/log.md", ".okf/index.md", ".okf/*/index.md")
 GITATTRIBUTES = ".gitattributes"
 UNION_COMMENT = (
@@ -146,13 +147,13 @@ class ScaffoldResult:
     Paths are relative to the root. ``scaffold`` never edits a kept file, with
     five exceptions, all listed in ``updated``: it adds or replaces the kmctl
     block in CLAUDE.md and AGENTS.md, when it writes the first decision into a
-    kept bundle with no decision record it adds its index entry and log line,
+    kept bundle with no decision record it adds its index entry,
     when it writes a manifesto or summary into a kept bundle it adds its root
-    index entry and log line (the page is then listed in ``linked``), it
+    index entry (the page is then listed in ``linked``), it
     rewrites a docs/ folder index kmctl generated, and it adds the union merge
     lines a kept .gitattributes lacks. A new CLAUDE.md
     beside an AGENTS.md holds only ``@AGENTS.md`` and is listed in
-    ``created``. A warning names a kept index or log that is not UTF-8, so
+    ``created``. A warning names a kept index that is not UTF-8, so
     ``scaffold`` could not add a new page to it, a CLAUDE.md or AGENTS.md symlink left alone
     because it is dangling or points outside the repository, and a
     .gitattributes that is not a UTF-8 file.
@@ -181,10 +182,6 @@ def _files(now: datetime) -> dict[str, str]:
             "For agents and people working on this repository.\n\n"
             f"- [Summary](summary.md): {SUMMARY_LINE}\n"
             f"- [Manifesto](manifesto.md): {MANIFESTO_LINE}\n"
-        ),
-        ".okf/log.md": (
-            f"# Log\n\n## {now.date().isoformat()}\n\n"
-            "- Created the bundle with `kmctl init`: `manifesto`, `summary`.\n"
         ),
         ".okf/manifesto.md": (
             "---\n"
@@ -425,15 +422,14 @@ def _insert_entry(text: str, entry: str, after: str | None) -> str:
     return "".join([*lines[:at], entry + "\n", *lines[at:]])
 
 
-def _link_new_pages(root: Path, now: datetime, result: ScaffoldResult) -> None:
-    """Link a manifesto or summary init just wrote from a kept root index, and log it.
+def _link_new_pages(root: Path, result: ScaffoldResult) -> None:
+    """Link a manifesto or summary init just wrote from a kept root index.
 
     In a bundle that existed before, the kept .okf/index.md does not list the
     new page, so ``kmctl check`` would fail. Each new page gets its one entry
     in the index, in the order a fresh index has (summary, then manifesto),
-    and a line in .okf/log.md, unless they are there already. Nothing else in
-    either file changes. A kept file that is not UTF-8 is left alone with a
-    warning.
+    unless it is there already. Nothing else in the file changes. A kept
+    index that is not UTF-8 is left alone with a warning.
     """
     okf = root / ".okf"
     pages = (
@@ -444,32 +440,23 @@ def _link_new_pages(root: Path, now: datetime, result: ScaffoldResult) -> None:
         rel = f".okf/{name}.md"
         if rel not in result.created:
             continue
-        for kept, path in (
-            (".okf/index.md", okf / "index.md"),
-            (".okf/log.md", okf / "log.md"),
-        ):
-            if kept not in result.skipped and kept not in result.updated:
-                continue  # init wrote it just now, with the page in it
-            text = _text(path)
-            if text is None:
-                result.warnings.append(
-                    f"the kept {kept} is not UTF-8 text, so kmctl could not add "
-                    f"the new {name} to it; add it by hand"
-                )
-                continue
-            if kept == ".okf/index.md":
-                if f"]({name}.md)" in text:
-                    continue
-                path.write_text(_insert_entry(text, entry, after), encoding="utf-8")
-                if rel not in result.linked:
-                    result.linked.append(rel)
-            elif f"`{name}`" in text:
-                continue
-            else:
-                append_log(path, f"- Added `{name}` with `kmctl init`.", now)
-            if kept in result.skipped:
-                result.skipped.remove(kept)
-                result.updated.append(kept)
+        kept, path = ".okf/index.md", okf / "index.md"
+        if kept not in result.skipped and kept not in result.updated:
+            continue  # init wrote it just now, with the page in it
+        text = _text(path)
+        if text is None:
+            result.warnings.append(
+                f"the kept {kept} is not UTF-8 text, so kmctl could not add "
+                f"the new {name} to it; add it by hand"
+            )
+            continue
+        if f"]({name}.md)" in text:
+            continue
+        path.write_text(_insert_entry(text, entry, after), encoding="utf-8")
+        result.linked.append(rel)
+        if kept in result.skipped:
+            result.skipped.remove(kept)
+            result.updated.append(kept)
     result.linked.sort()
 
 
@@ -486,7 +473,7 @@ def _write_first_decision(root: Path, now: datetime, result: ScaffoldResult) -> 
         return
     unreadable = [
         p.relative_to(root).as_posix()
-        for p in (okf / "index.md", okf / "log.md", decisions / "index.md")
+        for p in (okf / "index.md", decisions / "index.md")
         if p.is_file() and _text(p) is None
     ]
     if unreadable:
@@ -496,19 +483,10 @@ def _write_first_decision(root: Path, now: datetime, result: ScaffoldResult) -> 
             "run kmctl init again"
         )
         return
-    shared = (".okf/index.md", ".okf/log.md", ".okf/decisions/index.md")
+    shared = (".okf/index.md", ".okf/decisions/index.md")
     before = {rel: _text(root / rel) for rel in shared if (root / rel).is_file()}
     made = new_concept(root, "decision", FIRST_DECISION, FIRST_DESCRIPTION, now)
     path = root / made.path
-    log = root / ".okf" / "log.md"
-    cid = Path(made.path).relative_to(".okf").with_suffix("").as_posix()
-    log.write_text(
-        log.read_text(encoding="utf-8").replace(
-            f"- Added `{cid}` with `kmctl new decision`.",
-            f"- Added `{cid}` with `kmctl init`.",
-        ),
-        encoding="utf-8",
-    )
     for rel, text in before.items():
         if (
             _text(root / rel) != text
@@ -528,15 +506,15 @@ def _write_first_decision(root: Path, now: datetime, result: ScaffoldResult) -> 
 def scaffold(root: Path, now: datetime | None = None) -> ScaffoldResult:
     """Set ``root`` up: docs/, a starter .okf/ bundle, the agent-file block, a first decision.
 
-    It writes docs/README.md and .okf/index.md, log.md, manifesto.md and
-    summary.md; the kmctl block in each CLAUDE.md and AGENTS.md; a new CLAUDE.md when there is
+    It writes docs/README.md and .okf/index.md, manifesto.md and
+    summary.md, and never .okf/log.md; the kmctl block in each CLAUDE.md and AGENTS.md; a new CLAUDE.md when there is
     none, holding only ``@AGENTS.md`` beside an AGENTS.md and the block
     otherwise; the decision "Keep project knowledge in an OKF bundle" when
     .okf/decisions/ holds no decision record; and a union merge for the OKF
     log and indexes in .gitattributes. It writes no rules: those come
     with kmctl's APM package. A file that exists is kept, except for the kmctl block, the
-    first decision's index entry and log line, the root index entry and
-    log line of a manifesto or summary it writes into a kept bundle, so
+    first decision's index entry, the root index entry of a manifesto or
+    summary it writes into a kept bundle, so
     ``kmctl check`` passes after it, and the union merge lines a kept
     .gitattributes lacks. Each docs/ Diataxis folder's
     README.md index is written when missing, or rewritten when kmctl
@@ -559,8 +537,8 @@ def scaffold(root: Path, now: datetime | None = None) -> ScaffoldResult:
     ScaffoldResult
         The files created, the files that already existed and were kept, the
         kept files it changed (an agent file's kmctl block, the first
-        decision's index entry and log line, a new page's root index entry
-        and log line, a generated docs/ folder index, or .gitattributes), the new pages it
+        decision's index entry, a new page's root index entry, a generated
+        docs/ folder index, or .gitattributes), the new pages it
         linked from a kept root index, and a warning for each kept file
         kmctl could not finish.
     """
@@ -574,7 +552,7 @@ def scaffold(root: Path, now: datetime | None = None) -> ScaffoldResult:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         result.created.append(rel)
-    _link_new_pages(root, now, result)
+    _link_new_pages(root, result)
     created, updated = fix_folder_indexes(root)
     result.created += created
     result.updated += updated

@@ -198,7 +198,6 @@ def test_schema_matches_what_kmctl_writes(tmp_path: Path) -> None:
     written: dict[str, str] = {
         "docs/README.md": "docs-index",
         ".okf/index.md": "index",
-        ".okf/log.md": "log",
         ".okf/manifesto.md": "manifesto",
         ".okf/summary.md": "summary",
         ".okf/decisions/index.md": "section-index",

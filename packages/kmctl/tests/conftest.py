@@ -31,6 +31,9 @@ RETRY_DELAY_SECONDS = 5
 
 # typer forces a colour terminal on GitHub Actions, so help carries ANSI codes.
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+#: A log people keep by hand, with no final newline, so any write kmctl makes to
+#: it shows. kmctl never writes to .okf/log.md (ADR 0066).
+HAND_LOG = b"# Log\n\n## 2026-01-01\n\n- Wrote this line by hand."
 
 
 def plain(text: str) -> str:

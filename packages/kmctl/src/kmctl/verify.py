@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-from kmctl.concepts import _STAMP, ConceptError, append_log, stale_after_time
+from kmctl.concepts import _STAMP, ConceptError, stale_after_time
 from kmctl.okf import (
     BadFrontMatter,
     field,
@@ -346,10 +346,6 @@ def verify_all(
     ]
     for p in pending:
         p.path.write_bytes(p.data)
-        if not p.result.id.startswith("docs/"):
-            append_log(
-                root / ".okf" / "log.md", f"- Verified `{p.result.id}` ({by}).", now
-            )
     return [p.result for p in pending]
 
 

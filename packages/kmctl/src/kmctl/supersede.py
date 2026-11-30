@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from kmctl.concepts import ConceptError, append_log
+from kmctl.concepts import ConceptError
 from kmctl.kinds import CORRECTION, DEPRECATED
 from kmctl.okf import BadFrontMatter, field, front_matter
 
@@ -76,7 +76,8 @@ def supersede(
     new : str
         The number of the decision that replaces it.
     now : datetime | None
-        The date written into the correction and the log; now when omitted.
+        The date written into the correction; now when omitted. Nothing is
+        written to .okf/log.md (ADR 0066).
 
     Returns
     -------
@@ -129,5 +130,4 @@ def supersede(
     index.write_text("\n".join(lines) + "\n", encoding="utf-8")
     old_id = f"decisions/{old_path.stem}"
     new_id = f"decisions/{new_path.stem}"
-    append_log(okf / "log.md", f"- Superseded `{old_id}` with `{new_id}`.", now)
     return Superseded(old=old_id, new=new_id)

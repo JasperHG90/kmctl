@@ -257,7 +257,7 @@ KINDS: dict[str, DocumentKind] = {
     ),
     "log": _page(
         ".okf/log.md",
-        "the bundle's dated log of changes",
+        "a dated log of changes, kept by hand; kmctl writes none",
         Pattern(r"\d{4}-\d{2}-\d{2}", "one dated section per day, YYYY-MM-DD"),
     ),
     ARCHITECTURE: DocumentKind(

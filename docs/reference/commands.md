@@ -34,14 +34,14 @@ package in this repository. Its commands are in
 | `kmctl summary` | Keep `.okf/summary.md`, the bundle's first page, in step with its concepts. Verbs: `ack`. |
 | `kmctl summary ack` | Record that `.okf/summary.md` still holds after the concepts that changed since it. |
 | `kmctl new` | Create a `.okf/` concept or a `docs/` page with its structure. Needs a repository set up by `kmctl init`. |
-| `kmctl new decision` | Create a decision in `.okf/` with its front matter, skeleton, index entry and log line. |
+| `kmctl new decision` | Create a decision in `.okf/` with its front matter, skeleton and index entry. |
 | `kmctl new practice` | Create a practice in `.okf/`, the same way. |
 | `kmctl new proposal` | Create a proposal in `.okf/`, the same way. |
 | `kmctl new prototype` | Create a prototype in `.okf/`, the same way. |
 | `kmctl new handoff` | Create a handoff in `.okf/`, the same way. |
 | `kmctl new doc` | Create a `docs/` page in its Diataxis folder with a skeleton and its index entry. |
 | `kmctl decision` | Work with decision records in `.okf/decisions/`. Verbs: `accept`, `supersede`, `candidates`. |
-| `kmctl decision accept` | Accept a draft decision record: its status becomes stable, and the log names who accepted it. |
+| `kmctl decision accept` | Accept a draft decision record: its status becomes stable. |
 | `kmctl decision supersede` | Mark one decision superseded by another and link the two records both ways. |
 | `kmctl decision candidates` | List the changes since the newest decision record that may hold an unrecorded decision. |
 | `kmctl mv` | Rename a concept in `.okf/` and rewrite the links to it in `.okf/` and `docs/`. |
@@ -71,8 +71,7 @@ Set a repository up. It writes:
 - each Diataxis folder's `README.md` index under `docs/`, generated from its
   pages, when the folder exists and the index is missing or generated and out
   of date (see `kmctl check`);
-- a starter `.okf/` bundle: `index.md`, `log.md`, `manifesto.md` and
-  `summary.md`, the bundle's first page, which distils what the knowledge
+- a starter `.okf/` bundle: `index.md`, `manifesto.md` and `summary.md`, the bundle's first page, which distils what the knowledge
   says as a whole in its four sections (The project, How it works, What it
   has settled, Where it stands), with a line under each saying what goes
   there; the indexes list the concepts;
@@ -99,7 +98,7 @@ Set a repository up. It writes:
   `CLAUDE.md` with an `@AGENTS.md` line, beside an `AGENTS.md`, gets no
   block;
 - the decision "Keep project knowledge in an OKF bundle", with its index
-  entry and log line, when `.okf/decisions/` holds no decision record: no
+  entry, when `.okf/decisions/` holds no decision record: no
   `.md` file other than `index.md`, in it or in a folder inside it. Any other
   record counts, whatever its title, so a repository that records the same
   choice in its own words, or moves its decision log into `.okf/decisions/`,
@@ -107,11 +106,14 @@ Set a repository up. It writes:
 - a union merge for the bookkeeping files in `.gitattributes`:
   `.okf/log.md merge=union`, `.okf/index.md merge=union` and
   `.okf/*/index.md merge=union`, under a comment saying what they do. Every
-  pull request that adds a concept appends to these files, so two branches
-  change the same place; with the lines, `git merge` keeps both sides'
+  pull request that adds a concept appends to an index, and a log people
+  keep by hand gets lines at its end, so two branches change the same place; with the lines, `git merge` keeps both sides'
   lines instead of stopping. GitHub does not read `.gitattributes`, so a
   pull request page can still report a conflict that a local merge settles
   (ADR 0051).
+
+It writes no `.okf/log.md`, and never changes one you keep by hand: kmctl
+writes nothing to the log, and git history is the record (ADR 0066).
 
 It writes no rules: the four knowledge rules (`okf-bundle`, `docs-layout`,
 `diagrams-stay-current` and `manifesto-invariants`) come with kmctl's skills
@@ -122,12 +124,11 @@ A file that already exists is kept, so it is safe to run again, with five
 exceptions. The kmctl block is added to an existing `CLAUDE.md` or
 `AGENTS.md`, or replaced when it is already there, and no other text in the
 file changes. Writing the first decision into a kept bundle adds its entry to
-the kept indexes and a line to the kept `log.md`. Writing `summary.md` or
+the kept indexes. Writing `summary.md` or
 `manifesto.md` into a kept bundle (a bundle from an older kmctl, say) adds
 the page's one entry to the kept `.okf/index.md`, where a fresh index has it
-(the summary before the first entry, the manifesto after the summary), and
-a line to the kept `log.md`, unless they are there already; nothing else in
-either file changes, so `kmctl check` passes after it. A docs folder index kmctl
+(the summary before the first entry, the manifesto after the summary),
+unless it is there already; nothing else in the file changes, so `kmctl check` passes after it. A docs folder index kmctl
 generated is rewritten when it is out of date; a hand-written one is kept. A
 kept `.gitattributes` gets, after its own text, only the union lines for the
 patterns it gives no `merge` attribute, so a merge driver you chose stays,
@@ -144,11 +145,10 @@ Code, and one importing it would load no block. Fix the link and run init
 again. A symlink inside the repository is written through once.
 
 Output lists each file as `created`, `updated` (its kmctl block, the first
-decision's index entry and log line, a new page's root index entry and log
-line, a generated docs folder index, or the union merge lines in
-`.gitattributes`) or `kept`, then a `linked PAGE from
-.okf/index.md, with a line in .okf/log.md` line for each new page it added
-to a kept index, and ends with the next steps:
+decision's index entry, a new page's root index entry, a generated docs
+folder index, or the union merge lines in `.gitattributes`) or `kept`, then
+a `linked PAGE from .okf/index.md` line for each new page it added to a
+kept index, and ends with the next steps:
 install kmctl's package with APM for the skills and the knowledge rules
 (the install section of kmctl's README: an `apm.yml` entry, `apm install`,
 `kmctl plugin patch`), fill the purpose and invariants in the manifesto (its values are the
@@ -165,8 +165,8 @@ choice with `kmctl new decision`.
 The same command as `kmctl init`, with the same options and output. Run it
 after upgrading kmctl: it replaces the kmctl block with this release's block,
 writes each docs folder index that is missing, writes `.okf/summary.md` when
-there is none and adds its entry to `.okf/index.md` and a line to
-`.okf/log.md`, and keeps every other file.
+there is none and adds its entry to `.okf/index.md`, and keeps every other
+file.
 It leaves your `docs/README.md` alone, so after upgrading from a kmctl that
 listed every page there, `kmctl check` warns until you link each folder's
 index from it. Bumping kmctl (or the CI action's ref) without running
@@ -323,7 +323,7 @@ page by hand. Nothing checks a file against it yet.
 
 | Argument or option | Meaning | Default |
 |---|---|---|
-| `KIND` | The kind whose schema to print: `decision`, `practice`, `proposal`, `prototype`, `handoff` (what `kmctl new` writes); `manifesto`, `summary`, `index`, `section-index`, `log` (the bundle files `kmctl init` writes); `architecture` (a diagram page, which no verb writes); `tutorial`, `how-to`, `reference`, `explanation` (`docs/` pages); `docs-index` (`docs/README.md`, the root index you write by hand), `docs-folder-index` (a Diataxis folder's `README.md`, which `kmctl check --fix` generates). | none: list the kinds |
+| `KIND` | The kind whose schema to print: `decision`, `practice`, `proposal`, `prototype`, `handoff` (what `kmctl new` writes); `manifesto`, `summary`, `index`, `section-index` (the bundle files `kmctl init` writes); `log` (a log kept by hand, which kmctl never writes); `architecture` (a diagram page, which no verb writes); `tutorial`, `how-to`, `reference`, `explanation` (`docs/` pages); `docs-index` (`docs/README.md`, the root index you write by hand), `docs-folder-index` (a Diataxis folder's `README.md`, which `kmctl check --fix` generates). | none: list the kinds |
 | `--json` | With no kind, print the list as one JSON object of kind to where it lives and what it is for. A kind's schema is JSON either way. | off |
 
 The body is in `x-kmctl-sections`: a list of the `##` sections in order,
@@ -420,7 +420,7 @@ picks up a folder's `index.md` is refused, and the refusal names the folder
 form. For each id, it appends `{by, at}` to the file's `verified` list, with `at` the
 current UTC time (`2026-10-17T21:30:00Z`), and changes no other line. A
 `verified` field written as one mapping or a flow list is extended in its
-place. A concept also gets a line in `.okf/log.md`. The id then stays off
+place. The id then stays off
 `kmctl review due` until its `stale_after` passes, or a commit after the one
 that holds the new entry changes one of its `sources` or the file itself
 outside `verified` and `stale_after`. Commit the entry: until then, nothing
@@ -513,7 +513,7 @@ shallow clone).
 `kmctl new KIND 'Title' --description 'One sentence.'`
 
 Create one concept of that kind in `.okf/` with its front matter, heading
-skeleton, section index entry and log line. You write the prose. The first
+skeleton and section index entry. You write the prose. The first
 concept of a kind creates its section and links it from `.okf/index.md`.
 
 | Argument or option | Meaning | Default |
@@ -525,7 +525,7 @@ concept of a kind creates its section and links it from `.okf/index.md`.
 | `--key KEY` | Handoffs only: a session key, for example `$CLAUDE_CODE_SESSION_ID`. A handoff with the same key is updated in place instead of refused (ADR 0009). | none |
 | `--stale-after WHEN` | When `kmctl review due` lists the concept as due, written as `stale_after`. A duration from now: `30d` days, `12w` weeks, `6m` calendar months, `1y` calendar years (a month end past the new month's last day moves back to it). Or a date: `2027-01-15`, read as its midnight UTC, or a timestamp such as `2027-01-15T08:00:00Z`. It must be in the future, so `0d` and today's date are refused. | `14d` for a handoff, none for the rest |
 | `--source PATH` | Not for handoffs: a file or folder the concept describes, written to `sources` as `- resource: PATH`. Repeat it for more; they are written in the order given. It must exist on disk, found the way `kmctl review due` finds sources: from the concept's folder, then `.okf/`, then the repository root, with a leading `/` meaning `.okf/` and `.md` added when needed. Git is not needed, so a file you have not added yet is fine. Once someone verifies the concept, `kmctl review due` lists it when a commit changes a source. | none |
-| `--draft` | Decisions only: write `status: draft` instead of `stable`, for a choice written down but not yet accepted (ADR 0031). Once it is accepted, set `status` to `stable` and add a `log.md` line that says so. kmctl refuses it for the other kinds. | off, so `status: stable` |
+| `--draft` | Decisions only: write `status: draft` instead of `stable`, for a choice written down but not yet accepted (ADR 0031). Once the person accepts it, `kmctl decision accept` sets `status` to `stable`. kmctl refuses it for the other kinds. | off, so `status: stable` |
 
 Exit code: 1 when kmctl refuses, with the reason on stderr.
 
@@ -561,8 +561,8 @@ Exit code: 1 when kmctl refuses, with the reason on stderr.
 `kmctl decision accept NUMBER`
 
 Accept a draft decision record. Its `status` changes from `draft` to
-`stable`, no other line of the record changes, and a line in `.okf/log.md`
-names the person: ``- Accepted `decisions/0012-use-a-queue` (human:jasper).``
+`stable`, no other line of the record changes, and the output names the
+person: `accepted decisions/0012-use-a-queue by human:jasper (PATH)`.
 `kmctl check --no-drafts` then stops listing it. A record verified before
 it was accepted stays verified: `kmctl review due` does not count the new
 `status` as an edit (ADR 0052).
@@ -659,10 +659,7 @@ Rename a concept in `.okf/` and rewrite the links to it in `.okf/` and
    front matter of `.okf/summary.md`, which kmctl wrote before ADR 0048. It
    does not rewrite ack files: no rule reads their ids, and the next
    `kmctl summary ack` replaces them.
-5. Appends a line to `.okf/log.md` naming both ids and each concept whose
-   links it rewrote. It never rewrites an earlier line, so the old id stays
-   in the log's history.
-6. Lists, as not rewritten, each line anywhere in the repository but
+5. Lists, as not rewritten, each line anywhere in the repository but
    `.okf/log.md` and `.loop/`, which are history (the files git does not ignore, or every file outside
    `.git/` without git) that still holds the old id or file name (a
    prototype's `folder/`), or, for a renumbered decision, its old

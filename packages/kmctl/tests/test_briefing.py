@@ -201,7 +201,6 @@ def test_briefing_unchanged_by_the_seeded_files(tmp_path: Path) -> None:
     for rel in (
         "docs/README.md",
         ".okf/index.md",
-        ".okf/log.md",
         ".okf/manifesto.md",
         ".okf/summary.md",
     ):

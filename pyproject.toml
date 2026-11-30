@@ -52,6 +52,11 @@ extend-exclude = [".loop", ".claude", ".okf", "tests/vendor"]
 # kmctl's code, so import sorting still knows kmctl as first-party, as it did at the root.
 src = [".", "packages/kmctl/src"]
 
+[tool.ruff.lint.isort]
+# The root conftest.py would make `conftest` first-party; kmctl's tests import
+# their own packages/kmctl/tests/conftest.py, a third-party-sorted name as before.
+known-third-party = ["conftest"]
+
 [tool.pytest.ini_options]
 # -p pytester here, not pytest_plugins in a conftest: pytest refuses that
 # outside the top-level conftest, and kmctl's conftest sits in packages/kmctl/tests.
