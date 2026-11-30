@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-accept-by-suggestion",
-  "plan_hash": "b7793495f77a504e54a35da19a64b97618b449a83a2479a4aa05997c8e899bb3",
+  "plan_hash": "b5ec08a527fb6a80752517c795b3cc93afa7a007ff5936228a486e4eac74d103",
   "problems": [
     {
       "id": "P1",
@@ -116,7 +116,7 @@
         "docs/how-to/install-the-plugin-and-the-ci-action.md",
         "docs/reference/commands.md",
         "docs/explanation/*.md",
-        "new:.okf/decisions/0066-the-draft-check-covers-the-drafts-a-pull-request-adds.md",
+        "new:.okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md",
         ".okf/decisions/0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md",
         ".okf/decisions/index.md"
       ],
