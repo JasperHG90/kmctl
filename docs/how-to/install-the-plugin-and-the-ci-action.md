@@ -1,5 +1,12 @@
 ---
 description: "Add kmctl's skills, rules and session hook for Claude Code or Antigravity with APM and kmctl plugin patch, and the GitHub Action, with the opt-in audit."
+verified:
+  - by: human:jasper
+    at: 2026-11-27T20:44:03Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # Install the plugin and the CI action
@@ -352,12 +359,12 @@ vendor's own API, or your own server.
 | `base_url` | an OpenAI-compatible endpoint's base URL, usually ending in `/v1` |
 | `api_key_env` | with `base_url`, the name of the variable that holds the key; leave it out for an endpoint that takes no key |
 | `timeout` | how long the agent may run; default `30m` |
-| `report_name` | the artifact's name, in audit and publish mode alike; default `agent-report` |
+| `report_name` | the artifact's name: audit mode uploads it, publish mode downloads it, and previous mode downloads it from the run the last comment links; default `agent-report` |
 | `base`, `head` | on a dispatch, the pull request's base branch and head commit, from the previous job's outputs; on a `pull_request` they come from the event |
 
 Previous mode, in a job of its own before the audit, takes `pr` (on a
 dispatch, the pull request's number; on a `pull_request` it comes from the
-event) and `title`. On a dispatch it looks the pull request up, refuses one
+event), `title` and `report_name`. On a dispatch it looks the pull request up, refuses one
 that is closed, a draft, from a fork, or not at the run's commit, and sets
 the outputs `pr`, `base` and `head`.
 
@@ -536,25 +543,30 @@ did, and the run sends back any other. The comment then opens with what is
 fixed, still open and new. The first run on a pull request, or one after a
 rebase or force push that removed the last report's commit, starts fresh.
 
-**Trace runs in LangSmith.** Tracing is off unless you turn it on. Add the
-secret `LANGSMITH_API_KEY` and these repository variables, and pass them to
-the audit step's `env` (this repository's workflow and the starter's do):
+**Trace runs to an OpenTelemetry collector.** Tracing is off unless you turn
+it on. The agent sends its traces over OTLP/HTTP to any collector, such as
+MLflow, Phoenix, Langfuse or LangSmith, and reads only the standard
+OpenTelemetry variables. Set them as a repository variable and secret; this
+repository's workflow and the starter's pass them to the audit step's `env`:
 
 | Name | Kind | Value |
 |---|---|---|
-| `LANGSMITH_API_KEY` | secret | your LangSmith API key |
-| `LANGSMITH_TRACING` | variable | `true` |
-| `LANGSMITH_ENDPOINT` | variable | your region, such as `https://eu.api.smith.langchain.com` |
-| `LANGSMITH_AGENT_ID` | variable | the agent to trace to; default `kmctl` |
-| `LANGSMITH_AGENT_ENVIRONMENT` | variable | `local`, `development`, `staging` or `production`; the workflows default to `production` |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | variable | the collector's traces URL; setting it turns tracing on |
+| `OTEL_EXPORTER_OTLP_HEADERS` | secret | the collector's headers, as `key=value,key=value`: auth, and routing such as MLflow's experiment |
 
-The agent traces each run, model request and tool call to that LangSmith
-agent. A trace holds their content: the prompt, every file the agent read
-and the model's replies, so turn it on only for a repository whose content
-you are content to send to LangSmith. Do not set `LANGSMITH_PROJECT`: LangSmith treats a project and an
-agent as competing destinations and traces nothing with both, so the agent
-leaves it out and says so. Locally, export the same variables with
-`LANGSMITH_AGENT_ENVIRONMENT=local`.
+For example:
+
+| Collector | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | `OTEL_EXPORTER_OTLP_HEADERS` |
+|---|---|---|
+| MLflow 3.6 or later | `https://<mlflow server>/v1/traces` | `x-mlflow-experiment-id=<experiment id>` |
+| Phoenix | `http://<phoenix host>:6006/v1/traces` | none, or its API key |
+| LangSmith | `https://eu.api.smith.langchain.com/otel/v1/traces` | `x-api-key=<key>,Langsmith-Agent-Id=<agent>,Langsmith-Agent-Environment=production` |
+
+The agent traces each run, model request and tool call, with the service
+name `kmctl-audit` unless `OTEL_SERVICE_NAME` names another. A trace holds
+their content: the prompt, every file the agent read and the model's
+replies, so turn it on only for a collector you are content to send that to.
+Locally, export the same variables before `uv run action/agent.py run`.
 
 **Every report stays in the artifact.** Each run's `agent-report` artifact
 has a `history/` folder with every earlier report on the pull request since
@@ -620,10 +632,12 @@ this and exits 2:
 agent: refused: GH_TOKEN is set, and the agent could read the token. Give it only to the publish job, which runs no agent.
 ```
 
-Only the publish job gets `pull-requests: write` and the token, and it runs
-no agent. Keep the two jobs apart: on a self-hosted runner that reuses its
-machine between jobs, the agent could leave behind code that the publish
-job then runs with the token.
+The audit job, which runs the agent, holds no token. The previous job gets
+a token with `pull-requests: read` and `actions: read`, and the publish job
+one with `pull-requests: write` and `statuses: write`; neither runs the
+agent. Keep the three jobs apart: on a self-hosted runner that reuses its
+machine between jobs, the agent could leave behind code that a later job
+then runs with its token.
 
 The API key reaches the model provider, never the agent's tools. Still use
 a key made for the audit, with a spending limit.
@@ -771,9 +785,11 @@ ref to the new tag, as in step 6.
 
 For the action, open a pull request: the `knowledge` job runs and its summary
 shows the `kmctl check` and `kmctl review due` reports. For the audit, open a
-pull request that changes a file a page names in its `sources`: the
-"knowledge audit" workflow runs and, when it has a finding, comments on the
-pull request.
+pull request that changes a file a page names in its `sources`: the pending
+workflow marks its `audit` status pending. Start the audit with
+`gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER`, or the
+status's Details link; when it finishes, `audit` turns green and, when it has
+a finding, a comment appears on the pull request.
 
 All options of these commands are in [Commands](../reference/commands.md).
 Why kmctl has one hook and the audit only reports is in

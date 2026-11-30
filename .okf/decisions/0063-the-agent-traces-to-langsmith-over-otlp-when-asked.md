@@ -6,10 +6,15 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-11-29T08:17:31Z
-status: draft
+status: stable
 sources:
   - resource: "action/agent.py"
   - resource: ".github/workflows/knowledge-audit.yml"
+verified:
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # ADR 0063: The agent traces to LangSmith over OTLP when asked
@@ -58,3 +63,12 @@ Rejected:
 - Turning tracing on is a repository setting: one secret and a few
   variables. A repository using the action sets the same in the step's env.
 - ADR 0060 gets a Correction that points here.
+
+## Correction, 2026-11-29, plain OTLP
+
+The agent no longer traces through LangSmith's SDK or reads the
+`LANGSMITH_*` variables.
+[ADR 0065](0065-the-agent-traces-over-plain-otlp-to-any-collector.md) has it
+send the same spans over plain OTLP/HTTP to any collector that
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` names, with `OTEL_EXPORTER_OTLP_HEADERS`
+for its headers; LangSmith is one such collector.

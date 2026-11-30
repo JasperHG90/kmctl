@@ -13,6 +13,12 @@ sources:
 verified:
   - by: human:jasper
     at: 2026-11-27T09:48:51Z
+  - by: human:jasper
+    at: 2026-11-27T20:41:20Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # ADR 0057: The audit runs on a pull request and comments on the decisions it may have outdated
@@ -238,6 +244,29 @@ a release. This repository's workflow runs the pull request's own
 `action/agent.py` and `action/prompt.md`, so a same-repository pull request
 here can change what the audit does; review and branch protection see that
 change.
+
+## Correction, 2026-11-27, three jobs
+
+The Consequences say a repository that turns this on adds a workflow with
+two jobs, the audit and the publish. It now adds three: a `previous` job
+runs first, with `pull-requests: read` and `actions: read`, to resolve the
+pull request and hand the audit the report of its last run
+([ADR 0060](0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md)'s
+Correction, [ADR 0061](0061-the-reread-runs-on-demand-on-a-ready-pull-request.md)).
+
+## Correction, 2026-11-28, the publish job and failures
+
+Two statements in the Decision are now narrower than the code
+([ADR 0061](0061-the-reread-runs-on-demand-on-a-ready-pull-request.md)):
+
+- The publish job gets more than the report artifact. It reads the previous
+  job's outputs (the pull request's number and head) and the audit job's
+  result, and with `statuses: write` it sets the required `audit` commit
+  status on that head: success when the audit ran, failure when it did not.
+- The audit job fails on more than an error or the time limit. On a
+  dispatch it fails when the previous job refused the pull request (closed,
+  a draft, from a fork, or not at the run's commit), and in the starter's
+  workflow when `AUDIT_API_KEY` is missing. A finding still never fails it.
 
 ## Correction, 2026-11-29, a comment per run
 

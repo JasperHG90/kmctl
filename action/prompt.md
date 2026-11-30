@@ -48,5 +48,5 @@ claim a page was verified; the comment offers that command for the pages
 that hold, for the author to run once they have read them.
 
 You may add a page the change affects though its sources do not name a
-changed file. Say why the change affects it in its checked entry's against,
-or in its finding.
+changed file. Give it a checked entry whose added_because says why the
+change affects it; a page outside the list without one is sent back.

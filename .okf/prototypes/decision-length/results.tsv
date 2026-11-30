@@ -1,0 +1,74 @@
+records: 65; first commit 2026-10-15, last 2026-11-29
+rate: 9.8 records/week over 6.4 weeks
+body words (all): n=65 median=516 p10=308 p90=1432 min=143 max=2267; over 200: 64, over 400: 49, over 800: 15
+body words (no Correction): n=65 median=474 p10=180 p90=851 min=114 max=1282; over 200: 57, over 400: 43, over 800: 8
+description words: n=65 median=31 p10=23 p90=46 min=15 max=75; over 25: 50, over 40: 8
+records with a Correction: 38; their Correction words: 10407 of 29772
+edited after first commit: 62 of 65; over 400 (no Correction) and edited later: 43
+
+file	status	body	core	corrections	desc	first
+0001-standalone-cli-installs-its-plugin.md	stable	627	141	7	24	2026-10-15
+0002-briefing-and-rules-injected-by-the-cli.md	stable	492	158	5	28	2026-10-15
+0003-claude-code-plugin-first-depends-on-okf.md	deprecated	271	180	2	24	2026-10-15
+0004-sessionstart-is-the-only-hook.md	deprecated	214	114	2	26	2026-10-15
+0005-audits-report-only.md	stable	712	179	5	32	2026-10-15
+0006-staleness-from-okf-fields.md	stable	316	141	2	26	2026-10-15
+0007-skills-are-made-with-skill-creator.md	stable	143	143	0	21	2026-10-15
+0008-handoffs-are-okf-concepts.md	stable	324	228	1	34	2026-10-15
+0009-handoff-key-extension-field.md	stable	247	199	1	37	2026-10-15
+0010-the-ci-audit-runs-hermes-agent-against-any-openai-compatible-provider.md	deprecated	516	509	1	31	2026-10-15
+0011-kmctl-init-writes-knowledge-rules-and-a-claude-md-block-for-claude-code.md	stable	1790	588	11	25	2026-10-15
+0012-releases-come-from-ci.md	stable	1713	583	10	31	2026-10-16
+0013-kmctl-installs-through-apm-too.md	deprecated	499	492	1	29	2026-10-16
+0014-apm-is-the-only-install-route.md	stable	1725	1282	3	37	2026-10-16
+0015-antigravity-gets-skills-and-rules-from-apm-and-a-kmctl-plugin-folder.md	stable	959	791	3	27	2026-10-16
+0016-antigravity-rules-come-from-the-kmctl-plugin-folder.md	deprecated	407	400	1	23	2026-10-17
+0017-the-ci-audit-is-a-standalone-pydanticai-agent-script.md	stable	1853	714	8	38	2026-10-17
+0018-kmctl-runs-okf-s-stop-check-for-antigravity.md	stable	751	546	2	23	2026-10-17
+0019-kmctl-plugin-remove-uninstalls-the-package-and-reinstalls-the-harnesses-kept.md	deprecated	481	474	1	28	2026-10-17
+0020-apm-installs-the-hooks-mcp-server-and-rules-kmctl-patches-the-rest.md	stable	1191	855	4	33	2026-10-17
+0021-apm-installs-kmctl-s-package-kmctl-plugin-patch-adds-the-rest.md	stable	514	440	1	25	2026-10-17
+0022-docs-pages-carry-optional-okf-front-matter-and-generated-folder-indexes.md	stable	782	741	1	31	2026-10-17
+0023-kmctl-verify-records-a-person-s-check.md	stable	535	470	1	34	2026-10-17
+0024-opencode-gets-the-package-from-apm-and-its-agents-rules-and-briefing-from-kmctl-plugin-patch.md	stable	970	970	0	31	2026-10-18
+0025-the-starter-template-lives-in-kmctl-and-shares-its-release-tags.md	stable	569	569	0	27	2026-10-18
+0026-the-kmctl-on-path-runs-the-release-a-project-s-lock-pins.md	stable	876	683	1	32	2026-10-18
+0027-the-bundle-opens-with-a-summary-that-kmctl-keeps-in-step.md	stable	1419	848	2	43	2026-10-18
+0028-two-hooks-the-session-briefing-and-the-summary-nudge.md	deprecated	843	574	2	29	2026-10-19
+0029-the-session-briefing-is-kmctl-s-only-hook-again.md	stable	353	353	0	24	2026-10-19
+0030-projects-commit-what-apm-deploys.md	stable	286	286	0	23	2026-10-19
+0031-a-decision-record-may-be-draft-until-it-is-accepted.md	stable	329	276	1	24	2026-10-19
+0032-kmctl-review-due-decides-by-commit-order.md	stable	516	516	0	42	2026-10-19
+0033-kmctl-check-fails-on-a-missing-link-target-inside-the-bundle.md	stable	461	461	0	37	2026-10-19
+0034-kmctl-mv-renames-a-concept-and-rewrites-the-links-to-it.md	stable	679	582	1	32	2026-11-12
+0035-kmctl-s-repository-answers-and-triages-with-hermes.md	stable	799	799	0	59	2026-10-20
+0036-claims-are-extracted-by-the-agent-through-kmctl-audit-claims.md	stable	531	461	2	35	2026-11-12
+0037-the-claims-and-checks-agents-get-a-plain-shell-and-i2-narrows.md	stable	472	419	1	40	2026-11-12
+0038-checks-are-step-data-that-kmctl-reruns-and-only-checks-that-notice-a-change-are-stored.md	stable	653	594	1	52	2026-11-12
+0039-kmctl-audit-judge-asks-an-optional-decision-model-off-by-default.md	stable	434	434	0	50	2026-11-12
+0040-the-audit-pipeline-holds-its-agents-by-a-hook-and-keeps-answers-through-rewording.md	stable	904	838	1	62	2026-11-12
+0041-people-review-claims-and-checks-on-a-local-page-and-their-feedback-goes-back-to-the-agents.md	stable	785	785	0	75	2026-11-12
+0042-code-coverage-counts-the-lines-a-check-matched.md	stable	473	473	0	53	2026-11-12
+0043-the-audit-is-its-own-library-kmaudit-served-over-mcp.md	stable	1035	1035	0	38	2026-11-14
+0044-kmctl-and-kmaudit-are-both-workspace-packages.md	stable	580	580	0	26	2026-11-14
+0045-each-package-keeps-its-apm-package-and-version.md	stable	590	537	1	33	2026-11-15
+0046-kmctl-works-from-code-toward-knowledge-and-kmaudit-from-knowledge-toward-code.md	stable	439	353	1	36	2026-11-16
+0047-unrecorded-decisions-are-listed-by-kmctl-and-judged-by-a-skill-that-only-reports.md	stable	450	450	0	37	2026-11-16
+0048-kmctl-summary-ack-writes-one-file-per-ack-so-branches-merge-without-a-conflict.md	stable	1122	1122	0	33	2026-11-19
+0049-the-log-records-lifecycle-events-only.md	stable	631	631	0	28	2026-11-23
+0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md	stable	708	708	0	34	2026-11-23
+0051-kmctl-init-sets-a-union-merge-for-the-log-and-the-indexes.md	stable	476	476	0	22	2026-11-24
+0052-accepting-a-draft-does-not-make-a-verified-record-due.md	stable	344	344	0	20	2026-11-24
+0053-the-starter-keeps-an-anchor-comment-below-each-kmctl-ref-so-updates-merge-a-project-s-additions.md	stable	490	490	0	30	2026-11-24
+0054-a-verify-does-not-put-the-summary-behind.md	stable	321	321	0	15	2026-11-26
+0055-one-verify-for-the-pages-a-branch-made-due.md	stable	408	367	1	23	2026-11-26
+0056-the-ci-action-fails-a-pull-request-whose-summary-is-behind.md	stable	320	320	0	22	2026-11-26
+0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated.md	stable	2267	1150	7	27	2026-11-26
+0058-a-draft-decision-does-not-put-the-summary-behind.md	stable	438	438	0	34	2026-11-26
+0059-kmctl-verify-takes-a-folder-id.md	stable	492	492	0	37	2026-11-27
+0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md	stable	1452	681	8	37	2026-11-27
+0061-the-reread-runs-on-demand-on-a-ready-pull-request.md	stable	608	439	2	29	2026-11-27
+0062-each-audit-run-posts-a-new-comment-and-hides-the-old.md	stable	315	315	0	27	2026-11-29
+0063-the-agent-traces-to-langsmith-over-otlp-when-asked.md	stable	383	338	1	35	2026-11-29
+0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet.md	stable	388	388	0	36	uncommitted
+0065-the-agent-traces-over-plain-otlp-to-any-collector.md	stable	298	298	0	36	uncommitted

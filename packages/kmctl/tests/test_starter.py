@@ -1140,21 +1140,19 @@ def test_docs_decision_records_why_and_the_costs() -> None:
         assert words in text, words
 
 
-def test_pr_audit_passes_the_langsmith_environment(
-    template: Path, tmp_path: Path
-) -> None:
-    """The rendered audit step gets the LangSmith settings, the key from a secret, no project."""
+def test_pr_audit_passes_the_otlp_environment(template: Path, tmp_path: Path) -> None:
+    """The rendered audit step gets the OTLP endpoint from a variable and headers from a secret."""
     out = tmp_path / "demo"
     assert _copier(template, out, "pr_audit=true").returncode == 0
     jobs = yaml.safe_load((out / AUDIT_WF).read_text())["jobs"]
     env = _kmctl_step(jobs["audit"]["steps"])["env"]
 
-    assert env["LANGSMITH_API_KEY"] == "${{ secrets.LANGSMITH_API_KEY }}"
-    for name in ("LANGSMITH_TRACING", "LANGSMITH_ENDPOINT", "LANGSMITH_AGENT_ID"):
-        assert env[name] == f"${{{{ vars.{name} }}}}", name
-    assert env["LANGSMITH_AGENT_ENVIRONMENT"] == (
-        "${{ vars.LANGSMITH_AGENT_ENVIRONMENT || 'production' }}"
+    assert env["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] == (
+        "${{ vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}"
     )
-    assert "LANGSMITH_PROJECT" not in env
+    assert (
+        env["OTEL_EXPORTER_OTLP_HEADERS"] == "${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}"
+    )
+    assert not [k for k in env if k.startswith("LANGSMITH")]
     for job in ("previous", "publish"):
-        assert "LANGSMITH" not in yaml.safe_dump(jobs[job]), job
+        assert "OTEL_" not in yaml.safe_dump(jobs[job]), job

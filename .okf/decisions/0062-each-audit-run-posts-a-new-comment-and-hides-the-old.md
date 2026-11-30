@@ -6,9 +6,14 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-11-29T07:49:22Z
-status: draft
+status: stable
 sources:
   - resource: "action/agent.py"
+verified:
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # ADR 0062: Each audit run posts a new comment and hides the old
@@ -31,8 +36,10 @@ before left visible, so no comment is hidden twice. A hide that fails warns
 and leaves publish green, since the new comment is already up. A run with
 nothing at the threshold posts only when an earlier comment exists, and
 then shows the counts and what was fixed. A person's comment that quotes
-the marker is never followed or hidden. The `previous` job follows the
-newest audit comment.
+the marker is never followed or hidden, and only a bot's comment counts
+as an audit comment, so a person who pastes the marker cannot redirect the
+next run or get their comment hidden in place of the real one. The
+`previous` job follows the newest audit comment.
 
 Rejected:
 

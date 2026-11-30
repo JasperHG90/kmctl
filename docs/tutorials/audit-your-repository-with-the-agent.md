@@ -3,6 +3,13 @@ description: "Run the CI agent on your machine against a branch, read its report
 sources:
   - resource: "action/agent.py"
   - resource: "action/prompt.md"
+verified:
+  - by: human:jasper
+    at: 2026-11-27T20:44:03Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # Audit your repository with the agent
@@ -126,8 +133,10 @@ agent: wrote report.json, report.md and transcript.json to ../report
 
 ### 6. Read the report
 
-Open `../report/report.md`. It is what the comment on a pull request shows,
-and it is short on purpose. It starts with a count, such as
+Open `../report/report.md`. It has the same layout as the comment on a pull
+request, and it is short on purpose. It lists every finding; the comment
+lists only those at or above the action's `min_severity` (default `low`) and
+says how many it left out. It starts with a count, such as
 **2 of 3 pages need a look** · 1 medium · 1 low, and one sentence from the
 agent on what the change does to the pages.
 
@@ -162,7 +171,7 @@ sed -n 179,181p packages/kmctl/src/kmctl/candidates.py
 ```
 
 ```
-29:   With no starting point, it looks at the changes since the newest
+32:   With no starting point, it looks at the changes since the newest
     added = _git(
         root, "log", "--follow", "--diff-filter=A", "--format=%H", "--", records[0]
     ).split()
@@ -170,7 +179,9 @@ sed -n 179,181p packages/kmctl/src/kmctl/candidates.py
 
 The agent cannot make up a citation. The script notes each line that its
 `read_file` and `search_files` tools returned, and sends back any report
-that cites another line. After five retries the run fails with no report.
+that cites another line. It also sends back a report that covers a page
+outside the list without saying, in that page's `added_because`, why the
+change affects it. After five retries the run fails with no report.
 
 ### 8. Clean up
 
@@ -182,9 +193,9 @@ git branch -D try-the-audit
 ## What you learned
 
 - The agent rereads only the pages whose `sources` name a file your branch
-  changed: decisions (drafts included), architecture pages, practices and
-  docs pages. A deprecated or superseded decision, handoffs, the log and
-  `index.md` pages stay out.
+  changed: every markdown page under `.okf/` and `docs/`, whatever its kind
+  or status, drafts included. Handoffs, the log, `index.md` pages and
+  deprecated or superseded decisions stay out.
 - With nothing in scope it writes an empty report and calls no model.
 - Every finding names the claim, the lines that contradict it and a fix, and
   you can check each citation with the file and the line number.
@@ -198,8 +209,12 @@ artifact holds the whole trail.
 | Field | What it holds |
 |---|---|
 | `summary` | A short summary of the run. |
-| `checked` | One entry per page compared: `subject`, `against` (what it was compared with) and `evidence` (`path:line` strings). |
-| `findings` | One entry per mismatch: `title`, `severity`, `path` (the file it is about), `summary`, `claim` (`path:line`), `contradicted_by` (`path:line` strings) and `fix`. |
+| `checked` | One entry per page compared: `subject`, `against` (what it was compared with), `evidence` (`path:line` strings) and `added_because`, which says why the change affects a page outside the list and is empty for a page in it. |
+| `findings` | One entry per mismatch: `title`, `severity`, `path` (the file it is about), `summary`, `claim` (`path:line`), `contradicted_by` (`path:line` strings), `fix`, and `earlier`, the id of a previous run's finding it repeats, or none for a new one. |
+| `fixed` | The ids of a previous run's findings this run judged fixed. |
+| `commit` | The commit the run reread, which the next run starts from. |
+| `previous_commit`, `fixed_titles` | With a previous report: its commit, and the titles of the findings now fixed. |
+| `history_count` | How many earlier reports the run found in `history/`. |
 
 A finding's `severity` is `high` for a claim the code contradicts that
 would lead a reader to act wrongly, `medium` for a claim probably wrong or

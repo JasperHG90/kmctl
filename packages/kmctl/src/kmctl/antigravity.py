@@ -26,7 +26,13 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field, ValidationError
 
-from kmctl.plugin import HOOK_TIMEOUT, MCP_NAME, PluginError, okf_server_current
+from kmctl.plugin import (
+    HOOK_TIMEOUT,
+    MCP_NAME,
+    PluginError,
+    cli_version,
+    okf_server_current,
+)
 
 #: Where the folder sits, relative to the repository.
 PLUGIN_PATH = Path(".agents") / "plugins" / "kmctl"
@@ -292,7 +298,8 @@ def _json(data: dict[str, object]) -> str:
 def plugin_files(cwd: Path) -> dict[str, str]:
     """Every file the plugin folder holds, by its path inside the folder, as this kmctl writes it.
 
-    It holds ``plugin.json`` and the agents, translated from Claude Code's
+    It holds ``plugin.json``, naming the plugin and this kmctl's version (agy's
+    strict validation warns on a plugin without one), and the agents, translated from Claude Code's
     format: kmctl's come with the CLI, okf's from where APM put okf-skills in
     ``cwd``.
 
@@ -306,7 +313,7 @@ def plugin_files(cwd: Path) -> dict[str, str]:
     okf = cwd / OKF_AGENTS
     if not okf.is_dir():
         raise PluginError(f"apm_modules/ is missing; {APM_FIX}")
-    out = {"plugin.json": _json({"name": PLUGIN_NAME})}
+    out = {"plugin.json": _json({"name": PLUGIN_NAME, "version": cli_version()})}
     for folder in (agents_dir(), okf):
         for path in sorted(folder.glob("*.md")):
             text = path.read_text(encoding="utf-8")

@@ -6,11 +6,18 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-11-27T19:40:06Z
-status: draft
+status: stable
 sources:
   - resource: "action.yml"
   - resource: "action/agent.py"
   - resource: ".github/workflows/knowledge-audit.yml"
+verified:
+  - by: human:jasper
+    at: 2026-11-27T20:41:20Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # ADR 0061: The reread runs on demand on a ready pull request
@@ -79,3 +86,10 @@ token can post and a ruleset entry for the GitHub Actions app accepts. A
 each push, with a Details link to the workflow's Run workflow button, and
 the publish job sets it to success when the audit ran, failure when it did
 not. A refused dispatch leaves it pending.
+
+## Correction, 2026-11-28, after a push
+
+The Decision says a push after a run leaves the new commit without the
+check. With the `audit` commit status, the pending workflow marks the new
+head pending on each push, with its Details link to run the audit, so the
+pull request waits for another run with a pending check, not a missing one.

@@ -15,6 +15,10 @@ sources:
 verified:
   - by: human:jasper
     at: 2026-11-27T09:48:51Z
+  - by: human:jasper
+    at: 2026-11-27T20:41:20Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
 ---
 
 # ADR 0026: The kmctl on PATH runs the release a project's lock pins

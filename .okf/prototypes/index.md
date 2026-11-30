@@ -9,3 +9,6 @@
 - [Bookkeeping merge conflicts](bookkeeping-merge-conflicts/README.md): On a repository where about ten people open pull requests against one bundle, replays past merges and pairs of open pull requests to count the conflicts in log.md, summary.md and the index files, and what stops them.
 - [PR audit scope](pr-audit-scope/README.md): Measures whether kmctl review due --base finds the decisions whose sources a merged pull request changed, against a plain sources matcher, over 15 merged pull requests.
 - [PR reread scope](pr-reread-scope/README.md): Counts the pages a pull request reread checks with a stable-decisions scope and with every .okf/ and docs/ page that names sources, over 15 merged pull requests.
+- [MCP elicitation](mcp-elicitation/README.md): Whether Claude Code supports MCP elicitation, so a kmctl accept tool can ask the person directly and the agent cannot accept on its own.
+- [Accept by suggestion](accept-by-suggestion/README.md): Whether accepting a draft decision by committing a GitHub suggested change gives a commit by the person, starts CI and leaves a valid record.
+- [Decision length](decision-length/README.md): How long this repository's 65 decision records are: median body 516 words (474 without Correction sections), 49 over 400, description median 31 words; what caps of 200/400 body words and 25/40 description words would flag.

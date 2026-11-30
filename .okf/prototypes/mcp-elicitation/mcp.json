@@ -1,0 +1,1 @@
+{"mcpServers": {"elicit-spike": {"command": "uv", "args": ["run", "--project", "/home/vscode/workspace", "--package", "kmaudit", "python", "/home/vscode/workspace/.okf/prototypes/mcp-elicitation/server.py"]}}}

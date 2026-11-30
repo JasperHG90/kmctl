@@ -29,7 +29,8 @@ jobs:
   # Looks the pull request up and refuses one that is closed, a draft, from a
   # fork, or whose head is not this run's commit; then reads the audit
   # comment and hands the report of the run it links to the audit job. Only
-  # this job and publish hold a token.
+  # this job and publish hold a GitHub token; the audit job gets only an OIDC
+  # token, for lab-auth to join the tailnet.
   previous:
     runs-on: ubuntu-latest
     outputs:
@@ -73,6 +74,12 @@ jobs:
     needs: previous
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    # The lab Environment and an OIDC token let lab-auth put the runner on the
+    # lab tailnet, the only way to reach Bifrost (ADR 0064). No GitHub token.
+    environment: lab
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Stop unless the pull request was resolved
         env:
@@ -91,12 +98,14 @@ jobs:
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           enable-cache: false
-      # DeepSeek V4.1 Flash on Ollama Cloud: AUDIT_API_KEY holds an Ollama API
-      # key. Any provider works. Change base_url and model to your own endpoint
-      # (Ollama, Bifrost, OpenRouter, a vendor's API) and put its key in the
-      # AUDIT_API_KEY secret, or drop --base-url and name a PydanticAI provider,
-      # such as --model openai:gpt-5 with OPENAI_API_KEY set. A weaker model
-      # may miss drift. With no page in scope the agent calls no model.
+      # DeepSeek V4.1 Flash through the operator's Bifrost gateway, which only
+      # the lab tailnet reaches: AUDIT_API_KEY holds Bifrost's kmctl-ci virtual
+      # key (ADR 0064). Any provider works. Change base_url and model to your
+      # own endpoint (Ollama, Bifrost, OpenRouter, a vendor's API) and put its
+      # key in the AUDIT_API_KEY secret, or drop --base-url and name a
+      # PydanticAI provider, such as --model openai:gpt-5 with OPENAI_API_KEY
+      # set. A weaker model may miss drift. With no page in scope the agent
+      # calls no model.
       # The first run on a pull request has no previous report.
       - name: Download the previous report
         continue-on-error: true
@@ -104,6 +113,11 @@ jobs:
         with:
           name: previous-report
           path: ${{ runner.temp }}/previous-report
+      # Joins the lab tailnet as an ephemeral tag:ci node, which reaches the
+      # lab's HTTPS edge only. No vault-role: no Vault login, which would
+      # refuse any branch but main.
+      - name: Join the lab tailnet
+        uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
       # --head: the checkout is a merge commit made for this run alone, so the
       # report records the pull request's head, which the next run has.
       - name: Run the agent
@@ -111,17 +125,19 @@ jobs:
         env:
           AUDIT_API_KEY: ${{ secrets.AUDIT_API_KEY }}
           PREVIOUS: ${{ runner.temp }}/previous-report/report.json
-          # Traces to LangSmith when the repository variable LANGSMITH_TRACING
-          # is true and the LANGSMITH_API_KEY secret is set (ADR 0063).
-          LANGSMITH_TRACING: ${{ vars.LANGSMITH_TRACING }}
-          LANGSMITH_ENDPOINT: ${{ vars.LANGSMITH_ENDPOINT }}
-          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
-          LANGSMITH_AGENT_ID: ${{ vars.LANGSMITH_AGENT_ID }}
-          LANGSMITH_AGENT_ENVIRONMENT: ${{ vars.LANGSMITH_AGENT_ENVIRONMENT || 'production' }}
+          # Traces to any OTLP/HTTP collector (MLflow, Phoenix, Langfuse,
+          # LangSmith) when the repository variable
+          # OTEL_EXPORTER_OTLP_TRACES_ENDPOINT is set; the secret
+          # OTEL_EXPORTER_OTLP_HEADERS holds its auth or routing headers, such
+          # as x-mlflow-experiment-id=ID (ADR 0065). Unset, nothing is traced.
+          OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}
+          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
         run: |
+          # The agent's process gets no way to ask GitHub for an OIDC token.
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
           args=(run
-            --model deepseek-v4.1-flash
-            --base-url https://ollama.com/v1
+            --model ollama/deepseek-v4.1-flash
+            --base-url https://bifrost.lab.orangecluster.nl/v1
             --api-key-env AUDIT_API_KEY
             --base "origin/${{ needs.previous.outputs.base }}"
             --head "${{ needs.previous.outputs.head }}"

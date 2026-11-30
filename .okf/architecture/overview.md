@@ -7,6 +7,13 @@ generated:
   at: 2026-10-16
 tags: [architecture, diagram]
 status: stable
+verified:
+  - by: human:jasper
+    at: 2026-11-27T20:42:36Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # Architecture overview
@@ -80,7 +87,7 @@ flowchart LR
 
     subgraph action["action.yml (GitHub Action)"]
         ci["action/knowledge-ci.sh<br/>mode: checks"]
-        agentPy["action/agent.py run (PydanticAI)<br/>mode: audit, same-repository pull_request;<br/>read_file, search_files, list_files"]
+        agentPy["action/agent.py run (PydanticAI)<br/>mode: audit, after previous;<br/>read_file, search_files, list_files"]
         prompts["action/prompt.md<br/>the one task"]
         artifact["report_name artifact<br/>report.json, report.md,<br/>transcript.json, history/"]
         publishPy["action/agent.py publish<br/>mode: publish, its own job,<br/>GH_TOKEN, pull-requests: write"]
@@ -108,6 +115,7 @@ flowchart LR
     provider["any model provider<br/>or OpenAI-compatible endpoint"]
     decider["decision endpoint<br/>(Jev or Clef), per-user audit.toml"]
     langsmith["LangSmith (optional)"]
+    otlp["OTLP collector (optional):<br/>MLflow, Phoenix, Langfuse, LangSmith"]
     summary["job summary and<br/>pull request comment"]
 
     consumer -- "SessionStart hook:<br/>kmctl briefing" --> briefing
@@ -183,7 +191,8 @@ flowchart LR
     agentPy -. "reads, never commits or pushes" .-> repo
     agentPy -- "write: --out" --> artifact
     agentPy -- "report.md" --> summary
-    artifact -- "report.json, the only thing<br/>the two jobs share" --> publishPy
+    agentPy -. "only with OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:<br/>run, model requests, tool calls" .-> otlp
+    artifact -- "report.json, all publish<br/>gets from the audit job" --> publishPy
     publishPy -- "gh pr comment, then hide<br/>the previous one as outdated" --> summary
     ci --> summary
 
@@ -218,7 +227,7 @@ cached, and the copy on PATH adds the newer-release line from
 | `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit and whether it is behind (a warning) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) |
 | `kmctl briefing` | `briefing.py`, with `review_due.py`, `handoffs.py`, `summary.py` for whether the summary is current, `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
 | `kmctl review due` | `review_due.py`, with `summary.py` for the summary's one reason, `concepts changed` (ADR 0027) | nothing |
-| `kmctl summary ack` | `summary.py` | `checked` (`at`, `against`) in `.okf/summary.md`'s front matter, and nothing else; an agent's word that the summary holds, not a person's review (ADR 0023, ADR 0027) |
+| `kmctl summary ack` | `summary.py` | one ack file in `.okf/.acks/`, and it removes any old `checked` block from `.okf/summary.md`'s front matter; an agent's word that the summary holds, not a person's review (ADR 0023, ADR 0027, ADR 0048) |
 | `kmctl handoffs` | `handoffs.py` | nothing |
 | `kmctl schema` | `kinds.py`, with `okf.py` for the field names | nothing |
 | `kmctl new decision`, `practice`, `proposal`, `prototype`, `handoff` | `concepts.py`, with `okf.py` to find each `--source` the way `review_due.py` does | the concept, its section index entry and a log line; `--stale-after` and `--source` write its `stale_after` and `sources` |
@@ -351,18 +360,21 @@ and `claude/.apm/instructions/`, for the OpenCode rules.
 
 ## The action
 
-`action.yml` is a composite action with three modes. Only checks installs
-kmctl, from the action's own checkout.
+`action.yml` is a composite action with five modes. Only checks installs
+kmctl, from the action's own checkout. A pull request audit runs three
+jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
+`pull_request` workflow runs pending.
 
 - **checks** (the default) runs `action/knowledge-ci.sh`: `kmctl check` and
   `kmctl review due` into the job summary, failing when `kmctl check` fails
   or `kmctl review due` crashes, never because a concept is due.
 - **audit** (opt-in) runs `action/agent.py run` with
   `uv run --no-config --script`: one standalone PydanticAI script that does
-  not import kmctl (ADR 0017), with one job (ADR 0060). It runs only on a
-  `pull_request` from the same repository: a fork's or Dependabot's pull
-  request is skipped with a notice and the step passes, and any other event
-  is refused. With `--base origin/$GITHUB_BASE_REF`, it lists every page
+  not import kmctl (ADR 0017), with one job (ADR 0060). It runs on a
+  `workflow_dispatch` with the `base` and `head` inputs from the previous
+  job (ADR 0061), or on a `pull_request` from the same repository, where a
+  fork's or Dependabot's pull request is skipped with a notice; any other
+  event is refused. With `--base origin/BASE`, it lists every page
   under `.okf/` and `docs/` whose `sources` name a file changed since the
   merge base (`git diff BASE...HEAD`; a folder source matches as a prefix,
   URL sources are skipped): every concept kind and docs page, drafts
@@ -371,8 +383,15 @@ kmctl, from the action's own checkout.
   the model. Otherwise it hands the model `action/prompt.md`, which ships
   with the action and carries the draft, verify and summary rules (ADR 0050,
   ADR 0055, ADR 0056), followed by the pages in scope with their status and
-  changed files. `model` names any PydanticAI provider, or with `base_url`
-  any OpenAI-compatible endpoint. Its tools are `read_file`, `search_files`
+  changed files. With `--previous`, it adds the previous report's findings
+  by id and the pages changed since its commit; the output validator sends
+  back a report that leaves an earlier finding unanswered or raises a new
+  one on an unchanged page, and one that covers a page outside the scope
+  without an `added_because` saying why the change affects it, and `--head` records the pull request's head
+  commit for the next run. `model` names any PydanticAI provider, or with `base_url`
+  any OpenAI-compatible endpoint. With `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
+  set it traces the run, its model requests and tool calls over OTLP/HTTP to
+  that collector, with `OTEL_EXPORTER_OTLP_HEADERS` for its headers (ADR 0065). Its tools are `read_file`, `search_files`
   and `list_files`, which refuse any path outside the repository; it has no
   shell. It returns a typed report, writes `report.json`, `report.md`,
   `transcript.json` and `history/` (every earlier report on the pull
@@ -382,8 +401,24 @@ kmctl, from the action's own checkout.
   checkout's credentials in git config, which `read_file` could reach).
   setup-uv's cache is off, so nothing the agent wrote outlives its job but
   the artifact.
-- **publish** runs in a separate job on a fresh runner, the only one with
-  `GH_TOKEN` and `pull-requests: write`. It downloads the artifact and runs
+- **pending** runs on each push to a pull request, in a workflow with only
+  `statuses: write`: `action/agent.py status SHA pending` marks the commit
+  status `audit` pending on the pull request's head, with a Details link to
+  the knowledge-audit workflow's Run workflow button. A repository requires
+  `audit` in its branch rules; a dispatched run's own check run does not
+  count for a pull request, a commit status does.
+- **previous** runs in a job of its own before the audit, with `GH_TOKEN`,
+  `pull-requests: read` and `actions: read`. On a dispatch it resolves the
+  pull request with `action/agent.py previous --resolve SHA`, refusing one
+  that is closed, a draft, from a fork or not at the run's commit, and sets
+  the `pr`, `base` and `head` outputs. Then it follows the audit comment's
+  run link, downloads that run's report and hands it to the audit job as
+  the `previous-report` artifact; on a gh failure it hands nothing and
+  passes, so the audit starts fresh.
+- **publish** runs in a separate job on a fresh runner, with `GH_TOKEN`,
+  `pull-requests: write` and `statuses: write`. Given `head` and
+  `audit_result`, it settles the `audit` status: success when the audit ran,
+  failure when it did not. It downloads the artifact and runs
   `action/agent.py publish REPORT --pr N`: when a finding is at or above
   `min_severity` (default low), or when an earlier audit comment exists, it
   posts a new comment marked with `title` and hides the previous audit
@@ -421,7 +456,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   with `scripts/check_wheel.py` and `scripts/smoke_wheel.py`. A real run
   commits `scripts/release.py set` (the version in `packages/kmctl/apm/apm.yml` and its
   copies in the root `apm.yml`, `packages/kmctl/apm/claude/apm.yml` and
-  `packages/kmctl/apm/antigravity/apm.yml`, the six install lines in kmctl's README and the docs, the APM how-to's
+  `packages/kmctl/apm/antigravity/apm.yml`, the seven install lines in kmctl's README and the docs, the APM how-to's
   pin, and `kmctl_ref`'s default in `copier.yml`; for kmaudit, its `apm.yml` and
   the install lines in its README and `docs/reference/kmaudit-commands.md`) on `release/TAG` and opens the version pull
   request. A notes job, in dry runs too, drafts the package's notes with
@@ -477,7 +512,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   and `packages/kmaudit/apm/claude/.apm/agents/kmaudit-check-writer.md`, `packages/kmaudit/src/kmaudit/mcp_server.py`,
   `packages/kmctl/apm/claude/.apm/instructions/`,
   `packages/kmctl/apm/antigravity/.apm/instructions/`; `action.yml`,
-  `action/knowledge-ci.sh`, `action/agent.py` (run and publish), `action/prompt.md` (the one
+  `action/knowledge-ci.sh`, `action/agent.py` (run, previous, status and publish), `action/prompt.md` (the one
   task); `.github/workflows/knowledge-audit.yml`.
 - Releases: `.github/workflows/release.yml`, `.github/workflows/release-tag.yml`,
   `scripts/release.py`, `scripts/next_release_version.py`,

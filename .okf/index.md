@@ -16,3 +16,4 @@ this bundle is `.claude/rules/okf-bundle.md`.
 - [Architecture](architecture/index.md): the parts of kmctl and how they
   connect, as a diagram.
 - [Prototypes](prototypes/index.md): the prototypes.
+- [Proposals](proposals/index.md): the proposals.

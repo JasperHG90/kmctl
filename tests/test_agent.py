@@ -49,6 +49,7 @@ REPORT = {
             "subject": "README.md",
             "against": "itself",
             "evidence": ["README.md:1-2"],
+            "added_because": "",
         }
     ],
     "findings": [
@@ -348,8 +349,9 @@ def test_prompt_names_draft_verify_and_summary_ack() -> None:
 def test_script_declares_the_tracing_dependencies() -> None:
     header = SCRIPT.read_text().split("# ///", 2)[1]
 
-    assert '"langsmith[otel]==0.16.2"' in header
-    assert "opentelemetry-exporter-otlp" in header
+    assert "opentelemetry-sdk" in header
+    assert "opentelemetry-exporter-otlp-proto-http" in header
+    assert "langsmith" not in header, "tracing is generic OTLP, not one vendor's SDK"
 
 
 # scope --------------------------------------------------------------------
@@ -727,6 +729,7 @@ def _pr_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "if args[:2] == ['pr', 'comment']:\n"
         "    n = len(comments) + 1\n"
         "    comments.append({'id': n, 'node_id': f'IC_{n}', 'created_at': f'2026-01-01T00:00:{n:02d}Z',\n"
+        "                     'user': {'login': 'github-actions[bot]', 'type': 'Bot'},\n"
         "                     'body': body_of('--body-file'), 'minimized': None})\n"
         "elif args[:2] == ['api', 'graphql']:\n"
         "    import os\n"
@@ -946,7 +949,7 @@ def test_prompt_asks_for_short_fields() -> None:
     assert "summary: one or two sentences" in text
     assert "Do not list the pages that hold or a command" in text
     assert "subject is the page's path and nothing else" in text
-    assert "in its checked entry's against" in text
+    assert "added_because says why the change affects it" in text
     assert "End the summary with the pages that still hold" not in text
 
 
@@ -1077,6 +1080,7 @@ def test_publish_never_hides_a_quoting_comment(
         "id": 1,
         "node_id": "IC_1",
         "created_at": "2026-01-01T00:00:01Z",
+        "user": {"login": "someone", "type": "User"},
         "body": quoted,
         "minimized": None,
     }
@@ -1360,11 +1364,16 @@ def test_run_without_previous_renders_as_before(repo: Path, tmp_path: Path) -> N
     assert report["commit"] == base != head
 
 
+#: The author GitHub gives a comment the workflow token posts.
+BOT = {"login": "github-actions[bot]", "type": "Bot"}
+
+
 def _prev_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, comments: list) -> Path:
     """Put a gh on PATH that lists ``comments`` and fakes ``run download``."""
     bin_dir = tmp_path / "prev-gh-bin"
     bin_dir.mkdir()
     calls = tmp_path / "prev-calls.jsonl"
+    comments = [{"user": BOT, **c} for c in comments]
     (bin_dir / "gh").write_text(
         f"#!{sys.executable}\n"
         "import json, os, sys\n"
@@ -1501,6 +1510,56 @@ def test_previous_takes_the_last_run_link(
     assert agent.main(["previous", "--pr", "12", "--out", str(out)]) == 0
 
     assert json.loads((out / "report.json").read_text()) == {"run": "222"}
+
+
+def test_previous_ignores_a_person_pasting_the_mark(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A newer comment that starts with the mark but comes from a person is not followed."""
+    mark = agent.COMMENT_MARK.format(title="Knowledge audit")
+    link = "Run and its report artifact: https://github.com/o/r/actions/runs/"
+    comments = [
+        {"id": 1, "created_at": "2026-01-01T00:00:01Z", "body": f"{mark}\n{link}111\n"},
+        {
+            "id": 2,
+            "created_at": "2026-01-01T00:00:02Z",
+            "user": {"login": "someone", "type": "User"},
+            "body": f"{mark}\n{link}999\n",
+        },
+    ]
+    _prev_gh(tmp_path, monkeypatch, comments)
+    out = tmp_path / "prev"
+
+    assert agent.main(["previous", "--pr", "12", "--out", str(out)]) == 0
+
+    assert json.loads((out / "report.json").read_text()) == {"run": "111"}
+
+
+def test_publish_hides_the_bot_comment_not_a_forged_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A person's comment that starts with the mark is left alone; the real audit comment is hidden."""
+    store = _pr_gh(tmp_path, monkeypatch)
+    report = _report_file(tmp_path, ["high"])
+    assert _publish(report) == 0
+    mark = agent.COMMENT_MARK.format(title="Knowledge audit")
+    comments = json.loads(store.read_text())
+    forged = {
+        "id": 2,
+        "node_id": "IC_2",
+        "created_at": "2026-01-01T00:00:02Z",
+        "user": {"login": "someone", "type": "User"},
+        "body": f"{mark}\n## Knowledge audit\n\nAll pages hold",
+        "minimized": None,
+    }
+    store.write_text(json.dumps([*comments, forged]))
+
+    assert _publish(report) == 0
+
+    real, person, new = json.loads(store.read_text())
+    assert real["minimized"] == ["OUTDATED"]
+    assert person == forged
+    assert new["minimized"] is None
 
 
 def test_empty_scope_notes_the_previous_findings(tmp_path: Path, repo: Path) -> None:
@@ -1815,11 +1874,36 @@ def test_render_names_the_trail() -> None:
     )
 
 
+def test_previous_follows_the_newest_audit_comment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With two audit comments, previous downloads the newer one's run."""
+    mark = agent.COMMENT_MARK.format(title="Knowledge audit")
+    comments = [
+        {
+            "id": 1,
+            "created_at": "2026-01-01T00:00:01Z",
+            "body": f"{mark}\nRun and its report artifact: https://github.com/o/r/actions/runs/111\n",
+        },
+        {
+            "id": 2,
+            "created_at": "2026-01-01T00:00:02Z",
+            "body": f"{mark}\nRun and its report artifact: https://github.com/o/r/actions/runs/222\n",
+        },
+    ]
+    _prev_gh(tmp_path, monkeypatch, comments)
+    out = tmp_path / "prev"
+
+    assert agent.main(["previous", "--pr", "12", "--out", str(out)]) == 0
+
+    assert json.loads((out / "report.json").read_text()) == {"run": "222"}
+
+
 # tracing to LangSmith ---------------------------------------------------------
 
 
 class _Receiver:
-    """A local OTLP/HTTP endpoint that keeps each request's path, headers and span names."""
+    """A local OTLP/HTTP endpoint that keeps each request's path, headers, span names and service names."""
 
     def __init__(self) -> None:
         import http.server
@@ -1830,6 +1914,7 @@ class _Receiver:
         )
 
         self.requests: list[tuple[str, dict, list[str]]] = []
+        self.services: set[str] = set()
         receiver = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -1842,6 +1927,12 @@ class _Receiver:
                     for scope in resource.scope_spans
                     for span in scope.spans
                 ]
+                receiver.services |= {
+                    attr.value.string_value
+                    for resource in message.resource_spans
+                    for attr in resource.resource.attributes
+                    if attr.key == "service.name"
+                }
                 receiver.requests.append(
                     (self.path, {k.lower(): v for k, v in self.headers.items()}, names)
                 )
@@ -1876,7 +1967,7 @@ def _traced_run(
     clean = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith("LANGSMITH_") and k not in agent.TOKEN_VARS
+        if not k.startswith(("LANGSMITH_", "OTEL_")) and k not in agent.TOKEN_VARS
     }
     return subprocess.run(
         [
@@ -1900,35 +1991,45 @@ def _traced_run(
     )
 
 
-def _langsmith(receiver: _Receiver, **more: str) -> dict:
-    """The environment that turns tracing on, pointed at ``receiver``."""
+def _otlp(receiver: _Receiver, **more: str) -> dict:
+    """The environment that turns tracing on, pointed at ``receiver`` with an MLflow-style header."""
     return {
-        "LANGSMITH_TRACING": "true",
-        "LANGSMITH_ENDPOINT": receiver.url,
-        "LANGSMITH_API_KEY": "k",
-        "LANGSMITH_AGENT_ID": "kmctl",
-        "LANGSMITH_AGENT_ENVIRONMENT": "production",
+        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": f"{receiver.url}/v1/traces",
+        "OTEL_EXPORTER_OTLP_HEADERS": "x-mlflow-experiment-id=7",
         **more,
     }
 
 
-def test_run_traces_to_langsmith_when_asked(
+def test_run_traces_to_an_otlp_collector_when_asked(
     repo: Path, tmp_path: Path, receiver: _Receiver
 ) -> None:
-    """Spans for the run, a model request and a tool call reach the endpoint, addressed to the agent."""
-    proc = _traced_run(repo, tmp_path, _langsmith(receiver, LANGSMITH_PROJECT="demo"))
+    """Spans for the run, a model request and a tool call reach the endpoint with its headers."""
+    proc = _traced_run(repo, tmp_path, _otlp(receiver))
 
     assert receiver.requests, proc.stderr
     path, headers, _ = receiver.requests[0]
-    assert path == "/otel/v1/traces"
-    assert headers["langsmith-agent-id"] == "kmctl"
-    assert headers["langsmith-agent-environment"] == "production"
-    assert not any("project" in key for key in headers)
+    assert path == "/v1/traces"
+    assert headers["x-mlflow-experiment-id"] == "7"
+    assert receiver.services == {"kmctl-audit"}
     spans = receiver.spans
     assert any(s.startswith("invoke_agent") for s in spans), spans
     assert any(s.startswith("chat") for s in spans), spans
     assert any(s.startswith("execute_tool") for s in spans), spans
-    assert "LANGSMITH_PROJECT is left out" in proc.stderr
+
+
+def test_tracing_reads_the_standard_otel_variables(
+    repo: Path, tmp_path: Path, receiver: _Receiver
+) -> None:
+    """The base endpoint gets /v1/traces appended, and OTEL_SERVICE_NAME names the service."""
+    env = {
+        "OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url,
+        "OTEL_SERVICE_NAME": "docs-check",
+    }
+    proc = _traced_run(repo, tmp_path, env)
+
+    assert receiver.requests, proc.stderr
+    assert {path for path, _, _ in receiver.requests} == {"/v1/traces"}
+    assert receiver.services == {"docs-check"}
 
 
 #: A child process that runs the agent with a model slower than its time limit.
@@ -1957,7 +2058,7 @@ def test_tracing_flushes_on_timeout(
     clean = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith("LANGSMITH_") and k not in agent.TOKEN_VARS
+        if not k.startswith(("LANGSMITH_", "OTEL_")) and k not in agent.TOKEN_VARS
     }
     proc = subprocess.run(
         [
@@ -1977,7 +2078,7 @@ def test_tracing_flushes_on_timeout(
             "--timeout",
             "1",
         ],
-        env={**clean, **_langsmith(receiver)},
+        env={**clean, **_otlp(receiver)},
         capture_output=True,
         text=True,
         check=False,
@@ -1991,39 +2092,67 @@ def test_tracing_flushes_on_timeout(
 def test_no_tracing_without_the_environment(
     repo: Path, tmp_path: Path, receiver: _Receiver
 ) -> None:
-    """Without LANGSMITH_TRACING=true nothing is sent, and a refused environment says why."""
-    _traced_run(repo, tmp_path, {**_langsmith(receiver), "LANGSMITH_TRACING": "false"})
+    """With no OTLP endpoint set nothing is sent, even with the old LANGSMITH_* variables."""
+    old = {
+        "LANGSMITH_TRACING": "true",
+        "LANGSMITH_ENDPOINT": receiver.url,
+        "LANGSMITH_API_KEY": "k",
+        "OTEL_EXPORTER_OTLP_HEADERS": "x-mlflow-experiment-id=7",
+    }
+    _traced_run(repo, tmp_path, old)
+
     assert receiver.requests == []
 
-    proc = _traced_run(
-        repo, tmp_path, _langsmith(receiver, LANGSMITH_AGENT_ENVIRONMENT="ci")
-    )
-    assert receiver.requests == []
-    assert "LangSmith did not set up tracing" in proc.stderr
-    assert "one of local, development, staging, production" in proc.stderr
-    assert "LANGSMITH_AGENT_ID ('kmctl')" in proc.stderr
+
+def test_an_added_page_must_say_why(repo: Path, tmp_path: Path) -> None:
+    """A page outside the scope, checked or found, is sent back until added_because says why."""
+    (repo / "docs" / "other.md").write_text("# other\nsays x\n")
+    bare = {
+        **REPORT,
+        "checked": [
+            *REPORT["checked"],
+            {"subject": "docs/other.md", "against": "src/app.py", "evidence": []},
+        ],
+        "findings": [{**REPORT["findings"][0], "path": "docs/other.md"}],
+    }
+    why = {
+        **bare,
+        "checked": [
+            *REPORT["checked"],
+            {
+                "subject": "docs/other.md",
+                "against": "src/app.py",
+                "evidence": [],
+                "added_because": "it quotes x from src/app.py",
+            },
+        ],
+    }
+    rec = Recorder(reports=[bare, why])
+
+    assert _main(repo, tmp_path, FunctionModel(rec)) == 0
+
+    (retry,) = rec.retries
+    assert "docs/other.md: not in scope, and added_because is empty" in retry
+    assert "a finding on a page not in scope" in retry
+    assert "README.md" not in retry, "only pages under .okf/ and docs/ count"
+    markdown = (tmp_path / "out" / "report.md").read_text()
+    assert "(added: it quotes x from src/app.py)" in markdown
 
 
-def test_previous_follows_the_newest_audit_comment(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """With two audit comments, previous downloads the newer one's run."""
-    mark = agent.COMMENT_MARK.format(title="Knowledge audit")
-    comments = [
-        {
-            "id": 1,
-            "created_at": "2026-01-01T00:00:01Z",
-            "body": f"{mark}\nRun and its report artifact: https://github.com/o/r/actions/runs/111\n",
-        },
-        {
-            "id": 2,
-            "created_at": "2026-01-01T00:00:02Z",
-            "body": f"{mark}\nRun and its report artifact: https://github.com/o/r/actions/runs/222\n",
-        },
-    ]
-    _prev_gh(tmp_path, monkeypatch, comments)
-    out = tmp_path / "prev"
+def test_a_page_in_scope_needs_no_reason(repo: Path, tmp_path: Path) -> None:
+    """The page whose sources the change touched is checked without added_because."""
+    report = {
+        **REPORT,
+        "checked": [
+            {
+                "subject": "docs/how-to/run-it.md",
+                "against": "src/app.py",
+                "evidence": [],
+            }
+        ],
+    }
+    rec = Recorder(reports=[report])
 
-    assert agent.main(["previous", "--pr", "12", "--out", str(out)]) == 0
+    assert _main(repo, tmp_path, FunctionModel(rec)) == 0
 
-    assert json.loads((out / "report.json").read_text()) == {"run": "222"}
+    assert rec.retries == []

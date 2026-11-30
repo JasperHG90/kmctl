@@ -6,12 +6,19 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-11-27T10:43:30Z
-status: draft
+status: stable
 sources:
   - resource: "action/agent.py"
   - resource: "action/prompt.md"
   - resource: "action.yml"
   - resource: ".github/workflows/knowledge-audit.yml"
+verified:
+  - by: human:jasper
+    at: 2026-11-27T20:41:20Z
+  - by: human:jasper
+    at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # ADR 0060: The CI agent only rereads the pages a pull request changed
@@ -164,3 +171,31 @@ The agent traces again, to LangSmith only and only when asked:
 [ADR 0063](0063-the-agent-traces-to-langsmith-over-otlp-when-asked.md)
 sends its run, model requests and tool calls over OTLP when
 `LANGSMITH_TRACING` is `true` and a key is set.
+
+## Correction, 2026-11-29, a comment per run
+
+The Decision says the publish job replaces its comment on each push, and the
+first Correction says an earlier comment is replaced with one saying the
+latest run found nothing. Neither holds now:
+[ADR 0062](0062-each-audit-run-posts-a-new-comment-and-hides-the-old.md)
+has each run post a new comment and hide the previous audit comment as
+outdated. With nothing at or above `min_severity`, a run posts only when an
+earlier audit comment exists, and then the counts and what was fixed.
+
+## Correction, 2026-11-29, an OIDC token for the tailnet
+
+The previous-report Correction says the audit job still holds no token. It
+still holds no GitHub token, but in this repository's workflow it now has
+`id-token: write`, so lab-auth can join the lab tailnet to reach Bifrost
+([ADR 0064](0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet.md));
+the agent step unsets the OIDC request variables, so the agent cannot mint
+one. The starter's audit job holds no token at all.
+
+## Correction, 2026-11-29, tracing to any collector
+
+The agent no longer traces through LangSmith's SDK or reads the
+`LANGSMITH_*` variables.
+[ADR 0065](0065-the-agent-traces-over-plain-otlp-to-any-collector.md) has it
+send the same spans over plain OTLP/HTTP to any collector that
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` names, with `OTEL_EXPORTER_OTLP_HEADERS`
+for its headers; LangSmith is one such collector.

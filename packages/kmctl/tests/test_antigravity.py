@@ -84,6 +84,9 @@ RULE_NAMES = sorted(
     p.name.removesuffix(".instructions.md")
     for p in INSTRUCTIONS.glob("*.instructions.md")
 )
+#: The plugin.json kmctl writes: its name and the installed CLI's version.
+MANIFEST = {"name": "kmctl", "version": version("kmctl")}
+
 PLUGIN_FILES = [
     "agents/bundle-weaver.md",
     "agents/event-analyzer.md",
@@ -305,7 +308,7 @@ def test_plugin_folder_holds_exactly_the_agents_and_the_manifest(
 def test_plugin_folder_manifest_names_kmctl(repo: Path, fakes: FakeTools) -> None:
     _install()
 
-    assert json.loads((_folder(repo) / "plugin.json").read_text()) == {"name": "kmctl"}
+    assert json.loads((_folder(repo) / "plugin.json").read_text()) == MANIFEST
 
 
 def test_plugin_folder_agents_are_the_translations(
@@ -351,7 +354,7 @@ def test_plugin_folder_install_replaces_the_whole_folder(
     _install()
 
     assert sorted(_files(_folder(repo))) == PLUGIN_FILES
-    assert json.loads((_folder(repo) / "plugin.json").read_text()) == {"name": "kmctl"}
+    assert json.loads((_folder(repo) / "plugin.json").read_text()) == MANIFEST
 
 
 def test_plugin_folder_needs_okf_agents_from_apm(repo: Path, fakes: FakeTools) -> None:
@@ -630,7 +633,7 @@ def test_plugin_problems_without_apm_modules_raise_the_fix(
 
 
 @pytest.mark.integration
-def test_agy_validate_counts_five_agents(
+def test_agy_validate_counts_every_agent(
     repo: Path, fakes: FakeTools, home: Path
 ) -> None:
     if AGY is None:
@@ -652,11 +655,14 @@ def test_agy_validate_counts_five_agents(
 
     assert proc.returncode == 0, proc.stderr + proc.stdout
     report = json.loads(proc.stdout)
-    assert report["components"]["agents"] == 5
+    assert report["components"]["agents"] == sum(
+        f.startswith("agents/") for f in PLUGIN_FILES
+    )
     assert report["components"]["hooks"] == 0
     assert report["components"]["mcpServers"] == 0
     assert report["components"]["rules"] == 0
-    assert report["findings"] == []
+    # A note (such as "no logo") is advice; strict mode fails only on warnings and errors.
+    assert [f for f in report["findings"] if f["severity"] != "note"] == []
 
 
 # r7: a real install in a scratch consumer --------------------------------------

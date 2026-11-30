@@ -1,8 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = [
-#   "langsmith[otel]==0.16.2",
-#   "opentelemetry-exporter-otlp>=1.45.2",
+#   "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+#   "opentelemetry-sdk>=1.45.2",
 #   "pydantic-ai-slim[openai]==2.57.0",
 #   "pyyaml>=6.0.3",
 # ]
@@ -110,13 +110,15 @@ class Checked(BaseModel):
     subject: str = Field(
         description="The page's path relative to the repository, and nothing else."
     )
-    against: str = Field(
-        description=(
-            "What it was compared against, in a few words; for a page you added, "
-            "also why the change affects it."
-        )
-    )
+    against: str = Field(description="What it was compared against, in a few words.")
     evidence: list[str] = Field(description="path:line strings you read.")
+    added_because: str = Field(
+        default="",
+        description=(
+            "Only for a page that is not in the list of pages in scope: why the "
+            "change affects it. Leave it empty for a page in scope."
+        ),
+    )
 
 
 class Finding(BaseModel):
@@ -697,6 +699,29 @@ def first_sentence(text: str) -> str:
     return text
 
 
+def unexplained_additions(report: Report, scope: set[str]) -> list[str]:
+    """Return a problem for each page outside ``scope`` the report covers without saying why.
+
+    A page the agent added must say why the change affects it, in its checked
+    entry's ``added_because``; a finding on such a page needs that entry too.
+    """
+    explained = {
+        page_path(c.subject) for c in report.checked if c.added_because.strip()
+    }
+    problems = []
+    for c in report.checked:
+        path = page_path(c.subject)
+        if is_page(path) and path not in scope and path not in explained:
+            problems.append(f"{path}: not in scope, and added_because is empty")
+    for f in report.findings:
+        if is_page(f.path) and f.path not in scope and f.path not in explained:
+            problems.append(
+                f"{f.path}: a finding on a page not in scope needs a checked entry "
+                "whose added_because says why the change affects it"
+            )
+    return list(dict.fromkeys(problems))
+
+
 def page_path(subject: str) -> str:
     """Return the path a checked entry names, without a note an older report added after it."""
     words = subject.strip().split()
@@ -821,7 +846,10 @@ def render(report: Report, min_severity: str = "info") -> str:
     lines += [f"Checked ({len(report.checked)}):", ""]
     for c in report.checked:
         evidence = ", ".join(f"`{e}`" for e in c.evidence)
-        lines.append(f"- `{page_path(c.subject)}` against {c.against}: {evidence}")
+        added = f" (added: {c.added_because})" if c.added_because.strip() else ""
+        lines.append(
+            f"- `{page_path(c.subject)}` against {c.against}{added}: {evidence}"
+        )
     lines += ["", "</details>"]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
 
@@ -878,13 +906,15 @@ async def run_agent(
     max_requests: int,
     previous: Report | None = None,
     touched: set[str] | None = None,
+    scope: set[str] | None = None,
 ):
     """Run the agent once and return PydanticAI's result.
 
     The report goes back to the agent, up to ``OUTPUT_RETRIES`` times, while
     it cites a line the agent did not see, or, given ``previous``, while it
     leaves an earlier finding unanswered or keeps a new finding on a page not
-    in ``touched``.
+    in ``touched``, or, given ``scope``, while it covers a page outside it
+    without saying why.
     """
     agent = Agent(
         model,
@@ -902,6 +932,12 @@ async def run_agent(
                 "Cite only lines you read with read_file or got as a search_files "
                 "hit. Read or search these, or drop them, then send the report "
                 "again:\n" + "\n".join(f"- {b}" for b in bad)
+            )
+        if scope is not None and (added := unexplained_additions(report, scope)):
+            raise ModelRetry(
+                "Say why the change affects each page you added, in its checked "
+                "entry's added_because, or drop it, then send the report again:\n"
+                + "\n".join(f"- {a}" for a in added)
             )
         if previous is not None:
             ws.unanswered = state_problems(report, previous, touched or set())
@@ -950,59 +986,48 @@ def write_report(out: Path, report: Report, transcript: bytes) -> None:
     )
 
 
-#: The agent environments LangSmith accepts; it refuses any other.
-AGENT_ENVIRONMENTS = ("local", "development", "staging", "production")
+#: Where traces go; with neither set, the agent traces nothing.
+OTLP_ENDPOINT_VARS = (
+    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+)
+#: The service name traces carry when OTEL_SERVICE_NAME is unset.
+SERVICE_NAME = "kmctl-audit"
 
 
 def start_tracing():
-    """Send the agent's spans to LangSmith over OTLP when the environment asks; return the provider or None.
+    """Send the agent's spans to an OTLP collector when the environment names one; return the provider or None.
 
-    Tracing is on only with ``LANGSMITH_TRACING=true`` and ``LANGSMITH_API_KEY``
-    set. The spans go to the LangSmith agent address that
-    ``LANGSMITH_AGENT_ID`` and ``LANGSMITH_AGENT_ENVIRONMENT`` name, at
-    ``LANGSMITH_ENDPOINT``. A project and an agent address compete in
-    LangSmith, and with both it traces nothing, so a ``LANGSMITH_PROJECT``
-    beside the agent variables is left out with a note. A missing agent id
-    or environment defaults to ``kmctl`` and ``local``, with a note, rather
-    than leaving LangSmith to trace nothing. langsmith is imported only here.
+    Tracing is on when ``OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`` (used as given)
+    or ``OTEL_EXPORTER_OTLP_ENDPOINT`` (``/v1/traces`` appended) is set, and
+    off otherwise. Any OTLP/HTTP collector works, such as MLflow, Phoenix,
+    Langfuse or LangSmith: the exporter reads the standard ``OTEL_*``
+    variables, so ``OTEL_EXPORTER_OTLP_HEADERS`` carries a backend's auth or
+    routing headers (for MLflow, ``x-mlflow-experiment-id=ID``) and
+    ``OTEL_SERVICE_NAME`` and ``OTEL_RESOURCE_ATTRIBUTES`` label the traces.
+    The service name defaults to ``kmctl-audit``. OpenTelemetry is imported
+    only here.
     """
     env = os.environ
-    if env.get("LANGSMITH_TRACING", "").strip().lower() != "true" or not env.get(
-        "LANGSMITH_API_KEY"
-    ):
+    if not any(env.get(name, "").strip() for name in OTLP_ENDPOINT_VARS):
         return None
-    for name, default in (
-        ("LANGSMITH_AGENT_ID", "kmctl"),
-        ("LANGSMITH_AGENT_ENVIRONMENT", "local"),
-    ):
-        if not env.get(name):
-            print(
-                f"agent: tracing: {name} is unset, so it is {default}.", file=sys.stderr
-            )
-            env[name] = default
-    if env.pop("LANGSMITH_PROJECT", None):
-        print(
-            "agent: tracing: LANGSMITH_PROJECT is left out; traces go to the agent "
-            f"{env['LANGSMITH_AGENT_ID']} ({env['LANGSMITH_AGENT_ENVIRONMENT']}), and "
-            "LangSmith traces nothing when given both.",
-            file=sys.stderr,
-        )
-    from langsmith.integrations.otel import configure
     from opentelemetry import trace
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.sdk.resources import SERVICE_NAME as SERVICE_KEY
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-    if not configure():
-        print(
-            "agent: tracing: LangSmith did not set up tracing, so the run is not "
-            "traced; its warning above says why. Check LANGSMITH_AGENT_ID "
-            f"({env['LANGSMITH_AGENT_ID']!r}) and LANGSMITH_AGENT_ENVIRONMENT "
-            f"({env['LANGSMITH_AGENT_ENVIRONMENT']!r}, one of "
-            f"{', '.join(AGENT_ENVIRONMENTS)}).",
-            file=sys.stderr,
-        )
-        return None
+    # Given attributes beat the environment's, so only default an unnamed service.
+    named = env.get("OTEL_SERVICE_NAME") or "service.name=" in env.get(
+        "OTEL_RESOURCE_ATTRIBUTES", ""
+    )
+    resource = Resource.create({} if named else {SERVICE_KEY: SERVICE_NAME})
+    provider = TracerProvider(resource=resource)
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    trace.set_tracer_provider(provider)
     Agent.instrument_all()
-    provider = trace.get_tracer_provider()
-    return provider if hasattr(provider, "shutdown") else None
+    return provider
 
 
 def run(args: argparse.Namespace, model: Model | str | None = None) -> int:
@@ -1063,6 +1088,7 @@ def run(args: argparse.Namespace, model: Model | str | None = None) -> int:
                 args.max_requests,
                 previous,
                 touched,
+                {p.path for p in pages},
             )
         )
     except TimeoutError:
@@ -1243,9 +1269,12 @@ RUN_LINK = re.compile(r"/actions/runs/(\d+)")
 
 
 def find_comment(pr: int, mark: str) -> dict | None:
-    """Return pull request ``pr``'s newest comment whose body starts with ``mark``, or None.
+    """Return pull request ``pr``'s newest bot comment whose body starts with ``mark``, or None.
 
-    Each run posts a new audit comment, so the newest is the last run's.
+    Each run posts a new audit comment, so the newest is the last run's. Only a
+    bot's comment counts (the workflow token posts as ``github-actions[bot]``),
+    so a person who pastes the mark can't redirect ``previous`` or get their
+    comment hidden in place of the real one.
 
     Raises
     ------
@@ -1263,7 +1292,12 @@ def find_comment(pr: int, mark: str) -> dict | None:
     )
     flat = [c for page in pages for c in (page if isinstance(page, list) else [page])]
     # Only a body that starts with the mark is ours; a quote of it starts with "> ".
-    ours = [c for c in flat if str(c.get("body", "")).startswith(mark)]
+    ours = [
+        c
+        for c in flat
+        if str(c.get("body", "")).startswith(mark)
+        and (c.get("user") or {}).get("type") == "Bot"
+    ]
     return max(
         ours,
         key=lambda c: (str(c.get("created_at", "")), int(c.get("id", 0))),
