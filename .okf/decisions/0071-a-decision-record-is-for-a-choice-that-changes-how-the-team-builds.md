@@ -6,11 +6,14 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-11-30T18:41:45Z
-status: draft
+status: stable
 sources:
   - resource: "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md"
   - resource: "packages/kmctl/src/kmctl/scaffold.py"
   - resource: "packages/kmctl/src/kmctl/checks.py"
+verified:
+  - by: human:JasperHG90
+    at: 2026-11-30T20:34:56Z
 ---
 
 # ADR 0071: A decision record is for a choice that changes how the team builds
