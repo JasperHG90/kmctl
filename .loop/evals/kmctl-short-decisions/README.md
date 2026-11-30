@@ -6,19 +6,19 @@ tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-30T13:20:21+00:00'
+  at: '2026-11-30T16:34:18+00:00'
 slug: kmctl-short-decisions
 signoff:
   signer: delegated:jasperginn@gmail.com/claude-opus-5-5
-  hash: 7983268c1e32ee59399aee732a7499f3b753f4d3061b4a6ef6d4bb0c41c4be9c
-  at: '2026-11-30T13:20:21+00:00'
+  hash: 56dd6f5a07f4a8d5aad035096b605c65dd3b72435627ed812a2eb952c135a58d
+  at: '2026-11-30T16:34:18+00:00'
 verified: null
 ---
 
 Rows: rows.json; the fields each row takes: loopctl schema eval-rows.
 
-- r1: kmctl new decision writes the short shape: a Context section asking for at most three sentences, a Decision section asking for one "We chose X over Y because Z" sentence with an optional "Also rejected: A; B." line, a Consequences section asking for at most three bullets, and a plain-language comment; kmctl schema decision names the shape and the caps.
-  Fails when: a freshly created decision lacks any of the three section comments or the plain-language comment, or kmctl schema decision does not name the shape and the 200/400 and 25/40 caps
+- r1: kmctl new decision writes the short shape: a Context section asking for at most three sentences, a Decision section asking for one "We chose X over Y because Z" sentence with an optional "Also rejected: A, because ...; B, because ..." line that gives each further rejected option a short reason, and a "Supersedes ADR N because ..." line when the record supersedes another, a Consequences section asking for at most three bullets, and a plain-language comment; kmctl schema decision names the shape and the caps.
+  Fails when: a freshly created decision lacks any of the three section comments or the plain-language comment, the Decision comment does not ask for a reason on each further rejected option and on a superseded record, or kmctl schema decision does not name the shape and the 200/400 and 25/40 caps
 - r2: Every okf-bundle rule copy (Claude Code, Antigravity, this repo's .claude/rules) and the decision template carry the same plain-language rule sentences for decision records.
   Fails when: any okf-bundle copy or the template lacks the rule sentences, or the Antigravity copy is out of sync
 - r3: kmctl check warns on a new decision whose body is over 200 words or whose description is over 25 words, and errors when they are over 400 or 40; the message names the count, the cap and the fix.

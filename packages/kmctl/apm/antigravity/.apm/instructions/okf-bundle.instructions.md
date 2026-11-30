@@ -130,7 +130,12 @@ okf plugin is installed, `Skill(okf:validate)` passes against it with
 <constraint name="okf-indexes-track-their-directory">
 WHY: a reader who trusts an index stops looking when it is wrong.
 
-Adding, renaming or removing a concept updates that section's `index.md`, and
-a new section adds its link to the root index, in the same change. Rename a
-concept with `kmctl mv OLD NEW`, which also rewrites the links to it.
+Adding, renaming or removing a concept updates that section's `index.md` in
+the same change: `kmctl check --fix` writes it from the front matter of the
+concepts in its folder. After a merge, a conflict in a section index is fixed
+by running `kmctl check --fix` again, not by hand. A new section adds its link
+to the root index. Rename a concept with `kmctl mv OLD NEW`, which also
+rewrites the links to it. When `kmctl check` reports two decisions with one
+number, or `kmctl check --base origin/main` reports a number the base already
+took, run the `kmctl mv` it names.
 </constraint>

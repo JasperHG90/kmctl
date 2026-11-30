@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the overview diagram drew a review_due to summary.py changed_concepts edge",
+      "anchor": ".okf/architecture/overview.md:148",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the docs-front-matter constraint said verified is added once someone checked the page against the code",
+      "anchor": ".claude/rules/docs-layout.md:83",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "777f28fb4118bdf14d209baa9a4f005a6993482f248a3c47d47de221daaf704c",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T17:12:53+00:00",
+  "checklist": null
+}

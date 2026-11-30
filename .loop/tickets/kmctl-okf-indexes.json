@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-okf-indexes",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 3,
-  "review_rounds": 2,
+  "review_rounds": 3,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
@@ -43,7 +43,7 @@
   "split": "j-20261130T134356+0000-7f0f0767",
   "split_plan_hash": "1a19e1710b58e9d07ffb97e1bf31e78cab3c95445b219d5d743b725f00ad40b9",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "68f37a4223765f67a77c1df9026eca436effefe9",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -51,7 +51,8 @@
   "branch": "loop/kmctl-okf-indexes",
   "stamps": [
     "4234fc72a25d792f1ce07b88e39a9f21a332088d8129537c3b54a2645538c1a3",
-    "c45e4654fcf7e28c73678ad862716844876d4fa7bc0c59a2fd7d96504678c1a4"
+    "c45e4654fcf7e28c73678ad862716844876d4fa7bc0c59a2fd7d96504678c1a4",
+    "bfdb67aa753fa104cb2e4a067de9ffa2ea9934b1e6f69f8af35724fbaa42d318"
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -103,9 +104,9 @@
   "overrides": [],
   "round": {
     "kind": "review",
-    "n": 2,
-    "binds": "c45e4654fcf7e28c73678ad862716844876d4fa7bc0c59a2fd7d96504678c1a4",
-    "started_at": "2026-11-30T15:13:55+00:00",
+    "n": 3,
+    "binds": "bfdb67aa753fa104cb2e4a067de9ffa2ea9934b1e6f69f8af35724fbaa42d318",
+    "started_at": "2026-11-30T16:39:37+00:00",
     "passes": [
       "reviewer"
     ],
@@ -118,8 +119,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "pass"
   },
   "plan_hash": "1a19e1710b58e9d07ffb97e1bf31e78cab3c95445b219d5d743b725f00ad40b9",
   "intent": {
@@ -163,8 +164,14 @@
       "to": "verifying",
       "at": "2026-11-30T15:13:52+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T16:51:32+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T15:13:55+00:00"
+  "at": "2026-11-30T16:51:32+00:00"
 }

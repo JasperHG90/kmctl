@@ -16,3 +16,9 @@
 {"at": "2026-11-30T15:10:54+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "fixing"}
 {"at": "2026-11-30T15:13:52+00:00", "by": "review fixed", "from": "fixing", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
 {"at": "2026-11-30T15:13:55+00:00", "binds": "c45e4654fcf7e28c73678ad862716844876d4fa7bc0c59a2fd7d96504678c1a4", "kind": "round-start", "n": 2, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "c2a1a335f76d4889f4ef76fe4ffc930e53fc977a"}
+{"at": "2026-11-30T16:31:48+00:00", "dispatched_at": "2026-11-30T15:13:55+00:00", "kind": "round-close", "n": 2, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-30T15:20:23+00:00"}}
+{"at": "2026-11-30T16:39:22+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "verifying"}
+{"at": "2026-11-30T16:39:37+00:00", "binds": "bfdb67aa753fa104cb2e4a067de9ffa2ea9934b1e6f69f8af35724fbaa42d318", "kind": "round-start", "n": 3, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "c2a1a335f76d4889f4ef76fe4ffc930e53fc977a"}
+{"at": "2026-11-30T16:51:19+00:00", "dispatched_at": "2026-11-30T16:39:37+00:00", "kind": "round-close", "n": 3, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-30T16:48:00+00:00"}}
+{"at": "2026-11-30T16:51:32+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "68f37a4223765f67a77c1df9026eca436effefe9"}
+{"at": "2026-11-30T17:05:22+00:00", "branch": "loop/kmctl-okf-indexes", "kind": "land", "schema_version": "1.0", "sha": "ec0700a0f101a7f5f2c3b9a7898ce9924c897853"}

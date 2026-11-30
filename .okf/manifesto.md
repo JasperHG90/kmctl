@@ -60,7 +60,9 @@ ADR 0027), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   say when the bundle summary is behind its
   concepts and record an agent's word that it still holds (`kmctl summary
   ack`, ADR 0027), check indexes, docs front matter and links
-  (`kmctl check --fix` writes the generated `docs/` folder indexes, and the
+  (`kmctl check --fix` writes the generated `docs/` folder indexes and the
+  `.okf/` section indexes, `kmctl check --base` names the `kmctl mv` that
+  renumbers a branch's decision whose number the base took, and the
   `kmctl-check` pre-commit hook runs the check, ADR 0022), and list live
   and expired handoffs. kmctl holds no audit: that is kmaudit's (ADR 0043).
 - **kmaudit, a package of its own** in `packages/kmaudit/` of this

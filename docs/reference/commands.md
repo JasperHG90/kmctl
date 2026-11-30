@@ -24,7 +24,7 @@ package in this repository. Its commands are in
 |---|---|
 | `kmctl init` | Create `docs/`, a starter `.okf/` bundle and a `CLAUDE.md` block; re-run to refresh the block. |
 | `kmctl update` | Same as `kmctl init`. Run it after upgrading kmctl to refresh the `CLAUDE.md` block. |
-| `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes first. |
+| `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, and `--base` fails a new decision whose number the base branch took. |
 | `kmctl handoffs` | List the live handoffs in `.okf/handoffs/`, newest first. |
 | `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, what is due, and the rule for reading knowledge. |
 | `kmctl schema` | Print the JSON Schema of one document kind, or list the kinds there are. |
@@ -201,13 +201,35 @@ In `docs/`:
   or UTC timestamp, `verified` a list of `{by, at}`, `sources` a list of paths
   or `{resource}` mappings. A page with none passes.
 
+In `.okf/`, each section's `index.md` (such as `.okf/decisions/index.md`)
+must list every concept in its folder, and every entry must link a file that
+exists (check `index`). `kmctl check --fix` writes each one from its folder:
+the lines above its first list item (its heading) stay, without git's
+conflict lines, and below them comes one entry per concept in path order, in
+the form `kmctl new` writes, `- [title](file): description`, from the
+concept's front matter. A deprecated decision whose body holds the
+`Superseded by [ADR N](...)` line `kmctl decision supersede` writes keeps
+`(superseded by ADR N)` at the end of its entry. Anything else written by
+hand below the heading is dropped, so an index left with conflict lines, or
+with both sides of a union merge, is fixed by one `kmctl check --fix`, and a
+second run changes nothing. `.okf/index.md` is never rewritten.
+
 In `.okf/decisions/`, a record `NNNN-slug.md` whose `title` or `#` heading
 starts with `ADR` and a number must carry the file's number `NNNN`; another
 number is an error (check `decision`). Two records whose file names start
-with the same number are an error too, reported for each of them with the
-next free number: two branches that both ran `kmctl new decision` take the
-same number, and git merges them without a conflict. Give one of the two
-the free number with `kmctl mv`. The entry in `decisions/index.md` that
+with the same number are an error too, reported for each of them: two
+branches that both ran `kmctl new decision` take the same number, and git
+merges them without a conflict. Each finding names the exact
+`kmctl mv decisions/OLD decisions/NEW` that moves that record to the next
+free number, if the branch added it. With `--base REF`, the finding names
+the one command that moves the record REF lacks, to the next number free in
+both the working tree and REF. `--base` also catches the clash before REF is
+merged in: a record whose number no record held where the branch split
+from REF (`git merge-base HEAD REF`), and that REF gives to another file, is
+an error, with the `kmctl mv` that fixes it. A rename that keeps the number,
+on either side, is no clash. When both same-number records are new on the
+branch, the finding says either one may move. kmctl's CI action passes
+`--base origin/BASE` on a pull request. The entry in `decisions/index.md` that
 links a record must read the record's `title`, as `kmctl new decision` writes
 it, or just `ADR NNNN`; other text is an error (check `index`), as an entry
 that links a missing file is. When the title starts with the wrong number,
@@ -246,18 +268,21 @@ nothing to check.
 | Option | Meaning | Default |
 |---|---|---|
 | `--path DIR` | The repository to check: an existing folder. | `.` |
-| `--fix` | First write each generated docs folder index that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`), then check. It changes no other file: not `docs/README.md`, not a hand-written folder index, not `.okf/`. | off |
+| `--fix` | First write each generated docs folder index and each `.okf/` section `index.md` that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`) and a `Next:` line naming them to stage, then check. It changes no other file: not `docs/README.md`, not a hand-written folder index, not `.okf/index.md`. | off |
+| `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. | none |
 | `--json` | Print a JSON list of findings (`check`, `file`, `line`, `message`, `level`). | off |
 | `--strict` | Fail on warnings too, such as a summary over 500 words or behind its concepts. | off |
 | `--no-drafts` | Also fail on, and list, each decision record whose `status` is `draft`. | off |
 | `--summary-current` | Fail when `.okf/summary.md` is behind the concepts that changed after it. The message says to update it or run `kmctl summary ack`. | off |
 
 Exit codes: 0 when nothing fails (warnings included, unless `--strict`), 1
-when a check fails or, with `--strict`, when there is a warning.
+when a check fails or, with `--strict`, when there is a warning, 2 when git
+finds no `--base` commit (the reason, with the `git fetch` that fixes it, is
+on stderr).
 
 As a pre-commit hook: kmctl's repository offers the hook `kmctl-check`,
 which runs `kmctl check` once per commit, without file names. Add
-`args: [--fix]` to rewrite the folder indexes as you commit; pre-commit then
+`args: [--fix]` to rewrite the folder and section indexes as you commit; pre-commit then
 stops the commit so you can stage them.
 
 ### `kmctl handoffs`
@@ -536,6 +561,8 @@ login (gh is missing or not signed in; the refusal says to give `--by`).
 Mark one decision superseded by another and link the two records both ways.
 The old record keeps its body: it gets `status: deprecated` and an appended
 Correction section. Write the new record first with `kmctl new decision`.
+It rewrites `.okf/decisions/index.md` as `kmctl check --fix` does, so the
+old record's entry ends in "(superseded by ADR NNNN)".
 
 | Argument or option | Meaning | Default |
 |---|---|---|

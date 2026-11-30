@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-quality-after",
-  "plan_hash": "99480aed3000e186a6145a0339459c56fb3fe12ac1bc312aa6d00bf6a273fce8",
+  "plan_hash": "7498ffa71f588f40598c3b60d7b5512987c3abeaf1288d49d3f834eda21600b1",
   "problems": [
     {
       "id": "P1",
@@ -26,7 +26,7 @@
       "needs": [],
       "needs_index": [],
       "touches": [
-        "new:.okf/prototypes/decision-quality/results/after/context.md",
+        "new:.okf/prototypes/decision-quality/results/after/context.md.txt",
         "new:.okf/prototypes/decision-quality/results/after/records.jsonl",
         "new:.okf/prototypes/decision-quality/results/after/matches.jsonl",
         "new:.okf/prototypes/decision-quality/results/after/scores.json",
