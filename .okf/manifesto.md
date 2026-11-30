@@ -54,9 +54,10 @@ ADR 0027), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   which writes nothing), and does the bookkeeping a
   script can do: scaffold `docs/` and `.okf/` with a `CLAUDE.md` block and a
   first decision (ADR 0011), create a new decision or practice with the next
-  number and its index entry, supersede a decision, list what is due for
-  review in `.okf/` and `docs/`, record a person's check of one
-  (`kmctl verify`, ADR 0023), say when the bundle summary is behind its
+  number and its index entry, accept a draft decision in the name of the
+  person who said yes (`kmctl decision accept`, ADR 0068), supersede a
+  decision, list what is due for review in `.okf/` and `docs/` (ADR 0067),
+  say when the bundle summary is behind its
   concepts and record an agent's word that it still holds (`kmctl summary
   ack`, ADR 0027), check indexes, docs front matter and links
   (`kmctl check --fix` writes the generated `docs/` folder indexes, and the
@@ -149,7 +150,7 @@ Each is `planned` until the test named for it passes, then `enforced`.
   defines (`stale_after`, `verified`, `sources`, `status`) plus the extension
   fields an ADR names. There are two: `handoff_key` (ADR 0009) and
   `checked` on the summary (ADR 0027); a covers field is out of scope
-  (ADR 0006). `docs/` pages may carry four of those
+  (ADR 0006, ADR 0067). `docs/` pages may carry four of those
   fields (`description`, `stale_after`, `verified`, `sources`) with their OKF
   meaning, and nothing else of OKF: `docs/` is not a bundle (ADR 0022).
   Status: enforced by `packages/kmctl/tests/test_okf_fields.py` (written keys, and reads through

@@ -1,28 +1,33 @@
+"""kmctl decision accept: status stable and a verified entry naming the person, through one library function (ADR 0068)."""
+
 import json
+import os
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from conftest import HAND_LOG, okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app
 from kmctl.accept import accept
+from kmctl.concepts import ConceptError
 from kmctl.okf import front_matter
 
 DRAFT = ".okf/decisions/0002-use-a-queue.md"
+NOW = datetime(2026, 11, 30, 12, 0, 0, 500, tzinfo=UTC)
+#: The ``verified`` lines accept adds for human:ada at NOW, to the UTC second.
+ENTRY = "verified:\n  - by: human:ada\n    at: 2026-11-30T12:00:00Z"
 
 
-def _invoke(*args: str) -> Result:
-    return CliRunner().invoke(app, list(args))
+def _invoke(*args: str, env: dict[str, str] | None = None) -> Result:
+    return CliRunner(env=env).invoke(app, list(args))
 
 
-def _repo(root: Path, email: str | None = "ada@example.com") -> Path:
+def _repo(root: Path) -> Path:
     """A git repository with init's decision 0001 and a draft decision 0002."""
     subprocess.run(["git", "init", "-q", str(root)], check=True)
-    if email:
-        subprocess.run(
-            ["git", "-C", str(root), "config", "user.email", email], check=True
-        )
     assert _invoke("init", "--path", str(root)).exit_code == 0
     result = _invoke(
         "new",
@@ -38,64 +43,152 @@ def _repo(root: Path, email: str | None = "ada@example.com") -> Path:
     return root
 
 
-def _accept(root: Path, *extra: str) -> Result:
-    return _invoke("decision", "accept", "2", "--path", str(root), *extra)
+def _gh(tmp_path: Path, login: str | None) -> dict[str, str]:
+    """An env whose PATH starts with a fake gh: ``gh api user`` prints ``login``, or fails when None."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    script = bin_dir / "gh"
+    if login is None:
+        script.write_text("#!/bin/sh\necho 'gh: not logged in' >&2\nexit 1\n")
+    else:
+        script.write_text(f"#!/bin/sh\necho {login}\n")
+    script.chmod(0o755)
+    return {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
 
 
-def test_accept_makes_the_draft_stable_and_changes_nothing_else(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
+def _accept(root: Path, *extra: str, env: dict[str, str] | None = None) -> Result:
+    return _invoke("decision", "accept", "2", "--path", str(root), *extra, env=env)
+
+
+def test_accept_changes_only_the_status_line_and_adds_one_verified_entry(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path / "repo")
     before = (root / DRAFT).read_text()
 
-    result = _accept(root)
+    accepted = accept(root, "2", "human:ada", NOW)
 
-    assert result.exit_code == 0, result.output
-    assert front_matter(root / DRAFT)["status"] == "stable"
-    assert (root / DRAFT).read_text() == before.replace(
-        "status: draft\n", "status: stable\n"
-    )
-    assert "Next: kmctl check --no-drafts" in result.output
+    head, body = before.split("\n---\n", 1)
+    expected = head.replace("status: draft", "status: stable") + "\n" + ENTRY
+    assert (root / DRAFT).read_text() == expected + "\n---\n" + body
+    assert front_matter(root / DRAFT)["verified"] == [
+        {"by": "human:ada", "at": datetime(2026, 11, 30, 12, 0, tzinfo=UTC)}
+    ]
+    assert (accepted.by, accepted.at) == ("human:ada", "2026-11-30T12:00:00Z")
+
+
+def test_accept_leaves_a_record_check_and_strict_validation_pass(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path / "repo")
+
+    accept(root, "2", "human:ada", NOW)
+
+    check = _invoke("check", "--path", str(root), "--no-drafts")
+    assert check.exit_code == 0, check.output
     assert okf_validate(root / ".okf").returncode == 0
 
 
+def test_accept_appends_to_a_verified_list_the_draft_already_has(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    old = "verified:\n  - by: human:bo\n    at: 2026-01-01T00:00:00Z\n"
+    path.write_text(
+        path.read_text().replace("status: draft\n", f"status: draft\n{old}")
+    )
+
+    accept(root, "2", "human:ada", NOW)
+
+    assert [e["by"] for e in front_matter(path)["verified"]] == [
+        "human:bo",
+        "human:ada",
+    ]
+
+
 def test_accept_no_log_write(tmp_path: Path) -> None:
-    """Accepting a draft leaves a kept log as it was, whoever accepts it."""
-    root = _repo(tmp_path)
+    """Accepting a draft writes no log line and leaves a kept log as it was."""
+    root = _repo(tmp_path / "repo")
     log = root / ".okf/log.md"
     log.write_bytes(HAND_LOG)
 
-    accepted = accept(root, "2")
+    accept(root, "2", "human:ada", NOW)
 
-    assert accepted.by == "human:ada@example.com"
     assert log.read_bytes() == HAND_LOG
 
 
-def test_by_names_the_person(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
+def test_accept_writes_no_log_when_there_is_none(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+
+    accept(root, "2", "human:ada", NOW)
+
+    assert not (root / ".okf/log.md").exists()
+
+
+@pytest.mark.parametrize("by", ["claude-opus/5.5", "ada", "human:"])
+def test_accept_refuses_a_by_that_is_not_a_person(tmp_path: Path, by: str) -> None:
+    root = _repo(tmp_path / "repo")
+    before = (root / DRAFT).read_text()
+
+    with pytest.raises(ConceptError, match="only a person accepts"):
+        accept(root, "2", by, NOW)
+
+    assert (root / DRAFT).read_text() == before
+
+
+def test_accept_refuses_a_record_that_is_not_a_draft(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+    accept(root, "2", "human:ada", NOW)
+    before = (root / DRAFT).read_text()
+
+    with pytest.raises(ConceptError, match="has status stable, not draft"):
+        accept(root, "2", "human:ada", NOW)
+
+    assert (root / DRAFT).read_text() == before
+
+
+def test_cli_by_names_the_person(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
 
     result = _accept(root, "--by", "human:jasper", "--json")
 
-    assert json.loads(result.stdout) == {
+    data = json.loads(result.stdout)
+    assert {k: data[k] for k in ("id", "path", "by")} == {
         "id": "decisions/0002-use-a-queue",
         "path": DRAFT,
         "by": "human:jasper",
     }
+    assert data["at"]
+    assert front_matter(root / DRAFT)["verified"][0]["by"] == "human:jasper"
 
 
-def test_refuses_without_a_person(tmp_path: Path) -> None:
-    root = _repo(tmp_path, email=None)
+def test_cli_by_defaults_to_the_gh_login(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+
+    result = _accept(root, env=_gh(tmp_path, "octo-ada"))
+
+    assert result.exit_code == 0, result.output
+    assert "accepted decisions/0002-use-a-queue by human:octo-ada" in result.stdout
+    assert "Next: kmctl check --no-drafts" in result.stdout
+    assert front_matter(root / DRAFT)["status"] == "stable"
+    assert front_matter(root / DRAFT)["verified"][0]["by"] == "human:octo-ada"
+
+
+def test_cli_refuses_with_the_by_fix_when_gh_gives_no_login(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
     before = (root / DRAFT).read_text()
 
-    result = CliRunner(
-        env={"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
-    ).invoke(app, ["decision", "accept", "2", "--path", str(root)])
+    result = _accept(root, env=_gh(tmp_path, None))
 
     assert result.exit_code == 1
+    assert "gh api user gave no login" in result.stderr
     assert "give --by human:<id>" in result.stderr
     assert (root / DRAFT).read_text() == before
 
 
-def test_refuses_an_agent_as_the_person(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
+def test_cli_refuses_an_agent_as_the_person(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
 
     result = _accept(root, "--by", "claude-opus/5.5")
 
@@ -104,33 +197,23 @@ def test_refuses_an_agent_as_the_person(tmp_path: Path) -> None:
     assert front_matter(root / DRAFT)["status"] == "draft"
 
 
-def test_refuses_a_record_that_is_not_a_draft(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
-    _accept(root)
-    before = (root / DRAFT).read_text()
+def test_cli_refuses_a_missing_record(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
 
-    result = _accept(root)
-
-    assert result.exit_code == 1
-    assert "has status stable, not draft" in result.stderr
-    assert (root / DRAFT).read_text() == before
-
-
-def test_refuses_a_missing_record(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
-
-    result = _invoke("decision", "accept", "9", "--path", str(root))
+    result = _invoke(
+        "decision", "accept", "9", "--by", "human:ada", "--path", str(root)
+    )
 
     assert result.exit_code == 1
     assert "no decision 0009" in result.stderr
 
 
 def test_check_no_drafts_fails_until_the_draft_is_accepted(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
+    root = _repo(tmp_path / "repo")
 
     plain = _invoke("check", "--path", str(root))
     strict = _invoke("check", "--path", str(root), "--no-drafts", "--json")
-    _accept(root)
+    _accept(root, "--by", "human:ada")
     after = _invoke("check", "--path", str(root), "--no-drafts")
 
     assert plain.exit_code == 0, plain.output

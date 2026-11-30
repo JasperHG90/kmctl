@@ -96,7 +96,9 @@ belongs: the work is still moving. The action's default, `fail-when-ready`,
 checks only once the pull request is ready for review. Set `drafts: fail` to
 check on every run.
 
-**Not verification.** Accepting answers "did we choose this?" once.
-`kmctl verify` answers a different question: does a record still hold, as
-the code changes? A person rereads it and confirms (ADR 0023). The two stay
-separate verbs.
+**Accepting names the person.** Accepting answers "did we choose this?"
+once, and the record keeps the answer: `kmctl decision accept` writes a
+`verified` entry with the person's id and the time (ADR 0068). Whether a
+record still holds as the code changes is a different question, which
+`kmctl review due` raises when a source changed after the record's last
+commit (ADR 0067).

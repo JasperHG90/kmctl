@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 import typer
 
 from kmctl.accept import accept as accept_decision
+from kmctl.accept import gh_person
 from kmctl.briefing import (
     as_antigravity,
     as_dict,
@@ -34,10 +35,8 @@ from kmctl.plugin import patch as patch_plugin
 from kmctl.plugin import unpatch as unpatch_plugin
 from kmctl.review_due import review_due
 from kmctl.scaffold import AGENT_FILES, scaffold
-from kmctl.summary import SUMMARY_ID
 from kmctl.summary import ack as ack_summary
 from kmctl.supersede import supersede
-from kmctl.verify import verify_all
 
 app = typer.Typer(
     help="kmctl: keep a repository's docs/ and .okf/ knowledge current.",
@@ -350,27 +349,18 @@ app.add_typer(review_app, name="review")
         "  kmctl review due\n\n"
         "  kmctl review due --path ../other-repo --json\n\n"
         "  kmctl review due --base origin/main\n\n"
+        "Each page, a concept in .okf/ or a page in docs/, is due when its "
+        "stale_after has passed, or when a commit after the page's own last "
+        "commit changed one of its sources (ADR 0067). Commit order decides, not "
+        "dates (ADR 0032). A verified entry plays no part. Commit an edit to "
+        "the page, once it matches what changed, and it leaves the list; "
+        "move its stale_after ahead to clear stale_after passed.\n\n"
         "With --base, it lists only what this branch made due since it split "
-        "from BASE: a source the branch changed, a page it added or edited, and "
-        "the summary when the branch changed a concept it names (ADR 0055). "
-        "Those are the pages to check before review; verify the ones a person "
-        "checked with one kmctl verify ID ID ... --by human:<id>.\n\n"
+        "from BASE: a source the branch changed, or a page it added or edited "
+        "that is due. Those are the pages to check before review.\n\n"
         "Always exits 0 (2 when --base names nothing git can compare HEAD "
         "with): being due is a report, not a failure. A source that "
-        "resolves to no tracked file or folder is listed as a notice, not a reason.\n\n"
-        "Commit order decides, not dates (ADR 0032): a source changed or edited "
-        "after verification counts when a commit after the one that holds the "
-        "newest verified entry changes the source, or the file outside verified "
-        "and stale_after. A verified entry that is not committed yet counts "
-        "nothing as changed. A docs page with no verified entry is compared "
-        "with its own last commit.\n\n"
-        "An id leaves the list once a person has read it and confirms it: "
-        "kmctl verify ID --by human:<id> records that. A verified entry does not "
-        "clear stale_after passed, so add --stale-after for those. Fix a drifted "
-        "concept's body before verifying it.\n\n"
-        "The summary, .okf/summary.md, is never verified: it is listed only with "
-        "concepts changed: ID, ..., and leaves the list once you update it or "
-        "run kmctl summary ack."
+        "resolves to no tracked file or folder is listed as a notice, not a reason."
     ),
 )
 def due(
@@ -431,18 +421,12 @@ def due(
             else "nothing is due for review"
         )
     if result.due:
-        steps = []
-        if any(d.id == SUMMARY_ID for d in result.due):
-            steps.append(
-                "update .okf/summary.md, or kmctl summary ack when it still holds"
+        typer.echo(
+            next_step(
+                "update each page to match what changed and commit it",
+                "kmctl review due",
             )
-        if any(d.id != SUMMARY_ID for d in result.due):
-            steps.append(
-                "once a person has read them and confirms them, "
-                "kmctl verify ID ID ... --by human:<their id> (add --stale-after 6m "
-                "for stale_after passed)"
-            )
-        typer.echo(next_step(*steps))
+        )
 
 
 new_app = typer.Typer(
@@ -461,107 +445,6 @@ _PATH_OPTION = typer.Option(
     file_okay=False,
     help="The repository to write in: an existing folder. Default: the current directory.",
 )
-
-
-@app.command(
-    "verify",
-    epilog=(
-        "Examples:\n\n"
-        "  kmctl verify decisions/0001-keep-project-knowledge-in-an-okf-bundle "
-        "--by human:jasper\n\n"
-        "  kmctl verify manifesto --by human:jasper --stale-after 6m --json\n\n"
-        "  kmctl verify docs/how-to/install --by human:jasper\n\n"
-        "  kmctl verify manifesto decisions/0001-x docs/how-to/install --by human:jasper\n\n"
-        "  kmctl verify decisions --by human:jasper\n\n"
-        "  kmctl verify .okf/decisions/005* --by human:jasper\n\n"
-        "A folder (decisions, docs/how-to, or docs for every docs page) verifies every page under it that kmctl "
-        "review due lists, leaving out its index and any handoff: give it once the "
-        "person has read the whole folder. A path from the repository root with .md "
-        "works too, so a shell glob such as .okf/decisions/005* does; a glob that "
-        "picks up a folder's index.md is refused, so give the folder instead.\n\n"
-        "Give several ids to verify each page the person checked in one step, "
-        "such as those kmctl review due --base origin/main lists. Every id is "
-        "checked before any file is written, so one refused id writes nothing "
-        "(ADR 0055).\n\n"
-        "It appends {by, at} to each file's verified list, with at the current "
-        "UTC time, and changes no other line. The "
-        "id then stays off kmctl review due until its stale_after passes, or a "
-        "commit after the one holding the entry changes one of its sources or "
-        "the file itself outside verified and stale_after. A verified entry does not clear "
-        "stale_after passed: when it has passed, give --stale-after, or the verb "
-        "refuses.\n\n"
-        "Only a person verifies (ADR 0023). An agent runs this only when the "
-        "person named in --by has read the content and asked for it, never on an "
-        "audit verdict alone (ADR 0005). Handoffs are never verified."
-    ),
-)
-def verify(
-    concepts: Annotated[
-        list[str],
-        typer.Argument(
-            metavar="decisions/0001-x...",
-            help=(
-                "The ids to mark checked, as kmctl review due prints them: a concept "
-                "under .okf/ without .md (decisions/0001-x, manifesto) or a docs "
-                "page (docs/how-to/install); the same path from the repository root "
-                "(.okf/decisions/0001-x.md); or a folder (decisions, docs/how-to) "
-                "for every page in it. One or more."
-            ),
-        ),
-    ],
-    by: Annotated[
-        str,
-        typer.Option(
-            "--by",
-            metavar="human:jasper",
-            help=(
-                "The person who read it and confirms it, as human:<id>: a name or "
-                "email address. Written as the entry's by; anything not starting "
-                "human: is refused."
-            ),
-        ),
-    ],
-    stale_after: Annotated[
-        str | None,
-        typer.Option(
-            "--stale-after",
-            metavar="6m",
-            help=(
-                "A new stale_after for the file: a duration from now (30d, 12w, "
-                "6m, 1y), a date (2027-01-15) or a UTC timestamp. Required when "
-                "its stale_after has passed; optional otherwise."
-            ),
-        ),
-    ] = None,
-    path: Annotated[Path, _PATH_OPTION] = Path("."),
-    as_json: Annotated[
-        bool,
-        typer.Option(
-            "--json",
-            help=(
-                "Print one JSON object (id, path, by, at, stale_after) per id, "
-                "one per line, for scripts."
-            ),
-        ),
-    ] = False,
-) -> None:
-    """Record that a person checked concepts or docs pages, so kmctl review due drops them."""
-    try:
-        results = verify_all(path, concepts, by, stale_after)
-    except ConceptError as error:
-        typer.echo(f"kmctl verify: refused: {error}", err=True)
-        raise typer.Exit(1) from error
-    if as_json:
-        for result in results:
-            typer.echo(json.dumps(asdict(result)))
-        return
-    for result in results:
-        typer.echo(
-            f"verified {result.id} by {result.by} at {result.at} ({result.path})"
-        )
-        if result.stale_after:
-            typer.echo(f"stale_after is now {result.stale_after}")
-    typer.echo(next_step("kmctl review due"))
 
 
 def _register_concept_verb(kind: Kind, example: str) -> None:
@@ -625,8 +508,8 @@ def _register_concept_verb(kind: Kind, example: str) -> None:
                     "Not for handoffs: a file or folder the concept describes; repeat "
                     "for more. It must exist: a path from the repository root, from "
                     "the concept's folder, or from .okf/ with a leading /. kmctl review "
-                    "due lists the concept once a commit changes it after the last "
-                    "verify."
+                    "due lists the concept once a commit after the concept's own "
+                    "last commit changes it."
                 ),
             ),
         ] = None,
@@ -902,8 +785,8 @@ app.add_typer(summary_app, name="summary")
         "Examples:\n\n"
         "  kmctl summary ack\n\n"
         "  kmctl summary ack --path ../other-repo --json\n\n"
-        "kmctl review due lists the summary, with reason concepts changed: ID, "
-        "..., when a concept (the manifesto, a decision, practice, proposal, "
+        "kmctl check warns that the summary is behind, naming the concepts "
+        "that changed, when a concept (the manifesto, a decision, practice, proposal, "
         "prototype README or architecture page) changed in a commit that no "
         "edit of the summary and no ack file has in its history, or is changed "
         "in the working tree while the summary is not. Editing the summary "
@@ -911,12 +794,12 @@ app.add_typer(summary_app, name="summary")
         "the changed concepts and the summary still holds, run this instead: it "
         "writes one ack file under .okf/.acks/ (at: the UTC time to the second, "
         "against: those ids, less any deleted since), removes the ack files "
-        "that were there, and the summary leaves the list. Commit it with the "
+        "that were there, and the warning goes. Commit it with the "
         "concepts. Each ack file has its own name, so two branches that both "
         "ack merge without a conflict (ADR 0048). It also removes a checked "
         "block from the summary's front matter, which kmctl wrote before. It is "
-        "an agent's word, not a person's review, which is kmctl verify (ADR "
-        "0023, ADR 0027). When the summary is current it writes nothing.\n\n"
+        "an agent's word, not a person's review (ADR 0027). When the summary "
+        "is current it writes nothing.\n\n"
         "Exit 1, with the reason on stderr, when there is no .okf/summary.md, "
         "its front matter is unreadable or lacks type: summary, or there is no "
         "git history (not a repository, or a shallow clone)."
@@ -972,10 +855,11 @@ app.add_typer(decision_app, name="decision")
         "Examples:\n\n"
         "  kmctl decision accept 12\n\n"
         "  kmctl decision accept 0012 --by human:jasper --json\n\n"
-        "It sets the record's status from draft to stable, changes no other "
-        "line of the record, and prints who accepted it. kmctl check "
-        "--no-drafts then stops listing it.\n\n"
-        "Only a person accepts a decision (ADR 0050). An agent runs this only "
+        "It sets the record's status from draft to stable and adds a verified "
+        "entry naming the person and the UTC time (by: human:<id>, at), and "
+        "changes no other line of the record. kmctl check --no-drafts then "
+        "stops listing it.\n\n"
+        "Only a person accepts a decision (ADR 0068). An agent runs this only "
         "when the person named in --by has said yes to the record; CI never "
         "does. To drop a draft instead, delete its file and its line in "
         ".okf/decisions/index.md."
@@ -1000,8 +884,8 @@ def decision_accept(
             metavar="human:jasper",
             help=(
                 "The person who accepts it, as human:<id>: a name or email address. "
-                "Printed, and in --json. Default: human: and git's user.email; "
-                "anything not starting human: is refused."
+                "Written as the verified entry's by. Default: human: and the "
+                "login gh api user gives; anything not starting human: is refused."
             ),
         ),
     ] = None,
@@ -1010,11 +894,21 @@ def decision_accept(
         bool,
         typer.Option(
             "--json",
-            help="Print one JSON object (id, path, by), for scripts.",
+            help="Print one JSON object (id, path, by, at), for scripts.",
         ),
     ] = False,
 ) -> None:
-    """Accept a draft decision record: its status becomes stable."""
+    """Accept a draft decision record: its status becomes stable and a verified entry names the person."""
+    if by is None:
+        by = gh_person()
+    if by is None:
+        typer.echo(
+            "kmctl decision accept: refused: gh api user gave no login to name who "
+            "accepted it; sign in with gh auth login, or give --by human:<id>, "
+            "such as --by human:jasper",
+            err=True,
+        )
+        raise typer.Exit(1)
     try:
         result = accept_decision(path, number, by)
     except ConceptError as error:

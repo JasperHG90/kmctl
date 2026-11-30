@@ -84,7 +84,6 @@ def test_json_names_no_log_line(tmp_path: Path) -> None:
         ["decision", "accept", "2", "--by", "human:ada"],
         ["decision", "supersede", "2", "--by", "3"],
         ["mv", "decisions/0003-use-a-stream", "decisions/0004-use-a-stream"],
-        ["verify", "manifesto", "--by", "human:ada"],
     ]
     for i, words in enumerate(runs):
         result = CliRunner().invoke(app, [*words, "--path", root, "--json"])
@@ -93,3 +92,13 @@ def test_json_names_no_log_line(tmp_path: Path) -> None:
 
         assert result.exit_code == 0, (words, result.output)
         assert "log" not in result.stdout, (words, result.stdout)
+
+
+def test_help_lists_no_verify_verb() -> None:
+    """kmctl verify is gone (ADR 0067): neither --help nor any verb lists it."""
+    result = CliRunner().invoke(app, ["--help"], terminal_width=200)
+
+    assert result.exit_code == 0, result.output
+    assert not any(words[0] == "verify" for words in VERBS)
+    assert not re.search(r"\bverify\b", plain(result.stdout))
+    assert CliRunner().invoke(app, ["verify", "manifesto"]).exit_code != 0

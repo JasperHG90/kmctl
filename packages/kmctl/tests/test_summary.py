@@ -18,7 +18,7 @@ from kmctl import app
 from kmctl.kinds import SUMMARY_SECTIONS
 from kmctl.okf import field, front_matter
 from kmctl.scaffold import BLOCK, SUMMARY_LINE, SUMMARY_PROMPTS
-from kmctl.summary import ack
+from kmctl.summary import ack, changed_concepts, reason
 
 ROOT = Path(__file__).resolve().parents[3]
 SUMMARY = ".okf/summary.md"
@@ -91,7 +91,9 @@ def _due(root: Path) -> dict[str, list[str]]:
 
 
 def _summary_reasons(root: Path) -> list[str] | None:
-    return _due(root).get("summary")
+    """What kmctl check says changed since the summary, or None when it is current."""
+    changed = changed_concepts(root)
+    return [reason(changed)] if changed else None
 
 
 def _append(root: Path, rel: str, text: str) -> None:
@@ -317,8 +319,11 @@ def _acked_decision(root: Path) -> str:
 
 
 def _verify(root: Path, cid: str) -> None:
-    result = _invoke("verify", cid, "--by", "human:j", "--path", str(root))
-    assert result.exit_code == 0, result.output
+    """Add a person's verified entry to ``cid``'s front matter, as a hand edit would."""
+    path = root / f".okf/{cid}.md"
+    text = path.read_text(encoding="utf-8")
+    entry = "verified:\n  - by: human:j\n    at: 2026-10-19T10:00:00Z\n"
+    path.write_text(text.replace("\n---\n", f"\n{entry}---\n", 1), encoding="utf-8")
 
 
 def test_freshness_a_verify_is_no_change(tmp_path: Path) -> None:
@@ -739,7 +744,8 @@ def test_clears_ack_refuses_without_git(tmp_path: Path) -> None:
     assert (tmp_path / SUMMARY).read_bytes() == before
 
 
-def test_clears_never_unverified_or_stale_after(tmp_path: Path) -> None:
+def test_review_due_lists_the_summary_like_any_page(tmp_path: Path) -> None:
+    """ADR 0067: review due lists the summary for stale_after, never for concepts changed."""
     root = _init(tmp_path)
     path = root / SUMMARY
     path.write_text(
@@ -749,11 +755,11 @@ def test_clears_never_unverified_or_stale_after(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     _commit(root)
+    _new(root, "decision", "Use a queue")
+    _commit(root)
 
-    due = _due(root)
-
-    assert "summary" not in due
-    assert "manifesto" in due  # the same rules still list other concepts
+    assert _summary_reasons(root)
+    assert _due(root) == {"summary": ["stale_after passed"]}
 
 
 def test_clears_check_reports_a_stale_summary_without_failing(tmp_path: Path) -> None:
@@ -790,7 +796,7 @@ def test_ci_action_fails_on_a_stale_summary_unless_summary_pass(
     level = "warning" if mode == "pass" else "error"
     assert re.search(rf"{level}\s+summary\s+.*summary is behind", check)
     assert cid in check and "kmctl summary ack" in check
-    assert re.search(rf"due\s+summary\s+\(concepts changed: {re.escape(cid)}\)", due)
+    assert not re.search(r"due\s+summary", due)  # review due no longer lists it
     ack(root)
     _commit(root, "ack")
     proc, _ = _run_action(root, _kmctl_bin(tmp_path), tmp_path, extra)
@@ -802,15 +808,20 @@ def test_ci_action_lists_what_the_pull_request_made_due(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     root.mkdir()
     _init(root)
-    old = _new(root, "decision", "Use a queue")
+    for name in ("old.py", "new.py"):
+        (root / name).write_text("x = 1\n")
+    old = _new_with_source(root, "Use a queue", "old.py")
     _commit(root)
+    (root / "old.py").write_text("x = 2\n")
     ack(root)
-    _commit(root, "ack")
+    _commit(root, "main changed old.py")
     _git(root, "remote", "add", "origin", str(root))
     _git(root, "switch", "-q", "-c", "feature")
-    new = _new(root, "decision", "Use a cache")
+    new = _new_with_source(root, "Use a cache", "new.py")
     ack(root)
     _commit(root, "branch decision")
+    (root / "new.py").write_text("x = 2\n")
+    _commit(root, "branch changed new.py")
 
     proc, report = _run_action(
         root, _kmctl_bin(tmp_path), tmp_path, {"GITHUB_BASE_REF": "main"}
@@ -818,10 +829,29 @@ def test_ci_action_lists_what_the_pull_request_made_due(tmp_path: Path) -> None:
 
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "## Pages this pull request made due" in report
-    section = report.split("## Pages this pull request made due", 1)[1].split(
+    section, every = report.split("## Pages this pull request made due", 1)[1].split(
         "## kmctl review due", 1
-    )[0]
+    )
     assert new in section and old not in section
+    assert old in every and new in every
+
+
+def _new_with_source(root: Path, title: str, source: str) -> str:
+    """Add a decision with kmctl new and one --source; returns its id."""
+    result = _invoke(
+        "new",
+        "decision",
+        title,
+        "--description",
+        "One.",
+        "--source",
+        source,
+        "--path",
+        str(root),
+        "--json",
+    )
+    assert result.exit_code == 0, result.output
+    return json.loads(result.stdout)["id"]
 
 
 # r5: checked is a named extension field ----------------------------------------
@@ -1049,8 +1079,8 @@ def test_summary_has_no_nudge_verb() -> None:
     assert _invoke("summary", "nudge").exit_code != 0
 
 
-def test_base_keeps_the_summary_only_for_the_branch_concepts(tmp_path: Path) -> None:
-    """ADR 0055: with --base, the summary is listed when the branch changed a concept it names."""
+def test_base_never_lists_the_summary_for_the_branch_concepts(tmp_path: Path) -> None:
+    """ADR 0067: with --base, a concept the branch changed does not list the summary."""
     root = _init(tmp_path)
     main_cid = _new(root, "decision", "Use a queue")
     _commit(root, "main's decision, not acked")
@@ -1068,9 +1098,10 @@ def test_base_keeps_the_summary_only_for_the_branch_concepts(tmp_path: Path) -> 
     assert "summary" not in listed()
     branch_cid = _new(root, "decision", "Use a cache")
     _commit(root, "branch decision")
-    assert listed()["summary"] == [
+    assert _summary_reasons(root) == [
         f"concepts changed: {', '.join(sorted([main_cid, branch_cid]))}"
     ]
+    assert "summary" not in listed()
 
 
 def test_ci_action_lists_the_pages_without_fetching(tmp_path: Path) -> None:
@@ -1085,9 +1116,12 @@ def test_ci_action_lists_the_pages_without_fetching(tmp_path: Path) -> None:
     _git(root, "remote", "add", "origin", str(tmp_path / "unreachable"))
     _git(root, "update-ref", "refs/remotes/origin/main", "main")
     _git(root, "switch", "-q", "-c", "feature")
-    new = _new(root, "decision", "Use a cache")
+    (root / "app.py").write_text("x = 1\n")
+    new = _new_with_source(root, "Use a cache", "app.py")
     ack(root)
     _commit(root, "branch decision")
+    (root / "app.py").write_text("x = 2\n")
+    _commit(root, "branch changed app.py")
 
     proc, report = _run_action(
         root, _kmctl_bin(tmp_path), tmp_path, {"GITHUB_BASE_REF": "main"}

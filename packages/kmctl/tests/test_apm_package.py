@@ -93,7 +93,9 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: the pages a branch made due, and CI fails on a summary behind; okf-bundle:
 #: ADR 0058, a draft decision does not put the summary behind; okf-bundle:
 #: ADR 0059, kmctl verify takes a folder the person read in full; okf-bundle:
-#: ADR 0066, kmctl writes no log).
+#: ADR 0066, kmctl writes no log; docs-layout and okf-bundle: ADR 0067, no
+#: kmctl verify and review due compares a page with its own last commit, and
+#: ADR 0068, accept writes a verified entry).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -101,7 +103,7 @@ OLD_RULES = {
     ),
     "docs-layout": (
         ["docs/**", ".okf/**", "README.md"],
-        "e9cd2563e261f451a395a7ed25a737ee5aee5e509aef331886baf3525e63d2d8",
+        "1d4922d5e0fce252899148e3a13a65984f5348a833edd5d589f3d6bd8f8ef7dc",
     ),
     "manifesto-invariants": (
         [".okf/manifesto.md", "tests/**", "test/**"],
@@ -109,7 +111,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "1bd2dac05724e9f07b08fda874bde837ca60785358df95f4d603f4393f6317d9",
+        "c2de3b7e44d2020e65a744f9050ec8127e3a79b1c691515dd09b02ae22b31aba",
     ),
 }
 
@@ -208,6 +210,39 @@ def test_okf_bundle_rule_says_kmctl_writes_no_log() -> None:
         assert "No kmctl verb adds a line to `log.md`" in flat, path
         assert "Git history is the record" in flat, path
         assert "an existing `log.md` is left alone" in flat, path
+
+
+#: The surfaces kmctl ships to agents and CI: the rules (Claude Code and
+#: Antigravity copies), the skills and agent, the briefing, the CI script, the
+#: agent's prompt and the PR comment it renders.
+SHIPPED = (
+    *sorted(INSTRUCTIONS.glob("*.md")),
+    *sorted(AG_INSTRUCTIONS.glob("*.md")),
+    *sorted(p for p in DOT_APM.rglob("*.md") if "evals" not in p.parts),
+    PACKAGE.parent / "src" / "kmctl" / "briefing.py",
+    ROOT / "action" / "knowledge-ci.sh",
+    ROOT / "action" / "prompt.md",
+    ROOT / "action" / "agent.py",
+)
+
+
+@pytest.mark.parametrize("path", SHIPPED, ids=lambda p: p.relative_to(ROOT).as_posix())
+def test_no_shipped_surface_names_kmctl_verify(path: Path) -> None:
+    """kmctl verify is gone (ADR 0067), so nothing kmctl ships tells anyone to run it."""
+    assert "kmctl verify" not in " ".join(path.read_text().split()), path
+
+
+def test_okf_bundle_rules_say_accept_writes_verified() -> None:
+    """Every okf-bundle copy says accept writes verified; every okf-bundle and docs-layout copy compares a page with its own last commit."""
+    for folder in (INSTRUCTIONS, AG_INSTRUCTIONS):
+        bundle = " ".join((folder / "okf-bundle.instructions.md").read_text().split())
+        docs = " ".join((folder / "docs-layout.instructions.md").read_text().split())
+        assert "leaves the concept unverified" not in bundle, folder
+        assert "is written when a person accepts a decision" in bundle, folder
+        assert "makes a draft `stable` and adds a `verified` entry" in bundle, folder
+        assert "after the page's own last commit" in bundle, folder
+        assert "after the page's own last commit changes a source" in docs, folder
+        assert "newest `verified` entry" not in docs, folder
 
 
 def test_package_old_layout_is_gone() -> None:

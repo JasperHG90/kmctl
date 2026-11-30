@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.16.1
   at: 2026-11-26T08:25:25Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/review_due.py"
   - resource: "packages/kmctl/src/kmctl/verify.py"
@@ -69,3 +69,7 @@ We rejected two other ways:
 under it that `kmctl review due` lists, and a repository-root path with
 `.md`. Why that does not undo the `--base` rejection above is in
 [ADR 0059](0059-kmctl-verify-takes-a-folder-id.md).
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md).

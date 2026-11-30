@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.15.0
   at: 2026-11-23T09:58:36Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/accept.py"
   - resource: "packages/kmctl/src/kmctl/checks.py"
@@ -99,3 +99,7 @@ Rejected:
 ## Correction, 2026-11-30
 
 kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md).

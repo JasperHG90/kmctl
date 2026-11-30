@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.16.0
   at: 2026-11-24T17:06:53Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/review_due.py"
 verified:
@@ -62,3 +62,7 @@ We rejected three other ways:
   does.
 - The command reference says so under `kmctl review due` and
   `kmctl decision accept`.
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md).

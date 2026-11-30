@@ -239,14 +239,14 @@ the action's `drafts` input to `fail` to fail on drafts everywhere, or to
 It also runs `kmctl check --summary-current`, so the job fails when
 `.okf/summary.md` is behind the concepts that changed after it (ADR 0056).
 Update the summary, or run `kmctl summary ack` when it still holds, and push.
-A `kmctl verify` alone does not put the summary behind, and neither does a
-draft decision you add, edit or delete. Accepting the draft does (ADR 0058).
+A draft decision you add, edit or delete does not put the summary behind.
+Accepting the draft does (ADR 0058).
 Set the action's `summary` input to `pass` to only warn.
 
 On a pull request, the job summary first lists the pages that pull request
 made due, from `kmctl review due --base origin/BASE` (ADR 0055). Those are
-the pages to read before review. A person who checked them records it with
-one `kmctl verify ID ID ... --by human:<id>`.
+the pages to read before review. A committed edit that brings a page up to
+date takes it off the list.
 
 Run locally on the repository from the tutorial, with two decisions, the script behind this step
 writes this summary and exits 0:
@@ -264,9 +264,7 @@ all checks passed
 ## kmctl review due
 
 ```
-due     decisions/0001-keep-project-knowledge-in-an-okf-bundle  (unverified)
-due     decisions/0002-store-data-in-sqlite  (unverified)
-due     manifesto  (unverified)
+nothing is due for review
 ```
 ````
 
@@ -326,8 +324,7 @@ against, and has a finding only for a mismatch: the claim (`path:line`), the
 lines that contradict it and a suggested fix. For a stable decision the fix
 is a dated Correction section, a new draft decision that supersedes it, or a
 change to the code; for any other page, an edit. The summary ends with the
-pages that still hold, and the `kmctl verify ID ... --by human:<id>` command
-to record that once you have read them; the agent never runs it. The script
+pages that still hold. The script
 checks every citation: one that names a line the agent did not read or find
 by search goes back to the agent, and after five retries the run fails with
 no report. It writes its report to the job summary and keeps it as an
@@ -578,8 +575,7 @@ in the artifact.
 
 The comment is short: a count, one bullet per finding at or above
 `min_severity` (title, where, and one sentence), the pages that still hold,
-and a folded block with each fix, its evidence and the `kmctl verify`
-command for the holding pages. It says how many findings below
+and a folded block with each fix and its evidence. It says how many findings below
 `min_severity` it left out. Each later run posts a new comment, at the
 bottom of the thread where GitHub notifies people, and hides the previous
 audit comment as outdated, so earlier reports stay folded on the pull

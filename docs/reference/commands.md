@@ -30,7 +30,6 @@ package in this repository. Its commands are in
 | `kmctl schema` | Print the JSON Schema of one document kind, or list the kinds there are. |
 | `kmctl review` | Find knowledge that is due for review. Verbs: `due`. |
 | `kmctl review due` | List the concepts in `.okf/` and the pages in `docs/` that are due for review, with the reason for each. |
-| `kmctl verify` | Record that a person checked a concept or docs page, so `kmctl review due` drops it. |
 | `kmctl summary` | Keep `.okf/summary.md`, the bundle's first page, in step with its concepts. Verbs: `ack`. |
 | `kmctl summary ack` | Record that `.okf/summary.md` still holds after the concepts that changed since it. |
 | `kmctl new` | Create a `.okf/` concept or a `docs/` page with its structure. Needs a repository set up by `kmctl init`. |
@@ -346,44 +345,27 @@ List the concepts in `.okf/` and the pages in `docs/` that are due for
 review, with the reason for each. A source that resolves to no tracked file
 or folder is listed as a notice, not a reason.
 
-A concept is due when its `stale_after` has passed (`stale_after passed`),
-when it has no `verified` entry (`unverified`), when a commit after its
-verification commit changed one of its `sources` (`source changed: SOURCE`),
-or when such a commit changed the concept itself in its body or any front
-matter field other than `verified` and `stale_after`
-(`edited after verification`). In a decision record, a `status` that went
-from `draft` to `stable` is not an edit, so `kmctl decision accept` does not
-make a verified record due (ADR 0052). The verification commit is the oldest commit
-whose front matter holds the file's newest `verified` entry, so commit order
-decides, not dates, and a verification made on a branch survives a squash or
-rebase merge (ADR 0032). While that entry is not committed, nothing counts as
-changed after it, and a source edit counts only once it is committed.
+A page, a concept or a `docs/` page, is due when its `stale_after` has
+passed (`stale_after passed`), or when a commit after the page's own last
+commit changed one of its `sources` (`source changed: SOURCE`) (ADR 0067).
+Commit order decides, not dates (ADR 0032), and a source edit counts only
+once it is committed. Commit an edit to the page, once it matches what
+changed, and its `source changed` reasons go; move its `stale_after` ahead
+to clear `stale_after passed`. A `verified` entry plays no part: a page
+without one is not due for that, and a page with one is still compared with
+its own last commit.
 
-A `docs/` page is due when its `stale_after` has passed, or by the same
-`source changed` and `edited after verification` rules. A page with no
-`verified` entry is not due for that alone, and its sources are compared with
-the page's own last commit. A docs page's id is its path without `.md`, such as
-`docs/how-to/install`; a source resolves from the page's folder, then the
-repository root. The `README.md` indexes are left out.
-
-The summary, `.okf/summary.md`, is never listed as `unverified` or for
-`stale_after`. It is due, with the reason `concepts changed: ID, ...`, when
-a concept (the manifesto, a decision, practice, proposal, prototype
-`README.md` or architecture page) changed in a commit that no edit of the
-summary and no ack file has in its history, or is changed or new in the
-working tree while neither the summary nor an ack file is. A merge commit
-does not count as an edit of the summary, so after a merge, an edit one
-branch made after its own ack is still listed. Indexes, `log.md`,
-handoffs and the summary itself never count, and neither does a change
-that touches only `verified` and `stale_after`, the fields `kmctl verify`
-writes (ADR 0054). Editing the summary, or `kmctl summary ack`, clears it. Without full git history (no
-repository, or a shallow clone) it is not checked.
+A docs page's id is its path without `.md`, such as `docs/how-to/install`;
+a source resolves from the page's folder, then the repository root. The
+`README.md` indexes are left out. Handoffs are listed only once their
+`stale_after` has passed. The summary, `.okf/summary.md`, is a page like any
+other here; `kmctl check` says when it is behind its concepts (see
+`kmctl summary ack`).
 
 With `--base REF`, it lists only what the branch made due since it split
 from `REF` (the files `git diff REF...HEAD` names). It keeps a
-`source changed` reason for a source the branch changed, any other reason for
-a page the branch added or edited, and the summary when the branch changed a
-concept the summary's reason names (ADR 0055). Those are the pages to read
+`source changed` reason for a source the branch changed, and any other reason
+for a page the branch added or edited (ADR 0055). Those are the pages to read
 before review. kmctl's CI action shows this list on a pull request.
 
 | Option | Meaning | Default |
@@ -392,76 +374,29 @@ before review. kmctl's CI action shows this list on a pull request.
 | `--base REF` | List only what this branch made due since it split from `REF`, a branch or commit such as `origin/main`. | everything due |
 | `--json` | Print one JSON object (`due`, `notices`, `expired_handoffs`, `history_skipped`). | off |
 
-When anything is due, the text output ends with a `Next:` line naming
-`kmctl verify`, which clears ids once a person has checked them, and, when
-the summary is due, updating it or `kmctl summary ack`.
+When anything is due, the text output ends with a `Next:` line: update each
+page to match what changed and commit it, then `kmctl review due`.
 
 Exit code: 0, because being due is a report, not a failure. 2 when git
 cannot compare `HEAD` with `--base`: the ref names no commit, or the clone is
 shallow.
 
-### `kmctl verify`
-
-`kmctl verify ID [ID ...] --by human:<id>`
-
-`kmctl verify FOLDER --by human:<id>`
-
-Record that a person checked one or more concepts or docs pages, so
-`kmctl review due` drops them. Give every page the person checked in one
-command, such as the ones `kmctl review due --base origin/main` lists. Every
-id is checked before any file is written, so when one is refused, nothing is
-written; a page named twice, by its id or a folder, is verified once (ADR 0055).
-A folder, such as `decisions` or `docs/how-to`, verifies every page under it
-that `kmctl review due` lists, leaving out its index and any handoff; give it
-only once the person has read every page in it (ADR 0059). A path from the
-repository root with `.md`, such as `.okf/decisions/0001-x.md`, names the same
-page as its id, so a shell glob like `.okf/decisions/005*` works; a glob that
-picks up a folder's `index.md` is refused, and the refusal names the folder
-form. For each id, it appends `{by, at}` to the file's `verified` list, with `at` the
-current UTC time (`2026-10-17T21:30:00Z`), and changes no other line. A
-`verified` field written as one mapping or a flow list is extended in its
-place. The id then stays off
-`kmctl review due` until its `stale_after` passes, or a commit after the one
-that holds the new entry changes one of its `sources` or the file itself
-outside `verified` and `stale_after`. Commit the entry: until then, nothing
-counts as changed after it.
-
-Only a person verifies (ADR 0023). An agent runs it only when the person named
-in `--by` has read the content and asked for it, never on an audit verdict
-alone (ADR 0005). Fix a drifted concept's body first.
-
-A `verified` entry does not clear `stale_after passed`: when the file's
-`stale_after` has passed, give `--stale-after`, or the verb refuses.
-
-| Argument or option | Meaning | Default |
-|---|---|---|
-| `ID` | The id as `kmctl review due` prints it: a concept under `.okf/` without `.md` (`decisions/0001-x`, `manifesto`) or a docs page (`docs/how-to/install`); the same path from the repository root (`.okf/decisions/0001-x.md`); or a folder (`decisions`, `docs/how-to`) for every page in it. One or more; required. | |
-| `--by human:<id>` | The person who read it and confirms it: `human:` and a name or email address. Required. | |
-| `--stale-after WHEN` | A new `stale_after` for each file, in the forms `kmctl new --stale-after` takes. Required when a file's `stale_after` has passed. | none |
-| `--path DIR` | The repository to write in: an existing folder. | `.` |
-| `--json` | Print one JSON object (`id`, `path`, `by`, `at`, `stale_after`) per id, one per line. | off |
-
-Output: for each id, `verified ID by BY at AT (PATH)`, then
-`stale_after is now WHEN` when `--stale-after` was given; then
-`Next: kmctl review due`.
-
-A comment at the end of the `verified:` line, such as `verified: []  # none`,
-stays on that line.
-
-Exit code: 1 when kmctl refuses, with the reason on stderr: `--by` does not
-start with `human:`, the id names no page or folder of pages (or holds `..`),
-the id names a file `kmctl review due` never lists, such as a folder's
-`index.md`, the id is a handoff or the handoffs folder (handoffs are never
-verified), the front matter is unreadable or
-missing, `stale_after` has passed and no `--stale-after` is given, the
-`--stale-after` value is not in the future, or the `verified` field is in a
-form kmctl cannot extend (the refusal says to rewrite it as a block list).
-
 ### `kmctl summary ack`
 
 Record that `.okf/summary.md` still holds after the concepts that changed
-since it, so `kmctl review due` drops it. Run it when you have read the
-changed concepts and the summary needs no edit. It writes one ack file,
+since it, so `kmctl check` stops warning that it is behind. The summary is
+behind when a concept (the manifesto, a decision, practice, proposal,
+prototype `README.md` or architecture page) changed in a commit that no edit
+of the summary and no ack file has in its history, or is changed or new in
+the working tree while neither the summary nor an ack file is. A merge
+commit does not count as an edit of the summary, so after a merge, an edit
+one branch made after its own ack still counts. Indexes, `log.md`, handoffs
+and the summary itself never count, and neither does a change that touches
+only `verified` and `stale_after` (ADR 0054). Without full git history (no
+repository, or a shallow clone) it is not checked.
+
+Run it when you have read the changed concepts and the summary needs no
+edit; editing the summary clears it too. It writes one ack file,
 `.okf/.acks/TIME-DIGEST.yaml`:
 
 ```yaml
@@ -471,8 +406,8 @@ against:
   - decisions/0002-use-a-queue
 ```
 
-`at` is the UTC time to the second. `against` holds the ids that `kmctl review
-due` listed. A concept that is no longer in the bundle, such as a deleted one,
+`at` is the UTC time to the second. `against` holds the ids of the concepts
+that changed. A concept that is no longer in the bundle, such as a deleted one,
 is left out, and the list is `against: []` when every one was deleted.
 
 Each ack file has its own name: the time, and a digest of `HEAD` and the ids.
@@ -487,10 +422,10 @@ The command also deletes two things:
 
 It changes no other line and no other file. Commit the ack file with the
 concepts. A commit that changes an ack file counts like a commit that changes
-the summary, so the summary leaves the `kmctl review due` list.
+the summary, so the summary is no longer behind.
 
-An ack is an agent's word that the summary holds. It is not a person's review,
-which is `kmctl verify` (ADR 0023, ADR 0027). When the summary is current, the
+An ack is an agent's word that the summary holds. It is not a person's review
+(ADR 0027). When the summary is current, the
 command writes nothing and prints `nothing to ack`.
 
 
@@ -558,16 +493,26 @@ Exit code: 1 when kmctl refuses, with the reason on stderr.
 
 ### `kmctl decision accept`
 
-`kmctl decision accept NUMBER`
+`kmctl decision accept NUMBER [--by human:<id>]`
 
 Accept a draft decision record. Its `status` changes from `draft` to
-`stable`, no other line of the record changes, and the output names the
-person: `accepted decisions/0012-use-a-queue by human:jasper (PATH)`.
-`kmctl check --no-drafts` then stops listing it. A record verified before
-it was accepted stays verified: `kmctl review due` does not count the new
-`status` as an edit (ADR 0052).
+`stable`, and it gets one `verified` entry naming the person and the UTC time
+to the second:
 
-Only a person accepts a decision (ADR 0050). An agent runs this only when
+```yaml
+status: stable
+verified:
+  - by: human:jasper
+    at: 2026-11-30T12:00:00Z
+```
+
+No other line of the record changes, and nothing is written to `log.md`. The
+output names the person: `accepted decisions/0012-use-a-queue by human:jasper
+(PATH)`. `kmctl check --no-drafts` then stops listing it. Every way to
+accept a decision writes this entry through the same library function,
+`kmctl.accept.accept` (ADR 0068).
+
+Only a person accepts a decision (ADR 0068). An agent runs this only when
 the person named in `--by` has said yes to the record; CI never does. To
 drop a draft instead, delete its file and its line in
 `.okf/decisions/index.md`.
@@ -575,13 +520,14 @@ drop a draft instead, delete its file and its line in
 | Argument or option | Meaning | Default |
 |---|---|---|
 | `NUMBER` | The number of the draft decision, for example `12` or `0012`. Required. | |
-| `--by human:ID` | The person who accepts it: a name or email address after `human:`. Anything else is refused. | `human:` and git's `user.email` |
+| `--by human:ID` | The person who accepts it: a name or email address after `human:`, written as the entry's `by`. Anything else is refused. | `human:` and the login `gh api user` gives |
 | `--path DIR` | The repository to write in: an existing folder. | `.` |
-| `--json` | Print one JSON object (`id`, `path`, `by`). | off |
+| `--json` | Print one JSON object (`id`, `path`, `by`, `at`). | off |
 
 Exit code: 1 when kmctl refuses, with the reason on stderr: the record is
-missing or not a draft, `--by` is not a person, or git has no `user.email`
-and `--by` is left out.
+missing or not a draft, `--by` is not a person, its `verified` field is in a
+form kmctl cannot extend, or `--by` is left out and `gh api user` gives no
+login (gh is missing or not signed in; the refusal says to give `--by`).
 
 ### `kmctl decision supersede`
 

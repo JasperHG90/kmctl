@@ -74,10 +74,10 @@ that code changes.
 
 A `docs/` page may start with front matter holding only `description` (one
 line, also its index entry), `stale_after` (when to look at it again),
-`sources` (the files it describes) and, once someone has checked it against
-the code, `verified`. These are the OKF fields of those names; give a page
+`sources` (the files it describes) and `verified`, which an older kmctl
+wrote and review due no longer reads. These are the OKF fields of those names; give a page
 no other OKF field, and no `type`. `kmctl review due` lists a page once its
-`stale_after` passes, or a commit after the one that holds its newest
-`verified` entry (with none, after its own last commit) changes a source or,
-outside `verified` and `stale_after`, the page itself.
+`stale_after` passes, or a commit after the page's own last commit changes a
+source, whatever its `verified` entries say; a committed edit to the page
+clears that.
 </constraint>

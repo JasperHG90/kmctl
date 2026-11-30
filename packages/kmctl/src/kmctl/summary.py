@@ -9,9 +9,8 @@ nor an ack file is. History, not dates, decides: a concept committed together
 with the summary is covered, and so is one committed before it. After two
 branches merge, a concept that one branch changed after its own ack is still
 reported, because the other branch's ack never saw that change. A change
-that touches only the fields ``kmctl verify`` writes, ``verified`` and
-``stale_after``, is no change here: a person's check adds nothing the
-summary says (ADR 0054). Nor is a change to a decision that is a draft
+that touches only ``verified`` and ``stale_after`` is no change here: a
+person's check adds nothing the summary says (ADR 0054). Nor is a change to a decision that is a draft
 before and after it, such as adding, editing or deleting a draft: nobody has
 accepted that choice yet, and accepting it does count (ADR 0058). The concepts are the manifesto, decisions,
 practices, proposals, prototype READMEs and architecture pages; indexes,
@@ -22,8 +21,7 @@ practices, proposals, prototype READMEs and architecture pages; indexes,
 ``ack`` is how an agent says the summary is still right after a change: it
 writes one ack file under ``.okf/.acks/``, with a name no other ack has, so
 two branches that both ack never change the same bytes and merge without a
-conflict (ADR 0048). It claims no person's review; that is ``kmctl verify``
-(ADR 0023).
+conflict (ADR 0048). It claims no person's review.
 """
 
 import hashlib
@@ -37,7 +35,7 @@ from kmctl.concepts import _STAMP, ConceptError
 from kmctl.history import show
 from kmctl.kinds import DRAFT
 from kmctl.okf import BadFrontMatter, field, front_matter, split_front_matter
-from kmctl.verify import _block, outside_verify
+from kmctl.verified import _block, outside_verify
 
 #: The summary's path from the repository root, and its concept id.
 SUMMARY = ".okf/summary.md"
@@ -209,7 +207,7 @@ def _no_change(
     A change is a commit and a path from the repository's top folder, or
     None and a path for its state in the working tree. A commit is compared
     with its parent, the working tree with ``HEAD``. A change is none when it
-    touched only the fields kmctl verify writes (ADR 0054), or when the file
+    touched only ``verified`` and ``stale_after`` (ADR 0054), or when the file
     is a draft decision, or missing, on both sides of it (ADR 0058). Any
     other new or deleted file, or root commit, is a change.
     """
@@ -254,7 +252,7 @@ def _working(path: Path) -> str | None:
 
 
 def reason(changed: list[str]) -> str:
-    """The ``kmctl review due`` reason for a summary behind the concepts ``changed``."""
+    """What ``kmctl check`` says changed, for a summary behind the concepts ``changed``."""
     return "concepts changed: " + ", ".join(changed)
 
 

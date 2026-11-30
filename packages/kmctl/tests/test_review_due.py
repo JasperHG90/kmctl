@@ -1,18 +1,15 @@
+"""kmctl review due: each page against its own last commit, with no verified entry in play (ADR 0067)."""
+
 import json
 import os
 import subprocess
-from datetime import datetime
 from pathlib import Path
 
 import pytest
-import yaml
 from typer.testing import CliRunner, Result
 
 from kmctl import app
 from kmctl.accept import accept
-from kmctl.okf import as_datetime
-from kmctl.review_due import verification_commits
-from kmctl.verify import verify
 
 OLD = "2026-01-01T00:00:00+00:00"
 VERIFIED = "2026-06-01T00:00:00Z"
@@ -82,12 +79,19 @@ def test_due_stale_after(tmp_path: Path) -> None:
     assert _reasons(tmp_path) == {"stale": ["stale_after passed"]}
 
 
-def test_due_unverified(tmp_path: Path) -> None:
+def test_page_without_verified_is_not_due_for_that(tmp_path: Path) -> None:
     _repo(tmp_path)
     _concept(tmp_path, "new.md", verified=False)
+    _concept(
+        tmp_path,
+        "watched.md",
+        "sources:\n  - {id: s, resource: 'src/app.py'}\n",
+        verified=False,
+    )
+    _docs_page(tmp_path, "how-to/run.md", 'description: "Run it."\n')
     _commit(tmp_path)
 
-    assert _reasons(tmp_path) == {"new": ["unverified"]}
+    assert _reasons(tmp_path) == {}
 
 
 def test_due_source_changed_each_form(tmp_path: Path) -> None:
@@ -187,7 +191,7 @@ def test_shallow_clone_skips_history(tmp_path: Path) -> None:
 
 def test_exit_and_json(tmp_path: Path) -> None:
     _repo(tmp_path)
-    _concept(tmp_path, "new.md", verified=False)
+    _concept(tmp_path, "new.md", "stale_after: 2020-01-01T00:00:00Z\n", verified=False)
     _commit(tmp_path)
 
     result = _due(tmp_path)
@@ -262,18 +266,32 @@ def test_docs_page_source_changed_after_page_commit(tmp_path: Path) -> None:
     assert _reasons(tmp_path) == {}
 
 
-def test_docs_page_source_changed_after_verified(tmp_path: Path) -> None:
+@pytest.mark.parametrize("target", ["concept", "docs"])
+def test_old_verified_entry_source_changed_is_due_until_an_edit(
+    tmp_path: Path, target: str
+) -> None:
+    """A page whose verified entry predates a source change is due; an edit, not a new entry, clears it."""
     _repo(tmp_path)
-    _docs_page(
-        tmp_path,
-        "reference/app.md",
-        f"verified:\n  - {{by: 'human:j', at: '{VERIFIED}'}}\nsources:\n  - resource: src/app.py\n",
-    )
+    stamp = f"verified:\n  - {{by: 'human:j', at: '{VERIFIED}'}}\n"
+    if target == "concept":
+        pid, rel = "watched", ".okf/watched.md"
+        _concept(
+            tmp_path, "watched.md", "sources:\n  - {id: s, resource: 'src/app.py'}\n"
+        )
+    else:
+        pid, rel = "docs/reference/app", "docs/reference/app.md"
+        _docs_page(tmp_path, "reference/app.md", f"{stamp}sources:\n  - src/app.py\n")
     _commit(tmp_path, date=NEW)
     (tmp_path / "src/app.py").write_text("x = 2\n")
     _commit(tmp_path, date="2026-09-02T00:00:00+00:00")
 
-    assert _reasons(tmp_path) == {"docs/reference/app": ["source changed: src/app.py"]}
+    assert _reasons(tmp_path) == {pid: ["source changed: src/app.py"]}
+
+    page = tmp_path / rel
+    page.write_text(page.read_text() + "\nUpdated for x = 2.\n")
+    _commit(tmp_path)  # dated before the source change: the order still counts
+
+    assert _reasons(tmp_path) == {}
 
 
 def test_docs_page_without_okf(tmp_path: Path) -> None:
@@ -284,16 +302,17 @@ def test_docs_page_without_okf(tmp_path: Path) -> None:
     assert _reasons(tmp_path) == {"docs/how-to/old": ["stale_after passed"]}
 
 
-def test_due_listing_names_kmctl_verify(tmp_path: Path) -> None:
+def test_next_line_names_no_kmctl_verify(tmp_path: Path) -> None:
     _repo(tmp_path)
-    _concept(tmp_path, "new.md", verified=False)
+    _concept(tmp_path, "old.md", "stale_after: 2020-01-01T00:00:00Z\n")
     _commit(tmp_path)
 
-    last = _due(tmp_path).stdout.strip().splitlines()[-1]
+    out = _due(tmp_path).stdout
+    last = out.strip().splitlines()[-1]
 
     assert last.startswith("Next: ")
-    assert "kmctl verify ID ID ... --by human:" in last
-    assert "--stale-after" in last
+    assert last.endswith("kmctl review due")
+    assert "verify" not in out
 
 
 def test_nothing_due_names_no_verify(tmp_path: Path) -> None:
@@ -307,7 +326,7 @@ def test_nothing_due_names_no_verify(tmp_path: Path) -> None:
     )
     _commit(tmp_path)
 
-    assert "kmctl verify" not in _due(tmp_path).stdout
+    assert "verify" not in _due(tmp_path).stdout
 
 
 def test_json_keys_unchanged(tmp_path: Path) -> None:
@@ -321,19 +340,12 @@ def test_json_keys_unchanged(tmp_path: Path) -> None:
 
 
 # Commit order, not dates, decides (issues #17 and #18). These commit dates
-# run against the order on purpose: a landing is dated after the verification,
-# and a later change may carry an earlier date.
+# run against the order on purpose: a landing is dated after the edit, and a
+# later change may carry an earlier date.
 LANDED = "2026-09-01T00:00:00+00:00"
 CONCEPT = ("decisions/use-app", ".okf/decisions/use-app.md")
 PAGE = ("docs/reference/app", "docs/reference/app.md")
 LANDINGS = ("squash", "rebase", "merge")
-
-
-def _verify(root: Path, cid: str, at: str, stale_after: str | None = None) -> None:
-    """Record a person's verified entry for ``cid`` at the time ``at``, as kmctl verify does."""
-    verify(
-        root, cid, "human:j", stale_after=stale_after, now=datetime.fromisoformat(at)
-    )
 
 
 def _file(root: Path, target: tuple[str, str]) -> None:
@@ -353,24 +365,21 @@ def _file(root: Path, target: tuple[str, str]) -> None:
         )
 
 
-def _verified(root: Path, target: tuple[str, str]) -> None:
-    """A repository where ``target`` is committed, then verified in a commit of its own."""
-    _repo(root)
-    _file(root, target)
-    _commit(root)
-    _verify(root, target[0], VERIFIED)
-    _commit(root, date=VERIFIED)
+def _edit(root: Path, rel: str) -> None:
+    """Append a line to the body of the file at ``rel``."""
+    path = root / rel
+    path.write_text(path.read_text() + "\nEdited.\n")
 
 
 def _landed(root: Path, how: str, target: tuple[str, str]) -> None:
-    """Issue #17: ``target`` is verified on a branch after its source changed, then lands by ``how``."""
+    """Issue #17: ``target`` is edited on a branch after its source changed, then lands by ``how``."""
     _repo(root)
     _file(root, target)
     _commit(root)
     _git(root, "switch", "-q", "-c", "feature")
     (root / "src/app.py").write_text("x = 2\n")
     _commit(root)
-    _verify(root, target[0], VERIFIED)
+    _edit(root, target[1])
     _commit(root, date=VERIFIED)
     _git(root, "switch", "-q", "main")
     _write(root, "other.txt", "main moved on\n")
@@ -387,290 +396,111 @@ def _landed(root: Path, how: str, target: tuple[str, str]) -> None:
         _git(root, "merge", "-q", "--no-ff", "-m", "merge", "feature", date=LANDED)
 
 
+@pytest.mark.parametrize("target", [CONCEPT, PAGE], ids=["concept", "docs"])
 @pytest.mark.parametrize("how", LANDINGS)
-def test_not_due_after_landing(tmp_path: Path, how: str) -> None:
-    _landed(tmp_path, how, CONCEPT)
+def test_not_due_after_landing(
+    tmp_path: Path, how: str, target: tuple[str, str]
+) -> None:
+    _landed(tmp_path, how, target)
 
     assert _reasons(tmp_path) == {}
 
 
+@pytest.mark.parametrize("target", [CONCEPT, PAGE], ids=["concept", "docs"])
 @pytest.mark.parametrize("how", LANDINGS)
-def test_source_changed_after_verification(tmp_path: Path, how: str) -> None:
-    _landed(tmp_path, how, CONCEPT)
+def test_source_changed_after_landing(
+    tmp_path: Path, how: str, target: tuple[str, str]
+) -> None:
+    _landed(tmp_path, how, target)
     (tmp_path / "src/app.py").write_text("x = 3\n")
-    _commit(tmp_path)  # dated before the verification: the order still counts
+    _commit(tmp_path)  # dated before the landing: the order still counts
 
-    assert _reasons(tmp_path) == {CONCEPT[0]: ["source changed: src/app.py"]}
-
-
-def _edit(root: Path, rel: str, edit: str) -> None:
-    """Change the file at ``rel``: append to its body, or change its description."""
-    path = root / rel
-    text = path.read_text()
-    if edit == "body":
-        new = text + "\nEdited after verification.\n"
-    else:
-        new = text.replace('description: "A', 'description: "Another', 1)
-    assert new != text
-    path.write_text(new)
+    assert _reasons(tmp_path) == {target[0]: ["source changed: src/app.py"]}
 
 
-@pytest.mark.parametrize("edit", ["body", "description"])
-def test_edited_after_verification(tmp_path: Path, edit: str) -> None:
-    _verified(tmp_path, CONCEPT)
-    _edit(tmp_path, CONCEPT[1], edit)
-    _commit(tmp_path)
-
-    assert _reasons(tmp_path) == {CONCEPT[0]: ["edited after verification"]}
-
-
-def test_edited_after_verification_with_source_change(tmp_path: Path) -> None:
-    _verified(tmp_path, CONCEPT)
-    _edit(tmp_path, CONCEPT[1], "body")
+@pytest.mark.parametrize("target", [CONCEPT, PAGE], ids=["concept", "docs"])
+def test_baseline_is_the_page_own_last_commit(
+    tmp_path: Path, target: tuple[str, str]
+) -> None:
+    _repo(tmp_path)
+    _file(tmp_path, target)
+    _commit(tmp_path, date=NEW)
     (tmp_path / "src/app.py").write_text("x = 2\n")
+    _commit(tmp_path)  # dated before the page's commit, but made after it
+
+    assert _reasons(tmp_path) == {target[0]: ["source changed: src/app.py"]}
+
+
+@pytest.mark.parametrize("target", [CONCEPT, PAGE], ids=["concept", "docs"])
+def test_never_edited_after_verification(
+    tmp_path: Path, target: tuple[str, str]
+) -> None:
+    """An edit after a verified entry is no reason: no page is listed as edited after verification."""
+    _repo(tmp_path)
+    _file(tmp_path, target)
+    path = tmp_path / target[1]
+    path.write_text(
+        path.read_text().replace(
+            "sources:",
+            f"verified:\n  - {{by: 'human:j', at: '{VERIFIED}'}}\nsources:",
+            1,
+        )
+    )
+    _commit(tmp_path)
+    _edit(tmp_path, target[1])
     _commit(tmp_path, date=NEW)
 
-    assert _reasons(tmp_path) == {
-        CONCEPT[0]: ["source changed: src/app.py", "edited after verification"]
-    }
+    data = _data(tmp_path)
+
+    assert data["due"] == []
+    assert "edited after verification" not in json.dumps(data)
+
+
+def test_an_uncommitted_edit_does_not_clear_a_page(tmp_path: Path) -> None:
+    _repo(tmp_path)
+    _file(tmp_path, CONCEPT)
+    _commit(tmp_path)
+    (tmp_path / "src/app.py").write_text("x = 2\n")
+    _commit(tmp_path, date=NEW)
+    _edit(tmp_path, CONCEPT[1])
+
+    assert _reasons(tmp_path) == {CONCEPT[0]: ["source changed: src/app.py"]}
 
 
 DECISION = ("decisions/0001-use-app", ".okf/decisions/0001-use-app.md")
 
 
-def _decision(root: Path, status: str, kind: str = "decision") -> None:
-    """Write the record DECISION with ``status``, unverified, as ``kmctl new decision`` would."""
+def test_accepting_a_draft_clears_its_source_changed(tmp_path: Path) -> None:
+    """Accepting a draft edits the record, so a source change before it no longer counts."""
+    _repo(tmp_path)
     _write(
-        root,
+        tmp_path,
         DECISION[1],
-        f'---\ntype: {kind}\ntitle: "ADR 0001: Use app"\ndescription: "We use app."\n'
-        f"tags: [decision]\nstatus: {status}\n---\n\n# ADR 0001: Use app\n",
+        '---\ntype: decision\ntitle: "ADR 0001: Use app"\ndescription: "We use app."\n'
+        "tags: [decision]\nstatus: draft\nsources:\n  - {id: s, resource: 'src/app.py'}\n"
+        "---\n\n# ADR 0001: Use app\n",
     )
-
-
-def _verified_draft(root: Path, kind: str = "decision") -> None:
-    """A repository with a draft record of type ``kind``, verified in a commit of its own."""
-    _repo(root)
-    _decision(root, "draft", kind)
-    _commit(root)
-    _verify(root, DECISION[0], VERIFIED)
-    _commit(root, date=VERIFIED)
-
-
-def test_accepting_a_verified_draft_is_not_an_edit(tmp_path: Path) -> None:
-    _verified_draft(tmp_path)
-    accept(tmp_path, "1", by="human:j")
-    _commit(tmp_path, date=NEW)
-
-    assert "stable" in (tmp_path / DECISION[1]).read_text()
-    assert _reasons(tmp_path) == {}
-
-
-def test_accepting_and_editing_a_draft_is_an_edit(tmp_path: Path) -> None:
-    _verified_draft(tmp_path)
-    accept(tmp_path, "1", by="human:j")
-    _edit(tmp_path, DECISION[1], "body")
-    _commit(tmp_path, date=NEW)
-
-    assert _reasons(tmp_path) == {DECISION[0]: ["edited after verification"]}
-
-
-def test_a_stable_decision_made_a_draft_again_is_an_edit(tmp_path: Path) -> None:
-    _repo(tmp_path)
-    _decision(tmp_path, "stable")
     _commit(tmp_path)
-    _verify(tmp_path, DECISION[0], VERIFIED)
-    _commit(tmp_path, date=VERIFIED)
-    path = tmp_path / DECISION[1]
-    path.write_text(path.read_text().replace("status: stable", "status: draft"))
-    _commit(tmp_path, date=NEW)
-
-    assert _reasons(tmp_path) == {DECISION[0]: ["edited after verification"]}
-
-
-def test_a_draft_made_stable_outside_a_decision_is_an_edit(tmp_path: Path) -> None:
-    _verified_draft(tmp_path, kind="practice")
-    path = tmp_path / DECISION[1]
-    path.write_text(path.read_text().replace("status: draft", "status: stable"))
-    _commit(tmp_path, date=NEW)
-
-    assert _reasons(tmp_path) == {DECISION[0]: ["edited after verification"]}
-
-
-@pytest.mark.parametrize("stale_after", [None, "2999-01-01"])
-def test_verify_only_commit(tmp_path: Path, stale_after: str | None) -> None:
-    _verified(tmp_path, CONCEPT)
-    _edit(tmp_path, CONCEPT[1], "body")
     (tmp_path / "src/app.py").write_text("x = 2\n")
     _commit(tmp_path, date=NEW)
-    _verify(tmp_path, CONCEPT[0], NEW, stale_after)
-    _commit(tmp_path)  # dated before both: only the order counts
+    assert _reasons(tmp_path) == {DECISION[0]: ["source changed: src/app.py"]}
 
-    assert _reasons(tmp_path) == {}
-
-
-def test_verify_only_commit_not_made_yet_counts_nothing(tmp_path: Path) -> None:
-    _verified(tmp_path, CONCEPT)
-    (tmp_path / "src/app.py").write_text("x = 2\n")
-    _commit(tmp_path, date=NEW)
-    _verify(tmp_path, CONCEPT[0], NEW)
-
-    assert _reasons(tmp_path) == {}
-
-
-def test_verify_only_commit_never_made_counts_nothing(tmp_path: Path) -> None:
-    _repo(tmp_path)
-    _file(tmp_path, CONCEPT)
-    _commit(tmp_path)
-    _verify(tmp_path, CONCEPT[0], VERIFIED)
-    (tmp_path / "src/app.py").write_text("x = 2\n")
-    _commit(tmp_path, date=NEW)
-
-    assert _reasons(tmp_path) == {}
-
-
-@pytest.mark.parametrize("how", LANDINGS)
-def test_docs_page_not_due_after_landing(tmp_path: Path, how: str) -> None:
-    _landed(tmp_path, how, PAGE)
-
-    assert _reasons(tmp_path) == {}
-
-    (tmp_path / "src/app.py").write_text("x = 3\n")
-    _commit(tmp_path)
-
-    assert _reasons(tmp_path) == {PAGE[0]: ["source changed: src/app.py"]}
-
-
-@pytest.mark.parametrize("edit", ["body", "description"])
-def test_docs_page_edited_after_verification(tmp_path: Path, edit: str) -> None:
-    _verified(tmp_path, PAGE)
-    _edit(tmp_path, PAGE[1], edit)
-    _commit(tmp_path)
-
-    assert _reasons(tmp_path) == {PAGE[0]: ["edited after verification"]}
-
-
-@pytest.mark.parametrize("stale_after", [None, "2999-01-01"])
-def test_docs_page_verify_only_commit(tmp_path: Path, stale_after: str | None) -> None:
-    _verified(tmp_path, PAGE)
-    _edit(tmp_path, PAGE[1], "body")
-    (tmp_path / "src/app.py").write_text("x = 2\n")
-    _commit(tmp_path, date=NEW)
-    _verify(tmp_path, PAGE[0], NEW, stale_after)
+    accept(tmp_path, "1", "human:j")
     _commit(tmp_path)
 
     assert _reasons(tmp_path) == {}
-
-
-def test_docs_page_unverified_baseline_by_commit(tmp_path: Path) -> None:
-    _repo(tmp_path)
-    _file(tmp_path, PAGE)
-    _commit(tmp_path, date=NEW)
-    (tmp_path / "src/app.py").write_text("x = 2\n")
-    _commit(tmp_path)  # dated before the page's commit, but made after it
-
-    assert _reasons(tmp_path) == {PAGE[0]: ["source changed: src/app.py"]}
-
-
-def _per_file(root: Path, rel: str, newest: datetime) -> str | None:
-    """The verification commit by one ``git log`` of ``rel`` alone, as a reference."""
-    log = subprocess.run(
-        ["git", "log", "--format=%H", "--", rel],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
-    found = None
-    for commit in log:
-        shown = subprocess.run(
-            ["git", "show", f"{commit}:{rel}"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if shown.returncode == 0 and newest in _holds(shown.stdout):
-            found = commit  # the log is newest first, so the last one is the oldest
-    return found
-
-
-def _holds(text: str) -> list[datetime]:
-    meta = yaml.safe_load(text.split("\n---", 1)[0].removeprefix("---\n")) or {}
-    entries = meta.get("verified") or []
-    return [as_datetime(e["at"]) for e in entries]
-
-
-def test_batched_walk_matches_per_file_log(tmp_path: Path) -> None:
-    _repo(tmp_path)
-    for name in ("a", "b", "c", "d", "old"):
-        _concept(tmp_path, f"{name}.md", verified=False)
-    _commit(tmp_path)
-    day = iter(range(1, 31))
-
-    def commit() -> None:
-        _commit(tmp_path, date=f"2026-06-{next(day):02d}T00:00:00+00:00")
-
-    def verify_now(cid: str) -> None:
-        _verify(tmp_path, cid, f"2026-07-{next(day):02d}T00:00:00+00:00")
-
-    # A merge commit: the branch verifies a, main verifies b. Both log it, so
-    # the merge keeps main's .okf/log.md.
-    _git(tmp_path, "switch", "-q", "-c", "feature")
-    verify_now("a")
-    commit()
-    _git(tmp_path, "switch", "-q", "main")
-    verify_now("b")
-    commit()
-    _git(tmp_path, "merge", "-q", "--no-ff", "-X", "ours", "-m", "merge", "feature")
-    # A merge whose conflict resolution adds the verified entry to c.
-    _git(tmp_path, "switch", "-q", "-c", "side")
-    _edit(tmp_path, ".okf/c.md", "body")
-    commit()
-    _git(tmp_path, "switch", "-q", "main")
-    (tmp_path / ".okf/c.md").write_text(
-        (tmp_path / ".okf/c.md").read_text() + "\nMain.\n"
-    )
-    commit()
-    subprocess.run(
-        ["git", "merge", "-q", "side"], cwd=tmp_path, capture_output=True, check=False
-    )
-    _concept(tmp_path, "c.md", verified=False)
-    verify_now("c")
-    commit()
-    # A rename: old is verified, then moved to renamed.md unchanged.
-    verify_now("old")
-    commit()
-    _git(tmp_path, "mv", ".okf/old.md", ".okf/renamed.md")
-    commit()
-    # d is verified twice; the newest entry is the one that counts.
-    verify_now("d")
-    commit()
-    verify_now("d")
-    commit()
-
-    newest = {
-        f".okf/{name}.md": max(_holds((tmp_path / f".okf/{name}.md").read_text()))
-        for name in ("a", "b", "c", "d", "renamed")
-    }
-    per_file = {rel: _per_file(tmp_path, rel, at) for rel, at in newest.items()}
-
-    assert verification_commits(tmp_path, newest) == per_file
-    assert all(per_file.values())
 
 
 def test_docs_page_with_a_spaced_path_deleted_in_history(tmp_path: Path) -> None:
     _repo(tmp_path)
     rel = "docs/how/my page.md"
-    _write(
-        tmp_path,
-        rel,
-        f"---\nverified:\n  - {{by: 'human:j', at: '{VERIFIED}'}}\n---\n\n# Page\n",
-    )
+    _write(tmp_path, rel, "---\nsources:\n  - src/app.py\n---\n\n# Page\n")
     _commit(tmp_path)
     _git(tmp_path, "rm", "-q", rel)
     _commit(tmp_path)
-    _git(tmp_path, "checkout", "HEAD~1", "--", rel)
+    (tmp_path / "src/app.py").write_text("x = 2\n")
+    _commit(tmp_path)
+    _git(tmp_path, "checkout", "HEAD~2", "--", rel)
     _commit(tmp_path)
 
     result = _due(tmp_path, "--json")
@@ -679,13 +509,62 @@ def test_docs_page_with_a_spaced_path_deleted_in_history(tmp_path: Path) -> None
     assert json.loads(result.stdout)["due"] == []
 
 
+# The summary is a page like any other: no concepts changed reason ------------
+
+SUMMARY_PAGE = (
+    '---\ntype: summary\ntitle: "Summary"\ndescription: "What the bundle says."\n'
+    "tags: [summary]\n{extra}---\n\n# Summary\n"
+)
+
+
+def _summary(root: Path, extra: str = "") -> None:
+    """Write .okf/summary.md with ``extra`` front matter lines."""
+    _write(root, ".okf/summary.md", SUMMARY_PAGE.format(extra=extra))
+
+
+@pytest.mark.parametrize("base", [False, True], ids=["all", "base"])
+def test_summary_never_listed_with_concepts_changed(tmp_path: Path, base: bool) -> None:
+    _repo(tmp_path)
+    _summary(tmp_path)
+    _commit(tmp_path)
+    _git(tmp_path, "switch", "-q", "-c", "feature")
+    _concept(tmp_path, "decisions/new.md")
+    _commit(tmp_path, date=NEW)
+    _concept(tmp_path, "decisions/newer.md")  # and one in the working tree
+
+    data = json.loads(
+        _due(tmp_path, *(["--base", "main"] if base else []), "--json").stdout
+    )
+
+    assert data["due"] == []
+    assert "concepts changed" not in json.dumps(data)
+
+
+def test_summary_listed_for_stale_after_passed(tmp_path: Path) -> None:
+    _repo(tmp_path)
+    _summary(tmp_path, "stale_after: 2020-01-01T00:00:00Z\n")
+    _commit(tmp_path)
+
+    assert _reasons(tmp_path) == {"summary": ["stale_after passed"]}
+
+
+def test_summary_listed_for_a_changed_source(tmp_path: Path) -> None:
+    _repo(tmp_path)
+    _summary(tmp_path, "sources:\n  - {id: s, resource: 'src/app.py'}\n")
+    _commit(tmp_path)
+    (tmp_path / "src/app.py").write_text("x = 2\n")
+    _commit(tmp_path, date=NEW)
+
+    assert _reasons(tmp_path) == {"summary": ["source changed: src/app.py"]}
+
+
 # ADR 0055: --base keeps what the branch made due ----------------------------
 
 
 def _branch_repo(root: Path) -> None:
-    """main: an unverified concept, and a verified one with src/app.py as source; then a branch."""
+    """main: a stale concept, and one with src/app.py as source; then a branch."""
     _repo(root)
-    _concept(root, "old.md", verified=False)
+    _concept(root, "old.md", "stale_after: 2020-01-01T00:00:00Z\n", verified=False)
     _concept(root, "watched.md", "sources:\n  - {id: s, resource: 'src/app.py'}\n")
     _commit(root)
     _git(root, "switch", "-q", "-c", "feature")
@@ -693,16 +572,16 @@ def _branch_repo(root: Path) -> None:
 
 def test_base_lists_only_what_the_branch_made_due(tmp_path: Path) -> None:
     _branch_repo(tmp_path)
-    _concept(tmp_path, "new.md", verified=False)
+    _concept(tmp_path, "new.md", "stale_after: 2020-01-01T00:00:00Z\n", verified=False)
     (tmp_path / "src/app.py").write_text("x = 2\n")
     _commit(tmp_path, date=NEW)
 
     every = _reasons(tmp_path)
     data = json.loads(_due(tmp_path, "--base", "main", "--json").stdout)
 
-    assert {"old", "new", "watched"} <= set(every)
+    assert set(every) == {"old", "new", "watched"}
     assert {d["id"]: d["reasons"] for d in data["due"]} == {
-        "new": ["unverified"],
+        "new": ["stale_after passed"],
         "watched": ["source changed: src/app.py"],
     }
 
@@ -724,17 +603,18 @@ def test_base_leaves_out_what_main_made_due(tmp_path: Path) -> None:
     assert "nothing this branch changed since main is due for review" in result.stdout
 
 
-def test_base_keeps_an_edit_after_verification_on_the_branch(tmp_path: Path) -> None:
+def test_base_an_edit_on_the_branch_clears_a_page(tmp_path: Path) -> None:
     _branch_repo(tmp_path)
-    path = tmp_path / ".okf/watched.md"
-    path.write_text(path.read_text() + "\nEdited.\n")
+    (tmp_path / "src/app.py").write_text("x = 2\n")
+    _commit(tmp_path, date=NEW)
+    assert "watched" in _reasons(tmp_path)
+    _edit(tmp_path, ".okf/watched.md")
     _commit(tmp_path, date=NEW)
 
     data = json.loads(_due(tmp_path, "--base", "main", "--json").stdout)
 
-    assert {d["id"]: d["reasons"] for d in data["due"]} == {
-        "watched": ["edited after verification"]
-    }
+    assert data["due"] == []
+    assert "watched" not in _reasons(tmp_path)
 
 
 def test_base_that_git_cannot_compare_exits_2(tmp_path: Path) -> None:
@@ -744,3 +624,20 @@ def test_base_that_git_cannot_compare_exits_2(tmp_path: Path) -> None:
 
     assert result.exit_code == 2
     assert "no-such-branch" in result.output
+
+
+def test_this_repository_lists_only_source_changed_or_stale() -> None:
+    """On this repository, every reason is a changed source or a passed stale_after (ADR 0067).
+
+    The exact list moves with every commit that touches a source, so the
+    test pins the kinds of reason rather than the ids.
+    """
+    root = Path(__file__).resolve().parents[3]
+
+    data = _data(root)
+
+    reasons = [r for d in data["due"] for r in d["reasons"]]
+    assert all(
+        r.startswith("source changed: ") or r == "stale_after passed" for r in reasons
+    ), reasons
+    assert "summary" not in {d["id"] for d in data["due"]}

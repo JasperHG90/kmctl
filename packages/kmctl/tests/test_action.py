@@ -59,7 +59,8 @@ def _repo(path: Path, *, broken: bool = False, due: bool = False) -> Path:
             (okf / "index.md").read_text() + "\n- [Note](note.md): a note.\n"
         )
         (okf / "note.md").write_text(
-            '---\ntype: note\ntitle: "N"\ndescription: "N."\n---\n'
+            '---\ntype: note\ntitle: "N"\ndescription: "N."\n'
+            "stale_after: 2020-01-01T00:00:00Z\n---\n"
         )
     _git(path, "add", "-A")
     _git(path, "commit", "-q", "-m", "c")
