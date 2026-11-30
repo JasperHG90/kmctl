@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-quality",
-  "plan_hash": "98b1a1daecd2bf4249381d10adf2e9e1d5ff05f35f82947abaf773a53bb3bada",
+  "plan_hash": "ff2327b0b952a0939cdd818047eda47215aafc782787df3561a35d85092dc332",
   "problems": [
     {
       "id": "P1",
@@ -35,11 +35,9 @@
       "needs_index": [],
       "touches": [
         "new:.okf/prototypes/decision-quality/scripts/select.py",
-        "new:.okf/prototypes/decision-quality/scripts/drafts.py",
-        ".okf/prototypes/decision-gaps/results/units.jsonl",
-        ".okf/prototypes/decision-gaps/scripts/hide.py"
+        "new:.okf/prototypes/decision-quality/scripts/drafts.py"
       ],
-      "checked_by": "`new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit, taken from the spike rewrite where one exists; rerunning `select.py` gives the same file",
+      "checked_by": "`new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit that has something to draft from (a hidden ADR, a spike rewrite or a judge claim), taken from the spike rewrite where one exists, and none for the 4 plain negatives; rerunning `select.py` gives the same file",
       "seen_by": "operator"
     },
     {
@@ -57,7 +55,8 @@
         0
       ],
       "touches": [
-        "new:.okf/prototypes/decision-quality/scripts/label.py"
+        "new:.okf/prototypes/decision-quality/scripts/label.py",
+        "new:tests/test_decision_quality_prototype.py"
       ],
       "checked_by": "a test in `new:tests/test_decision_quality_prototype.py` posts an answer of each kind to the server on a temporary copy and finds it saved in `gold.json`; the operator's real labels for (1) to (3), then (4), are in `new:.okf/prototypes/decision-quality/results/gold.json` marked `human:`",
       "seen_by": "operator"
@@ -77,13 +76,9 @@
         0
       ],
       "touches": [
-        "new:.okf/prototypes/decision-quality/scripts/run_arm.py",
-        "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
-        "packages/kmctl/src/kmctl/scaffold.py",
-        "packages/kmctl/src/kmctl/briefing.py",
-        "packages/kmctl/src/kmctl/concepts.py"
+        "new:.okf/prototypes/decision-quality/scripts/run_arm.py"
       ],
-      "checked_by": "`new:.okf/prototypes/decision-quality/results/baseline/context.md` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each",
+      "checked_by": "`new:.okf/prototypes/decision-quality/results/baseline/context.md` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)",
       "seen_by": "operator"
     },
     {
@@ -104,7 +99,8 @@
       ],
       "touches": [
         "new:.okf/prototypes/decision-quality/scripts/match.py",
-        "new:.okf/prototypes/decision-quality/scripts/score.py"
+        "new:.okf/prototypes/decision-quality/scripts/score.py",
+        "new:.okf/prototypes/decision-quality/results/baseline/scores.json"
       ],
       "checked_by": "score.py prints judge agreement with the operator's (4) and the Spearman rho of each readability candidate with (3), and marks a metric unvalidated when it misses its bar (85%, 0.6)",
       "seen_by": "operator"
