@@ -3,7 +3,7 @@
   "slug": "kmctl-thin-cli",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -28,8 +28,27 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
-  "plan_hash": "d61072099a3d4aa7ae8413836725ba75e9d38d1ab5dd41fd3b1f70404a8385ec",
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "6537a2692da2146bb046aba7044442cc1e7736a42b33043d2b0ef00bcde42446",
+    "started_at": "2026-11-30T13:18:05+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
+  "plan_hash": "6537a2692da2146bb046aba7044442cc1e7736a42b33043d2b0ef00bcde42446",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [
@@ -47,5 +66,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:17:36+00:00"
+  "at": "2026-11-30T13:18:05+00:00"
 }
