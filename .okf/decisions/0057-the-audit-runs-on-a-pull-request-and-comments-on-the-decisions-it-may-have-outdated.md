@@ -17,6 +17,8 @@ verified:
     at: 2026-11-27T20:41:20Z
   - by: human:jasper
     at: 2026-11-29T10:15:20Z
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # ADR 0057: The audit runs on a pull request and comments on the decisions it may have outdated

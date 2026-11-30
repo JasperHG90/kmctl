@@ -10,6 +10,9 @@ status: draft
 sources:
   - resource: "action/agent.py"
   - resource: ".github/workflows/knowledge-audit.yml"
+verified:
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # ADR 0065: The agent traces over plain OTLP to any collector

@@ -9,6 +9,9 @@ generated:
 status: draft
 sources:
   - resource: ".github/workflows/knowledge-audit.yml"
+verified:
+  - by: human:jasper
+    at: 2026-11-30T06:42:35Z
 ---
 
 # ADR 0064: The audit job reaches Bifrost over the lab tailnet

@@ -501,3 +501,16 @@
 - Verified `summary` (human:jasper).
 - Added `decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet` with `kmctl new decision`.
 - Added `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` with `kmctl new decision`.
+
+## 2026-11-30
+
+- Verified `architecture/overview` (human:jasper).
+- Verified `decisions/0025-the-starter-template-lives-in-kmctl-and-shares-its-release-tags` (human:jasper).
+- Verified `decisions/0046-kmctl-works-from-code-toward-knowledge-and-kmaudit-from-knowledge-toward-code` (human:jasper).
+- Verified `decisions/0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated` (human:jasper).
+- Verified `decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed` (human:jasper).
+- Verified `decisions/0061-the-reread-runs-on-demand-on-a-ready-pull-request` (human:jasper).
+- Verified `decisions/0062-each-audit-run-posts-a-new-comment-and-hides-the-old` (human:jasper).
+- Verified `decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked` (human:jasper).
+- Verified `decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet` (human:jasper).
+- Verified `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` (human:jasper).
