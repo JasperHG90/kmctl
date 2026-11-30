@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-accept-by-suggestion",
-  "plan_hash": "ce618e0f60d57ba66230a9b165a4d78bce2aef05094dceed88d2bd94d126198e",
+  "plan_hash": "7d97c0fa1cedb76ae6477c6be7e52d5e2b0addb049ff1664dca3a00fcab77e7b",
   "problems": [
     {
       "id": "P1",
@@ -92,7 +92,7 @@
         "packages/kmctl/tests/test_action.py",
         "tests/scripts/test_workflows.py"
       ],
-      "checked_by": "tests with a fake gh: applying the posted suggestion to the head file gives the accept function's bytes; a second run on the same head posts nothing; an outdated comment is reposted; a fork PR prints a notice and posts nothing; a draft outside the diff gets a file comment naming the CLI; plus one live PR in this repository where Commit suggestion passes CI",
+      "checked_by": "tests with a fake gh: applying the posted suggestion to the head file gives the accept function's bytes; the comment quotes the Decision sentence of a record in the new shape and the `description` of an old one; a second run on the same head posts nothing; an outdated comment is reposted; a fork PR prints a notice and posts nothing; a draft outside the diff gets a file comment naming the CLI; plus one live PR in this repository where Commit suggestion passes CI",
       "seen_by": "operator"
     },
     {
@@ -119,6 +119,27 @@
         ".okf/decisions/index.md"
       ],
       "checked_by": "`kmctl check` and strict OKF validation pass, and the new record names ADR 0050 and the spike",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O5",
+      "change": "A draft already on `main` never fails an unrelated pull request",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "packages/kmctl/tests/test_check.py",
+        "packages/kmctl/tests/test_action.py"
+      ],
+      "checked_by": "tests where `main` holds a draft decision and a branch changes only other files: `kmctl check --no-drafts --base origin/main` exits 0 with no draft finding, and `action/knowledge-ci.sh` with `drafts: fail-when-ready` on a ready pull_request event passes",
       "seen_by": "operator"
     }
   ]

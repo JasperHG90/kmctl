@@ -1,0 +1,29 @@
+---
+type: decision
+title: "ADR 0042: Code coverage counts the lines a check matched"
+description: "A line of code is covered when the last fresh run of a stored check matched it; kmctl audit coverage prints the share and the audit page shows a code view."
+status: stable
+original: 0042-code-coverage-counts-the-lines-a-check-matched.md
+original_core: 473
+moved:
+- which span each step type keeps, what counts as code, stale and failing lines (to the pull request)
+dropped:
+- rejected option: covered only where a mutation trial was caught
+- rejected option: only src/ and scripts/ as code
+---
+
+# ADR 0042: Code coverage counts the lines a check matched
+
+## Context
+
+The audit page from [ADR 0041](0041-people-review-claims-and-checks-on-a-local-page-and-their-feedback-goes-back-to-the-agents.md) shows which sentences have claims, but not which code the knowledge talks about. A step kept only a display string of up to five matches, so no view of the code could be built from the store.
+
+## Decision
+
+We chose to count a line as covered when the last fresh run of a stored check matched it over counting every line of a file a check reads, because one grep for a constant would then cover a 600-line module, and here 104 of 107 code files are read by some check.
+
+## Consequences
+
+- Each step keeps the spans it matched, at most 200; `kmctl audit coverage` prints the share and `kmctl audit ui` gets a code view.
+- On 2026-11-12, checks matched 11.4% of this repository's code lines (2,103 of 18,528).
+- Checks stored before this change have no spans until `kmctl audit checks run --all` runs them again; the full rules are in [the pull request](PR).

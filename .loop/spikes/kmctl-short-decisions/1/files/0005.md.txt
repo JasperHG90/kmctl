@@ -1,0 +1,29 @@
+---
+type: decision
+title: "ADR 0005: Audits report only, and CI runs them in two tiers"
+description: "The audit reports findings and never edits knowledge or writes a verified entry; CI runs free checks on every pull request and a model audit only where a repository opts in."
+status: stable
+original: 0005-audits-report-only.md
+original_core: 179
+moved:
+- names of the three review skills (left to the skill files)
+- how the CI audit runs (left to the Corrections, ADR 0017, ADR 0057, ADR 0060)
+dropped:
+- nothing
+---
+
+# ADR 0005: Audits report only, and CI runs them in two tiers
+
+## Context
+
+Knowledge drifts, and no fixed check catches all of it, so an agent has to judge. An agent that both judges and edits the knowledge can quietly make it agree with itself.
+
+## Decision
+
+We chose an audit that only reports, with free checks on every pull request and a model audit only where a repository opts in, over an audit that writes `verified` entries when a page passes, because the agent that judges must not also confirm its own verdict.
+
+## Consequences
+
+- The audit and its review skills never edit `.okf/` or `docs/`; a person, or an agent the person asks, acts on findings.
+- A page stays due until a person checks it.
+- A finding never fails a check; a CI job fails only when the run itself errors.

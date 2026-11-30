@@ -1,0 +1,28 @@
+---
+type: decision
+title: "ADR 0009: A handoff carries handoff_key, and each extension field needs an ADR"
+description: "A handoff stores the Claude Code session id as handoff_key, so a second /handoff in one session updates the same page; any other extension field needs its own ADR."
+status: stable
+original: 0009-handoff-key-extension-field.md
+original_core: 199
+moved:
+- nothing
+dropped:
+- rejected option: put the key in the file name
+---
+
+# ADR 0009: A handoff carries handoff_key, and each extension field needs an ADR
+
+## Context
+
+Running `/handoff` twice in one session should update one handoff, not add a second ([ADR 0008](0008-handoffs-are-okf-concepts.md)). The skill can read the session id from `CLAUDE_CODE_SESSION_ID`, but OKF v0.2 has no field for it. Invariant I4 said kmctl uses only the spec's fields.
+
+## Decision
+
+We chose a `handoff_key` front matter field that holds the session id over matching handoffs on their title, because two handoffs in one session can have different titles and two sessions can share one.
+
+## Consequences
+
+- I4 now reads: kmctl uses the spec's fields plus the extension fields an ADR names.
+- Any other extension field needs its own ADR.
+- The OKF validator accepts unknown keys, so bundles stay valid.

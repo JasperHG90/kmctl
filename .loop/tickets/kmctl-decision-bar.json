@@ -3,15 +3,15 @@
   "slug": "kmctl-decision-bar",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
   "fix": null,
   "ask": null,
-  "split": "j-20261130T115035+0000-b8326c0c",
-  "split_plan_hash": "c10813be6ac1626271ce2ac40b9cce11c43b714145b9c7fb86a1042f9167e9b0",
+  "split": "j-20261130T131311+0000-aea15d76",
+  "split_plan_hash": "b570c3f272ede1f43a62dc1e1471014d4dd82b95490a6ab8a8e6d34f7a904e4e",
   "split_hold": false,
   "commit_sha": null,
   "closed_outside": false,
@@ -28,8 +28,27 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
-  "plan_hash": "0193b215acae89c4c7f4cb0fddd1d12ff999c15c942347cd6bd1ade31a17e828",
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "1c0b1f647f662300b253f2c52729e90c0c0da87f539bcf8cc9234a9143d2b26b",
+    "started_at": "2026-11-30T13:10:26+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "fail"
+  },
+  "plan_hash": "1c0b1f647f662300b253f2c52729e90c0c0da87f539bcf8cc9234a9143d2b26b",
   "intent": {
     "epic": null,
     "depends_on": [],
@@ -44,5 +63,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T11:50:35+00:00"
+  "at": "2026-11-30T13:13:11+00:00"
 }

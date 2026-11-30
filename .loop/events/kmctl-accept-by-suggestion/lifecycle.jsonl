@@ -1,1 +1,2 @@
 {"at": "2026-11-30T11:49:38+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
+{"at": "2026-11-30T11:57:02+00:00", "by": "human:jasperginn@gmail.com", "kind": "accept-risk", "reason": "separate suggest mode: runs on every push without the model, so suggestions are there when the draft check fails", "risk": 1, "schema_version": "1.0"}
