@@ -112,11 +112,14 @@ without one. With no checkbox, so nothing on it can contradict the
 Accept button. Only the `accept` action writes; `decline` and `cancel`
 (what a headless Claude Code sends) write nothing and say so. A client
 that did not declare the `elicitation` capability gets a refusal naming
-`kmctl accept` for a person at a terminal, never a silent accept. The
+`kmctl decision accept N` for a person at a terminal, never a silent accept. The
 agent passes the decision number and nothing else: the tool takes no
 identity argument. The result names what it wrote: the file, the new
 status and the `verified` entry. The okf-bundle rule tells agents to
-accept through this tool and never to run `kmctl accept` for the person.
+accept through this tool and never to run the CLI accept verb for the person.
+Every message this ticket ships names the verb as it exists when it merges,
+`kmctl decision accept N`; `kmctl-thin-cli` renames it to `kmctl accept N`
+and updates these messages with it (review finding p3, plan round 2).
 Measured over this repository's history: all 12 `Accepted decisions/...`
 lines in `.okf/log.md` landed in commits co-authored by Claude (`git log
 -G` on the log line, then the commit's `Co-Authored-By`), so every
@@ -134,18 +137,18 @@ tool's result reached the agent, which reported `action=cancel data=None`
 to the person. So agy calls the tool back with `cancel`, and the message O6
 returns on a cancel reaches the agent. As a second route that does not rely
 on that answer, the `accept` tool's description and the server's
-instructions name the other ways to accept (`kmctl accept N`, and the
+instructions name the other ways to accept (`kmctl decision accept N`, and the
 suggestion on the pull request), so an agent knows them before it calls.
 So two cases need a clear answer:
 
 - A client that does not declare the capability gets a refusal from
   `accept` that tells the agent to point the person at the CLI's accept
-  verb with the number (`kmctl accept NUMBER` once `kmctl-thin-cli`
-  names it so) or at the suggestion the CI action posts on the pull request
+  verb with the number (`kmctl decision accept N` today; `kmctl-thin-cli`
+  renames it to `kmctl accept N`) or at the suggestion the CI action posts on the pull request
   (`kmctl-accept-by-suggestion`).
 - A `cancel` answer, which is what agy sends, gets a result that says
   "nothing was written; if you saw no dialog, your client cannot show one:
-  run `kmctl accept N` or commit the suggestion on the pull request", with
+  run `kmctl decision accept N` or commit the suggestion on the pull request", with
   the number filled in.
 
 Every other tool works the same in both harnesses. The docs carry a
@@ -259,7 +262,7 @@ and the same two routes.
 - fixes: P2
 - needs: O2
 - touches: `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/tests/test_mcp.py`
-- checked by: a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does (the Antigravity section of `.okf/prototypes/mcp-elicitation/README.md`): the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain "nothing was written"; a test that the `accept` tool's description and the server's instructions name `kmctl accept N` and the pull request suggestion
+- checked by: a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does (the Antigravity section of `.okf/prototypes/mcp-elicitation/README.md`): the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain "nothing was written"; a test that the `accept` tool's description and the server's instructions name `kmctl decision accept N` (a verb `kmctl --help` lists when this ticket merges) and the pull request suggestion
 - seen by: operator
 
 ### O7: The decisions tool lists decision records and names the accept routes for each draft
