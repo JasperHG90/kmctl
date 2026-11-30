@@ -133,3 +133,4 @@
 {"at": "2026-11-30T06:42:51+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "fa1529704ec248e8013628531ffff154271e529c", "subject": "docs: verify the pages this branch made due"}
 {"at": "2026-11-30T08:15:48+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "855c2cf1c3527ca8826250aa193c30cfcf3b972e", "subject": "docs(okf): accept ADRs 0064 and 0065"}
 {"at": "2026-11-30T08:22:49+00:00", "branch": "pr-reread-only", "kind": "commit", "schema_version": "1.0", "sha": "1dc1af9fb7caad2e6aff1c337f117d80a4e8b196", "subject": "docs: fix the two gaps the knowledge audit found"}
+{"at": "2026-11-30T11:38:16+00:00", "branch": "spike/accept-by-suggestion", "kind": "commit", "schema_version": "1.0", "sha": "571a793db084335509b1edffc15cfad27d9510d1", "subject": "spike: draft decision to test accepting by a suggested change"}
