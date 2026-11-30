@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate, plain
+from conftest import HAND_LOG, okf_validate, plain
 from typer.testing import CliRunner, Result
 
 from kmctl import app
@@ -116,13 +116,12 @@ def test_new_creates_section(tmp_path: Path) -> None:
     assert "(practices/index.md)" in (tmp_path / ".okf/index.md").read_text()
 
 
-def test_new_indexes_logs_and_validates(tmp_path: Path) -> None:
+def test_new_indexes_and_validates(tmp_path: Path) -> None:
     _repo(tmp_path)
 
     for kind in SKELETONS:
         assert _new(tmp_path, kind, f"One {kind}").exit_code == 0
 
-    log = (tmp_path / ".okf/log.md").read_text()
     assert (
         "(0002-one-decision.md)" in (tmp_path / ".okf/decisions/index.md").read_text()
     )
@@ -130,11 +129,24 @@ def test_new_indexes_logs_and_validates(tmp_path: Path) -> None:
         "(one-prototype/README.md)"
         in (tmp_path / ".okf/prototypes/index.md").read_text()
     )
-    assert "`decisions/0002-one-decision`" in log
-    assert "`handoffs/one-handoff`" in log
     assert _invoke("check", "--path", str(tmp_path)).exit_code == 0
     check = okf_validate(tmp_path / ".okf")
     assert check.returncode == 0, check.stdout + check.stderr
+
+
+@pytest.mark.parametrize("kind", SKELETONS)
+def test_new_concept_no_log_write(tmp_path: Path, kind: str) -> None:
+    """Creating a concept, or updating a handoff by key, leaves a kept log as it was."""
+    _repo(tmp_path)
+    log = tmp_path / ".okf/log.md"
+    log.write_bytes(HAND_LOG)
+    key = "session-1" if kind == "handoff" else None
+
+    new_concept(tmp_path, kind, f"One {kind}", "One sentence.", key=key)
+    if key:
+        new_concept(tmp_path, kind, f"Two {kind}", "One sentence.", key=key)
+
+    assert log.read_bytes() == HAND_LOG
 
 
 def test_new_refuses_existing(tmp_path: Path) -> None:

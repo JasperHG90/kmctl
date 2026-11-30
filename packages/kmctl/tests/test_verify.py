@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import plain
+from conftest import HAND_LOG, plain
 from typer.testing import CliRunner, Result
 
 from kmctl import app
@@ -56,7 +56,7 @@ def _repo(root: Path) -> Path:
     """A git repository with a bundle, a log and one committed source file."""
     _git(root, "init", "-q", "-b", "main")
     _write(root, ".okf/index.md", '---\nokf_version: "0.2"\n---\n')
-    _write(root, ".okf/log.md", "# Log\n")
+    (root / ".okf/log.md").write_bytes(HAND_LOG)
     _write(root, "src/app.py", "x = 1\n")
     return root
 
@@ -120,8 +120,19 @@ def test_verify_clears_a_due_concept(tmp_path: Path, front: str) -> None:
     entry = front_matter(path)["verified"][-1]
     assert entry["by"] == "human:jasper"
     assert re.search(r"^\s+at: " + STAMP.pattern + "$", path.read_text(), re.MULTILINE)
-    log = (root / ".okf/log.md").read_text()
-    assert "`decisions/0001-x`" in log.splitlines()[-1]
+
+
+def test_verify_no_log_write(tmp_path: Path) -> None:
+    """Verifying concepts leaves a kept log as it was."""
+    root = _repo(tmp_path)
+    _concept(root, "decisions/0001-x.md", "")
+    _concept(root, "manifesto.md", "")
+    _commit(root)
+
+    result = _verify(root, "decisions/0001-x", "manifesto")
+
+    assert result.exit_code == 0, result.output
+    assert (root / ".okf/log.md").read_bytes() == HAND_LOG
 
 
 def test_verify_clears_the_manifesto(tmp_path: Path) -> None:
@@ -259,8 +270,6 @@ def test_verify_through_a_symlinked_folder_outside_the_repo(
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["path"] == f"{folder}/{rel}"
     assert front_matter(outside / rel)["verified"][-1]["by"] == "human:jasper"
-    if folder == ".okf":
-        assert f"`{cid}`" in (outside / "log.md").read_text().splitlines()[-1]
 
 
 @pytest.mark.parametrize(
@@ -503,8 +512,6 @@ def test_verify_several_ids_in_one_step(tmp_path: Path) -> None:
     ]
     assert len({d["at"] for d in lines}) == 1
     assert not {"decisions/0001-x", "manifesto"} & _due_ids(root)
-    log = (root / ".okf/log.md").read_text().splitlines()
-    assert sum("Verified `" in line for line in log) == 2  # docs pages are not logged
 
 
 def test_verify_writes_nothing_when_one_id_is_refused(tmp_path: Path) -> None:
@@ -575,8 +582,6 @@ def test_verify_folder_id_verifies_every_page(tmp_path: Path, cid: str) -> None:
     for n in ("0001-a", "0002-b", "0003-c"):
         path = root / f".okf/decisions/{n}.md"
         assert front_matter(path)["verified"][-1]["by"] == "human:jasper"
-    log = (root / ".okf/log.md").read_text().splitlines()
-    assert sum("Verified `decisions/" in line for line in log) == 3
     assert (root / ".okf/decisions/index.md").read_bytes() == index
     assert "verified" not in front_matter(root / ".okf/manifesto.md")
 

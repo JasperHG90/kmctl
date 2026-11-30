@@ -47,11 +47,12 @@ Handoffs in `.okf/handoffs/` carry unfinished work into the next session
 ## What it has settled
 
 - **Prompts may, code must.** Verbs write the numbering, front matter,
-  index entries, log lines and `docs/` folder indexes; the agent writes the
-  prose, and skills only route to verbs
+  index entries and `docs/` folder indexes; the agent writes the prose, and
+  skills only route to verbs
   ([ADR 0001](decisions/0001-standalone-cli-installs-its-plugin.md),
   [ADR 0008](decisions/0008-handoffs-are-okf-concepts.md),
-  [ADR 0022](decisions/0022-docs-pages-carry-optional-okf-front-matter-and-generated-folder-indexes.md)).
+  [ADR 0022](decisions/0022-docs-pages-carry-optional-okf-front-matter-and-generated-folder-indexes.md),
+  [ADR 0066](decisions/0066-kmctl-writes-nothing-to-the-log.md)).
 - **Inject, don't link.** An agent reads a page only if it
   knows to look, so knowledge arrives through a hook that never blocks,
   plus rules where the briefing alone left too few records written

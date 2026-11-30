@@ -41,7 +41,7 @@ pull request that is ready for review while a draft is left.
 
    - **Accept.** The agent runs
      `kmctl decision accept 12 --by human:<your id>`. The record's `status`
-     becomes `stable`, and `.okf/log.md` gets a line with your id.
+     becomes `stable`.
    - **Change.** Tell the agent what to change. It edits the record, and
      you answer again.
    - **Drop.** The agent deletes the record's file and its line in

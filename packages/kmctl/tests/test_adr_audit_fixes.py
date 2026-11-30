@@ -29,7 +29,6 @@ def test_bundle_keys_are_allowed() -> None:
 
 def test_records_have_consequences() -> None:
     records = _records()
-    log = (OKF / "log.md").read_text(encoding="utf-8")
 
     assert len(records) >= 15
     missing = [
@@ -38,8 +37,6 @@ def test_records_have_consequences() -> None:
         if not re.search(r"^#+ Consequences\s*$", p.read_text(), re.MULTILINE)
     ]
     assert missing == []
-    unlogged = [p.stem for p in records if f"`decisions/{p.stem}`" not in log]
-    assert unlogged == []
 
 
 def test_bundle_valid() -> None:

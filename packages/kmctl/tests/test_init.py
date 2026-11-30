@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate
+from conftest import HAND_LOG, okf_validate
 from typer.testing import CliRunner
 
 from kmctl import app, plugin
@@ -21,7 +21,6 @@ ROOT = Path(__file__).resolve().parents[3]
 BASE_FILES = (
     "docs/README.md",
     ".okf/index.md",
-    ".okf/log.md",
     ".okf/manifesto.md",
     ".okf/summary.md",
 )
@@ -154,7 +153,7 @@ def _partial_bundle(root: Path) -> str:
     (root / ".okf").mkdir()
     index = '---\nokf_version: "0.2"\n---\n\n# Bundle\n'
     (root / ".okf" / "index.md").write_text(index)
-    (root / ".okf" / "log.md").write_text("# Log\n")
+    (root / ".okf" / "log.md").write_bytes(HAND_LOG)
     return index
 
 
@@ -174,9 +173,6 @@ def test_init_links_new_pages_from_a_kept_index(tmp_path: Path) -> None:
         + MANIFESTO_ENTRY
         + "- [Decisions](decisions/index.md): the decisions.\n"
     )
-    log = (tmp_path / ".okf" / "log.md").read_text()
-    assert "- Added `manifesto` with `kmctl init`." in log
-    assert "- Added `summary` with `kmctl init`." in log
     assert "warning" not in result.stderr
     assert "linked   .okf/manifesto.md from .okf/index.md" in result.stdout
     assert "linked   .okf/summary.md from .okf/index.md" in result.stdout
@@ -191,7 +187,7 @@ def test_init_json_lists_linked_pages_and_no_warnings(tmp_path: Path) -> None:
 
     assert data["warnings"] == []
     assert data["linked"] == [".okf/manifesto.md", ".okf/summary.md"]
-    assert ".okf/index.md" in data["updated"] and ".okf/log.md" in data["updated"]
+    assert ".okf/index.md" in data["updated"]
 
 
 def test_init_update_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
@@ -201,17 +197,12 @@ def test_init_update_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
     fresh_index = (okf / "index.md").read_text()
     (okf / "summary.md").unlink()
     (okf / "index.md").write_text(fresh_index.replace(SUMMARY_ENTRY, ""))
-    log = (okf / "log.md").read_text().replace("`manifesto`, `summary`", "`manifesto`")
-    (okf / "log.md").write_text(log)
 
     result = CliRunner().invoke(app, ["update", "--path", str(tmp_path)])
 
     assert result.exit_code == 0, result.output
     assert "warning" not in result.stderr
     assert (okf / "index.md").read_text() == fresh_index
-    assert (okf / "log.md").read_text() == (
-        log.rstrip("\n") + "\n- Added `summary` with `kmctl init`.\n"
-    )
     check = CliRunner().invoke(app, ["check", "--path", str(tmp_path)])
     assert check.exit_code == 0, check.output
     before = _snapshot(tmp_path)
@@ -220,10 +211,34 @@ def test_init_update_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
     assert _snapshot(tmp_path) == before
 
 
-def test_init_update_says_no_log_line_when_the_kept_log_is_not_utf8(
-    tmp_path: Path,
-) -> None:
-    """With a kept log.md that is not UTF-8, the linked line does not claim a log line was written."""
+@pytest.mark.parametrize(
+    "setup",
+    ["partial-bundle", "no-decisions", "old-bundle-no-summary", "set-up"],
+)
+def test_init_no_log_write(tmp_path: Path, setup: str) -> None:
+    """init leaves a kept log as it was, whether it links new pages, writes the first decision, or has nothing to do."""
+    okf = tmp_path / ".okf"
+    if setup == "partial-bundle":
+        _partial_bundle(tmp_path)
+    elif setup == "no-decisions":
+        _copy_bundle_without_decisions(tmp_path)
+    else:
+        _init(tmp_path)
+        if setup == "old-bundle-no-summary":
+            (okf / "summary.md").unlink()
+            index = (okf / "index.md").read_text()
+            (okf / "index.md").write_text(index.replace(SUMMARY_ENTRY, ""))
+    (okf / "log.md").write_bytes(HAND_LOG)
+
+    result = _init(tmp_path, "--json")
+
+    assert result.exit_code == 0, result.output
+    assert (okf / "log.md").read_bytes() == HAND_LOG
+    assert "log.md" not in result.stdout
+
+
+def test_init_leaves_a_kept_log_that_is_not_utf8_alone(tmp_path: Path) -> None:
+    """A kept log.md that is not UTF-8 gets no warning: init never reads or writes it."""
     _init(tmp_path)
     okf = tmp_path / ".okf"
     fresh_index = (okf / "index.md").read_text()
@@ -235,8 +250,8 @@ def test_init_update_says_no_log_line_when_the_kept_log_is_not_utf8(
 
     assert result.exit_code == 0, result.output
     assert "linked   .okf/summary.md from .okf/index.md\n" in result.stdout
-    assert "with a line in .okf/log.md" not in result.stdout
-    assert "log.md is not UTF-8" in result.stderr
+    assert "log.md" not in result.output
+    assert (okf / "log.md").read_bytes() == b"\xff\xfe not utf-8\n"
 
 
 def test_init_update_links_the_manifesto_after_a_wrapped_entry(tmp_path: Path) -> None:
@@ -623,8 +638,6 @@ def test_init_first_decision_in_a_fresh_repo(tmp_path: Path) -> None:
         assert alternative in decision, alternative
     index = (tmp_path / ".okf" / "decisions" / "index.md").read_text()
     assert "(0001-keep-project-knowledge-in-an-okf-bundle.md)" in index
-    log = (tmp_path / ".okf" / "log.md").read_text()
-    assert "`decisions/0001-keep-project-knowledge-in-an-okf-bundle`" in log
     assert DECISION in result.stdout
     assert _invoke_check(tmp_path).exit_code == 0
     validate = okf_validate(tmp_path / ".okf")
@@ -804,15 +817,16 @@ def test_decision_record_for_seeding(tmp_path: Path) -> None:
     assert "kmctl block" in doc and "first decision" in doc
 
 
-def test_init_first_decision_logged_as_init(tmp_path: Path) -> None:
-    _init(tmp_path)
+def test_init_writes_no_log_on_an_empty_repository(tmp_path: Path) -> None:
+    """A fresh init writes no .okf/log.md, still writes the first decision, and keeps the union merge lines."""
+    result = _init(tmp_path)
 
-    log = (tmp_path / ".okf" / "log.md").read_text()
-    assert (
-        "`decisions/0001-keep-project-knowledge-in-an-okf-bundle` with `kmctl init`"
-        in log
-    )
-    assert "with `kmctl new decision`" not in log
+    assert result.exit_code == 0, result.output
+    assert not (tmp_path / ".okf" / "log.md").exists()
+    assert "log.md" not in result.stdout
+    assert (tmp_path / DECISION).is_file()
+    assert "warning" not in result.stderr
+    assert (tmp_path / ".gitattributes").read_text().endswith(UNION)
 
 
 def test_init_reports_kept_files_it_changed_as_updated(tmp_path: Path) -> None:
@@ -821,9 +835,8 @@ def test_init_reports_kept_files_it_changed_as_updated(tmp_path: Path) -> None:
     result = _init(tmp_path, "--json")
     data = json.loads(result.stdout)
 
-    for rel in (".okf/log.md", ".okf/decisions/index.md"):
-        assert rel in data["updated"], rel
-        assert rel not in data["skipped"], rel
+    assert ".okf/decisions/index.md" in data["updated"]
+    assert ".okf/decisions/index.md" not in data["skipped"]
 
 
 def test_init_broken_marker_warning_says_what_is_wrong(tmp_path: Path) -> None:
@@ -850,9 +863,9 @@ def test_init_human_output_names_why_each_file_was_updated(tmp_path: Path) -> No
     out = _init(tmp_path).stdout
 
     assert "updated CLAUDE.md (kmctl block)" in out
-    for rel in (".okf/log.md", ".okf/decisions/index.md"):
-        assert f"updated {rel} (first decision's entry)" in out, rel
-        assert f"updated {rel} (kmctl block)" not in out, rel
+    assert "updated .okf/decisions/index.md (first decision's entry)" in out
+    assert "updated .okf/decisions/index.md (kmctl block)" not in out
+    assert "updated .okf/log.md" not in out
 
 
 def test_init_agents_only_folder_is_not_a_file(tmp_path: Path) -> None:
@@ -980,12 +993,13 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 def test_two_branches_that_add_log_lines_merge_without_a_conflict(
     tmp_path: Path,
 ) -> None:
-    """The point of the lines: a local merge keeps both branches' log lines (ADR 0051)."""
+    """The point of the lines: a local merge keeps both branches' hand-written log lines (ADR 0051)."""
     _git(tmp_path, "init", "-q", "-b", "main")
     _init(tmp_path)
+    log = tmp_path / ".okf/log.md"
+    log.write_bytes(HAND_LOG + b"\n")
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-qm", "init")
-    log = tmp_path / ".okf/log.md"
     for branch in ("a", "b"):
         _git(tmp_path, "checkout", "-qb", branch, "main")
         log.write_text(log.read_text() + f"- Added `practices/{branch}`.\n")

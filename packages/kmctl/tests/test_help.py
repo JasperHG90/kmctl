@@ -1,7 +1,11 @@
 """Every verb's help says what it produces, gives an example for each input and fits 80 columns."""
 
+import re
+import subprocess
+from pathlib import Path
+
 import pytest
-from conftest import plain
+from conftest import HAND_LOG, plain
 from typer.core import TyperGroup, TyperOption
 from typer.main import get_command
 from typer.testing import CliRunner
@@ -23,6 +27,14 @@ def _verbs(
 
 
 VERBS = _verbs(get_command(app))
+#: Wording that says a verb writes a line to .okf/log.md, which no verb does
+#: (ADR 0066). The union merge for a log people keep by hand, and mv leaving
+#: the log out of the lines it lists, are not log lines kmctl writes.
+LOG_WRITE = re.compile(
+    r"log line|\blogs\b|log\.md line|line (to|in) \.okf/log\.md|"
+    r"index\.md, log\.md|to the log\b",
+    re.IGNORECASE,
+)
 IDS = [" ".join(words) for words in VERBS]
 
 
@@ -50,3 +62,34 @@ def test_every_input_has_an_example(words: tuple[str, ...]) -> None:
 
     assert all(p.metavar for p in inputs), [p.name for p in inputs if not p.metavar]
     assert "Examples" in (command.epilog or "")
+
+
+@pytest.mark.parametrize("words", VERBS, ids=IDS)
+def test_help_names_no_log_line(words: tuple[str, ...]) -> None:
+    """No verb's help, options included, says it writes a line to .okf/log.md."""
+    result = CliRunner().invoke(app, [*words, "--help"], terminal_width=200)
+    text = " ".join(plain(result.stdout).replace("│", " ").split())
+
+    assert not LOG_WRITE.search(text), LOG_WRITE.search(text)
+
+
+def test_json_names_no_log_line(tmp_path: Path) -> None:
+    """The writing verbs' --json output names no .okf/log.md, even with a kept log."""
+    root = str(tmp_path)
+    subprocess.run(["git", "init", "-q", root], check=True)
+    runs = [
+        ["init"],
+        ["new", "decision", "Use a queue", "--description", "Use a queue.", "--draft"],
+        ["new", "decision", "Use a stream", "--description", "Use a stream."],
+        ["decision", "accept", "2", "--by", "human:ada"],
+        ["decision", "supersede", "2", "--by", "3"],
+        ["mv", "decisions/0003-use-a-stream", "decisions/0004-use-a-stream"],
+        ["verify", "manifesto", "--by", "human:ada"],
+    ]
+    for i, words in enumerate(runs):
+        result = CliRunner().invoke(app, [*words, "--path", root, "--json"])
+        if i == 0:
+            (tmp_path / ".okf/log.md").write_bytes(HAND_LOG)
+
+        assert result.exit_code == 0, (words, result.output)
+        assert "log" not in result.stdout, (words, result.stdout)

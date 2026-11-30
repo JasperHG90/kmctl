@@ -80,7 +80,7 @@ _INIT_EPILOG = (
     "Examples:\n\n"
     "  kmctl init\n\n"
     "  kmctl init --path ../other-repo --json\n\n"
-    "It writes docs/README.md; .okf/index.md, log.md, manifesto.md and "
+    "It writes docs/README.md; .okf/index.md, manifesto.md and "
     "summary.md (the bundle's first page, at most 500 words); a kmctl "
     "block (where knowledge lives and the agent's duties) in each CLAUDE.md and "
     "AGENTS.md; a new CLAUDE.md when there is none, holding only @AGENTS.md "
@@ -89,7 +89,8 @@ _INIT_EPILOG = (
     "knowledge in an OKF bundle, when .okf/decisions/ holds no decision record "
     "(no .md file but index.md, in it or a folder inside it); and a union merge "
     "for .okf/log.md and the .okf/ indexes in .gitattributes, so a local merge "
-    "keeps the lines both branches added. It writes no "
+    "keeps the lines both branches added. It writes no .okf/log.md and never "
+    "changes one people keep by hand (ADR 0066). It writes no "
     "rules: the knowledge rules come with kmctl's skills in its APM package, "
     "which apm install installs (then kmctl plugin patch).\n\n"
     "A CLAUDE.md with an @AGENTS.md line, beside an AGENTS.md, gets no block. "
@@ -101,9 +102,9 @@ _INIT_EPILOG = (
     "file that already exists is kept, with these exceptions. The kmctl block "
     "between <!-- kmctl:start --> and <!-- kmctl:end --> is added or replaced, "
     "and no other text in the file changes. Writing the first decision into a "
-    "kept bundle adds its index entry and log line, and writing a manifesto or "
-    "summary into one adds its entry to the kept .okf/index.md and a line to "
-    ".okf/log.md, so kmctl check passes after it. A kept .gitattributes gets "
+    "kept bundle adds its index entry, and writing a manifesto or summary into "
+    "one adds its entry to the kept .okf/index.md, so kmctl check passes after "
+    "it. A kept .gitattributes gets "
     "only the union merge lines it lacks; a pattern it already gives a merge "
     "driver keeps that driver."
 )
@@ -150,7 +151,7 @@ def init(
             why = "generated index"
         elif rel == ".gitattributes":
             why = "union merge for the OKF log and indexes"
-        elif rel in (".okf/index.md", ".okf/log.md") and result.linked:
+        elif rel == ".okf/index.md" and result.linked:
             names = " and ".join(Path(p).stem for p in result.linked)
             why = f"entry for the new {names}"
             if first:
@@ -158,9 +159,8 @@ def init(
         else:
             why = "first decision's entry"
         typer.echo(f"updated {rel} ({why})")
-    logged = ", with a line in .okf/log.md" if ".okf/log.md" in result.updated else ""
     for rel in result.linked:
-        typer.echo(f"linked   {rel} from .okf/index.md{logged}")
+        typer.echo(f"linked   {rel} from .okf/index.md")
     for rel in result.skipped:
         typer.echo(f"kept    {rel} (already there)")
     for warning in result.warnings:
@@ -519,7 +519,7 @@ _PATH_OPTION = typer.Option(
         "checked before any file is written, so one refused id writes nothing "
         "(ADR 0055).\n\n"
         "It appends {by, at} to each file's verified list, with at the current "
-        "UTC time, changes no other line, and logs a concept in .okf/log.md. The "
+        "UTC time, and changes no other line. The "
         "id then stays off kmctl review due until its stale_after passes, or a "
         "commit after the one holding the entry changes one of its sources or "
         "the file itself outside verified and stale_after. A verified entry does not clear "
@@ -671,8 +671,8 @@ def _register_concept_verb(kind: Kind, example: str) -> None:
                 "--draft",
                 help=(
                     "Decisions only: write status draft instead of stable, for a choice "
-                    "written down but not yet accepted (ADR 0031). Once it is accepted, "
-                    "set status to stable and add a log.md line that says so."
+                    "written down but not yet accepted (ADR 0031). Once the person "
+                    "accepts it, kmctl decision accept sets status to stable."
                 ),
             ),
         ] = False,
@@ -697,7 +697,9 @@ def _register_concept_verb(kind: Kind, example: str) -> None:
         typer.echo(f"{'updated' if result.updated else 'created'} {result.path}")
         typer.echo(next_step(f"write the sections of {result.path}", "kmctl check"))
 
-    command.__doc__ = f"Create a {kind} in .okf/ with its front matter, skeleton, index entry and log line."
+    command.__doc__ = (
+        f"Create a {kind} in .okf/ with its front matter, skeleton and index entry."
+    )
     new_app.command(
         kind,
         epilog=(
@@ -1006,8 +1008,8 @@ app.add_typer(decision_app, name="decision")
         "  kmctl decision accept 12\n\n"
         "  kmctl decision accept 0012 --by human:jasper --json\n\n"
         "It sets the record's status from draft to stable, changes no other "
-        "line of the record, and adds a line to .okf/log.md that names the "
-        "person. kmctl check --no-drafts then stops listing it.\n\n"
+        "line of the record, and prints who accepted it. kmctl check "
+        "--no-drafts then stops listing it.\n\n"
         "Only a person accepts a decision (ADR 0050). An agent runs this only "
         "when the person named in --by has said yes to the record; CI never "
         "does. To drop a draft instead, delete its file and its line in "
@@ -1033,7 +1035,7 @@ def decision_accept(
             metavar="human:jasper",
             help=(
                 "The person who accepts it, as human:<id>: a name or email address. "
-                "Written to the log line. Default: human: and git's user.email; "
+                "Printed, and in --json. Default: human: and git's user.email; "
                 "anything not starting human: is refused."
             ),
         ),
@@ -1198,8 +1200,7 @@ def decision_candidates(
         "them, as kmctl check finds links: outside code, with the anchor kept. "
         "A decision whose number changes gets the new number in its title, its "
         "# heading and the ADR NNNN text of each link to it. The summary's "
-        "checked.against names the new id. It appends a line to .okf/log.md "
-        "and never rewrites an earlier one.\n\n"
+        "checked.against names the new id. It never touches .okf/log.md.\n\n"
         "It then lists, as not rewritten, each line anywhere in the repository "
         "but .okf/log.md that still holds the old id or file name, or for a "
         "renumbered decision its old ADR NNNN: a path in AGENTS.md, a skill or a script, "

@@ -3,8 +3,8 @@
 A rename stays in the concept's folder, so the concept's own relative links
 still resolve. Links are found as ``kmctl check`` finds them (``kmctl.checks``):
 outside code fences and code spans, inline or reference-style, with the
-anchor kept. ``.okf/log.md`` is history and is never rewritten
-(``.claude/rules/okf-bundle.md``). A decision keeps its number in its file
+anchor kept. ``.okf/log.md`` is history and is never rewritten or
+added to (ADR 0066). A decision keeps its number in its file
 name, its ``title`` and its ``#`` heading, so a renumbering changes all three,
 and the text ``ADR NNNN`` of each link to it.
 
@@ -15,11 +15,10 @@ script, are listed instead, for the person or agent to fix by hand.
 import os
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
 from kmctl.checks import _REF_DEF, _TARGET, _prose_lines, _target, _visible
-from kmctl.concepts import ConceptError, append_log, slug
+from kmctl.concepts import ConceptError, slug
 from kmctl.summary import SUMMARY, _git
 
 #: A decision's file name: its four-digit number, a dash, then its name.
@@ -338,12 +337,7 @@ def _excerpt(line: str, at: int) -> str:
     )
 
 
-def _id(okf: Path, path: Path) -> str:
-    """The id a log line names ``path``, a page in ``okf``, by."""
-    return path.relative_to(okf).with_suffix("").as_posix()
-
-
-def mv(root: Path, old: str, new: str, now: datetime | None = None) -> Moved:
+def mv(root: Path, old: str, new: str) -> Moved:
     """Rename concept ``old`` to ``new`` in its folder and rewrite the links to it.
 
     Parameters
@@ -356,8 +350,6 @@ def mv(root: Path, old: str, new: str, now: datetime | None = None) -> Moved:
     new : str
         Its new id, in the same folder. For a decision it starts with a
         four-digit number no other record holds.
-    now : datetime | None
-        The date of the log line; now when omitted.
 
     Returns
     -------
@@ -371,7 +363,6 @@ def mv(root: Path, old: str, new: str, now: datetime | None = None) -> Moved:
         leaves the folder, is not kebab-case, exists, or, for a decision, has
         no number or one another record holds. Nothing is written.
     """
-    now = now or datetime.now(UTC)
     okf = root / ".okf"
     old_id, new_id = _clean(old), _clean(new)
     old_path = _locate(okf, old_id)
@@ -402,15 +393,6 @@ def mv(root: Path, old: str, new: str, now: datetime | None = None) -> Moved:
             page.write_text(result, encoding="utf-8", errors="surrogateescape")
             updated.append(page)
 
-    others = [
-        f"`{_id(okf, p)}`"
-        for p in updated
-        if p.is_relative_to(okf) and not p.is_relative_to(new_path) and p != new_path
-    ]
-    line = f"- Moved `{old_id}` to `{new_id}` with `kmctl mv`"
-    if others:
-        line += ", rewriting links to it in " + ", ".join(others)
-    append_log(okf / "log.md", line + ".", now)
     return Moved(
         old=old_id,
         new=new_id,

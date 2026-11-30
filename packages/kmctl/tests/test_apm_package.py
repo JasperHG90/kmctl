@@ -93,8 +93,8 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: the pages a branch made due, and CI fails on a summary behind; okf-bundle:
 #: ADR 0058, a draft decision does not put the summary behind; okf-bundle:
 #: ADR 0059, kmctl verify takes a folder the person read in full; okf-bundle:
-#: ticket kmctl-okf-indexes, kmctl check --fix writes the section indexes and
-#: the clash check names its kmctl mv, with no ADR because code enforces both).
+#: ADR 0066, kmctl writes no log; ticket kmctl-okf-indexes, kmctl check --fix
+#: writes the section indexes and the clash check names its kmctl mv).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -110,7 +110,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "1a0cba5a66c3dd6306bca2ea16d1757ec4cf264e542a3f258cd9db0e8747573c",
+        "bc5539d0f9620ff4a9bbb202ec7ce3f78daf2426de8b2e656553d68ef2c7eaf5",
     ),
 }
 
@@ -191,6 +191,24 @@ def test_okf_bundle_rule_allows_draft_status() -> None:
         text = " ".join(path.read_text().split())
         assert "`status` is `stable` or `deprecated`" not in text, path
         assert "`status` is `draft`, `stable` or `deprecated`" in text, path
+
+
+def test_okf_bundle_rule_says_kmctl_writes_no_log() -> None:
+    """Every okf-bundle rule copy drops the lifecycle-log constraint for one saying kmctl writes no log (ADR 0066)."""
+    copies = (
+        INSTRUCTIONS / "okf-bundle.instructions.md",
+        AG_INSTRUCTIONS / "okf-bundle.instructions.md",
+        ROOT / ".claude" / "rules" / "okf-bundle.md",
+    )
+    for path in copies:
+        text = path.read_text()
+        flat = " ".join(text.split())
+        assert "the-log-records-lifecycle-events-only" not in text, path
+        assert "records lifecycle events" not in flat, path
+        assert '<constraint name="kmctl-writes-no-log">' in text, path
+        assert "No kmctl verb adds a line to `log.md`" in flat, path
+        assert "Git history is the record" in flat, path
+        assert "an existing `log.md` is left alone" in flat, path
 
 
 def test_package_old_layout_is_gone() -> None:
