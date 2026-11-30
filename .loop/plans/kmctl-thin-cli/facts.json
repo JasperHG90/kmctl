@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-thin-cli",
-  "plan_hash": "577f7d688cecf9f55919e9d2873ca601e7fda605a17eede13500c22c68e28bf8",
+  "plan_hash": "6537a2692da2146bb046aba7044442cc1e7736a42b33043d2b0ef00bcde42446",
   "problems": [
     {
       "id": "P1",
@@ -14,10 +14,6 @@
     {
       "id": "P3",
       "text": "`kmctl decision candidates` is in no planned MCP tool list, so the decision-gaps skill would have nothing to call once the CLI verb goes"
-    },
-    {
-      "id": "P4",
-      "text": "The CI action still runs and can fail on `kmctl review due`, which item 3 takes out of CI"
     },
     {
       "id": "P5",
@@ -187,27 +183,6 @@
       "seen_by": "operator"
     },
     {
-      "id": "O6",
-      "change": "The CI action and the starter stop running `kmctl review due`",
-      "kind": "behaviour",
-      "goal": "G1",
-      "goal_index": 0,
-      "fixes": "P4",
-      "fixes_index": 3,
-      "needs": [],
-      "needs_index": [],
-      "touches": [
-        "action.yml",
-        "action/knowledge-ci.sh",
-        "action/prompt.md",
-        "starter/.github/workflows/ci.yml.jinja",
-        "packages/kmctl/tests/test_action.py",
-        "tests/test_agent.py"
-      ],
-      "checked_by": "test_action running `knowledge-ci.sh` on a repository with a due concept and seeing it pass, with no review due section in the summary",
-      "seen_by": "operator"
-    },
-    {
       "id": "O7",
       "change": "The docs and package README describe the thin CLI and the MCP tools",
       "kind": "support",
@@ -222,8 +197,8 @@
       ],
       "needs_index": [
         1,
-        7,
-        8
+        6,
+        7
       ],
       "touches": [
         "docs/reference/commands.md",
@@ -244,7 +219,7 @@
       "goal": "G3",
       "goal_index": 2,
       "fixes": "P5",
-      "fixes_index": 4,
+      "fixes_index": 3,
       "needs": [],
       "needs_index": [],
       "touches": [
@@ -270,7 +245,7 @@
       "goal": "G5",
       "goal_index": 3,
       "fixes": "P7",
-      "fixes_index": 5,
+      "fixes_index": 4,
       "needs": [],
       "needs_index": [],
       "touches": [
@@ -304,7 +279,7 @@
       "goal": "G4",
       "goal_index": 4,
       "fixes": "P6",
-      "fixes_index": 6,
+      "fixes_index": 5,
       "needs": [
         "O2",
         "O8",
@@ -312,8 +287,8 @@
       ],
       "needs_index": [
         1,
-        7,
-        8
+        6,
+        7
       ],
       "touches": [
         ".okf/decisions/index.md",
@@ -337,15 +312,13 @@
         "O3",
         "O4",
         "O5",
-        "O6",
         "O7"
       ],
       "needs_index": [
         2,
         3,
         4,
-        5,
-        6
+        5
       ],
       "touches": [
         "packages/kmctl/tests/test_help.py"
