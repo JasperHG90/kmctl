@@ -6,10 +6,10 @@ tags:
 - spike
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-30T17:36:50+00:00'
+  at: '2026-11-30T17:37:09+00:00'
 slug: kmctl-mcp-server
 n: 1
-outcome_written: false
+outcome_written: true
 ---
 
 # Spike kmctl-mcp-server/1
@@ -24,7 +24,22 @@ The command exited 0:
 
 ## Outcome
 
-Not written yet: `loopctl plan spike-note kmctl-mcp-server 1`.
+## Outcome
+
+agy 1.5.20, run headless from a scratch project whose `.agents/mcp_config.json`
+declares kmaudit's server as
+`uvx --from git+https://github.com/JasperHG90/kmctl@kmaudit-v0.1.0#subdirectory=packages/kmaudit kmaudit mcp`,
+started that server and offered all 11 of its tools to the agent (namespaces,
+claims_todo, claims_submit, claims_list, checks_todo, checks_try,
+checks_submit, checks_run, checks_list, coverage, judge), listed without
+calling any tool. The operator's interactive run the same day called
+`namespaces` and got `{"namespaces": []}`. So a uvx git+ server with a
+`#subdirectory` fragment, launched from the project config, works in agy;
+`kmctl mcp` installed the same way will too.
+
+## Settles risk 2
+
+yes
 
 ## Files
 
