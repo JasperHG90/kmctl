@@ -94,16 +94,36 @@ it, and never use the name for a concept.
 
 ## Decisions
 
-A decision gets a record at the moment it is made, in the same change that
+A decision record is written only when a choice changes how the team builds
+software (process, architecture, conventions, the toolchain) and no code or
+lint already enforces it. A product feature, or a detail of one, is not a
+decision by itself. Procedure goes into a skill, and a code-level rule (such
+as "use arrow functions") into a lint.
+
+A decision gets its record at the moment it is made, in the same change that
 acts on it. The record carries Context, Decision (with the rejected
 alternative) and Consequences. `status` is `draft`, `stable` or
 `deprecated`. A `draft` record holds a choice written down but not yet
 accepted; a proposal in `proposals/` weighs options before there is a
 choice. `kmctl decision accept` makes a draft `stable` and adds a
-`verified` entry naming the person. Beyond that, a record is never
-rewritten: a correction is an appended
-`## Correction, YYYY-MM-DD` section, and a reversal is written in both
-records (`kmctl decision supersede` does this).
+`verified` entry naming the person.
+
+<constraint name="accepted-records-keep-their-text">
+WHY: in a repository that used kmctl, 35 of 61 records collected 97
+Correction sections, most of them detail moving (a path, a count, a pinned
+SHA) rather than a choice proven wrong, and 62 of 63 records were edited
+after their first commit. A record rewritten to fit a pull request no longer
+says what was decided at the time.
+
+Once a record is accepted, its existing text is never rewritten. A stale
+fact (a path, a count, a SHA) gets a dated `## Correction, YYYY-MM-DD`
+section with one line per stale fact, naming the fact and its new value,
+and a changed decision gets a superseding record: write the new one with
+`kmctl new decision`, then run `kmctl decision supersede OLD --by NEW`,
+which deprecates the old record and links the two. `kmctl check --base
+origin/main` warns when a branch changes an accepted record's existing
+lines.
+</constraint>
 
 <constraint name="drafts-are-settled-before-review">
 WHY: in a repository that used kmctl, 29 of the 44 decision records that

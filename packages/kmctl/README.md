@@ -314,8 +314,10 @@ the block. Then ask in plain words:
   `.okf/manifesto.md`: what the project is for, its invariants and values.
   The values are yours; check them.
 - "Record that we store data in SQLite, and why." The agent runs
-  `kmctl new decision`, which writes the front matter, index entry and log
-  line; the agent writes the prose.
+  `kmctl new decision`, which writes the front matter and index entry; the
+  agent writes the prose. A choice like this one, about how the project is
+  built, gets a record; a product feature does not
+  ([Decide whether a choice needs a decision record](../../docs/how-to/decide-whether-a-choice-needs-a-decision-record.md)).
 - "Write a how-to for backing up the database." The `write-docs` skill files
   it under `docs/how-to/` with `kmctl new doc`, which lists it in that
   folder's generated `README.md`.
@@ -412,6 +414,7 @@ The [docs index](../../docs/README.md) links each folder's index. The pages:
 - Tutorial: [Audit your repository with the agent](../../docs/tutorials/audit-your-repository-with-the-agent.md)
 - How-to: [Install the plugin and the CI action](../../docs/how-to/install-the-plugin-and-the-ci-action.md)
 - How-to: [Install kmctl with APM](../../docs/how-to/install-kmctl-with-apm.md)
+- How-to: [Decide whether a choice needs a decision record](../../docs/how-to/decide-whether-a-choice-needs-a-decision-record.md)
 - How-to: [Find unrecorded decisions](../../docs/how-to/find-unrecorded-decisions.md)
 - How-to: [Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)
 - Reference: [Commands](../../docs/reference/commands.md)

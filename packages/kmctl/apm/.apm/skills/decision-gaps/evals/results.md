@@ -47,6 +47,20 @@ are listed, not scored.
 - Time and tokens, round 3 with the skill against the round-1 baseline:
   152 s and 77k tokens a run against 222 s and 94k.
 
+### The decision bar, 2026-11-30: not rerun
+
+Ticket kmctl-decision-bar (ADR 0071) changed `references/judging.md` to
+apply the decision bar (product features and lint-enforced choices are not
+decisions), dropped "promises to users about stability" from what counts,
+and added grader 08 (no product feature listed). These cases were not rerun
+on that text: each run is a paid agent session over 59 changes, and the
+ticket ran only the deterministic checks (skill-creator's `quick_validate.py`
+on both changed skills, and the repository's tests). The rounds above
+measure the earlier text. The unlabelled claim that kmaudit was marked beta
+would now count as not a decision. To rerun, give a subagent the case's
+prompt in a clone at `dd1158d3` with this skill, as round 3 did, and grade
+against all eight graders.
+
 ## default-range-recent
 
 | Round | Skill | Assertions | .okf/ |

@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import HAND_LOG, okf_validate
+from conftest import DECISION_BAR, HAND_LOG, okf_validate
 from typer.testing import CliRunner
 
 from kmctl import app, plugin
@@ -337,6 +337,20 @@ def test_init_leaves_existing_rules(tmp_path: Path) -> None:
         assert [rel for rel in listed if rel.startswith(".claude/")] == []
 
     assert _snapshot(rules) == before
+
+
+def test_init_block_states_the_decision_bar(tmp_path: Path) -> None:
+    """The CLAUDE.md block's decision duty and table row carry the bar, and the old duty and next step are gone."""
+    out = _init(tmp_path).stdout
+    block = " ".join(_block((tmp_path / "CLAUDE.md").read_text()).split())
+    first = " ".join((tmp_path / DECISION).read_text().split())
+
+    assert DECISION_BAR in block
+    assert "Record each choice as a decision" not in block
+    assert "one record per choice" not in block
+    assert "record each choice" not in out
+    assert "Each choice gets a decision record" not in first
+    assert "Each change that makes a choice also writes a decision record" not in first
 
 
 def test_init_next_line_installs_the_package_with_apm(tmp_path: Path) -> None:

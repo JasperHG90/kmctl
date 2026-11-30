@@ -296,5 +296,101 @@
   "same_change": [
     "ce8b712cbf974689ecad4d949b1c6624a8832626",
     "da6a34c5c6442bd17437865068fe7d1d1c201f00"
-  ]
+  ],
+  "under_bar": {
+    "by": "claude-opus/5.5 from spike:kmctl-decision-bar/1, not the operator",
+    "bar": "A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself.",
+    "not_a_decision": {
+      "83c28299c81f6131f55776990c245cd29d2474f5": {
+        "adrs": [
+          "0011"
+        ],
+        "why": "product feature: what kmctl init writes"
+      },
+      "0b9c0cb3ac0d1398e03c49b208240c34eaa1924a": {
+        "adrs": [
+          "0015"
+        ],
+        "why": "product feature: how kmctl installs for Antigravity"
+      },
+      "1c668bcf502bb69be499e71a822a156b61f4d218": {
+        "adrs": [
+          "0016"
+        ],
+        "why": "product feature: where kmctl puts Antigravity's rules"
+      },
+      "ff737bcd099b51e20488fb78db52d9ce66a21282": {
+        "adrs": [
+          "0018"
+        ],
+        "why": "product feature: kmctl runs okf's Stop check for Antigravity"
+      },
+      "5a2124ba2b5db014c995983dfeb64ccaa9ab3f2c": {
+        "adrs": [
+          "0019"
+        ],
+        "why": "product feature: what kmctl plugin remove does"
+      },
+      "cdfeedafb4c8e270592646d0168662255ff029ae": {
+        "adrs": [
+          "0021"
+        ],
+        "why": "product feature: plugin verbs give way to apm and kmctl plugin patch"
+      },
+      "b904fa796448e7088f79afa089a9f72bb415eea9": {
+        "adrs": [
+          "0023"
+        ],
+        "why": "product feature: a kmctl verify verb"
+      },
+      "5f802df9c874afdee29d04fbb5df77929d7096f0": {
+        "adrs": [
+          "0024"
+        ],
+        "why": "product feature: how kmctl installs for OpenCode"
+      },
+      "006ac85000f4ea1870a9974f8de31dc1993047fc": {
+        "adrs": [
+          "0026"
+        ],
+        "why": "product feature: the kmctl on PATH runs the pinned release"
+      },
+      "b86ff86c23f68424838d4b7b15af814558416634": {
+        "adrs": [
+          "0028"
+        ],
+        "why": "product feature: a PostToolUse summary nudge"
+      },
+      "30a78c56741eb8e3e08ede8dfee6f6a098e7459c": {
+        "adrs": [
+          "0029"
+        ],
+        "why": "product feature: dropping the summary nudge"
+      },
+      "1ac33a57273b514ab64985123d6db432ce8f0d5d": {
+        "adrs": [
+          "0032"
+        ],
+        "why": "product feature: how kmctl review due orders commits"
+      },
+      "57232da83cd6b301fdb0ad6c2ca9381dbf9723cd": {
+        "adrs": [
+          "0033"
+        ],
+        "why": "a lint enforces it: the choice is kmctl check failing on a missing link"
+      },
+      "d868a87c0c26f741335477ecf244c8347232ca81": {
+        "adrs": [
+          "0034"
+        ],
+        "why": "product feature: a kmctl mv verb"
+      },
+      "36d0e273ad58ba53d9a2c9da896e9ce98d4a79c0": {
+        "adrs": [
+          "0042"
+        ],
+        "why": "product feature: what code coverage counts"
+      }
+    }
+  }
 }

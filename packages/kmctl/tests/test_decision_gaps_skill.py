@@ -63,7 +63,7 @@ def test_skill_body_lists_judges_reports_and_writes_nothing() -> None:
 
 
 def test_judging_reference_defines_the_answers() -> None:
-    """references/judging.md defines covered (recorded counts), missing, not a decision and record-only, and returns one block per change."""
+    """references/judging.md defines covered (recorded counts), missing under the decision bar, not a decision and record-only, and returns one block per change."""
     text = " ".join((SKILL / "references" / "judging.md").read_text().split())
 
     for needle in (
@@ -74,7 +74,8 @@ def test_judging_reference_defines_the_answers() -> None:
         "**record-only**",
         "still missing when no record covers the practice itself",
         "which checks are required and how CI jobs are split",
-        "promises to users about stability or compatibility",
+        "no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself.",
+        "**not a decision**: a product feature or a detail of one",
         "One block per change, every change in the batch",
     ):
         assert needle in text, needle

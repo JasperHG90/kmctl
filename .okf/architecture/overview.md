@@ -163,7 +163,7 @@ flowchart LR
     app -- "check --fix: section_index,<br/>check --base" --> checks
     supersede -- "section_index" --> checks
     checks -- "write: .okf/SECTION/index.md" --> repo
-    checks -. "git ls-tree BASE (--base)" .-> repo
+    checks -. "git ls-tree BASE, git show FORK:record (--base)" .-> repo
     docsIndex & checks --> okf
     scaffold & concepts & docs & supersede -- "skeletons, status values" --> kinds
     kinds -- "ALLOWED_FIELDS" --> okf
@@ -227,7 +227,7 @@ cached, and the copy on PATH adds the newer-release line from
 | Verb | Module | Writes |
 |---|---|---|
 | `kmctl init`, `kmctl update` (an alias) | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014), and no `.okf/log.md` (ADR 0066) |
-| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git |
+| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git, and each record that was stable where the branch split, to warn on a changed line (ADR 0071) |
 | `kmctl briefing` | `briefing.py`, with `review_due.py`, `handoffs.py`, `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
 | `kmctl review due` | `review_due.py`, comparing each page with its own last commit (ADR 0067) | nothing |
 | `kmctl handoffs` | `handoffs.py` | nothing |

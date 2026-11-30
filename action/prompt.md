@@ -19,9 +19,10 @@ For each page in scope:
 
 What a fix says depends on the page:
 
-- A stable decision is never edited in its body. The fix is a dated
-  Correction section appended to it, a new decision that supersedes it, or a
-  change to the code. A new decision starts as a draft
+- A stable decision's existing text is never rewritten. The fix is a
+  dated `## Correction, YYYY-MM-DD` section with one line per stale fact,
+  naming the fact and its new value; a superseding record when the decision
+  itself changed; or a change to the code. A new decision starts as a draft
   (`kmctl new decision --draft`), and only the pull request's author accepts
   it; never suggest accepting one for them.
 - A draft decision the pull request adds can still change: say what to

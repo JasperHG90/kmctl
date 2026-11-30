@@ -250,3 +250,7 @@ kmctl's APM package lives in `packages/kmctl/apm`, whose `apm.yml`,
 ## Correction, 2026-11-30
 
 kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).
+
+## Correction, 2026-11-30
+
+The init block's duty and init's last line no longer say to record each choice; they state the bar in [ADR 0071](0071-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md).

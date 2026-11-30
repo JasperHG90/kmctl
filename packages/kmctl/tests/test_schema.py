@@ -322,3 +322,14 @@ def test_schema_tables_have_one_definition() -> None:
             n.module for n in _constants(SRC / name) if isinstance(n, ast.ImportFrom)
         ]
         assert "kmctl.kinds" in imports, name
+
+
+def test_schema_decision_correction_is_one_line_per_stale_fact() -> None:
+    """kmctl schema decision says a Correction holds one line per stale fact and a changed decision gets a superseding record."""
+    result = _invoke("schema", "decision")
+    description = " ".join(json.loads(result.stdout)["description"].split())
+
+    assert result.exit_code == 0, result.output
+    assert "one line per stale fact" in description
+    assert "superseding record" in description
+    assert "never rewritten" in description

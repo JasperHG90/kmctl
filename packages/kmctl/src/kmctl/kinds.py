@@ -154,10 +154,13 @@ KINDS: dict[str, DocumentKind] = {
         where=".okf/decisions/NNNN-SLUG.md",
         purpose="one choice and why it was made",
         detail=(
-            "The Decision section names the alternative it rejected. A record is "
-            "never rewritten: kmctl decision supersede sets status deprecated and "
-            "appends a dated Correction section. kmctl new decision writes it, "
-            "as status draft with --draft until it is accepted."
+            "The Decision section names the alternative it rejected. An accepted "
+            "record's existing text is never rewritten: a stale fact gets a dated "
+            "Correction section with one line per stale fact, and a changed "
+            "decision gets a superseding record, for which kmctl decision "
+            "supersede sets status deprecated and appends a dated Correction "
+            "section. kmctl new decision writes it, as status draft with --draft "
+            "until it is accepted."
         ),
         fields=(*_CONCEPT, *_REVIEWED, "sources"),
         required=(*_WRITTEN, "status"),
@@ -167,7 +170,8 @@ KINDS: dict[str, DocumentKind] = {
         then=Pattern(
             rf"{CORRECTION}, \d{{4}}-\d{{2}}-\d{{2}}",
             f"then any number of dated {CORRECTION} sections, "
-            f"{CORRECTION}, YYYY-MM-DD, that kmctl decision supersede appends",
+            f"{CORRECTION}, YYYY-MM-DD, each one line per stale fact or the line "
+            "kmctl decision supersede appends",
         ),
     ),
     "practice": _concept(
