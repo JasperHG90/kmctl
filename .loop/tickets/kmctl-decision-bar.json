@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/kmctl-decision-bar",
   "branch": "loop/kmctl-decision-bar",
-  "stamps": [],
+  "stamps": [
+    "5e218562c96bc3854ee226b8ec9bf388751140a4664d21161f91cdf8f455ce40"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
     "hash": "c929b039ec3e56548cf89bbf6e9caacbdd9dae76b4d6cb809475665dd3aad71e",
@@ -147,5 +149,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T18:30:27+00:00"
+  "at": "2026-11-30T18:54:52+00:00"
 }
