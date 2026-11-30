@@ -516,3 +516,4 @@
 - Verified `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` (human:jasper).
 - Accepted `decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet` (human:jasperginn@gmail.com).
 - Accepted `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` (human:jasperginn@gmail.com).
+- Added `decisions/0066-spike-a-suggested-change-accepts-a-draft` with `kmctl new decision`.
