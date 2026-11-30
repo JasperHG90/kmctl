@@ -1,15 +1,23 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-cut-ceremony",
-  "plan_hash": "ca760424a935d6223ac725293d30ec2ce4a0f024b48dd24ce3401c8395ab91c7",
+  "plan_hash": "7c64018674661d0878b33e1ff515a65f66ced53c19577c86a74b62f96a7fadb5",
   "problems": [
     {
       "id": "P1",
-      "text": "`kmctl verify` and the `unverified` reason make every page an agent writes due until a person stamps it, and nobody does (8 of 25 due pages here are due only for that)"
+      "text": "`kmctl verify` is a stamp step a person must take on every page an agent writes, and nobody takes it"
     },
     {
       "id": "P2",
       "text": "`kmctl decision accept` writes only `status: stable` and a log line, so no page says who accepted a decision"
+    },
+    {
+      "id": "P4",
+      "text": "The summary's `concepts changed` reason lists `.okf/summary.md` whenever a concept changes after it, and only `kmctl summary ack`, which the epic drops, clears it"
+    },
+    {
+      "id": "P5",
+      "text": "`kmctl review due` decides by `verified` entries: a page without one is due as `unverified` (4 today), and a page with one is compared with its verification commit, so once verify is gone nothing clears it (7 due today, 2 of them `edited after verification`)"
     },
     {
       "id": "P3",
@@ -43,21 +51,25 @@
       "needs_index": [],
       "touches": [
         "packages/kmctl/src/kmctl/verify.py",
+        "new:packages/kmctl/src/kmctl/verified.py",
+        "packages/kmctl/src/kmctl/summary.py",
+        "packages/kmctl/src/kmctl/review_due.py",
+        "packages/kmctl/src/kmctl/accept.py",
         "packages/kmctl/src/kmctl/__init__.py",
         "packages/kmctl/tests/test_verify.py",
         "kmctl verify"
       ],
-      "checked_by": "a help test that `kmctl --help` lists no `verify` verb; `outside_verify`, `_block` and the person-id pattern move to their remaining callers (`review_due.py`, `accept.py`, `summary.py`) with their tests",
+      "checked_by": "a help test that `kmctl --help` lists no `verify` verb; `outside_verify`, `_block` and the person-id pattern `_PERSON` move to `new:packages/kmctl/src/kmctl/verified.py`, which `summary.py`, `review_due.py` and `accept.py` import, with their tests; no module imports `kmctl.verify`",
       "seen_by": "operator"
     },
     {
       "id": "O2",
-      "change": "`kmctl review due` applies the docs/ convention to every concept",
+      "change": "`kmctl review due` compares every page with its own last commit and ignores `verified`",
       "kind": "behaviour",
       "goal": "G1",
       "goal_index": 0,
-      "fixes": "P1",
-      "fixes_index": 0,
+      "fixes": "P5",
+      "fixes_index": 3,
       "needs": [
         "O1"
       ],
@@ -66,10 +78,33 @@
       ],
       "touches": [
         "packages/kmctl/src/kmctl/review_due.py",
+        "packages/kmctl/src/kmctl/__init__.py",
         "packages/kmctl/tests/test_review_due.py",
         "kmctl review due"
       ],
-      "checked_by": "tests that a concept with no `verified` entry is not due for that, is due when a source changed after its own last commit, and is compared with its newest `verified` commit when it has one; the summary gets no `concepts changed` reason; `--base` keeps working; the `Next:` line names no `kmctl verify`",
+      "checked_by": "tests that a concept or docs page with no `verified` entry is not due for that and is due when a source changed after its own last commit; that a page with an old `verified` entry whose source changed after that entry is due, and an edit to the page clears it; that no page is ever listed as `edited after verification`; `--base` keeps working; the `Next:` line in `__init__.py` names no `kmctl verify`; on this repository the list holds the 5 decisions measured in the intent",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O9",
+      "change": "`kmctl review due` drops the summary's `concepts changed` reason",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P4",
+      "fixes_index": 2,
+      "needs": [
+        "O2"
+      ],
+      "needs_index": [
+        1
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/review_due.py",
+        "packages/kmctl/tests/test_review_due.py",
+        "kmctl review due"
+      ],
+      "checked_by": "tests that `.okf/summary.md` is never listed with `concepts changed` when a concept changed after it, with and without `--base`, and is still listed for `stale_after passed` or a changed source like any page",
       "seen_by": "operator"
     },
     {
@@ -97,12 +132,12 @@
     },
     {
       "id": "O4",
-      "change": "A decision record: kmctl records no per-page verification, and review due follows the docs/ convention",
+      "change": "A decision record: kmctl records no per-page verification, and review due compares every page with its own last commit",
       "kind": "support",
       "goal": "G3",
       "goal_index": 2,
       "fixes": "P3",
-      "fixes_index": 2,
+      "fixes_index": 4,
       "needs": [
         "O1",
         "O2"
@@ -125,12 +160,12 @@
       "goal": "G3",
       "goal_index": 2,
       "fixes": "P3",
-      "fixes_index": 2,
+      "fixes_index": 4,
       "needs": [
         "O3"
       ],
       "needs_index": [
-        2
+        3
       ],
       "touches": [
         ".okf/decisions/*.md",
@@ -146,7 +181,7 @@
       "goal": "G3",
       "goal_index": 2,
       "fixes": "P3",
-      "fixes_index": 2,
+      "fixes_index": 4,
       "needs": [
         "O1",
         "O2",
@@ -155,12 +190,15 @@
       "needs_index": [
         0,
         1,
-        2
+        3
       ],
       "touches": [
         ".claude/rules/okf-bundle.md",
         "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
         "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md",
+        ".claude/rules/docs-layout.md",
+        "packages/kmctl/apm/claude/.apm/instructions/docs-layout.instructions.md",
+        "packages/kmctl/apm/antigravity/.apm/instructions/docs-layout.instructions.md",
         "packages/kmctl/src/kmctl/kinds.py",
         "packages/kmctl/apm/.apm/skills/audit/SKILL.md",
         "packages/kmctl/apm/.apm/skills/write-docs/SKILL.md",
@@ -169,7 +207,7 @@
         "action/agent.py",
         "tests/test_agent.py"
       ],
-      "checked_by": "the Claude Code and Antigravity copies change (no OpenCode copy): the paragraph on `kmctl review due --base` and one `kmctl verify`, the \"a `kmctl verify` alone\" sentence, and the log-constraint items \"a decision accepted\" and \"a concept verified\" go, and the accept paragraph says accept writes `verified`; `tests/test_rules.py` and `packages/kmctl/tests/test_apm_package.py` pass; a grep test that no shipped rule, skill, the briefing, the CI script, the prompt or the agent's PR comment names `kmctl verify`; the agent test that the PR comment offers no `kmctl verify` command",
+      "checked_by": "the Claude Code and Antigravity copies change (no OpenCode copy): the paragraph on `kmctl review due --base` and one `kmctl verify`, the \"a `kmctl verify` alone\" sentence, and the log-constraint items \"a decision accepted\" and \"a concept verified\" go, and the accept paragraph says accept writes `verified`; the docs-layout `docs-front-matter` constraint says review due compares a page with its own last commit, not its newest `verified` entry; `tests/test_rules.py` and `packages/kmctl/tests/test_apm_package.py` pass; a grep test that no shipped rule, skill, the briefing, the CI script, the prompt or the agent's PR comment names `kmctl verify`; the agent test that the PR comment offers no `kmctl verify` command",
       "seen_by": "operator"
     },
     {
@@ -179,14 +217,14 @@
       "goal": "G3",
       "goal_index": 2,
       "fixes": "P3",
-      "fixes_index": 2,
+      "fixes_index": 4,
       "needs": [
         "O4",
         "O5"
       ],
       "needs_index": [
-        3,
-        4
+        4,
+        5
       ],
       "touches": [
         ".okf/manifesto.md",
@@ -203,7 +241,7 @@
       "goal": "G3",
       "goal_index": 2,
       "fixes": "P3",
-      "fixes_index": 2,
+      "fixes_index": 4,
       "needs": [
         "O1",
         "O2",
@@ -212,17 +250,18 @@
       "needs_index": [
         0,
         1,
-        2
+        3
       ],
       "touches": [
         "docs/reference/commands.md",
+        "docs/tutorials/audit-your-repository-with-the-agent.md",
         "docs/how-to/accept-or-drop-draft-decisions-before-review.md",
         "docs/how-to/install-the-plugin-and-the-ci-action.md",
         "docs/explanation/who-decides-a-decision-record.md",
         "docs/explanation/where-kmctl-fits-in-knowledge-management.md",
         "packages/kmctl/README.md"
       ],
-      "checked_by": "`packages/kmctl/tests/test_docs.py` passes; a grep over `docs/` and `packages/kmctl/README.md` finds no `kmctl verify`; the `kmctl decision accept` reference names `--by`, its `gh` default and the `verified` entry; the `kmctl review due` reference drops `unverified`; `kmctl check --fix` leaves the docs indexes current",
+      "checked_by": "`packages/kmctl/tests/test_docs.py` passes; a grep over `docs/` and `packages/kmctl/README.md` finds no `kmctl verify`; the `kmctl decision accept` reference names `--by`, its `gh` default and the `verified` entry; the `kmctl review due` reference drops `unverified`, `edited after verification` and `concepts changed`, and says each page is compared with its own last commit; `kmctl check --fix` leaves the docs indexes current",
       "seen_by": "operator"
     }
   ]
