@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-short-decisions",
-  "stage": "ready",
-  "attempts": 0,
+  "stage": "building",
+  "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
@@ -17,8 +17,8 @@
   "closed_outside": false,
   "dropped": false,
   "archived": false,
-  "worktree": null,
-  "branch": null,
+  "worktree": "/home/vscode/workspace.worktrees/kmctl-short-decisions",
+  "branch": "loop/kmctl-short-decisions",
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -188,8 +188,14 @@
       "to": "ready",
       "at": "2026-11-30T13:18:18+00:00",
       "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-30T20:56:09+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T20:55:01+00:00"
+  "at": "2026-11-30T20:56:09+00:00"
 }
