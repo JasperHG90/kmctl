@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "After a concept changes, kmctl check reports no summary-behind finding (warning or error), and still warns when .okf/summary.md is over 500 words.",
+      "fails_when": "a concept change makes kmctl check report the summary as behind, or a 501-word summary gives no warning",
+      "command": "uv run pytest -q packages/kmctl/tests/test_check.py -k 'summary'"
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl summary ack and kmctl check --summary-current no longer exist, and the briefing (text and --json) carries no summary state.",
+      "fails_when": "kmctl --help or kmctl check --help names summary ack or --summary-current, or the briefing's state line or --json output mentions the summary's freshness",
+      "command": "uv run pytest -q packages/kmctl/tests/test_help.py packages/kmctl/tests/test_briefing.py -k 'summary'"
+    },
+    {
+      "id": "r3",
+      "behavior": "The CI action has no summary: input and its job summary prints no ack message; a pull request that changes a concept without touching the summary passes.",
+      "fails_when": "action.yml declares a summary input, knowledge-ci.sh reads one, or a concept-only change fails or prints an ack hint",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py -k 'summary'"
+    },
+    {
+      "id": "r4",
+      "behavior": "This repository's .okf/.acks/ folder is gone, and no shipped rule (Claude Code and Antigravity copies), skill, CLAUDE.md block, briefing text or CI prompt names summary ack or .okf/.acks; the rules say the agent updates the summary when a change makes it wrong.",
+      "fails_when": ".okf/.acks exists, or the grep test finds summary ack or .okf/.acks in any shipped surface, or tests/test_rules.py or test_apm_package.py fails",
+      "command": "test ! -d .okf/.acks && uv run pytest -q tests/test_rules.py packages/kmctl/tests/test_apm_package.py -k 'summary or rules'"
+    },
+    {
+      "id": "r5",
+      "behavior": "No docs page or the package README describes the ack, --summary-current, .okf/.acks or the summary: input, and the docs indexes stay current.",
+      "fails_when": "a grep over docs/ and packages/kmctl/README.md finds any of those names, or test_docs fails, or kmctl check reports a stale index",
+      "command": "! grep -rnE 'summary ack|--summary-current|\\.okf/\\.acks|summary: (fail|warn)' docs/ packages/kmctl/README.md && uv run pytest -q packages/kmctl/tests/test_docs.py && uv run kmctl check"
+    },
+    {
+      "id": "r6",
+      "behavior": "A new decision record says the summary is best-effort with no ack and no freshness check, supersedes ADRs 0027, 0048, 0054, 0056 and 0058 through kmctl decision supersede, and restates what of 0027 stays (the summary and its 500-word limit); the manifesto, overview diagram and summary drop the ack, and every id in the diagram's Depicts section resolves.",
+      "fails_when": "the record is missing, any of the five ADRs is not superseded, the manifesto, diagram or summary still describes the ack, or a Depicts id does not resolve",
+      "judgment": true
+    }
+  ]
+}
