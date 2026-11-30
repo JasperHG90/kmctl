@@ -74,8 +74,12 @@ script in the folder):
 3. **Labelling page.** `new:.okf/prototypes/decision-quality/scripts/label.py` starts a local server (standard
    library `http.server`, no new dependency) with one page that shows, per
    change: its subject, stripped intent and files (as decision-gaps' `hide.py`
-   shows them), the new bar's sentence from `kmctl-decision-bar`, and the
-   draft. The operator answers (1) record or not, (2) for each yes, accepts or
+   shows them), the new bar's sentence, and the draft. The bar sentence is
+   fixed here, word for word, so the gold and the after arm judge the same
+   bar (review finding p2, plan round 1): "A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself."
+   `gold.json` stores the exact text shown, and `score.py` prints a warning
+   when the after ref's okf-bundle rule does not contain it, so a later
+   rewording is visible instead of silent. The operator answers (1) record or not, (2) for each yes, accepts or
    edits the draft, and (3) rates about 20 records 1 to 5 on "can a teammate
    get it in 30 seconds": the 10 originals and their 10 rewrites from
    spike:kmctl-short-decisions/1. A second short screen, after the baseline
@@ -86,14 +90,29 @@ script in the folder):
 4. **The arm runner.** `scripts/run_arm.py ARM REF` builds the writer's
    context from kmctl at git ref REF (a temporary worktree): the Claude copy
    of the `okf-bundle` rule, the CLAUDE.md block `kmctl init` writes, the
-   briefing, and a decision written by kmctl's template. It writes that
+   briefing, and a decision written by kmctl's template. It gets each piece
+   through what every ref keeps, so `kmctl-thin-cli` cannot break it (review
+   finding p1): the rule file read from the worktree; the block and the
+   briefing from `kmctl init` and `kmctl briefing`, which the thin CLI keeps;
+   and the template from the library function `new_concept` called with a
+   fixed `now`, not the `kmctl new` verb thin-cli removes. Fields that change
+   per run (`generated.at`, the version in `generated.by`) are normalised to
+   fixed values, so a rebuild from the same ref gives the same bytes. It writes that
    context to results/ARM/context.md (the frozen copy of the arm's rules;
    the baseline's is committed), then, for each change, asks the model what
    records the change needs given that context, three samples per change,
    with the same `claude -p` call decision-gaps' `judge.py` makes (Sonnet, an
    empty folder, no tools, no MCP, no settings), and the same hidden input.
    Each answer (zero or more records) and its `total_cost_usd` go to
-   results/ARM/records.jsonl; a stopped run resumes. Skills are not in the
+   results/ARM/records.jsonl; a stopped run resumes. **One revise turn**
+   (review finding p3): an agent in a session commits through the
+   `kmctl check` pre-commit hook, so after the first answer the runner writes
+   the records into a scratch repository set up by that ref's `kmctl init`,
+   runs that ref's `kmctl check`, and when it reports findings on the records
+   gives the writer one more call with the findings. The revised answer is
+   the one scored; the first is kept beside it. On the baseline ref the check
+   has no length rule, so this changes nothing there; on the after ref it is
+   how the caps reach the records, as they do in a real session. Skills are not in the
    context: none is used when an agent writes a record during a change.
 5. **Scoring.** `scripts/match.py ARM` asks a judge (same call) whether each
    written record's Decision matches the gold sentence on choice, rejected
@@ -109,7 +128,8 @@ script in the folder):
    1 to 5 rating) with the operator's (3). A metric is reported only if it
    passes: judge agreement at least 85% of the 60 field answers, readability
    rho at least 0.6 over the 20 ratings; otherwise score.py prints it as
-   unvalidated and the README says so.
+   unvalidated and the README says so. score.py also writes the same numbers
+   to results/ARM/scores.json, which the README test reads.
 
 **The after arm.** Re-measuring is part of the epic's definition of done.
 The ticket `kmctl-decision-quality-after` re-runs it once `kmctl-decision-bar`
@@ -156,8 +176,8 @@ byte for byte.
 - goal: G1
 - fixes: P2
 - needs: none
-- touches: `new:.okf/prototypes/decision-quality/scripts/select.py`, `new:.okf/prototypes/decision-quality/scripts/drafts.py`, `.okf/prototypes/decision-gaps/results/units.jsonl`, `.okf/prototypes/decision-gaps/scripts/hide.py`
-- checked by: `new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit, taken from the spike rewrite where one exists; rerunning `select.py` gives the same file
+- touches: `new:.okf/prototypes/decision-quality/scripts/select.py`, `new:.okf/prototypes/decision-quality/scripts/drafts.py`
+- checked by: `new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit that has something to draft from (a hidden ADR, a spike rewrite or a judge claim), taken from the spike rewrite where one exists, and none for the 4 plain negatives; rerunning `select.py` gives the same file
 - seen by: operator
 
 ### O2: A local labelling page writes the operator's gold labels to the prototype
@@ -165,7 +185,7 @@ byte for byte.
 - goal: G1
 - fixes: P2
 - needs: O1
-- touches: `new:.okf/prototypes/decision-quality/scripts/label.py`
+- touches: `new:.okf/prototypes/decision-quality/scripts/label.py`, `new:tests/test_decision_quality_prototype.py`
 - checked by: a test in `new:tests/test_decision_quality_prototype.py` posts an answer of each kind to the server on a temporary copy and finds it saved in `gold.json`; the operator's real labels for (1) to (3), then (4), are in `new:.okf/prototypes/decision-quality/results/gold.json` marked `human:`
 - seen by: operator
 
@@ -174,8 +194,8 @@ byte for byte.
 - goal: G1
 - fixes: P3
 - needs: O1
-- touches: `new:.okf/prototypes/decision-quality/scripts/run_arm.py`, `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/src/kmctl/scaffold.py`, `packages/kmctl/src/kmctl/briefing.py`, `packages/kmctl/src/kmctl/concepts.py`
-- checked by: `new:.okf/prototypes/decision-quality/results/baseline/context.md` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each
+- touches: `new:.okf/prototypes/decision-quality/scripts/run_arm.py`
+- checked by: `new:.okf/prototypes/decision-quality/results/baseline/context.md` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)
 - seen by: operator
 
 ### O4: Records are scored against gold with a judge and a readability metric validated on the operator's labels
@@ -183,7 +203,7 @@ byte for byte.
 - goal: G1
 - fixes: P1
 - needs: O2, O3
-- touches: `new:.okf/prototypes/decision-quality/scripts/match.py`, `new:.okf/prototypes/decision-quality/scripts/score.py`
+- touches: `new:.okf/prototypes/decision-quality/scripts/match.py`, `new:.okf/prototypes/decision-quality/scripts/score.py`, `new:.okf/prototypes/decision-quality/results/baseline/scores.json`
 - checked by: score.py prints judge agreement with the operator's (4) and the Spearman rho of each readability candidate with (3), and marks a metric unvalidated when it misses its bar (85%, 0.6)
 - seen by: operator
 
