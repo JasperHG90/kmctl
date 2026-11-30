@@ -25,7 +25,14 @@
   "budget_base": null,
   "signed_rows": [],
   "resigns": [],
-  "accepted_risks": [],
+  "accepted_risks": [
+    {
+      "risk_hash": "4f82750a20ea99d89d9b8c015a08e5e0771a19dd8eff045d5edbb4c4b4bb0200",
+      "reason": "same agy run: a uvx git+ server from .agents/mcp_config.json starts and its tools work",
+      "by": "human:jasperginn@gmail.com",
+      "at": "2026-11-30T13:31:53+00:00"
+    }
+  ],
   "waivers": [],
   "overrides": [],
   "round": {
@@ -66,5 +73,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:26:08+00:00"
+  "at": "2026-11-30T13:31:53+00:00"
 }
