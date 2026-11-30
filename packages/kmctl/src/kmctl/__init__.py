@@ -172,7 +172,7 @@ def init(
                 "fill the purpose and invariants in .okf/manifesto.md (its values "
                 "are the operator's to write)",
                 "add a diagram page to .okf/architecture/ once there is code",
-                "record each choice as you make it with kmctl new decision",
+                "record a choice that changes how the team builds with kmctl new decision",
             )
         )
     else:
@@ -272,9 +272,12 @@ def check(
                 "number the branch added since it split from it fails when it "
                 "gives that number to another file (a rename that keeps the "
                 "number is fine), and the finding names the kmctl mv that moves the record "
-                "to the next number free on both sides. kmctl's CI action passes "
-                "origin/ and the pull request's base branch. Default: none, so "
-                "only numbers clashing in this tree fail."
+                "to the next number free on both sides. A changed line of a "
+                "decision that was stable where the branch split is a warning "
+                "(check rewrite) naming the fix: a dated Correction section with "
+                "one line per stale fact, or a superseding record. kmctl's CI "
+                "action passes origin/ and the pull request's base branch. "
+                "Default: none, so only numbers clashing in this tree fail."
             ),
         ),
     ] = None,

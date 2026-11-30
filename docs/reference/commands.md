@@ -24,7 +24,7 @@ package in this repository. Its commands are in
 |---|---|
 | `kmctl init` | Create `docs/`, a starter `.okf/` bundle and a `CLAUDE.md` block; re-run to refresh the block. |
 | `kmctl update` | Same as `kmctl init`. Run it after upgrading kmctl to refresh the `CLAUDE.md` block. |
-| `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, and `--base` fails a new decision whose number the base branch took. |
+| `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, and `--base` fails a new decision whose number the base branch took and warns when the branch rewrites an accepted decision. |
 | `kmctl handoffs` | List the live handoffs in `.okf/handoffs/`, newest first. |
 | `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, what is due, and the rule for reading knowledge. |
 | `kmctl schema` | Print the JSON Schema of one document kind, or list the kinds there are. |
@@ -79,8 +79,9 @@ Set a repository up. It writes:
   (`.claude/rules/` for Claude Code, `.agents/rules/` for Antigravity,
   `.opencode/rules/` for OpenCode, as `kmctl doctor` finds them), or all
   three with their tools when it finds none, and gives the
-  agent six duties: record each
-  choice with `kmctl new decision`, name the code a concept describes with
+  agent six duties: record with `kmctl new decision` each choice that
+  changes how the team builds software and that no code or lint already
+  enforces, never rewriting an accepted record, name the code a concept describes with
   `--source` and give anything time-bound a `--stale-after`, keep
   `.okf/architecture/` matching the code, give `docs/` pages their front
   matter and never edit a folder index by hand (run `kmctl check --fix`),
@@ -233,6 +234,18 @@ that links a missing file is. When the title starts with the wrong number,
 the entry is checked against that title with `ADR NNNN` in its place, and a
 wrong entry is told that corrected title.
 
+With `--base REF`, a decision that was `status: stable` where the branch
+split from REF, and that has a line there the working tree changed or
+removed, is a `warning` (check `rewrite`) at the first such line. An
+accepted record keeps its text as written, so the warning names the fix: a
+dated `## Correction, YYYY-MM-DD` section with one line per stale fact, or,
+when the decision itself changed, a superseding record (`kmctl new
+decision`, then `kmctl decision supersede`). Added lines, front matter, the
+link targets `kmctl mv` rewrites, a record that was a draft and a record the
+branch removed are not compared, so an appended Correction section and
+`kmctl decision supersede` raise nothing. Like any warning, it fails the
+check only with `--strict`.
+
 In `.okf/`, the body of `summary.md` (outside its front matter, counted as
 words between spaces) holds at most 500 words; over that is a `warning`
 naming the count and the limit (check `summary`). Nothing checks that the
@@ -262,7 +275,7 @@ nothing to check.
 |---|---|---|
 | `--path DIR` | The repository to check: an existing folder. | `.` |
 | `--fix` | First write each generated docs folder index and each `.okf/` section `index.md` that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`) and a `Next:` line naming them to stage, then check. It changes no other file: not `docs/README.md`, not a hand-written folder index, not `.okf/index.md`. | off |
-| `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. | none |
+| `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. A changed line of a decision that was stable at the split is a warning. | none |
 | `--json` | Print a JSON list of findings (`check`, `file`, `line`, `message`, `level`). | off |
 | `--strict` | Fail on warnings too, such as a summary over 500 words. | off |
 | `--no-drafts` | Also fail on, and list, each decision record whose `status` is `draft`. | off |
@@ -344,8 +357,11 @@ The body is in `x-kmctl-sections`: a list of the `##` sections in order,
 sections), `{"last": "Depicts"}` for an architecture page's free sections
 that end with Depicts, or `null` for no fixed sections. When sections may
 follow the fixed list, `x-kmctl-then` gives their `{"pattern": REGEX}`: a
-decision may end with any number of `Correction, YYYY-MM-DD` sections, which
-`kmctl decision supersede` appends. A kind with no front
+decision may end with any number of `Correction, YYYY-MM-DD` sections. An
+accepted record's existing text is never rewritten: a stale fact gets a
+dated `## Correction, YYYY-MM-DD` section with one line per stale fact, and a
+changed decision a superseding record, for which `kmctl decision supersede`
+appends its own one-line section. A kind with no front
 matter (the indexes below the root, the `docs/` indexes, the log) allows no
 properties, the root index allows only `okf_version`, and a `docs/` page
 allows only `description`, `stale_after`, `verified` and `sources` (ADR 0022). Dates such as

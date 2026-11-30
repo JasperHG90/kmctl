@@ -66,6 +66,18 @@ def test_briefing_rules_line_names_no_one_harness_folder(tmp_path: Path) -> None
     assert len(line) <= len(OLD_RULES_LINE)
 
 
+def test_briefing_routes_decisions_by_the_decision_bar(tmp_path: Path) -> None:
+    """The briefing's decisions/ line names the bar, not one record per choice."""
+    out = _briefing(_repo(tmp_path)).stdout
+    flat = " ".join(out.split())
+
+    assert (
+        "decisions/ records choices on how the team builds that no lint enforces"
+        in flat
+    )
+    assert "records each choice" not in flat
+
+
 def test_briefing_state_counts(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     due = json.loads(_invoke("review", "due", "--path", str(root), "--json").stdout)[

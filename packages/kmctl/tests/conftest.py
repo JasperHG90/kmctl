@@ -34,6 +34,19 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 #: A log people keep by hand, with no final newline, so any write kmctl makes to
 #: it shows. kmctl never writes to .okf/log.md (ADR 0066).
 HAND_LOG = b"# Log\n\n## 2026-01-01\n\n- Wrote this line by hand."
+#: The decision bar, word for word as the rules, the CLAUDE.md block and the
+#: how-to state it. The decision-quality gold set was labelled against it
+#: (.okf/prototypes/decision-quality/scripts/common.py).
+DECISION_BAR = (
+    "A decision record is written only when a choice changes how the team builds "
+    "software (process, architecture, conventions, the toolchain) and no code or "
+    "lint already enforces it. A product feature, or a detail of one, is not a "
+    "decision by itself."
+)
+#: The fix for a stale fact in an accepted record, as every surface words it.
+CORRECTION_FIX = (
+    "dated `## Correction, YYYY-MM-DD` section with one line per stale fact"
+)
 
 
 def plain(text: str) -> str:
