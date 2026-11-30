@@ -93,7 +93,8 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: the pages a branch made due, and CI fails on a summary behind; okf-bundle:
 #: ADR 0058, a draft decision does not put the summary behind; okf-bundle:
 #: ADR 0059, kmctl verify takes a folder the person read in full; okf-bundle:
-#: ADR 0066, kmctl writes no log).
+#: ADR 0066, kmctl writes no log; ticket kmctl-okf-indexes, kmctl check --fix
+#: writes the section indexes and the clash check names its kmctl mv).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -109,7 +110,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "1bd2dac05724e9f07b08fda874bde837ca60785358df95f4d603f4393f6317d9",
+        "bc5539d0f9620ff4a9bbb202ec7ce3f78daf2426de8b2e656553d68ef2c7eaf5",
     ),
 }
 

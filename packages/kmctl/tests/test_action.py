@@ -979,3 +979,53 @@ def test_pending_and_publish_modes_set_the_audit_status(tmp_path: Path) -> None:
             )
         )
         assert parser.parse_args(args).state == state, result
+
+
+def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
+    """A branch's decision takes a number origin/main already gave another file."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    repo = _draft_repo(tmp_path / "r")
+    runner = CliRunner()
+    accepted = runner.invoke(app, ["decision", "accept", "2", "--path", str(repo)])
+    assert accepted.exit_code == 0, accepted.output
+    _git(repo, "commit", "-qam", "accept")
+    _git(repo, "branch", "topic")
+    for title in ("Use a stream", "Use a log"):
+        made = runner.invoke(
+            app,
+            ["new", "decision", title, "--description", "Why.", "--path", str(repo)],
+        )
+        assert made.exit_code == 0, made.output
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "main")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "checkout", "-q", "topic")
+    made = runner.invoke(
+        app,
+        ["new", "decision", "Use a file", "--description", "Why.", "--path", str(repo)],
+    )
+    assert made.exit_code == 0, made.output
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "branch")
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": False}}))
+
+    proc, summary = _run(
+        repo,
+        _kmctl_bin(tmp_path),
+        tmp_path,
+        {
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_EVENT_PATH": str(event),
+            "GITHUB_BASE_REF": "main",
+        },
+    )
+
+    assert proc.returncode != 0
+    assert (
+        "kmctl mv decisions/0003-use-a-file decisions/0005-use-a-file"
+        in summary.split("## kmctl review due", 1)[0]
+    )

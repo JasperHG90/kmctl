@@ -1,4 +1,5 @@
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -483,8 +484,10 @@ def test_decision_check_two_records_with_one_number_fail(tmp_path: Path) -> None
             ".okf/decisions/0001-first.md",
             None,
             (
-                "number 0001 is also the number of 0001-other.md; give one of them "
-                "the next free number, 0003, with kmctl mv"
+                "number 0001 is also the number of 0001-other.md; if this branch "
+                "added this record, move it to the next free number with kmctl mv "
+                "decisions/0001-first decisions/0003-first; kmctl check --base "
+                "origin/main says which record the branch added"
             ),
         ),
         (
@@ -492,8 +495,10 @@ def test_decision_check_two_records_with_one_number_fail(tmp_path: Path) -> None
             ".okf/decisions/0001-other.md",
             None,
             (
-                "number 0001 is also the number of 0001-first.md; give one of them "
-                "the next free number, 0003, with kmctl mv"
+                "number 0001 is also the number of 0001-first.md; if this branch "
+                "added this record, move it to the next free number with kmctl mv "
+                "decisions/0001-other decisions/0003-other; kmctl check --base "
+                "origin/main says which record the branch added"
             ),
         ),
     ]
@@ -640,3 +645,374 @@ def test_link_check_skips_the_append_only_log(tmp_path: Path) -> None:
     _write(tmp_path, ".okf/decisions/log.md", "# Log\n\n- See [Gone](0099-gone.md).\n")
 
     assert [f for f in _findings(tmp_path) if f["check"] == "link"] == []
+
+
+def _okf_index_repo(root: Path) -> str:
+    """A bundle from kmctl init and kmctl new; returns the decisions index kmctl new wrote."""
+    runner = CliRunner()
+    assert runner.invoke(app, ["init", "--path", str(root)]).exit_code == 0
+    for kind, title in (("decision", "Use a queue"), ("practice", "Measure first")):
+        made = runner.invoke(
+            app,
+            ["new", kind, title, "--description", f"{title}.", "--path", str(root)],
+        )
+        assert made.exit_code == 0, made.output
+    return (root / ".okf/decisions/index.md").read_text()
+
+
+def test_okf_index_fix_writes_one_entry_per_concept_as_kmctl_new_does(
+    tmp_path: Path,
+) -> None:
+    """--fix rebuilds a wrong section index into what kmctl new wrote, and fills an empty one."""
+    written = _okf_index_repo(tmp_path)
+    practices = (tmp_path / ".okf/practices/index.md").read_text()
+    index = tmp_path / ".okf/decisions/index.md"
+    index.write_text("# Decisions\n- [Old wording](0002-use-a-queue.md): stale.\n")
+    (tmp_path / ".okf/practices/index.md").write_text("# Practices\n")
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert index.read_text() == written
+    assert (tmp_path / ".okf/practices/index.md").read_text() == practices
+    assert "fixed .okf/decisions/index.md" in result.stdout
+    assert "fixed .okf/practices/index.md" in result.stdout
+
+
+def test_okf_index_fix_resolves_conflict_markers_in_one_run(tmp_path: Path) -> None:
+    """One --fix turns an index holding git conflict lines back into the generated one."""
+    written = _okf_index_repo(tmp_path)
+    index = tmp_path / ".okf/decisions/index.md"
+    head, entries = written.split("\n", 1)
+    index.write_text(
+        f"{head}\n<<<<<<< HEAD\n{entries}=======\n"
+        "- [ADR 0002: Use a stream](0002-use-a-stream.md): Use a stream.\n"
+        ">>>>>>> main\n"
+    )
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert index.read_text() == written
+
+
+def test_okf_index_second_fix_run_changes_nothing(tmp_path: Path) -> None:
+    """A second --fix writes nothing and prints no fixed line."""
+    _okf_index_repo(tmp_path)
+    index = tmp_path / ".okf/decisions/index.md"
+    index.write_text(index.read_text() + "<<<<<<< HEAD\n=======\n>>>>>>> main\n")
+    assert _check(tmp_path, "--fix").exit_code == 0
+    before = {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")}
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert "fixed" not in result.stdout
+    assert {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")} == before
+
+
+def test_okf_index_check_without_fix_fails_on_a_stale_index(tmp_path: Path) -> None:
+    """Without --fix, an index missing a concept or linking a gone file fails and is left alone."""
+    _okf_index_repo(tmp_path)
+    index = tmp_path / ".okf/decisions/index.md"
+    stale = "# Decisions\n- [ADR 0001](0001-gone.md): removed.\n"
+    index.write_text(stale)
+
+    result = _check(tmp_path)
+
+    assert result.exit_code == 1
+    assert {(f["file"], f["message"]) for f in _findings(tmp_path)} >= {
+        (".okf/decisions/index.md", "entry links 0001-gone.md, which does not exist"),
+        (".okf/decisions/0002-use-a-queue.md", "not listed in .okf/decisions/index.md"),
+    }
+    assert index.read_text() == stale
+
+
+def _deprecated(title: str, body: str, status: str = "deprecated") -> str:
+    """A decision record with ``status`` and ``body`` below its heading."""
+    return (
+        f'---\ntype: decision\ntitle: "{title}"\ndescription: "A choice."\n'
+        f"status: {status}\n---\n\n# {title}\n\n{body}\n"
+    )
+
+
+def _superseded_repo(root: Path) -> Path:
+    """_good_repo with decision 0002 superseded by 0003, 0004 deprecated without the line, and 0005 stable with it."""
+    _good_repo(root)
+    _write(
+        root,
+        ".okf/decisions/0002-old.md",
+        _deprecated(
+            "ADR 0002: Old",
+            "Chose it.\n\n## Correction, 2026-11-30\n\n"
+            "Superseded by [ADR 0003](0003-new.md).",
+        ),
+    )
+    _write(
+        root,
+        ".okf/decisions/0003-new.md",
+        _deprecated("ADR 0003: New", "Supersedes [ADR 0002](0002-old.md).", "stable"),
+    )
+    _write(
+        root,
+        ".okf/decisions/0004-dropped.md",
+        _deprecated("ADR 0004: Dropped", "Nobody uses it."),
+    )
+    _write(
+        root,
+        ".okf/decisions/0005-quoted.md",
+        _deprecated(
+            "ADR 0005: Quoted",
+            "Superseded by [ADR 0003](0003-new.md).",
+            "stable",
+        ),
+    )
+    return root / ".okf/decisions/index.md"
+
+
+def _entry(index: Path, rel: str) -> str:
+    """The one line of ``index`` that links ``rel``."""
+    [line] = [line for line in index.read_text().splitlines() if f"]({rel})" in line]
+    return line
+
+
+def test_superseded_marker_kept_for_a_deprecated_record_with_the_line(
+    tmp_path: Path,
+) -> None:
+    """A deprecated record with the Superseded-by line keeps its marker in the generated entry."""
+    index = _superseded_repo(tmp_path)
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    assert _entry(index, "0002-old.md") == (
+        "- [ADR 0002: Old](0002-old.md): A choice. (superseded by ADR 0003)"
+    )
+
+
+def test_superseded_marker_absent_without_the_line_or_deprecation(
+    tmp_path: Path,
+) -> None:
+    """No marker for a stable record, or a deprecated one without the Superseded-by line."""
+    index = _superseded_repo(tmp_path)
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    for rel in ("0003-new.md", "0004-dropped.md", "0005-quoted.md"):
+        assert "superseded" not in _entry(index, rel), rel
+
+
+def _git(root: Path, *args: str) -> None:
+    """Run git in ``root`` as a fixed author."""
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+
+
+def _record(root: Path, name: str) -> None:
+    """Write decision record ``name`` (such as ``0002-main``) with its title's number."""
+    number, word = name.split("-", 1)
+    title = f"ADR {number}: {word.capitalize()}"
+    _write(root, f".okf/decisions/{name}.md", _decision(title, title))
+
+
+def _clash_repo(root: Path) -> None:
+    """main holds 0001, 0002-main and 0003-main-too; branch topic split at 0001 and adds 0002-branch."""
+    _good_repo(root)
+    _write(root, ".gitattributes", ".okf/*/index.md merge=union\n")
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    _git(root, "branch", "topic")
+    _record(root, "0002-main")
+    _record(root, "0003-main-too")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "main")
+    _git(root, "checkout", "-q", "topic")
+    _record(root, "0002-branch")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "branch")
+
+
+def test_number_clash_with_base_is_reported_before_the_merge(tmp_path: Path) -> None:
+    """--base reports a branch record whose number the base took, with the exact kmctl mv."""
+    _clash_repo(tmp_path)
+    assert _check(tmp_path).exit_code == 0  # alone, the branch has no clash
+
+    result = _check(tmp_path, "--base", "main")
+    findings = [
+        (f["check"], f["file"], f["message"])
+        for f in json.loads(_check(tmp_path, "--base", "main", "--json").stdout)
+        if f["level"] == "error"
+    ]
+
+    assert result.exit_code == 1
+    assert findings == [
+        (
+            "decision",
+            ".okf/decisions/0002-branch.md",
+            (
+                "number 0002 is taken on main by 0002-main.md; move this branch's record "
+                "to the next number free on both sides with "
+                "kmctl mv decisions/0002-branch decisions/0004-branch"
+            ),
+        )
+    ]
+
+
+def test_number_clash_command_from_base_fixes_the_clash(tmp_path: Path) -> None:
+    """Running the kmctl mv the clash finding names makes check --base pass."""
+    _clash_repo(tmp_path)
+
+    moved = CliRunner().invoke(
+        app,
+        [
+            "mv",
+            "decisions/0002-branch",
+            "decisions/0004-branch",
+            "--path",
+            str(tmp_path),
+        ],
+    )
+
+    assert moved.exit_code == 0, moved.output
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_number_clash_after_merge_names_mv_for_the_record_base_lacks(
+    tmp_path: Path,
+) -> None:
+    """After the merge, both same-number findings name the mv for the record the base lacks."""
+    _clash_repo(tmp_path)
+    _git(tmp_path, "merge", "-q", "main", "-m", "merge main")
+    assert _check(tmp_path, "--fix").exit_code == 1
+
+    findings = [
+        (f["file"], f["message"])
+        for f in json.loads(_check(tmp_path, "--base", "main", "--json").stdout)
+        if f["level"] == "error"
+    ]
+
+    command = "kmctl mv decisions/0002-branch decisions/0004-branch"
+    assert findings == [
+        (
+            ".okf/decisions/0002-branch.md",
+            (
+                "number 0002 is also the number of 0002-main.md; main lacks this record, "
+                f"so move it to the next number free on both sides with {command}"
+            ),
+        ),
+        (
+            ".okf/decisions/0002-main.md",
+            (
+                "number 0002 is also the number of 0002-branch.md; main lacks "
+                "0002-branch.md, so move that one to the next number free on both sides "
+                f"with {command}"
+            ),
+        ),
+    ]
+
+
+def test_check_base_refuses_a_ref_git_cannot_find(tmp_path: Path) -> None:
+    """--base naming no commit exits 2 with the git fetch that fixes it on stderr."""
+    _clash_repo(tmp_path)
+
+    result = _check(tmp_path, "--base", "origin/nope")
+
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert "origin/nope" in result.stderr
+    assert "git fetch" in result.stderr
+
+
+def _rename_repo(root: Path) -> None:
+    """main holds 0001 and 0002-use-a-queue, then 0003-later; branch topic split before 0003."""
+    _good_repo(root)
+    _record(root, "0002-use-a-queue")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    _git(root, "branch", "topic")
+    _record(root, "0003-later")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "main")
+
+
+def _rename(root: Path, old: str, new: str) -> None:
+    """Rename decision ``old`` to ``new`` with kmctl mv and commit it."""
+    moved = CliRunner().invoke(
+        app, ["mv", f"decisions/{old}", f"decisions/{new}", "--path", str(root)]
+    )
+    assert moved.exit_code == 0, moved.output
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", f"rename {old}")
+
+
+def test_number_clash_not_reported_for_a_slug_rename_with_base(
+    tmp_path: Path,
+) -> None:
+    """A branch that renames a decision but keeps its number does not clash with the base."""
+    _rename_repo(tmp_path)
+    _git(tmp_path, "checkout", "-q", "topic")
+    _rename(tmp_path, "0002-use-a-queue", "0002-use-a-job-queue")
+
+    result = _check(tmp_path, "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _decision_findings(tmp_path) == []
+
+
+def test_number_clash_not_reported_when_base_renamed_a_slug_the_branch_keeps(
+    tmp_path: Path,
+) -> None:
+    """The base renamed a decision the branch still holds under its old name: no clash."""
+    _rename_repo(tmp_path)
+    _rename(tmp_path, "0002-use-a-queue", "0002-use-a-job-queue")
+    _git(tmp_path, "checkout", "-q", "topic")
+
+    result = _check(tmp_path, "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _decision_findings(tmp_path) == []
+
+
+def test_number_clash_with_base_when_both_records_are_new_on_the_branch(
+    tmp_path: Path,
+) -> None:
+    """Two records the base lacks share a number: either one may move, and --base is not suggested again."""
+    _rename_repo(tmp_path)
+    _git(tmp_path, "checkout", "-q", "topic")
+    _record(tmp_path, "0004-one")
+    _record(tmp_path, "0004-two")
+    assert _check(tmp_path, "--fix").exit_code == 1
+
+    findings = [
+        (f["file"], f["message"])
+        for f in json.loads(_check(tmp_path, "--base", "main", "--json").stdout)
+        if f["level"] == "error"
+    ]
+
+    assert findings == [
+        (
+            ".okf/decisions/0004-one.md",
+            (
+                "number 0004 is also the number of 0004-two.md; both records are new "
+                "on this branch, so either one may move to the next number free on "
+                "both sides, this one with kmctl mv decisions/0004-one decisions/0005-one"
+            ),
+        ),
+        (
+            ".okf/decisions/0004-two.md",
+            (
+                "number 0004 is also the number of 0004-one.md; both records are new "
+                "on this branch, so either one may move to the next number free on "
+                "both sides, this one with kmctl mv decisions/0004-two decisions/0005-two"
+            ),
+        ),
+    ]
