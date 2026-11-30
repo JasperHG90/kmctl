@@ -28,11 +28,20 @@ OLD_IN_DOCS = re.compile(re.escape(plugin.OLD_REPO) + r"(?!/apm)", re.IGNORECASE
 
 
 def _tracked() -> list[str]:
-    """Tracked files outside .okf/decisions/ and .loop/."""
+    """Tracked files outside the records: .okf/decisions/, .loop/ and prototypes' raw results.
+
+    A prototype's ``results/`` folder holds what a run read and wrote, quoting
+    past commits word for word, so it keeps the old name as history does.
+    """
     out = subprocess.run(
         ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout.split()
-    return [f for f in out if not f.startswith((".okf/decisions/", ".loop/"))]
+    return [
+        f
+        for f in out
+        if not f.startswith((".okf/decisions/", ".loop/"))
+        and not (f.startswith(".okf/prototypes/") and "/results/" in f)
+    ]
 
 
 def test_old_name_only_where_it_describes_old_installs() -> None:

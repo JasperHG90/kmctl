@@ -520,3 +520,4 @@
 - Added `prototypes/accept-by-suggestion` with `kmctl new prototype`.
 - Added `proposals/kmctl-structure-only` with `kmctl new proposal`.
 - Added `prototypes/decision-length` by hand.
+- Added `prototypes/decision-quality` with `kmctl new prototype`.
