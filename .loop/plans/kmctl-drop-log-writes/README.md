@@ -37,7 +37,10 @@ okf-bundle rule's `the-log-records-lifecycle-events-only` constraint (Claude
 Code and Antigravity copies) is replaced by one saying kmctl writes no log and
 an existing log is left alone; the verbs' help text, the `docs/` pages, the
 package README, the overview's verb table and the summary drop their log
-lines. A decision record says why. Split from `kmctl-cut-ceremony` on
+lines, and so does the shipped handoff skill, which says kmctl writes "the
+log line". A decision record says why. `scaffold._write_first_decision`
+reads and rewrites `.okf/log.md` after `new_concept`; it stops touching the
+log, since `init` no longer creates one. Split from `kmctl-cut-ceremony` on
 2026-11-30.
 
 No dependency. Shared files: `kmctl-cut-ceremony` rewrites `accept.py` and
@@ -73,7 +76,7 @@ Outcome that shows it worked: on a repository with an `.okf/log.md`, running
 - fixes: P1
 - needs: none
 - touches: `packages/kmctl/src/kmctl/concepts.py`, `packages/kmctl/src/kmctl/supersede.py`, `packages/kmctl/src/kmctl/mv.py`, `packages/kmctl/src/kmctl/scaffold.py`, `packages/kmctl/src/kmctl/accept.py`, `packages/kmctl/src/kmctl/verify.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/tests/test_init.py`, `packages/kmctl/tests/test_mv.py`, `packages/kmctl/tests/test_supersede.py`, `packages/kmctl/tests/test_new_concept.py`, `packages/kmctl/tests/test_decision_accept.py`
-- checked by: tests that `kmctl new`, `decision accept`, `decision supersede`, `mv`, `init` (and `verify`, if it still exists) leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no verb's help or `--json` names a log line
+- checked by: tests that `kmctl new`, `decision accept`, `decision supersede`, `mv`, `init` (and `verify`, if it still exists) leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and its first decision (`scaffold._write_first_decision`, which reads the log today) is written without error and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no verb's help or `--json` names a log line
 - seen by: operator
 
 ### O2: A decision record: kmctl writes nothing to the log
@@ -94,13 +97,13 @@ Outcome that shows it worked: on a repository with an `.okf/log.md`, running
 - checked by: the Claude Code and Antigravity copies change (no OpenCode copy): the constraint `the-log-records-lifecycle-events-only` and the "`log.md` records lifecycle events only" sentence are replaced by one constraint saying kmctl writes no log, git history is the record, and an existing log is left alone; `tests/test_rules.py` and `packages/kmctl/tests/test_apm_package.py` pass
 - seen by: operator
 
-### O4: The overview, summary and docs pages stop describing log lines kmctl writes
+### O4: The overview, summary, docs pages and shipped skills stop describing log lines kmctl writes
 - kind: support
 - goal: G2
 - fixes: P2
 - needs: O1, O2
-- touches: `.okf/architecture/overview.md`, `.okf/summary.md`, `docs/reference/commands.md`, `docs/tutorials/get-started-with-kmctl.md`, `docs/how-to/accept-or-drop-draft-decisions-before-review.md`, `packages/kmctl/README.md`
-- checked by: the overview's verb table and the summary's "Prompts may, code must" line name no log line; `packages/kmctl/tests/test_docs.py` passes; a grep over `docs/` and `packages/kmctl/README.md` finds no sentence saying a kmctl verb or `init` writes to `.okf/log.md`; `kmctl check` passes and `kmctl check --fix` leaves the docs indexes current
+- touches: `.okf/architecture/overview.md`, `.okf/summary.md`, `docs/reference/commands.md`, `docs/tutorials/get-started-with-kmctl.md`, `docs/how-to/accept-or-drop-draft-decisions-before-review.md`, `packages/kmctl/README.md`, `packages/kmctl/apm/.apm/skills/handoff/SKILL.md`
+- checked by: the overview's verb table and the summary's "Prompts may, code must" line name no log line; the handoff skill says kmctl writes the front matter and the index entry, with no log line; `packages/kmctl/tests/test_docs.py` passes; a grep over `docs/`, `packages/kmctl/README.md` and the shipped skills under `packages/kmctl/apm/` finds no sentence saying a kmctl verb or `init` writes to `.okf/log.md`; `kmctl check` passes and `kmctl check --fix` leaves the docs indexes current
 - seen by: operator
 
 ## Could invalidate this plan
