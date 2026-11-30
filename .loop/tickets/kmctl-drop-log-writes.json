@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-drop-log-writes",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 1,
@@ -87,8 +87,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "c72c34db2af05bc7c24744d06a39c44c128e6965ddd925e02666140ce89eb1c1",
   "intent": {
@@ -120,8 +120,14 @@
       "to": "verifying",
       "at": "2026-11-30T14:28:47+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-30T14:45:37+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T14:28:53+00:00"
+  "at": "2026-11-30T14:45:37+00:00"
 }
