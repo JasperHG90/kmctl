@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-drop-log-writes",
-  "plan_hash": "f59080fdcc50d4cb7e7c6730c2e30f1bbd1ffd1ef0691345ad4e4b1d3c589ede",
+  "plan_hash": "4020839e3e1be312f3d4223fe423f3175493ca2bfc688517a0299ff046db54c8",
   "problems": [
     {
       "id": "P1",
@@ -47,7 +47,7 @@
         "packages/kmctl/tests/test_new_concept.py",
         "packages/kmctl/tests/test_decision_accept.py"
       ],
-      "checked_by": "tests that `kmctl new`, `decision accept`, `decision supersede`, `mv`, `init` (and `verify`, if it still exists) leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no verb's help or `--json` names a log line",
+      "checked_by": "tests that `kmctl new`, `decision accept`, `decision supersede`, `mv`, `init` (and `verify`, if it still exists) leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and its first decision (`scaffold._write_first_decision`, which reads the log today) is written without error and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no verb's help or `--json` names a log line",
       "seen_by": "operator"
     },
     {
@@ -95,7 +95,7 @@
     },
     {
       "id": "O4",
-      "change": "The overview, summary and docs pages stop describing log lines kmctl writes",
+      "change": "The overview, summary, docs pages and shipped skills stop describing log lines kmctl writes",
       "kind": "support",
       "goal": "G2",
       "goal_index": 1,
@@ -115,9 +115,10 @@
         "docs/reference/commands.md",
         "docs/tutorials/get-started-with-kmctl.md",
         "docs/how-to/accept-or-drop-draft-decisions-before-review.md",
-        "packages/kmctl/README.md"
+        "packages/kmctl/README.md",
+        "packages/kmctl/apm/.apm/skills/handoff/SKILL.md"
       ],
-      "checked_by": "the overview's verb table and the summary's \"Prompts may, code must\" line name no log line; `packages/kmctl/tests/test_docs.py` passes; a grep over `docs/` and `packages/kmctl/README.md` finds no sentence saying a kmctl verb or `init` writes to `.okf/log.md`; `kmctl check` passes and `kmctl check --fix` leaves the docs indexes current",
+      "checked_by": "the overview's verb table and the summary's \"Prompts may, code must\" line name no log line; the handoff skill says kmctl writes the front matter and the index entry, with no log line; `packages/kmctl/tests/test_docs.py` passes; a grep over `docs/`, `packages/kmctl/README.md` and the shipped skills under `packages/kmctl/apm/` finds no sentence saying a kmctl verb or `init` writes to `.okf/log.md`; `kmctl check` passes and `kmctl check --fix` leaves the docs indexes current",
       "seen_by": "operator"
     }
   ]
