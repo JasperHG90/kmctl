@@ -1,3 +1,4 @@
 {"at": "2026-11-30T13:13:52+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
 {"at": "2026-11-30T13:16:17+00:00", "by": "reconcile", "kind": "state-write", "schema_version": "1.0", "stage": "planning"}
 {"at": "2026-11-30T13:18:19+00:00", "kind": "spike-note", "n": 1, "replaced": false, "schema_version": "1.0"}
+{"at": "2026-11-30T13:19:19+00:00", "binds": "98b1a1daecd2bf4249381d10adf2e9e1d5ff05f35f82947abaf773a53bb3bada", "kind": "round-start", "n": 1, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
