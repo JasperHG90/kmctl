@@ -21,7 +21,8 @@
   "branch": "loop/kmctl-briefing-ci-explainer",
   "stamps": [
     "5b7e32f6cf72678185cc1b759b8d20dfc1c6e412fcac80006ac68eb3491b1efb",
-    "29112fbbc4f33fbaa95c6565e18feba051b7641659e241717a395b42127da252"
+    "29112fbbc4f33fbaa95c6565e18feba051b7641659e241717a395b42127da252",
+    "c702afa56a11182831d0aa732e0ccc94361fb56770e45688bcd4c560fe716799"
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -152,5 +153,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T19:20:10+00:00"
+  "at": "2026-11-30T19:25:59+00:00"
 }
