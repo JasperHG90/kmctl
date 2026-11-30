@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-mcp-server",
-  "plan_hash": "72bd384ee3c41c19a13c6487d4e02fb73aee2c4d9b5ed2592e1fe2c431927648",
+  "plan_hash": "bca853dcf192fb4fc89e27669151614474ff81a3e543ee77a9d6a0dfcff41726",
   "problems": [
     {
       "id": "P1",
@@ -64,7 +64,7 @@
         "packages/kmctl/src/kmctl/__init__.py",
         "packages/kmctl/pyproject.toml",
         "uv.lock",
-        "new:packages/kmctl/tests/test_mcp.py",
+        "new:packages/kmctl/tests/test_mcp_server.py",
         "packages/kmctl/tests/test_help.py"
       ],
       "checked_by": "a stdio MCP client test that lists exactly the tools; a test per tool that its result matches the CLI verb's `--json` on the same fixture repository (for `new`, the same file bytes and index line for each of decision, practice, proposal, prototype, handoff and doc; a handoff with the same `key` is updated in place; with no `key` and `CLAUDE_CODE_SESSION_ID` set in the server's environment, a second handoff updates the first; with no `key` and the variable unset, as in Antigravity, each is a new file; an empty key is refused; the `key` argument's description says the server reads the session id in Claude Code and to leave it out in Antigravity); a refusal test that the tool error starts `refused:` and names the fix; the help test that `kmctl --help` does not import `mcp`",
@@ -87,7 +87,7 @@
       "touches": [
         "packages/kmctl/src/kmctl/mcp_server.py",
         "packages/kmctl/src/kmctl/accept.py",
-        "packages/kmctl/tests/test_mcp.py",
+        "packages/kmctl/tests/test_mcp_server.py",
         "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
         "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md"
       ],
@@ -137,7 +137,7 @@
       ],
       "touches": [
         "packages/kmctl/src/kmctl/mcp_server.py",
-        "packages/kmctl/tests/test_mcp.py"
+        "packages/kmctl/tests/test_mcp_server.py"
       ],
       "checked_by": "a stdio client test that declares no `elicitation` capability: `accept` is a tool error starting `refused:` that names the CLI accept verb with the number and the pull request suggestion, the decision file's bytes are unchanged, and the named verb exists in `kmctl --help`; the same client still gets results from every other tool",
       "seen_by": "operator"
@@ -158,7 +158,7 @@
       ],
       "touches": [
         "packages/kmctl/src/kmctl/mcp_server.py",
-        "packages/kmctl/tests/test_mcp.py"
+        "packages/kmctl/tests/test_mcp_server.py"
       ],
       "checked_by": "a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does (the Antigravity section of `.okf/prototypes/mcp-elicitation/README.md`): the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain \"nothing was written\"; a test that the `accept` tool's description and the server's instructions name `kmctl decision accept N` (a verb `kmctl --help` lists when this ticket merges) and the pull request suggestion",
       "seen_by": "operator"
@@ -180,8 +180,8 @@
       "touches": [
         "new:packages/kmctl/src/kmctl/decisions.py",
         "packages/kmctl/src/kmctl/mcp_server.py",
-        "new:packages/kmctl/tests/test_decisions.py",
-        "packages/kmctl/tests/test_mcp.py"
+        "packages/kmctl/tests/test_mcp_server.py",
+        "packages/kmctl/tests/test_mcp_server.py"
       ],
       "checked_by": "tests on a fixture bundle that `decisions` returns every record's number, title, status and description; that `status: draft` returns only the drafts; and that each draft names the `accept` tool, the CLI accept verb with its number and the pull request suggestion",
       "seen_by": "calling code"
@@ -244,7 +244,7 @@
         "docs/explanation/*.md",
         "docs/how-to/install-kmctl-with-apm.md",
         "packages/kmctl/README.md",
-        "new:.okf/decisions/0067-agents-drive-kmctl-through-its-mcp-server.md",
+        "new:.okf/decisions/0074-agents-drive-kmctl-through-its-mcp-server-and-accept-a-decision-only-through-a-dialog.md",
         ".okf/decisions/index.md",
         ".okf/manifesto.md",
         ".okf/architecture/overview.md"
