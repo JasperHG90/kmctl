@@ -22,16 +22,16 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "a052f82195676d704c545cf325422a612a749510f54666a6c9d18e7283be7735",
-    "at": "2026-11-30T13:21:02+00:00"
+    "hash": "c929b039ec3e56548cf89bbf6e9caacbdd9dae76b4d6cb809475665dd3aad71e",
+    "at": "2026-11-30T13:29:25+00:00"
   },
   "delegation": null,
   "budget_base": null,
   "signed_rows": [
     {
       "id": "r1",
-      "behavior": "Every okf-bundle rule copy (Claude Code, Antigravity, this repo's .claude/rules) states the decision bar: write a record only when a choice changes how the team builds software (process, architecture, conventions, toolchain) and no code or lint already enforces it; a product feature or a detail of one is not a decision by itself.",
-      "fails_when": "any okf-bundle copy lacks the bar sentence or the product-feature clause, the OLD_RULES hash is stale, or the Antigravity copy is out of sync",
+      "behavior": "Every okf-bundle rule copy (Claude Code, Antigravity, this repo's .claude/rules) states the decision bar in exactly these words, the sentence the decision-quality gold set was labelled against: \"A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself.\"",
+      "fails_when": "any okf-bundle copy lacks that exact sentence, the OLD_RULES hash is stale, or the Antigravity copy is out of sync",
       "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py -k 'decision_bar' && uv run python scripts/sync_antigravity_rules.py --check",
       "judgment": false
     },
@@ -78,7 +78,23 @@
       "judgment": true
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "r1 now pins the exact bar sentence the decision-quality gold set is labelled against (plan review of kmctl-decision-quality, round 2)",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-11-30T13:29:25+00:00"
+    }
+  ],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
@@ -125,5 +141,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:21:02+00:00"
+  "at": "2026-11-30T13:29:25+00:00"
 }

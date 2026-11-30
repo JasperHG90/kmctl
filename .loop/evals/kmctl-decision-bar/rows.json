@@ -3,8 +3,8 @@
   "rows": [
     {
       "id": "r1",
-      "behavior": "Every okf-bundle rule copy (Claude Code, Antigravity, this repo's .claude/rules) states the decision bar: write a record only when a choice changes how the team builds software (process, architecture, conventions, toolchain) and no code or lint already enforces it; a product feature or a detail of one is not a decision by itself.",
-      "fails_when": "any okf-bundle copy lacks the bar sentence or the product-feature clause, the OLD_RULES hash is stale, or the Antigravity copy is out of sync",
+      "behavior": "Every okf-bundle rule copy (Claude Code, Antigravity, this repo's .claude/rules) states the decision bar in exactly these words, the sentence the decision-quality gold set was labelled against: \"A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself.\"",
+      "fails_when": "any okf-bundle copy lacks that exact sentence, the OLD_RULES hash is stale, or the Antigravity copy is out of sync",
       "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py -k 'decision_bar' && uv run python scripts/sync_antigravity_rules.py --check"
     },
     {

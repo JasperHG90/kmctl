@@ -6,19 +6,19 @@ tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-30T13:21:02+00:00'
+  at: '2026-11-30T13:29:25+00:00'
 slug: kmctl-decision-bar
 signoff:
   signer: delegated:jasperginn@gmail.com/claude-opus-5-5
-  hash: a052f82195676d704c545cf325422a612a749510f54666a6c9d18e7283be7735
-  at: '2026-11-30T13:21:02+00:00'
+  hash: c929b039ec3e56548cf89bbf6e9caacbdd9dae76b4d6cb809475665dd3aad71e
+  at: '2026-11-30T13:29:25+00:00'
 verified: null
 ---
 
 Rows: rows.json; the fields each row takes: loopctl schema eval-rows.
 
-- r1: Every okf-bundle rule copy (Claude Code, Antigravity, this repo's .claude/rules) states the decision bar: write a record only when a choice changes how the team builds software (process, architecture, conventions, toolchain) and no code or lint already enforces it; a product feature or a detail of one is not a decision by itself.
-  Fails when: any okf-bundle copy lacks the bar sentence or the product-feature clause, the OLD_RULES hash is stale, or the Antigravity copy is out of sync
+- r1: Every okf-bundle rule copy (Claude Code, Antigravity, this repo's .claude/rules) states the decision bar in exactly these words, the sentence the decision-quality gold set was labelled against: "A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself."
+  Fails when: any okf-bundle copy lacks that exact sentence, the OLD_RULES hash is stale, or the Antigravity copy is out of sync
 - r2: The rules, the CI audit prompt and the three docs pages give one fix for a drifted stable decision: a dated ## Correction, YYYY-MM-DD section of one line per stale fact, or a superseding record; an accepted record's existing text is never rewritten. kmctl schema decision describes the dated section the same way, and kmctl decision supersede still writes its one-line section.
   Fails when: any okf-bundle copy, action/prompt.md, docs/tutorials/audit-your-repository-with-the-agent.md, docs/how-to/install-the-plugin-and-the-ci-action.md or docs/reference/commands.md gives a different fix, kmctl schema decision does not say one line per stale fact, or test_supersede fails
 - r3: The CLAUDE.md block kmctl init writes and the session briefing carry the same bar, the old duty "Record each choice as a decision" is gone, and the briefing stays within its token budget.
