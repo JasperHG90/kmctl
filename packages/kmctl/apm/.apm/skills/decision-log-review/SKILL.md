@@ -7,7 +7,7 @@ description: "Review instructions for .okf/decisions/ records. The kmctl-auditor
 
 A decision record says what was chosen, why, and what was rejected. An
 accepted record's existing text is never rewritten: a stale fact gets a
-dated `## Correction, YYYY-MM-DD` section with one line per stale fact, and
+dated line under `## Corrections`, one line per stale fact, and
 a decision that no longer holds gets a superseding record
 (`kmctl decision supersede`).
 
@@ -40,6 +40,7 @@ For each record:
    record; never suggest deleting an accepted one.
 
 `holds` when the code and later records agree with it. `drifted` names what
-overtook it and where, and suggests the fix: a one-line dated Correction
-for a stale fact, or a superseding record for a changed decision. A
-decision about process you cannot see in the repository is `unsure`.
+overtook it and where, and suggests the fix: a dated line under
+`## Corrections` for a stale fact, or a superseding record for a changed
+decision. A decision about process you cannot see in the repository is
+`unsure`.

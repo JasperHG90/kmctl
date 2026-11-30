@@ -154,7 +154,7 @@ fix depends on the page:
 
 - For the how-to, an edit to the page.
 - For ADR 0047, a stable decision, never a rewrite of its text: a dated
-  `## Correction, YYYY-MM-DD` section with one line per stale fact, a
+  line under `## Corrections`, one line per stale fact, a
   superseding record (a new draft decision) when the decision itself
   changed, or a change to the code. Here the right fix is to undo the code
   change.

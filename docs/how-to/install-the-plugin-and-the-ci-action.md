@@ -355,7 +355,7 @@ The report lists each page the agent checked and what it compared it
 against, and has a finding only for a mismatch: the claim (`path:line`), the
 lines that contradict it and a suggested fix. For a stable decision, whose
 existing text is never rewritten, the fix is a dated
-`## Correction, YYYY-MM-DD` section with one line per stale fact, a
+line under `## Corrections`, one line per stale fact, a
 superseding record (a new draft decision) when the decision itself changed,
 or a change to the code; for any other page, an edit. The summary ends with the
 pages that still hold. The script

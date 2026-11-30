@@ -43,17 +43,17 @@ esac
 # since a fetch fails in a private repository checked out with
 # persist-credentials: false. kmctl check --base then fails a new decision
 # whose number the base gives to another file, naming the kmctl mv that fixes
-# it, and with --no-drafts fails only on the drafts the pull request adds: a
-# draft already on the base never fails it (ADR 0072). When drafts are checked,
-# --base is passed even if the fetch failed, so kmctl refuses with the fix
-# rather than failing on every draft in the repository.
+# it; holds to the length caps only the decision records the pull request
+# adds; and with --no-drafts fails only on the drafts it adds: a draft already
+# on the base never fails it (ADR 0072). --base is passed on every pull
+# request, whatever the drafts input, even if the fetch failed, so kmctl
+# refuses with the fix rather than checking the wrong records. A push has no
+# GITHUB_BASE_REF and gets no --base.
 base_ref="origin/${GITHUB_BASE_REF:-}"
 if [ -n "${GITHUB_BASE_REF:-}" ]; then
-  if git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null ||
-    git fetch --quiet origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$base_ref" 2>/dev/null ||
-    [ "${check_args[0]-}" = --no-drafts ]; then
-    check_args+=(--base "$base_ref")
-  fi
+  git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null ||
+    git fetch --quiet origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$base_ref" 2>/dev/null
+  check_args+=(--base "$base_ref")
 fi
 
 {

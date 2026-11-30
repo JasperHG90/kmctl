@@ -67,7 +67,7 @@ Start at `.okf/summary.md`, which links down to the rest. The rules for writing 
 
 Your duties while you work:
 
-1. A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself. Write one when you make such a choice: `kmctl new decision 'Title' --description 'One sentence.'`, then its Context, Decision (with the alternative you rejected) and Consequences. Never rewrite an accepted record: add a dated `## Correction, YYYY-MM-DD` section with one line per stale fact, or a superseding record.
+1. A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself. Write one when you make such a choice: `kmctl new decision 'Title' --description 'One sentence.'`, then its Context, Decision ("We chose X over Y because Z") and Consequences, kept short as its comments say. Never rewrite an accepted record: give a stale fact a dated line under `## Corrections`, or write a superseding record.
 2. When a concept describes code, name that code with `--source PATH` (repeat it for more) so `kmctl review due` lists the concept once the code changes; give anything time-bound a `--stale-after` (`30d`, `6m`, or a date like `2027-01-15`).
 3. Keep `.okf/architecture/` matching the code: add or update a page when the design changes.
 4. A `docs/` page may carry `description`, `stale_after` and `sources` front matter; `kmctl new doc` writes them. Never edit a folder `README.md` index: run `kmctl check --fix`.
@@ -108,36 +108,26 @@ FIRST_DESCRIPTION = (
 )
 FIRST_BODY = """## Context
 
-This repository needs a place for knowledge that people and agents working on
-it can find and trust: what the project is for, why each choice was made, and
-how the design fits together. Knowledge kept in someone's head or in chat is
-lost when they move on, and an agent starting a session cannot read it.
+People and agents need one place to learn why the project works the way it
+does. Knowledge kept in someone's head or in chat is lost when they move on.
+An agent that starts a session cannot read it either.
 
 ## Decision
 
-Keep project knowledge in an OKF bundle in `.okf/`, set up and checked by
-kmctl, next to the code it describes. A choice that changes how the team
-builds the software gets a decision record when it is made, the design gets
-diagrams in `.okf/architecture/`, and `docs/` holds pages for people who use
-the project.
+We chose an OKF bundle in `.okf/`, next to the code and checked by kmctl, over
+a wiki because a wiki drifts away from the code and an agent cannot read it.
 
-Rejected:
-
-- A wiki. It lives apart from the code, so it drifts, and an agent cannot read
-  it in a session.
-- README-only notes. One file mixes what users and maintainers need and loses
-  the why of each choice.
-- Nothing. Every new session and every new person finds the same reasons
-  again, or acts without them.
+Also rejected: README notes, because one file mixes what users and
+maintainers need; nothing, because each new person and session would have to
+find the reasons again.
 
 ## Consequences
 
-- A change that makes such a choice also writes a decision record, and a
-  change to the design updates its architecture page.
+- A choice that changes how the team builds gets a decision record when it is
+  made.
 - `kmctl check` keeps the indexes and links in step, so a reader can trust
   them.
-- A record costs a few minutes per choice and saves rereading the code to
-  find out why.
+- A record costs a few minutes and saves rereading the code to find out why.
 """
 
 
@@ -497,7 +487,7 @@ def _write_first_decision(root: Path, now: datetime, result: ScaffoldResult) -> 
             if rel in result.skipped:
                 result.skipped.remove(rel)
             result.updated.append(rel)
-    head = path.read_text(encoding="utf-8").split("\n## Context", 1)[0]
+    head = path.read_text(encoding="utf-8").split("\n<!--", 1)[0]
     path.write_text(head.rstrip("\n") + "\n\n" + FIRST_BODY, encoding="utf-8")
     if made.created_section:
         result.created.append(".okf/decisions/index.md")

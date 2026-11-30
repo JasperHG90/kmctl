@@ -98,7 +98,8 @@ as "use arrow functions") into a lint.
 
 A decision gets its record at the moment it is made, in the same change that
 acts on it. The record carries Context, Decision (with the rejected
-alternative) and Consequences. `status` is `draft`, `stable` or
+alternative) and Consequences, then, only when needed, `## Supersedes` and
+`## Corrections`, in that order. `status` is `draft`, `stable` or
 `deprecated`. A `draft` record holds a choice written down but not yet
 accepted; a proposal in `proposals/` weighs options before there is a
 choice. `kmctl decision accept` makes a draft `stable` and adds a
@@ -112,13 +113,31 @@ after their first commit. A record rewritten to fit a pull request no longer
 says what was decided at the time.
 
 Once a record is accepted, its existing text is never rewritten. A stale
-fact (a path, a count, a SHA) gets a dated `## Correction, YYYY-MM-DD`
-section with one line per stale fact, naming the fact and its new value,
-and a changed decision gets a superseding record: write the new one with
+fact (a path, a count, a SHA) gets a dated line under `## Corrections`,
+`- YYYY-MM-DD: <fact>.`, one line per stale fact, naming the fact and its
+new value (the section is the record's last, and a record that has none
+gets one), and a changed decision gets a superseding record: write the new one with
 `kmctl new decision`, then run `kmctl decision supersede OLD --by NEW`,
 which deprecates the old record and links the two. `kmctl check --base
 origin/main` warns when a branch changes an accepted record's existing
 lines.
+</constraint>
+
+<constraint name="records-are-short-and-plain">
+WHY: in a repository that used kmctl, the median record ran 516 words and
+49 of 65 passed 400, so few people read them.
+
+Write for a teammate who has 30 seconds. Use short words and the active
+voice. Use a plain word where one works, not jargon. Do not hedge. Put one
+idea in each sentence.
+
+The title is the decision as a sentence. Context holds at most three
+sentences. Decision is one sentence, "We chose X over Y because Z", and may
+add one line, "Also rejected: A, because ...; B, because ...", with a short
+reason for each. Consequences holds at most three bullets. Detail goes in a
+linked prototype or the pull request. `kmctl check` warns when a record a
+change adds has a body over 200 words or a `description` over 25, and fails
+over 400 or 40; an edit to an existing record is never checked.
 </constraint>
 
 <constraint name="drafts-are-settled-before-review">

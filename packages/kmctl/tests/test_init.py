@@ -648,7 +648,7 @@ def test_init_first_decision_in_a_fresh_repo(tmp_path: Path) -> None:
     assert f'title: "ADR 0001: {FIRST_DECISION}"' in text
     assert _sections(text) == ["Context", "Decision", "Consequences"]
     decision = text.split("## Decision", 1)[1].split("## Consequences", 1)[0]
-    for alternative in ("wiki", "README", "Nothing"):
+    for alternative in ("wiki", "README", "nothing"):
         assert alternative in decision, alternative
     index = (tmp_path / ".okf" / "decisions" / "index.md").read_text()
     assert "(0001-keep-project-knowledge-in-an-okf-bundle.md)" in index
@@ -656,6 +656,54 @@ def test_init_first_decision_in_a_fresh_repo(tmp_path: Path) -> None:
     assert _invoke_check(tmp_path).exit_code == 0
     validate = okf_validate(tmp_path / ".okf")
     assert validate.returncode == 0, validate.stdout + validate.stderr
+
+
+#: One "We chose X over Y because Z." sentence: no sentence ends inside it.
+ONE_CHOICE = (
+    r"We chose (?:(?![.?!]\s).)+ over (?:(?![.?!]\s).)+ because (?:(?![.?!]\s).)+\."
+)
+
+
+def test_init_first_decision_short_shape_passes_the_caps_in_a_fresh_git_repo(
+    tmp_path: Path,
+) -> None:
+    """kmctl init in a fresh git repository writes a first decision that kmctl check passes with no decision-length finding."""
+    _git(tmp_path, "init", "-q")
+    assert _init(tmp_path).exit_code == 0
+
+    result = CliRunner().invoke(app, ["check", "--path", str(tmp_path), "--json"])
+    text = (tmp_path / DECISION).read_text()
+    decision = text.split("## Decision", 1)[1].split("## Consequences", 1)[0]
+    sentence, also = (" ".join(p.split()) for p in decision.strip().split("\n\n"))
+
+    assert result.exit_code == 0, result.output
+    assert [
+        f for f in json.loads(result.stdout) if f["check"] == "decision-length"
+    ] == []
+    assert re.fullmatch(ONE_CHOICE, sentence), sentence
+    assert also.startswith("Also rejected: ")
+    assert "<!--" not in text
+
+
+def test_init_first_decision_short_shape_in_the_tutorial() -> None:
+    """The get-started tutorial's sample decision follows the shape: one We chose sentence, three sentences of context at most."""
+    page = (ROOT / "docs" / "tutorials" / "get-started-with-kmctl.md").read_text()
+    sample = page.split("### 5. Write the decision", 1)[1].split("### 6.", 1)[0]
+    sections = dict(
+        re.findall(
+            r"^## (\w+)\n\n(.*?)(?=\n## |\n```)", sample, re.MULTILINE | re.DOTALL
+        )
+    )
+
+    assert list(sections) == ["Context", "Decision", "Consequences"]
+    assert len(re.findall(r"[.!?](?:\s|$)", sections["Context"])) <= 3
+    first, *rest = sections["Decision"].strip().split("\n\n")
+    assert re.fullmatch(ONE_CHOICE, " ".join(first.split())), first
+    assert all(r.startswith("Also rejected: ") for r in rest)
+    bullets = [
+        line for line in sections["Consequences"].splitlines() if line.startswith("- ")
+    ]
+    assert 1 <= len(bullets) <= 3
 
 
 def _invoke_check(root: Path):

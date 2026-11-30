@@ -33,7 +33,7 @@ from typer.testing import CliRunner, Result
 
 from kmctl import antigravity, app, plugin
 from kmctl.doctor import run_doctor
-from kmctl.kinds import schema, skeleton
+from kmctl.kinds import PLAIN_RULE, schema, skeleton
 from kmctl.okf import front_matter
 from kmctl.scaffold import BLOCK
 from scripts.release import (
@@ -101,7 +101,9 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: verified entry; okf-bundle: ADR 0069, the summary is best-effort, with no
 #: ack and no freshness check; okf-bundle: ADR 0071, the decision bar and
 #: accepted records keep their text; okf-bundle: ADR 0072, list the drafts a
-#: pull request adds with --base, and accept one by Commit suggestion).
+#: pull request adds with --base, and accept one by Commit suggestion;
+#: okf-bundle: ADR 0073, records are short and plain, held to length caps, and
+#: a stale fact gets a dated line under one Corrections section).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -117,7 +119,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "220a6e8d47f83b2f2dbf6c623f183fb19cbbfe5e3ba25ac80878827b781c00c0",
+        "0f01d851f7ba95d035c19e03e3940b403a9e12934ac841e6179ca3d514a9b812",
     ),
 }
 
@@ -919,3 +921,77 @@ def test_package_ships_no_post_tool_use_hook(harness: str) -> None:
     )["hooks"]
     assert "PostToolUse" not in hooks
     assert "SessionStart" in hooks
+
+
+# Short decisions: one plain-language rule, one Corrections section -----------
+
+
+def _new_decision_text(tmp_path: Path) -> str:
+    """The text of a decision kmctl new decision writes into a fresh bundle."""
+    runner = CliRunner()
+    assert runner.invoke(app, ["init", "--path", str(tmp_path)]).exit_code == 0
+    made = runner.invoke(
+        app,
+        ["new", "decision", "Use a queue", "--description", "Why.", "--json"]
+        + ["--path", str(tmp_path)],
+    )
+    assert made.exit_code == 0, made.output
+    return (tmp_path / json.loads(made.stdout)["path"]).read_text()
+
+
+def test_plain_language_rule_in_every_okf_bundle_copy_and_the_template(
+    tmp_path: Path,
+) -> None:
+    """Every okf-bundle copy and the decision template carry the same plain-language rule sentences and the shape."""
+    template = _flat(_new_decision_text(tmp_path))
+
+    assert PLAIN_RULE in template
+    for path in OKF_BUNDLE_COPIES:
+        flat = _flat(path.read_text())
+        assert '<constraint name="records-are-short-and-plain">' in path.read_text()
+        assert PLAIN_RULE in flat, path
+        assert "The title is the decision as a sentence." in flat, path
+        assert "Context holds at most three sentences." in flat, path
+        assert '"We chose X over Y because Z"' in flat, path
+        assert '"Also rejected: A, because ...; B, because ..."' in flat, path
+        assert "Consequences holds at most three bullets." in flat, path
+        assert "body over 200 words or a `description` over 25" in flat, path
+        assert "fails over 400 or 40" in flat, path
+        assert "an edit to an existing record is never checked" in flat, path
+
+
+#: The surfaces that tell a reader how to fix a stale fact in an accepted record.
+CORRECTION_SURFACES = (*OKF_BUNDLE_COPIES, *DRIFT_FIXES, BAR_HOW_TO)
+
+
+@pytest.mark.parametrize(
+    "path", CORRECTION_SURFACES, ids=lambda p: p.relative_to(ROOT).as_posix()
+)
+def test_corrections_section_is_a_dated_line_on_every_surface(path: Path) -> None:
+    """The rules, the audit prompt and the docs give a stale fact a dated line under ## Corrections, never a new dated heading."""
+    flat = _flat(path.read_text())
+
+    assert CORRECTION_FIX in flat, path
+    assert "`## Correction, YYYY-MM-DD` section" not in flat, path
+    assert "dated Correction section" not in flat, path
+
+
+def test_corrections_section_order_in_the_rules() -> None:
+    """Every okf-bundle copy puts Supersedes, then Corrections, after the three sections, with the dated line form."""
+    for path in OKF_BUNDLE_COPIES:
+        flat = _flat(path.read_text())
+        assert (
+            "Context, Decision (with the rejected alternative) and Consequences, "
+            "then, only when needed, `## Supersedes` and `## Corrections`, in that "
+            "order" in flat
+        ), path
+        assert "`- YYYY-MM-DD: <fact>.`" in flat, path
+
+
+def test_corrections_section_in_the_init_block_and_the_template(tmp_path: Path) -> None:
+    """The CLAUDE.md block and the decision template name ## Corrections, not a dated Correction heading."""
+    block, template = _flat(BLOCK), _flat(_new_decision_text(tmp_path))
+
+    assert "a dated line under `## Corrections`" in block
+    assert "Correction, YYYY-MM-DD" not in block
+    assert "a dated line under ## Corrections: - YYYY-MM-DD: <fact>." in template

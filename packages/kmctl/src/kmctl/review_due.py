@@ -237,6 +237,28 @@ def branch_changes(root: Path, base: str) -> set[str]:
     return set(filter(None, proc.stdout.split("\0")))
 
 
+def added_files(root: Path, since: str | None = None) -> set[str] | None:
+    """The files from ``root`` that are new since commit ``since``, or None outside a git repository.
+
+    A file is new when ``git diff --diff-filter=A`` from ``since`` to the
+    working tree lists it (added in a later commit, or staged; a rename is
+    not an add) or when it is untracked. With ``since`` None it is HEAD, and
+    in a repository with no commit yet every file is new.
+    """
+    if _git(root, "rev-parse", "--is-inside-work-tree") != "true":
+        return None
+    untracked = _git(root, "ls-files", "-z", "--others", "--exclude-standard")
+    if since is None and _git(root, "rev-parse", "--verify", "--quiet", "HEAD") is None:
+        added = _git(root, "ls-files", "-z")
+    else:
+        added = _git(
+            root,
+            *("diff", "--name-only", "-z", "--relative", "-M", "--diff-filter=A"),
+            *(since or "HEAD", "--"),
+        )
+    return set(filter(None, f"{untracked or ''}\0{added or ''}".split("\0")))
+
+
 def review_due(
     root: Path, now: datetime | None = None, base: str | None = None
 ) -> ReviewDue:

@@ -47,6 +47,15 @@ The index format, which every kmctl verb that writes an index follows:
 - With ``--base REF``, a decision that was stable where the branch split
   from REF and whose existing lines the branch changed is a warning (check
   name ``rewrite``, ``check_rewrites``): an accepted record keeps its text.
+- A decision record a change adds holds at most ``BODY_CAPS`` words in its
+  body and ``DESCRIPTION_CAPS`` in its ``description`` (check name
+  ``decision-length``): over the first number is a warning, over the second
+  an error. The body counts outside the front matter, up to the first
+  ``## Supersedes``, ``## Corrections`` or old-form ``## Correction``
+  heading, without HTML comments. A record is new when its file was added
+  since the branch split from ``--base``; without ``--base``, when it is
+  untracked or added since HEAD; outside git, always. An edit to a record
+  that already existed never brings it in.
 - No concept counts are written or checked.
 """
 
@@ -66,7 +75,16 @@ from kmctl.docs_index import (
     folder_pages,
     is_generated,
 )
-from kmctl.kinds import DEPRECATED, DRAFT, STABLE
+from kmctl.kinds import (
+    BODY_CAPS,
+    CORRECTION,
+    CORRECTIONS,
+    DEPRECATED,
+    DESCRIPTION_CAPS,
+    DRAFT,
+    STABLE,
+    SUPERSEDES,
+)
 from kmctl.okf import (
     BadFrontMatter,
     as_datetime,
@@ -74,6 +92,7 @@ from kmctl.okf import (
     front_matter,
     split_front_matter,
 )
+from kmctl.review_due import added_files
 from kmctl.summary import SUMMARY, WORD_LIMIT, body_words
 
 RESERVED = {"index.md", "log.md"}
@@ -95,6 +114,15 @@ _SUPERSEDED = re.compile(r"^Superseded by \[ADR (\d+)\]\(", re.MULTILINE)
 _LINK_PARTS = re.compile(r"!?\[([^\]]*)\]\(" + _TARGET + r"\)")
 #: ``ADR`` and a number in a link's text, which ``kmctl mv`` renumbers.
 _ADR_NUMBER = re.compile(r"\bADR \d+\b")
+#: The first heading of a decision's later sections, which its length leaves out.
+_LATER = re.compile(rf"^## (?:{SUPERSEDES}|{CORRECTIONS}|{CORRECTION})\b", re.MULTILINE)
+_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+#: How to cut a decision that is too long, as each length finding says it.
+_CUT = (
+    "cut it to the shape: Context in three sentences, one 'We chose X over Y "
+    "because Z' sentence and an optional 'Also rejected' line, three "
+    "Consequences; move detail to a prototype or the pull request"
+)
 
 
 @dataclass(frozen=True)
@@ -813,7 +841,7 @@ def check_rewrites(root: Path, base: str) -> list[Finding]:
     """One warning for each accepted decision whose existing text this branch changed since it split from ``base``.
 
     An accepted record keeps its text as written (ADR 0071): a stale fact
-    gets an appended dated Correction section, one line per fact, and a
+    gets a dated line under ``## Corrections``, one line per fact, and a
     changed decision gets a superseding record. So a record that was
     ``status: stable`` at ``git merge-base HEAD base``, and whose body has a
     line there that the working tree changed or removed, gets a warning at
@@ -865,9 +893,9 @@ def check_rewrites(root: Path, base: str) -> list[Finding]:
                 offset + first,
                 f"changes {count} line{'s' if count > 1 else ''} this accepted "
                 f"decision had where this branch split from {base}; keep its text "
-                "as written: for a stale "
-                "fact add a dated `## Correction, YYYY-MM-DD` section with one "
-                "line per stale fact, and for a changed decision write a "
+                "as written: give each stale fact a dated line under "
+                "`## Corrections` (`- YYYY-MM-DD: <fact>.`), one line per stale "
+                "fact, and for a changed decision write a "
                 "superseding record (kmctl new decision, then kmctl decision "
                 "supersede)",
                 "warning",
@@ -995,6 +1023,123 @@ def check_summary(root: Path) -> list[Finding]:
     ]
 
 
+def _fork_of(root: Path, base: str, why: str) -> str:
+    """``git merge-base HEAD base``, refusing when there is none.
+
+    Raises
+    ------
+    ValueError
+        When git finds no commit where HEAD split from ``base``, as in a
+        shallow clone; ``why`` says what kmctl then cannot tell.
+    """
+    fork = _fork(root, base)
+    if fork is None:
+        raise ValueError(
+            f"git finds no commit where HEAD split from {base!r}, so it cannot "
+            f"tell {why}; fetch the base and full history "
+            "(git fetch --unshallow origin, or git fetch origin main for "
+            "origin/main) or pass a base HEAD shares history with"
+        )
+    return fork
+
+
+def decision_words(text: str) -> int:
+    """How many words count toward a decision's length in ``text``, the record.
+
+    Words outside the front matter count, up to the first ``## Supersedes``,
+    ``## Corrections`` or ``## Correction`` heading, without HTML comments.
+
+    Raises
+    ------
+    BadFrontMatter
+        When the front matter does not parse.
+    """
+    _, body = split_front_matter(text.replace("\r\n", "\n"))
+    body = body.removeprefix("\n---")
+    later = _LATER.search(body)
+    if later is not None:
+        body = body[: later.start()]
+    return len(_COMMENT.sub(" ", body).split())
+
+
+def _length_finding(
+    rel: str, line: int | None, what: str, count: int, caps: tuple[int, int], fix: str
+) -> list[Finding]:
+    """A ``decision-length`` warning or error for ``count`` words of ``what``, or none within the caps."""
+    if count <= caps[0]:
+        return []
+    level: Literal["error", "warning"] = "error" if count > caps[1] else "warning"
+    cap = caps[1] if level == "error" else caps[0]
+    return [
+        Finding(
+            "decision-length",
+            rel,
+            line,
+            f"{what} has {count} words, over the {cap}-word cap for a new "
+            f"decision record; {fix}",
+            level,
+        )
+    ]
+
+
+def check_decision_lengths(root: Path, base: str | None = None) -> list[Finding]:
+    """A warning or an error for each decision record a change adds whose body or ``description`` is too long.
+
+    The body may hold ``BODY_CAPS[0]`` words before a warning and
+    ``BODY_CAPS[1]`` before an error; the ``description``
+    ``DESCRIPTION_CAPS`` (see ``decision_words``). Only a new record is
+    checked, so an existing one never fails, however it is edited: with
+    ``base``, one whose file was added since ``git merge-base HEAD base``;
+    without, one untracked or added since HEAD; outside git, every record.
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no commit where HEAD split from it.
+    """
+    section = root / ".okf" / "decisions"
+    if not section.is_dir():
+        return []
+    since = (
+        _fork_of(root, base, "which decision records this branch adds")
+        if base is not None
+        else None
+    )
+    added = added_files(root, since)
+    findings = []
+    for record in sorted(section.glob("*.md")):
+        rel = _rel(root, record)
+        if not _RECORD.fullmatch(record.name) or (
+            added is not None and rel not in added
+        ):
+            continue
+        try:
+            text = _read(record)
+            meta, _ = split_front_matter(text)
+            words = decision_words(text)
+        except (_Unreadable, BadFrontMatter):
+            continue  # the index check and the okf validator report these
+        findings += _length_finding(rel, None, "body", words, BODY_CAPS, _CUT)
+        description = field(meta, "description")
+        line = next(
+            (
+                i
+                for i, row in enumerate(text.splitlines(), 1)
+                if row.startswith("description:")
+            ),
+            None,
+        )
+        findings += _length_finding(
+            rel,
+            line,
+            "description",
+            len(str(description or "").split()),
+            DESCRIPTION_CAPS,
+            "cut it to one short sentence that states the decision",
+        )
+    return findings
+
+
 def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     """One error for each decision record whose ``status`` is draft.
 
@@ -1015,14 +1160,7 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     """
     on_base: set[str] = set()
     if base is not None:
-        fork = _fork(root, base)
-        if fork is None:
-            raise ValueError(
-                f"git finds no commit where HEAD split from {base!r}, so it cannot "
-                "tell which drafts this branch adds; fetch the base and full history "
-                "(git fetch --unshallow origin, or git fetch origin main for "
-                "origin/main) or pass a base HEAD shares history with"
-            )
+        fork = _fork_of(root, base, "which drafts this branch adds")
         on_base = set(_decision_names(root, fork))
     section = root / ".okf" / "decisions"
     findings = []
@@ -1074,7 +1212,8 @@ def run_checks(
         ``base``, only on each draft the branch adds (see ``check_drafts``).
     base : str | None
         A branch or commit, such as ``origin/main``, whose decision numbers a
-        record it lacks may not take (see ``_check_decisions``).
+        record it lacks may not take (see ``_check_decisions``), and since
+        whose fork a decision record is new (see ``check_decision_lengths``).
 
     Returns
     -------
@@ -1084,14 +1223,15 @@ def run_checks(
     Raises
     ------
     ValueError
-        When ``base`` is given and git finds no such commit, or, with
-        ``no_drafts``, no commit where HEAD split from it.
+        When ``base`` is given and git finds no such commit, or no commit
+        where HEAD split from it.
     """
     return (
         check_docs(root)
         + check_okf(root, base)
         + check_prototypes(root)
         + check_summary(root)
+        + check_decision_lengths(root, base)
         + check_links(root)
         + (check_drafts(root, base) if no_drafts else [])
         + (check_rewrites(root, base) if base is not None else [])

@@ -2,4 +2,5 @@
 # Reference
 
 - [Commands](commands.md): Every kmctl command, subcommand and option.
+- [Decision records](decision-records.md): The shape of a decision record, its length caps and which records kmctl check holds to them.
 - [kmaudit commands](kmaudit-commands.md): Every kmaudit command and MCP tool, with their options.
