@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/kmctl-briefing-ci-explainer",
   "branch": "loop/kmctl-briefing-ci-explainer",
-  "stamps": [],
+  "stamps": [
+    "5b7e32f6cf72678185cc1b759b8d20dfc1c6e412fcac80006ac68eb3491b1efb"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
     "hash": "5243bfdc66b98f8e525dcb066a92f74a71b2375eb7ae6e398267feb7ac2a07c1",
@@ -125,5 +127,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T18:30:25+00:00"
+  "at": "2026-11-30T18:59:46+00:00"
 }
