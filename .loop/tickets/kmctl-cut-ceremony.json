@@ -3,7 +3,7 @@
   "slug": "kmctl-cut-ceremony",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 1,
+  "plan_rounds": 2,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -30,9 +30,9 @@
   "overrides": [],
   "round": {
     "kind": "plan",
-    "n": 1,
-    "binds": "ca760424a935d6223ac725293d30ec2ce4a0f024b48dd24ce3401c8395ab91c7",
-    "started_at": "2026-11-30T13:17:52+00:00",
+    "n": 2,
+    "binds": "7c64018674661d0878b33e1ff515a65f66ced53c19577c86a74b62f96a7fadb5",
+    "started_at": "2026-11-30T13:38:11+00:00",
     "passes": [
       "plan-reviewer"
     ],
@@ -45,10 +45,10 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": true,
-    "outcome": "fail"
+    "closed": false,
+    "outcome": null
   },
-  "plan_hash": "ca760424a935d6223ac725293d30ec2ce4a0f024b48dd24ce3401c8395ab91c7",
+  "plan_hash": "7c64018674661d0878b33e1ff515a65f66ced53c19577c86a74b62f96a7fadb5",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [],
@@ -63,5 +63,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:29:31+00:00"
+  "at": "2026-11-30T13:38:11+00:00"
 }
