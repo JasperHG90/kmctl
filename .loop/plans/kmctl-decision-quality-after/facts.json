@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-quality-after",
-  "plan_hash": "248cecda0dd09a9d1b5ca1a97bd6eb0be56c4cd945e052c7a4e43ba09df5c34c",
+  "plan_hash": "d5d822461230eaf17a1aec9922ce4da358bd0ee7078447ab230063bfbe0ef797",
   "problems": [
     {
       "id": "P1",
@@ -27,7 +27,10 @@
       "needs_index": [],
       "touches": [
         "new:.okf/prototypes/decision-quality/results/after/context.md",
-        "new:.okf/prototypes/decision-quality/results/after/scores.json"
+        "new:.okf/prototypes/decision-quality/results/after/records.jsonl",
+        "new:.okf/prototypes/decision-quality/results/after/matches.jsonl",
+        "new:.okf/prototypes/decision-quality/results/after/scores.json",
+        "new:.okf/prototypes/decision-quality/README.md"
       ],
       "checked_by": "the decision-quality prototype's own test that the README reports exactly the numbers `score.py` prints, now with an after column; the run's cost recorded beside the baseline's",
       "seen_by": "operator"
