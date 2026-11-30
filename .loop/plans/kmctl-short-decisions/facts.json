@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-short-decisions",
-  "plan_hash": "335610a7eec9134cbb60e501f338f6533d165542b050dece02da602037eb34e0",
+  "plan_hash": "f444aa417f4eca090f19d13a5d82fcec985522dc0fa031f38dac00278bacf87d",
   "problems": [
     {
       "id": "P1",
@@ -47,7 +47,7 @@
         "packages/kmctl/tests/test_new_concept.py",
         "packages/kmctl/tests/test_schema.py"
       ],
-      "checked_by": "a test that a new decision's body holds the three section comments (three sentences, the \"We chose X over Y because Z\" sentence with the optional \"Also rejected: A; B.\" line, three bullets) and the plain-language comment, and that `kmctl schema decision` names the shape and caps",
+      "checked_by": "a test that a new decision's body holds the three section comments (three sentences, the \"We chose X over Y because Z\" sentence with the optional \"Also rejected: A, because ...; B, because ...\" line and, for a superseding record, the \"Supersedes ADR N because ...\" line, three bullets) and the plain-language comment, and that `kmctl schema decision` names the shape and caps",
       "seen_by": "operator"
     },
     {
