@@ -10,6 +10,7 @@ generated:
 slug: kmctl-thin-cli
 epic: kmctl-structure-only
 depends_on:
+- kmctl-okf-indexes
 - kmctl-briefing-ci-explainer
 - kmctl-mcp-server
 - kmctl-cut-ceremony
@@ -82,7 +83,9 @@ working in Claude Code and in Antigravity (agy).
   this repository's `.claude/rules/` reinstalled by `apm install`), the
   briefing's verb lines, the CLAUDE.md/AGENTS.md block `kmctl init`
   writes, the messages kept verbs print (`init`'s next step, `check`'s
-  `kmctl mv` and `kmctl schema` hints), the CI action, the starter, the
+  `kmctl mv` and `kmctl schema` hints, including the decision-number clash
+  message `kmctl-okf-indexes` adds, which names `kmctl mv OLD NEW` until
+  this ticket moves it to the `mv` tool; hence the dependency), the CI action, the starter, the
   docs and the package README. Skill edits go through skill-creator and
   rerun the skill's evals (ADR 0007); a skill's dated evals/results.md
   stays as the record of past runs.
@@ -92,18 +95,26 @@ working in Claude Code and in Antigravity (agy).
   kmctl writes no agents into Antigravity: `.agents/plugins/kmctl/`, the
   plugin writer in `antigravity.py` and doctor's plugin-folder checks go
   (kmctl-auditor belongs to the audit PR #89 parked; okf's two agents are
-  not needed there). kmctl ships no Stop wrapper for Antigravity: the okf
+  not needed there). With no `kmctl-auditor` agent in Antigravity, the
+  audit skill does its review step itself there, reading the review skill
+  and judging each batch with read-only tools, instead of dispatching the
+  agent; in Claude Code it still dispatches `kmctl-auditor`. kmctl ships no Stop wrapper for Antigravity: the okf
   Stop wrapper in `packages/kmctl/apm/antigravity/.apm/hooks/hooks.json`
   goes, superseding ADR 0018. The Claude Code migration steps go too:
   the old-hook removal, the `kmctl@kmctl` removal, the pre-ADR-0014 entry
   refusal and doctor's old-plugin check. One APM gap stays and is not
   kmctl's to hide: APM 0.39.2 still writes okf's Stop handler into
   .agents/hooks.json with a path agy cannot run (spike:kmctl-thin-cli/2),
-  so it fails at every agy turn end. `kmctl update`, already the step
-  after `apm install`, takes that one handler out (drop when APM writes
+  so it fails at every agy turn end. `kmctl update` becomes the step
+  after `apm install` where `kmctl plugin patch` was: the starter's
+  `install` and `install-frozen` recipes (`starter/justfile.jinja`, so its
+  `check-install` too), the docs and the package README run `apm install`
+  then `kmctl update`. It takes that one handler out (drop when APM writes
   agy hook paths relative to `.agents/`, or okf ships agy-format hooks),
-  and `kmctl doctor` reports it when it is back. The APM pin stays at
-  0.33.0.
+  and `kmctl doctor` reports it when it is back. It also removes what
+  `plugin patch` left in existing installs, `.agents/plugins/kmctl/` and the
+  OpenCode files kmctl wrote, which replaces `plugin patch --undo`. The APM
+  pin stays at 0.33.0.
 - OpenCode stops being a target (the operator's call): `opencode.py`,
   patch's OpenCode steps, doctor's OpenCode checks, `opencode` in
   `HARNESSES` and in the init block's rule locations, the starter's
@@ -179,7 +190,7 @@ accept-by-suggestion comment, and rewriting accepted decisions' bodies.
 - fixes: P2
 - needs: O1, O2
 - touches: `packages/kmctl/apm/.apm/skills/handoff/SKILL.md`, `packages/kmctl/apm/.apm/skills/continue/SKILL.md`, `packages/kmctl/apm/.apm/skills/write-docs/SKILL.md`, `packages/kmctl/apm/.apm/skills/decision-gaps/SKILL.md`, `packages/kmctl/apm/.apm/skills/decision-gaps/references/judging.md`, `packages/kmctl/apm/.apm/skills/audit/SKILL.md`, `packages/kmctl/apm/.apm/skills/decision-log-review/SKILL.md`, `packages/kmctl/apm/.apm/skills/*/evals/evals.json`, `packages/kmctl/apm/.apm/skills/decision-gaps/evals/*/case.yaml`, `tests/test_skills.py`, `tests/test_audit.py`, `packages/kmctl/tests/test_decision_gaps_skill.py`
-- checked by: the skill tests updated, and each changed skill's evals rerun through skill-creator with the results recorded beside the old ones
+- checked by: the skill tests updated; the audit skill says that where no `kmctl-auditor` agent exists (Antigravity) it does the review step itself with the review skill's text and read-only tools, and a test in `tests/test_audit.py` checks the skill names both paths, with an eval note recording a by-hand agy run of the audit skill; and each changed skill's evals rerun through skill-creator with the results recorded beside the old ones
 - seen by: operator
 
 ### O5: The knowledge rules name the MCP tools, `kmctl accept` and the `decisions` tool for open drafts
@@ -200,13 +211,13 @@ accept-by-suggestion comment, and rewriting accepted decisions' bodies.
 - checked by: test_docs and `kmctl check` passing, and the commands reference listing exactly the kept commands
 - seen by: operator
 
-### O8: `kmctl plugin patch` is gone, and `kmctl update` takes out APM's broken okf Stop handler for agy
+### O8: `kmctl plugin patch` is gone, and `kmctl update` follows `apm install`, takes out APM's broken okf Stop handler for agy and removes what patch left
 - kind: behaviour
 - goal: G3
 - fixes: P5
 - needs: none
-- touches: `packages/kmctl/src/kmctl/plugin.py`, `packages/kmctl/src/kmctl/antigravity.py`, `packages/kmctl/src/kmctl/doctor.py`, `packages/kmctl/src/kmctl/scaffold.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/apm/antigravity/.apm/hooks/hooks.json`, `packages/kmctl/tests/test_plugin_patch.py`, `packages/kmctl/tests/test_plugin.py`, `packages/kmctl/tests/test_antigravity.py`, `packages/kmctl/tests/test_doctor.py`, `packages/kmctl/tests/test_init.py`
-- checked by: tests that `kmctl plugin` exits 2 with No such command; that no `.agents/plugins/kmctl/` is written and the package ships no agy Stop wrapper; that `kmctl update` on an install whose .agents/hooks.json holds APM's okf Stop handler removes that handler and nothing else, and its help names the drop condition; that doctor reports the handler when present; and that `drop_old_hook`, `remove_old_plugin`, the old-entry refusal and doctor's old-plugin check are gone (spike:kmctl-thin-cli/2)
+- touches: `packages/kmctl/src/kmctl/plugin.py`, `packages/kmctl/src/kmctl/antigravity.py`, `packages/kmctl/src/kmctl/doctor.py`, `packages/kmctl/src/kmctl/scaffold.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/apm/antigravity/.apm/hooks/hooks.json`, `starter/justfile.jinja`, `packages/kmctl/tests/test_starter.py`, `packages/kmctl/tests/test_plugin_patch.py`, `packages/kmctl/tests/test_plugin.py`, `packages/kmctl/tests/test_antigravity.py`, `packages/kmctl/tests/test_doctor.py`, `packages/kmctl/tests/test_init.py`
+- checked by: tests that `kmctl plugin` exits 2 with No such command; that no `.agents/plugins/kmctl/` is written and the package ships no agy Stop wrapper; that `kmctl update` on an install whose .agents/hooks.json holds APM's okf Stop handler removes that handler and nothing else, and its help names the drop condition; that doctor reports the handler when present; that `kmctl update` on an install holding `.agents/plugins/kmctl/` and the OpenCode files an older kmctl wrote removes them and nothing else; that the starter's `install` and `install-frozen` recipes run `apm install` then `kmctl update` and name no `plugin patch`; and that `drop_old_hook`, `remove_old_plugin`, the old-entry refusal and doctor's old-plugin check are gone (spike:kmctl-thin-cli/2)
 - seen by: operator
 
 ### O11: OpenCode is no longer a kmctl target
@@ -233,7 +244,7 @@ accept-by-suggestion comment, and rewriting accepted decisions' bodies.
 - fixes: P2
 - needs: O3, O4, O5, O7
 - touches: `packages/kmctl/tests/test_help.py`
-- checked by: the test itself, run before the change (about 300 hits) and after (0)
+- checked by: the test itself, whose removed verbs include `plugin patch`, run before the change (about 300 hits) and after (0)
 - seen by: nobody
 
 ## Could invalidate this plan
