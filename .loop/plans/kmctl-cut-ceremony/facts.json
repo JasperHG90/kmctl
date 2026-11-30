@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-cut-ceremony",
-  "plan_hash": "7c64018674661d0878b33e1ff515a65f66ced53c19577c86a74b62f96a7fadb5",
+  "plan_hash": "15ee65441ccd8072ae7394231e5ed8623b59ad6d2f1e420d5e7334900fbf269c",
   "problems": [
     {
       "id": "P1",
@@ -150,7 +150,7 @@
         ".okf/decisions/*.md",
         "kmctl decision supersede"
       ],
-      "checked_by": "the new record supersedes ADRs 0006, 0023, 0055 and 0059 through `kmctl decision supersede`; `kmctl check` and strict OKF validation pass",
+      "checked_by": "the new record supersedes ADRs 0006, 0023, 0055 and 0059 through `kmctl decision supersede`, and says trust in a page now comes from review due (an edit since the sources changed), so the briefing's lead rule follows review due instead of the `verified` stamp; `kmctl check` and strict OKF validation pass",
       "seen_by": "operator"
     },
     {
@@ -193,6 +193,8 @@
         3
       ],
       "touches": [
+        "packages/kmctl/src/kmctl/briefing.py",
+        "packages/kmctl/tests/test_briefing.py",
         ".claude/rules/okf-bundle.md",
         "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
         "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md",
@@ -207,7 +209,7 @@
         "action/agent.py",
         "tests/test_agent.py"
       ],
-      "checked_by": "the Claude Code and Antigravity copies change (no OpenCode copy): the paragraph on `kmctl review due --base` and one `kmctl verify`, the \"a `kmctl verify` alone\" sentence, and the log-constraint items \"a decision accepted\" and \"a concept verified\" go, and the accept paragraph says accept writes `verified`; the docs-layout `docs-front-matter` constraint says review due compares a page with its own last commit, not its newest `verified` entry; `tests/test_rules.py` and `packages/kmctl/tests/test_apm_package.py` pass; a grep test that no shipped rule, skill, the briefing, the CI script, the prompt or the agent's PR comment names `kmctl verify`; the agent test that the PR comment offers no `kmctl verify` command",
+      "checked_by": "the Claude Code and Antigravity copies change (no OpenCode copy): the paragraph on `kmctl review due --base` and one `kmctl verify`, the \"a `kmctl verify` alone\" sentence, and the log-constraint items \"a decision accepted\" and \"a concept verified\" go, and the accept paragraph says accept writes `verified`; the docs-layout `docs-front-matter` constraint says review due compares a page with its own last commit, not its newest `verified` entry; `tests/test_rules.py` and `packages/kmctl/tests/test_apm_package.py` pass; a grep test that no shipped rule, skill, the briefing, the CI script, the prompt or the agent's PR comment names `kmctl verify`; the agent test that the PR comment offers no `kmctl verify` command; the briefing's seed rule `unverified-is-a-lead` (`briefing.py`) is reworded so that a page `review due` lists (its sources or the page changed since its last commit) is a lead, not a fact, and a missing `verified` entry no longer makes a page a lead, with a briefing test that the old wording is gone and the token budget test still passes; and the okf-bundle `## Trust` paragraph says `verified` is written when a person accepts a decision, not by a per-page check (review finding p4, plan round 2)",
       "seen_by": "operator"
     },
     {
