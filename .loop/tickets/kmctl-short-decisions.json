@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-short-decisions",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
@@ -13,7 +13,7 @@
   "split": "j-20261130T131540+0000-e58b6464",
   "split_plan_hash": "335610a7eec9134cbb60e501f338f6533d165542b050dece02da602037eb34e0",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "4eb544c9c7f8e5d614022033c754f15de17d12f7",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -202,8 +202,14 @@
       "to": "verifying",
       "at": "2026-11-30T21:20:28+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T21:27:45+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T21:27:38+00:00"
+  "at": "2026-11-30T21:27:45+00:00"
 }
