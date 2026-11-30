@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-mcp-server",
-  "plan_hash": "c16b26873927351e20ab2bac2a4d8ede2f1e6ef3aca3fefb2f4bf4b1eb6f316b",
+  "plan_hash": "e16f13771793b4d1058b950f9aea4fc1a162354e7c76cd3f55ddf13d26e8dff3",
   "problems": [
     {
       "id": "P1",
@@ -152,7 +152,7 @@
         "packages/kmctl/src/kmctl/mcp_server.py",
         "packages/kmctl/tests/test_mcp.py"
       ],
-      "checked_by": "a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does (the Antigravity section of `.okf/prototypes/mcp-elicitation/README.md`): the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain \"nothing was written\"; a test that the `accept` tool's description and the server's instructions name `kmctl accept N` and the pull request suggestion",
+      "checked_by": "a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does (the Antigravity section of `.okf/prototypes/mcp-elicitation/README.md`): the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain \"nothing was written\"; a test that the `accept` tool's description and the server's instructions name `kmctl decision accept N` (a verb `kmctl --help` lists when this ticket merges) and the pull request suggestion",
       "seen_by": "operator"
     },
     {
