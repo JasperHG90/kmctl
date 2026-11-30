@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "kmctl mcp serves over stdio exactly the tools new, accept, supersede, mv, check, review_due, handoffs, schema and decisions; each tool's result matches the CLI verb's --json on the same fixture repository (for new, the same bytes and index line for each kind); a handoff with no key updates in place when CLAUDE_CODE_SESSION_ID is set in the server's environment and is a new file when it is not; an empty key is refused; a refusal is a tool error starting refused: that names the fix; kmctl --help does not import mcp.",
+      "fails_when": "the tool list differs, any tool's result differs from the CLI's, a handoff key case behaves otherwise, a refusal lacks the fix, or kmctl --help imports mcp",
+      "command": "uv run pytest -q packages/kmctl/tests/test_mcp_server.py -k 'tools or matches_cli or handoff_key or refusal' && uv run pytest -q packages/kmctl/tests/test_help.py -k 'mcp'"
+    },
+    {
+      "id": "r2",
+      "behavior": "The accept tool writes only when the person answers accept in an elicitation dialog whose message quotes the record's Decision sentence (or its description for an old record) and whose form holds the identity field alone; the tool takes no identity argument; decline and cancel leave the file unchanged and say nothing was written; a successful accept's result names the file, status and verified entry.",
+      "fails_when": "a write happens without accept, the dialog misquotes the record, the form has a boolean or the tool an identity argument, or the result does not name what it wrote",
+      "command": "uv run pytest -q packages/kmctl/tests/test_mcp_server.py -k 'accept_elicit'"
+    },
+    {
+      "id": "r3",
+      "behavior": "A client without the elicitation capability gets a refused: tool error from accept that names kmctl decision accept N and the pull request suggestion, with the file unchanged, while every other tool still works; a client that declares elicitation and cancels at once, as agy does, gets a result saying nothing was written and naming the same two routes; the accept tool's description and the server's instructions name both routes.",
+      "fails_when": "either client gets a write, a missing route, or a verb kmctl --help does not list, or another tool fails for the no-elicitation client",
+      "command": "uv run pytest -q packages/kmctl/tests/test_mcp_server.py -k 'no_elicitation or cancel or routes'"
+    },
+    {
+      "id": "r4",
+      "behavior": "The decisions tool lists every record's number, title, status and description, filters to drafts on status draft, and names for each draft the accept tool, the CLI accept verb with its number and the pull request suggestion.",
+      "fails_when": "a record is missing, the filter lets a non-draft through, or a draft lacks a route",
+      "command": "uv run pytest -q packages/kmctl/tests/test_mcp_server.py -k 'decisions'"
+    },
+    {
+      "id": "r5",
+      "behavior": "kmctl's APM package declares the server in the shared package with args naming @v<version>#subdirectory=packages/kmctl and kmctl mcp; release.py set rewrites the tag; kmctl doctor checks the server for Claude Code and Antigravity and names the apm install fix when it is missing; invariant I1 (one SessionStart hook) still holds.",
+      "fails_when": "the declaration or tag is wrong, release.py leaves the tag, doctor misses a missing server, or I1 fails",
+      "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py packages/kmctl/tests/test_doctor.py tests/scripts/ -k 'mcp or release or one_hook'"
+    },
+    {
+      "id": "r6",
+      "behavior": "The briefing and both rule copies route agents to okf's search_concepts, read_concept and get_neighbors to read, kmctl's decisions to find open drafts and kmctl's tools to write; the briefing stays under its 500-token budget; the Antigravity rule copy is in sync.",
+      "fails_when": "the routing misses a tool, the budget test fails, or the sync check fails",
+      "command": "uv run pytest -q packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_apm_package.py -k 'routing or token_budget' && uv run python scripts/sync_antigravity_rules.py --check"
+    },
+    {
+      "id": "r7",
+      "behavior": "A reference page lists every tool the server lists; the explainer names the dialog for accepting and the review_due tool; the reference page and the explainer warn Antigravity users that no dialog shows and to use kmctl decision accept or the pull request suggestion; a new decision record names the MCP surface; kmctl check passes.",
+      "fails_when": "a tool is missing from the reference page, the warning or dialog line is missing, or kmctl check fails",
+      "command": "uv run pytest -q packages/kmctl/tests/test_docs.py -k 'mcp' && uv run kmctl check"
+    },
+    {
+      "id": "r8",
+      "behavior": "In an interactive Claude Code session, asking the agent to accept a draft shows the dialog and only the person's Accept writes the record; the by-hand run is recorded in the build notes.",
+      "fails_when": "no by-hand run is recorded, or it shows a write without the person's answer",
+      "judgment": true
+    }
+  ]
+}
