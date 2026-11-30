@@ -20,7 +20,8 @@
   "worktree": "/home/vscode/workspace.worktrees/kmctl-okf-indexes",
   "branch": "loop/kmctl-okf-indexes",
   "stamps": [
-    "4234fc72a25d792f1ce07b88e39a9f21a332088d8129537c3b54a2645538c1a3"
+    "4234fc72a25d792f1ce07b88e39a9f21a332088d8129537c3b54a2645538c1a3",
+    "c45e4654fcf7e28c73678ad862716844876d4fa7bc0c59a2fd7d96504678c1a4"
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -129,5 +130,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T14:54:35+00:00"
+  "at": "2026-11-30T15:10:54+00:00"
 }
