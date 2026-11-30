@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-mcp-server",
-  "plan_hash": "aa9a209bf6600f25d1d2b15dee77ed43d97f77ec241ee71fa8320b2ca15a889c",
+  "plan_hash": "af20e53a6be3f8e7362211f8350862dbbbeaa92ff19d2b8275e3c98882a2a43c",
   "problems": [
     {
       "id": "P1",
@@ -152,7 +152,7 @@
         "packages/kmctl/src/kmctl/mcp_server.py",
         "packages/kmctl/tests/test_mcp.py"
       ],
-      "checked_by": "a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does: the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain \"nothing was written\"",
+      "checked_by": "a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does (the Antigravity section of `.okf/prototypes/mcp-elicitation/README.md`): the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain \"nothing was written\"; a test that the `accept` tool's description and the server's instructions name `kmctl accept N` and the pull request suggestion",
       "seen_by": "operator"
     },
     {
@@ -236,12 +236,12 @@
         "docs/explanation/*.md",
         "docs/how-to/install-kmctl-with-apm.md",
         "packages/kmctl/README.md",
-        "new:.okf/decisions/0064-agents-drive-kmctl-through-its-mcp-server.md",
+        "new:.okf/decisions/0067-agents-drive-kmctl-through-its-mcp-server.md",
         ".okf/decisions/index.md",
         ".okf/manifesto.md",
         ".okf/architecture/overview.md"
       ],
-      "checked_by": "`kmctl check` passes; a docs test that every tool the server lists appears in the reference page; the explainer page names the dialog for accepting a decision; the reference page and the explainer carry the Antigravity warning (no dialog; use the CLI or the pull request suggestion); the overview's Depicts list names `kmctl mcp` and `mcp_server.py` and every id in it resolves",
+      "checked_by": "`kmctl check` passes; the new decision record takes the next free number, picked at build time with `kmctl new decision` (0064 and 0065 are taken, and earlier tickets in the epic add records, so 0067 in touches is a placeholder); a docs test that every tool the server lists appears in the reference page; the explainer page names the dialog for accepting a decision; the reference page and the explainer carry the Antigravity warning (no dialog; use the CLI or the pull request suggestion); the overview's Depicts list names `kmctl mcp` and `mcp_server.py` and every id in it resolves",
       "seen_by": "operator"
     }
   ]
