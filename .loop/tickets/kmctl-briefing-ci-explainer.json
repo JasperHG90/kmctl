@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-briefing-ci-explainer",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
@@ -94,8 +94,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "acb5f9a1e075286c29159718d51565ff044351bf14126f64a0acf68c6ba9ef60",
   "intent": {
@@ -130,8 +130,14 @@
       "to": "verifying",
       "at": "2026-11-30T18:59:59+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-30T19:07:23+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T19:00:01+00:00"
+  "at": "2026-11-30T19:07:23+00:00"
 }
