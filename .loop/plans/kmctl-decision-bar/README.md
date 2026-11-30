@@ -38,8 +38,12 @@ code or lint already enforces it. A product feature, or a detail of one, is
 not a decision by itself. Procedure and code-level detail (such as "use arrow
 functions") go into a skill or a lint. An accepted record's existing text
 is never rewritten to fit a pull request. When a fact it states goes stale
-(a path, a count, a SHA), the fix is one dated line under a single
-`## Correction` heading, naming the fact and its new value: no essay. When
+(a path, a count, a SHA), the fix is a dated `## Correction, YYYY-MM-DD`
+section, the form `kmctl decision supersede` already writes and the decision
+schema already allows, holding one line per stale fact that names the fact
+and its new value: no essay. The 35 records that already carry Correction
+sections are left as they are; the rule governs new ones (review finding p4,
+plan round 2). When
 the decision itself changes, the fix is a new, superseding record. Records
 written in the short shape (`kmctl-short-decisions`) hold fewer such facts,
 so fewer Corrections arise. The CI audit prompt (`action/prompt.md`) and the
@@ -123,8 +127,8 @@ budget test still passes.
 - goal: G1
 - fixes: P2
 - needs: none
-- touches: `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md`, `.claude/rules/okf-bundle.md`, `packages/kmctl/apm/.apm/skills/decision-log-review/SKILL.md`, `action/prompt.md`, `docs/tutorials/audit-your-repository-with-the-agent.md`, `docs/how-to/install-the-plugin-and-the-ci-action.md`, `docs/reference/commands.md`
-- checked by: a test in `packages/kmctl/tests/test_apm_package.py` that finds the Correction and no-rewrite sentences in every okf-bundle copy, and a test that `action/prompt.md` and the three docs pages give the same fix for a drifted stable decision (one dated Correction line, or a superseding record)
+- touches: `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md`, `.claude/rules/okf-bundle.md`, `packages/kmctl/apm/.apm/skills/decision-log-review/SKILL.md`, `packages/kmctl/src/kmctl/kinds.py`, `packages/kmctl/tests/test_schema.py`, `action/prompt.md`, `docs/tutorials/audit-your-repository-with-the-agent.md`, `docs/how-to/install-the-plugin-and-the-ci-action.md`, `docs/reference/commands.md`
+- checked by: a test in `packages/kmctl/tests/test_apm_package.py` that finds the Correction and no-rewrite sentences in every okf-bundle copy, and a test that `action/prompt.md` and the three docs pages give the same fix for a drifted stable decision (a dated Correction section of one line per stale fact, or a superseding record); `kmctl schema decision` describes the dated Correction section as one line per stale fact (test_schema), and `kmctl decision supersede` still writes its one-line section unchanged (test_supersede passes untouched)
 - seen by: operator
 
 ### O3: The CLAUDE.md block kmctl init writes and the briefing carry the same bar
@@ -160,7 +164,7 @@ budget test still passes.
 - fixes: P5
 - needs: none
 - touches: `packages/kmctl/src/kmctl/checks.py`, `packages/kmctl/tests/test_check.py`, `packages/kmctl/tests/test_action.py`
-- checked by: tests in `packages/kmctl/tests/test_check.py` that `kmctl check --base REF` prints a warning for a changed existing line of a `status: stable` decision and still exits 0, and a test in `packages/kmctl/tests/test_action.py` that the action's checks mode (which passes `--base` on pull requests) shows the warning and passes; the warning names the fix (one Correction line, or a superseding record). It stays silent and reports nothing for an appended `## Correction` section, for link rewrites by `kmctl mv`, for the lines `kmctl decision supersede` writes, or for a draft; `kmctl check` never fails on it
+- checked by: tests in `packages/kmctl/tests/test_check.py` that `kmctl check --base REF` prints a warning for a changed existing line of a `status: stable` decision and still exits 0, and a test in `packages/kmctl/tests/test_action.py` that the action's checks mode (which passes `--base` on pull requests) shows the warning and passes; the warning names the fix (a one-line dated Correction section, or a superseding record). It stays silent and reports nothing for an appended `## Correction` section, for link rewrites by `kmctl mv`, for the lines `kmctl decision supersede` writes, or for a draft; `kmctl check` never fails on it
 - seen by: operator
 
 ### O7: A decision record records the new bar and links ADR 0011
