@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-bar",
-  "plan_hash": "a05e804c8054a0cd2f9e7df0d37708c56c646308ed8ff188ef8769dea3163a5b",
+  "plan_hash": "092734f01003f2e14f9b319224dfca9a1947c2d9a000d1c1c56d183543968714",
   "problems": [
     {
       "id": "P1",
