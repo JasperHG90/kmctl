@@ -333,3 +333,54 @@ def test_schema_decision_correction_is_one_line_per_stale_fact() -> None:
     assert "one line per stale fact" in description
     assert "superseding record" in description
     assert "never rewritten" in description
+
+
+def test_schema_decision_short_shape_and_caps() -> None:
+    """kmctl schema decision names the short shape and the 200/400 body and 25/40 description caps."""
+    description = " ".join(_schema("decision")["description"].split())
+
+    assert "The title is the decision as a sentence." in description
+    assert "Context holds at most three sentences." in description
+    assert "We chose X over Y because Z" in description
+    assert "Also rejected: A, because ...; B, because ..." in description
+    assert "Consequences holds at most three bullets." in description
+    assert "body over 200 words or a description over 25" in description
+    assert "fails over 400 or 40" in description
+
+
+def test_schema_decision_corrections_section_order() -> None:
+    """The decision schema lists Context, Decision, Consequences, then optional Supersedes and Corrections, with the dated line form."""
+    schema = _schema("decision")
+    description = " ".join(schema["description"].split())
+    then = schema["x-kmctl-then"]["pattern"]
+
+    assert schema["x-kmctl-sections"] == ["Context", "Decision", "Consequences"]
+    assert (
+        "Context, Decision, Consequences, then, optionally, ## Supersedes and "
+        "## Corrections, in that order" in description
+    )
+    assert "- YYYY-MM-DD: <fact>." in description
+    assert "a dated line under ## Corrections" in description
+    for heading in ("Supersedes", "Corrections", "Correction, 2026-10-16"):
+        assert re.fullmatch(then, heading), heading
+    assert not re.fullmatch(then, "Notes")
+
+
+def test_schema_decision_corrections_section_matches_an_old_and_a_new_record(
+    tmp_path: Path,
+) -> None:
+    """A record with old dated Correction headings and one with Supersedes then Corrections both match the schema."""
+    head = (
+        "---\ntype: decision\ntitle: X\ndescription: X.\ntags: []\nstatus: stable\n"
+        "generated:\n  by: human:x\n  at: 2026-10-16\n---\n\n# X\n\n## Context\n\n"
+        "## Decision\n\n## Consequences\n\n"
+    )
+    old, new = tmp_path / "0001-old.md", tmp_path / "0002-new.md"
+    old.write_text(head + "## Correction, 2026-10-16\n\nA fact.\n")
+    new.write_text(
+        head + "## Supersedes\n\n- [ADR 0001](0001-old.md): why.\n\n"
+        "## Corrections\n\n- 2026-11-30: a fact.\n"
+    )
+
+    _check(old, "decision")
+    _check(new, "decision")

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -10,6 +11,7 @@ from typer.testing import CliRunner, Result
 
 from kmctl import app
 from kmctl.concepts import new_concept, stale_after_time
+from kmctl.kinds import PLAIN_RULE
 from kmctl.okf import ALLOWED_FIELDS, as_datetime, front_matter
 
 SKELETONS = {
@@ -460,3 +462,53 @@ def test_stale_after_refused_odd_counts(tmp_path: Path) -> None:
         with pytest.raises(ConceptError) as err:
             stale_after_time(value, NOW)
         assert "--stale-after" in str(err.value), value
+
+
+# The short shape a new decision is written in -------------------------------
+
+
+def _comments(text: str) -> list[str]:
+    """Each HTML comment in ``text``, whitespace collapsed."""
+    return [" ".join(c.split()) for c in re.findall(r"<!--(.*?)-->", text, re.DOTALL)]
+
+
+def test_new_decision_short_shape_has_a_comment_per_section(tmp_path: Path) -> None:
+    """A new decision holds the plain-language comment, then one comment under each section, then the Supersedes note."""
+    _repo(tmp_path)
+
+    text = _path(tmp_path, "decision", "Use a queue").read_text()
+    body = text.split("# ADR 0002: Use a queue", 1)[1]
+    intro, context, decision, consequences, supersedes = _comments(body)
+
+    assert re.findall(r"^## (.+)$", body, re.MULTILINE) == [
+        "Context",
+        "Decision",
+        "Consequences",
+    ]
+    assert body.index(intro) < body.index("## Context")
+    assert PLAIN_RULE in intro
+    assert "The title is the decision as a sentence." in intro
+    assert "200" in intro and "400" in intro and "25" in intro and "40" in intro
+    assert "At most three sentences" in context
+    assert body.index("## Context") < body.index(context) < body.index("## Decision")
+    assert '"We chose X over Y because Z."' in decision
+    assert '"Also rejected: A, because ...; B, because ..."' in decision
+    assert "a short reason for each" in decision
+    assert body.index("## Decision") < body.index(decision)
+    assert "At most three bullets" in consequences
+    assert body.index("## Consequences") < body.index(consequences)
+    assert "the supersede tool adds a last ## Supersedes section" in supersedes
+    assert "do not write it by hand" in supersedes
+
+
+def test_new_decision_short_shape_template_counts_no_words(tmp_path: Path) -> None:
+    """An unfilled template passes kmctl check: its comments never count toward the caps."""
+    _repo(tmp_path)
+    _path(tmp_path, "decision", "Use a queue")
+
+    result = _invoke("check", "--path", str(tmp_path), "--json")
+
+    assert result.exit_code == 0, result.output
+    assert [
+        f for f in json.loads(result.stdout) if f["check"] == "decision-length"
+    ] == []

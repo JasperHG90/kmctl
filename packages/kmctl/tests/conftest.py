@@ -44,9 +44,7 @@ DECISION_BAR = (
     "decision by itself."
 )
 #: The fix for a stale fact in an accepted record, as every surface words it.
-CORRECTION_FIX = (
-    "dated `## Correction, YYYY-MM-DD` section with one line per stale fact"
-)
+CORRECTION_FIX = "dated line under `## Corrections`"
 
 
 def plain(text: str) -> str:

@@ -5,8 +5,8 @@ changed, with its status and those files.
 
 For each page in scope:
 
-1. Read the whole page. A decision's Correction sections amend it; read
-   them too.
+1. Read the whole page. A decision's `## Corrections` lines, or an older
+   record's dated Correction headings, amend it; read them too.
 2. Read the changed files it lists, and the lines in them that bear on what
    the page says.
 3. Check each claim the page makes about those files: names, options and
@@ -20,8 +20,8 @@ For each page in scope:
 What a fix says depends on the page:
 
 - A stable decision's existing text is never rewritten. The fix is a
-  dated `## Correction, YYYY-MM-DD` section with one line per stale fact,
-  naming the fact and its new value; a superseding record when the decision
+  dated line under `## Corrections`, `- YYYY-MM-DD: <fact>.`, one line per
+  stale fact, naming the fact and its new value; a superseding record when the decision
   itself changed; or a change to the code. A new decision starts as a draft
   (`kmctl new decision --draft`), and only the pull request's author accepts
   it; never suggest accepting one for them.

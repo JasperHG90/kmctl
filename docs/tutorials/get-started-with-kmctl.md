@@ -113,16 +113,26 @@ Next: write the sections of .okf/decisions/0002-store-data-in-sqlite.md, then km
 ```
 
 kmctl numbered the record after decision 0001 and listed it in
-`.okf/decisions/index.md`. The record has front matter and three empty
-sections:
+`.okf/decisions/index.md`. The record has front matter, three empty sections
+and a comment under each that says what goes there:
 
 ```
 ## Context
 
+<!-- At most three sentences: the problem and what forced a choice. -->
+
 ## Decision
 
+<!-- One sentence: "We chose X over Y because Z." ... -->
+
 ## Consequences
+
+<!-- At most three bullets: what changes for the team. -->
 ```
+
+A comment at the top asks for plain words and gives the length caps.
+[Decision records](../reference/decision-records.md) lists the shape and the
+caps.
 
 When a record describes code, name that code with `--source`, for example
 `--source src/db.py`, and `kmctl review due` lists the record once a commit
@@ -131,8 +141,8 @@ changes the file. Give anything that goes out of date on a known day a
 
 ### 5. Write the decision
 
-Open `.okf/decisions/0002-store-data-in-sqlite.md` and fill in the three
-sections under the front matter, for example:
+Open `.okf/decisions/0002-store-data-in-sqlite.md` and write each section in
+place of its comment, for example:
 
 ```
 ## Context
@@ -141,13 +151,14 @@ The app runs on one machine and has one user at a time.
 
 ## Decision
 
-Keep all data in one SQLite file next to the app. We rejected PostgreSQL:
-it needs a server to install and run, which this app does not need.
+We chose one SQLite file next to the app over PostgreSQL because PostgreSQL
+needs a server to install and run, which this app does not need.
 
 ## Consequences
 
-Backups are a file copy. If the app ever needs many writers at once, this
-decision has to be revisited.
+- A backup is a file copy.
+- If the app ever needs many writers at once, this decision has to be
+  revisited.
 ```
 
 Leave the front matter as it is.

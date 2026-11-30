@@ -205,8 +205,14 @@ app.command(
         "With --no-drafts and --base, only the draft decisions this branch adds "
         "fail: a draft already in .okf/decisions/ where the branch split from the "
         "base never does, even when the branch edits it.\n\n"
+        "A decision record a change adds warns over 200 body words or a 25-word "
+        "description and fails over 400 or 40 (check decision-length). The body "
+        "counts up to ## Supersedes or ## Corrections, without HTML comments. A "
+        "record is new when the branch added it since it split from --base, or, "
+        "without --base, when it is untracked or added since HEAD; an edit to an "
+        "existing record is never checked.\n\n"
         "Exit 0 when nothing fails, 1 when a check fails, 2 when git finds no "
-        "--base commit, or, with --no-drafts, no commit where HEAD split from it "
+        "--base commit, or no commit where HEAD split from it "
         "(fetch full history). A warning (such as "
         "docs/README.md not linking a docs/ folder, or a summary over 500 words) "
         "is printed but does not fail, unless --strict is given. "
@@ -280,17 +286,20 @@ def check(
                 "number is fine), and the finding names the kmctl mv that moves the record "
                 "to the next number free on both sides. A changed line of a "
                 "decision that was stable where the branch split is a warning "
-                "(check rewrite) naming the fix: a dated Correction section with "
-                "one line per stale fact, or a superseding record. With "
+                "(check rewrite) naming the fix: a dated line under ## Corrections, "
+                "one line per stale fact, or a superseding record. A decision "
+                "record is held to the length caps only when the branch added its "
+                "file. With "
                 "--no-drafts, a draft fails only when the branch added its file. "
                 "kmctl's CI "
                 "action passes origin/ and the pull request's base branch. "
-                "Default: none, so only numbers clashing in this tree fail."
+                "Default: none, so only numbers clashing in this tree fail, and "
+                "a decision record is new when it is untracked or added since HEAD."
             ),
         ),
     ] = None,
 ) -> None:
-    """Check indexes agree with their folders, decision numbers, docs front matter, prototype READMEs and links."""
+    """Check indexes agree with their folders, decision numbers and lengths, docs front matter, prototype READMEs and links."""
     fixed: list[str] = []
     if fix:
         for created, updated in (fix_folder_indexes(path), fix_okf_indexes(path)):

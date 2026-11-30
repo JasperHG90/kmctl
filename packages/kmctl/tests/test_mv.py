@@ -99,6 +99,7 @@ def test_mv_leaves_links_in_code_alone_and_lists_them(tmp_path: Path) -> None:
         "```\n[the record](0003-use-a-stream.md)\n```\n"
     )
     queue.write_text(queue.read_text() + "\n" + code)
+    first = queue.read_text().splitlines().index(code.splitlines()[0]) + 1
 
     result = _mv(root, OLD_ID, NEW_ID, "--json")
 
@@ -106,12 +107,12 @@ def test_mv_leaves_links_in_code_alone_and_lists_them(tmp_path: Path) -> None:
     mentions = json.loads(result.stdout)["mentions"]
     assert {
         "file": ".okf/decisions/0002-use-a-queue.md",
-        "line": 22,
+        "line": first,
         "text": "In code: `[ADR 0003](0003-use-a-stream.md)`.",
     } in mentions
     assert {
         "file": ".okf/decisions/0002-use-a-queue.md",
-        "line": 25,
+        "line": first + 3,
         "text": "[the record](0003-use-a-stream.md)",
     } in mentions
 

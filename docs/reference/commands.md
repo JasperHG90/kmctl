@@ -24,7 +24,7 @@ package in this repository. Its commands are in
 |---|---|
 | `kmctl init` | Create `docs/`, a starter `.okf/` bundle and a `CLAUDE.md` block; re-run to refresh the block. |
 | `kmctl update` | Same as `kmctl init`. Run it after upgrading kmctl to refresh the `CLAUDE.md` block. |
-| `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, and `--base` fails a new decision whose number the base branch took and warns when the branch rewrites an accepted decision. |
+| `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, `--base` fails a new decision whose number the base branch took and warns when the branch rewrites an accepted decision, and a decision record the change adds is held to length caps. |
 | `kmctl handoffs` | List the live handoffs in `.okf/handoffs/`, newest first. |
 | `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, live handoffs, and the rule for reading knowledge. |
 | `kmctl schema` | Print the JSON Schema of one document kind, or list the kinds there are. |
@@ -176,8 +176,9 @@ and then `kmctl plugin patch`.
 ### `kmctl check`
 
 Check that indexes agree with their folders, that each decision record
-carries its file's number, that `docs/` page front matter has its shape,
-that each prototype has a `README.md`, and that links resolve.
+carries its file's number, that a new decision record fits the length caps,
+that `docs/` page front matter has its shape, that each prototype has a
+`README.md`, and that links resolve.
 A missing `docs/` or `.okf/` is reported as skipped, not failed.
 
 In `docs/`:
@@ -238,13 +239,26 @@ With `--base REF`, a decision that was `status: stable` where the branch
 split from REF, and that has a line there the working tree changed or
 removed, is a `warning` (check `rewrite`) at the first such line. An
 accepted record keeps its text as written, so the warning names the fix: a
-dated `## Correction, YYYY-MM-DD` section with one line per stale fact, or,
-when the decision itself changed, a superseding record (`kmctl new
-decision`, then `kmctl decision supersede`). Added lines, front matter, the
-link targets `kmctl mv` rewrites, a record that was a draft and a record the
-branch removed are not compared, so an appended Correction section and
-`kmctl decision supersede` raise nothing. Like any warning, it fails the
+dated line under `## Corrections` (`- YYYY-MM-DD: <fact>.`), one line per
+stale fact, or, when the decision itself changed, a superseding record
+(`kmctl new decision`, then `kmctl decision supersede`). Added lines, front
+matter, the link targets `kmctl mv` rewrites, a record that was a draft and
+a record the branch removed are not compared, so a line added under
+`## Corrections` and `kmctl decision supersede` raise nothing. Like any warning, it fails the
 check only with `--strict`.
+
+A decision record a change adds is held to length caps (check
+`decision-length`): a body over 200 words or a `description` over 25 words
+is a `warning`, and a body over 400 words or a `description` over 40 words
+is an error. The body counts the words outside the front matter, up to the
+first `## Supersedes`, `## Corrections` or older `## Correction` heading,
+without HTML comments. The caps check new records only: with `--base REF`, a
+record whose file the branch added since it split from REF; without
+`--base`, an untracked record or one added since HEAD; outside a git
+repository, every record. An edit to a record that already exists is never
+checked, however long it is. Each finding names the count, the cap and the
+fix. kmctl's CI action passes `--base` on every pull request.
+[Decision records](decision-records.md) gives the shape and the caps.
 
 In `.okf/`, the body of `summary.md` (outside its front matter, counted as
 words between spaces) holds at most 500 words; over that is a `warning`
@@ -277,16 +291,16 @@ nothing to check.
 |---|---|---|
 | `--path DIR` | The repository to check: an existing folder. | `.` |
 | `--fix` | First write each generated docs folder index and each `.okf/` section `index.md` that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`) and a `Next:` line naming them to stage, then check. It changes no other file: not `docs/README.md`, not a hand-written folder index, not `.okf/index.md`. | off |
-| `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. A changed line of a decision that was stable at the split is a warning. | none |
+| `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. A changed line of a decision that was stable at the split is a warning. A decision record is new, and held to the length caps, only when the branch added its file since the split. | none: a record is new when it is untracked or added since HEAD |
 | `--json` | Print a JSON list of findings (`check`, `file`, `line`, `message`, `level`). | off |
 | `--strict` | Fail on warnings too, such as a summary over 500 words. | off |
 | `--no-drafts` | Also fail on, and list, each decision record whose `status` is `draft`; with `--base`, only each draft the branch adds. | off |
 
 Exit codes: 0 when nothing fails (warnings included, unless `--strict`), 1
 when a check fails or, with `--strict`, when there is a warning, 2 when git
-finds no `--base` commit or, with `--no-drafts`, no commit where HEAD split
-from it (the reason, with the `git fetch` that fixes it, is on stderr). The
-draft check never falls back to every draft.
+finds no `--base` commit or no commit where HEAD split from it (the reason,
+with the `git fetch` that fixes it, is on stderr). The draft and length
+checks never fall back to every record.
 
 As a pre-commit hook: kmctl's repository offers the hook `kmctl-check`,
 which runs `kmctl check` once per commit, without file names. Add
@@ -361,11 +375,12 @@ The body is in `x-kmctl-sections`: a list of the `##` sections in order,
 sections), `{"last": "Depicts"}` for an architecture page's free sections
 that end with Depicts, or `null` for no fixed sections. When sections may
 follow the fixed list, `x-kmctl-then` gives their `{"pattern": REGEX}`: a
-decision may end with any number of `Correction, YYYY-MM-DD` sections. An
+decision may end with `## Supersedes`, then `## Corrections`, in that order,
+or, in an older record, with dated `Correction, YYYY-MM-DD` sections. An
 accepted record's existing text is never rewritten: a stale fact gets a
-dated `## Correction, YYYY-MM-DD` section with one line per stale fact, and a
-changed decision a superseding record, for which `kmctl decision supersede`
-appends its own one-line section. A kind with no front
+dated line under `## Corrections`, `- YYYY-MM-DD: <fact>.`, one line per
+stale fact, and a changed decision a superseding record, for which
+`kmctl decision supersede` appends its own one-line section. A kind with no front
 matter (the indexes below the root, the `docs/` indexes, the log) allows no
 properties, the root index allows only `okf_version`, and a `docs/` page
 allows only `description`, `stale_after`, `verified` and `sources` (ADR 0022). Dates such as

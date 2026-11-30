@@ -420,6 +420,7 @@ The [docs index](../../docs/README.md) links each folder's index. The pages:
 - How-to: [Find unrecorded decisions](../../docs/how-to/find-unrecorded-decisions.md)
 - How-to: [Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)
 - Reference: [Commands](../../docs/reference/commands.md)
+- Reference: [Decision records](../../docs/reference/decision-records.md)
 - Explanation: [Why one hook and report-only audits](../../docs/explanation/why-one-hook-and-report-only-audits.md)
 - Explanation: [Where kmctl fits in knowledge management](../../docs/explanation/where-kmctl-fits-in-knowledge-management.md)
 - Explanation: [Who decides a decision record](../../docs/explanation/who-decides-a-decision-record.md)

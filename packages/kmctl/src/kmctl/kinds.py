@@ -30,8 +30,52 @@ SUMMARY_SECTIONS = [
     "Where it stands",
 ]
 
-#: The heading ``kmctl decision supersede`` appends to a record, before its date.
+#: The heading ``kmctl decision supersede`` appends to a record, before its date,
+#: and the old form of a record's corrections.
 CORRECTION = "Correction"
+#: A decision's optional last sections, in this order: what it replaces, which
+#: the supersede tool writes, and its dated corrections, one line per stale fact.
+SUPERSEDES = "Supersedes"
+CORRECTIONS = "Corrections"
+
+#: The length caps ``kmctl check`` puts on a decision record a change adds
+#: (check ``decision-length``): words in the body, then in ``description``,
+#: a warning over the first number and an error over the second.
+BODY_CAPS = (200, 400)
+DESCRIPTION_CAPS = (25, 40)
+
+#: How a decision record reads, word for word as the okf-bundle rule and the
+#: comment ``kmctl new decision`` writes state it.
+PLAIN_RULE = (
+    "Write for a teammate who has 30 seconds. Use short words and the active "
+    "voice. Use a plain word where one works, not jargon. Do not hedge. Put one "
+    "idea in each sentence."
+)
+
+#: The comments ``kmctl new decision`` writes: one above the sections, then
+#: one under each section. Words in comments do not count toward the caps.
+DECISION_GUIDE = {
+    "": (
+        f"{PLAIN_RULE} The title is the decision as a sentence. Keep the body "
+        f"to {BODY_CAPS[0]} words and the description to "
+        f"{DESCRIPTION_CAPS[0]}: kmctl check warns past those and fails past "
+        f"{BODY_CAPS[1]} and {DESCRIPTION_CAPS[1]}. Put detail in a linked "
+        "prototype or the pull request."
+    ),
+    "Context": "At most three sentences: the problem and what forced a choice.",
+    "Decision": (
+        'One sentence: "We chose X over Y because Z." If you rejected more '
+        'options, add one line: "Also rejected: A, because ...; B, because ...", '
+        "with a short reason for each."
+    ),
+    "Consequences": "At most three bullets: what changes for the team.",
+    SUPERSEDES: (
+        f"When this record replaces another, the supersede tool adds a last "
+        f"## {SUPERSEDES} section; do not write it by hand. Once the record is "
+        f"accepted, a stale fact gets a dated line under ## {CORRECTIONS}: "
+        "- YYYY-MM-DD: <fact>."
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -154,13 +198,20 @@ KINDS: dict[str, DocumentKind] = {
         where=".okf/decisions/NNNN-SLUG.md",
         purpose="one choice and why it was made",
         detail=(
-            "The Decision section names the alternative it rejected. An accepted "
-            "record's existing text is never rewritten: a stale fact gets a dated "
-            "Correction section with one line per stale fact, and a changed "
-            "decision gets a superseding record, for which kmctl decision "
-            "supersede sets status deprecated and appends a dated Correction "
-            "section. kmctl new decision writes it, as status draft with --draft "
-            "until it is accepted."
+            "The title is the decision as a sentence. Context holds at most "
+            "three sentences. Decision is one sentence, We chose X over Y "
+            "because Z, and may add one line, Also rejected: A, because ...; "
+            "B, because .... Consequences holds at most three bullets. kmctl "
+            "check warns when a record a change adds has a body over "
+            f"{BODY_CAPS[0]} words or a description over {DESCRIPTION_CAPS[0]}, "
+            f"and fails over {BODY_CAPS[1]} or {DESCRIPTION_CAPS[1]}; the body "
+            f"counts until ## {SUPERSEDES} or ## {CORRECTIONS}, without HTML "
+            "comments. An accepted record's existing text is never rewritten: "
+            f"a stale fact gets a dated line under ## {CORRECTIONS}, one line "
+            "per stale fact, and a changed decision gets a superseding record, "
+            "for which kmctl decision supersede sets status deprecated. kmctl "
+            "new decision writes it, as status draft with --draft until it is "
+            "accepted."
         ),
         fields=(*_CONCEPT, *_REVIEWED, "sources"),
         required=(*_WRITTEN, "status"),
@@ -168,10 +219,12 @@ KINDS: dict[str, DocumentKind] = {
         status=STABLE,
         sections=["Context", "Decision", "Consequences"],
         then=Pattern(
-            rf"{CORRECTION}, \d{{4}}-\d{{2}}-\d{{2}}",
-            f"then any number of dated {CORRECTION} sections, "
-            f"{CORRECTION}, YYYY-MM-DD, each one line per stale fact or the line "
-            "kmctl decision supersede appends",
+            rf"{SUPERSEDES}|{CORRECTIONS}|{CORRECTION}, \d{{4}}-\d{{2}}-\d{{2}}",
+            f"then, optionally, ## {SUPERSEDES} and ## {CORRECTIONS}, in that "
+            f"order; ## {SUPERSEDES} lists the records this one replaces and "
+            f"the supersede tool writes it; ## {CORRECTIONS} holds one line per "
+            "stale fact, - YYYY-MM-DD: <fact>.; an older record may instead "
+            f"end in dated {CORRECTION}, YYYY-MM-DD sections, which still pass",
         ),
     ),
     "practice": _concept(

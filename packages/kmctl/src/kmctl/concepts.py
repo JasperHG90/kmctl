@@ -14,7 +14,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
 
-from kmctl.kinds import DRAFT, KINDS, skeleton
+from kmctl.kinds import DECISION_GUIDE, DRAFT, KINDS, SUPERSEDES, skeleton
 from kmctl.okf import (
     BadFrontMatter,
     as_datetime,
@@ -272,6 +272,16 @@ def _append_entry(index: Path, entry: str) -> None:
     index.write_text(text.rstrip("\n") + "\n" + entry + "\n", encoding="utf-8")
 
 
+def _body(kind: Kind) -> str:
+    """The body skeleton of a new ``kind``: its ``##`` sections, and for a decision the comments that say how it reads."""
+    if kind != "decision":
+        return "\n\n".join(f"## {h}" for h in skeleton(kind))
+    parts = [f"<!-- {DECISION_GUIDE['']} -->"]
+    for h in skeleton(kind):
+        parts += [f"## {h}", f"<!-- {DECISION_GUIDE[h]} -->"]
+    return "\n\n".join([*parts, f"<!-- {DECISION_GUIDE[SUPERSEDES]} -->"])
+
+
 def new_concept(
     root: Path,
     kind: Kind,
@@ -402,7 +412,7 @@ def new_concept(
             okf / "index.md", f"- [{name.capitalize()}]({name}/index.md): the {name}."
         )
     path.parent.mkdir(parents=True, exist_ok=True)
-    body = "\n\n".join(f"## {h}" for h in skeleton(kind))
+    body = _body(kind)
     path.write_text(
         _front_matter(kind, title, description, now, key, when, written_sources, draft)
         + f"\n# {title}\n\n{body}\n",

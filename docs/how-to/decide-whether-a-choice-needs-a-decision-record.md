@@ -44,14 +44,16 @@ to a draft your agent wrote.
    ```
 
    Then fill its Context, Decision (with the alternative you rejected) and
-   Consequences, and accept it with `kmctl decision accept` once its author
-   says yes.
+   Consequences in the short shape
+   [Decision records](../reference/decision-records.md) gives, and accept it
+   with `kmctl decision accept` once its author says yes.
 
 When an accepted record goes stale later, leave its text as written:
 
-- For a stale fact (a path, a count, a SHA), append a dated
-  `## Correction, YYYY-MM-DD` section with one line per stale fact, naming
-  the fact and its new value.
+- For a stale fact (a path, a count, a SHA), add a dated line under
+  `## Corrections`, `- YYYY-MM-DD: <fact>.`, one line per stale fact,
+  naming the fact and its new value. The section is the record's last; add
+  it if the record has none.
 - When the decision itself changed, write a superseding record with
   `kmctl new decision`, then run `kmctl decision supersede OLD --by NEW`.
 

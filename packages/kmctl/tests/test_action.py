@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 from kmctl.docs_index import folder_index
@@ -1076,7 +1077,7 @@ def test_script_shows_a_rewritten_decision_warning_and_passes(tmp_path: Path) ->
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
     _git(repo, "switch", "-q", "-c", "feature")
     [record] = (repo / ".okf" / "decisions").glob("0001-*.md")
-    record.write_text(record.read_text().replace("A wiki.", "A shared wiki."))
+    record.write_text(record.read_text().replace("over\na wiki", "over\na shared wiki"))
     _git(repo, "commit", "-qam", "rewrite")
     event = tmp_path / "event.json"
     event.write_text(json.dumps({"pull_request": {"draft": False}}))
@@ -1320,3 +1321,114 @@ def test_suggest_step_refuses_without_a_pull_request(tmp_path: Path) -> None:
     assert proc.returncode == 1
     assert "kmctl suggest: refused for event 'push'" in proc.stderr
     assert not calls.exists()
+
+
+# The length caps: --base on every pull request, whatever the drafts input ---
+
+
+def _long_record(repo: Path, number: str, words: int) -> Path:
+    """Write accepted decision ``number`` with a body of about ``words`` words, and index it."""
+    path = repo / ".okf" / "decisions" / f"{number}-long.md"
+    path.write_text(
+        f'---\ntype: decision\ntitle: "ADR {number}: Long"\ndescription: "Long."\n'
+        "status: stable\n---\n\n# Long\n\n## Context\n\n"
+        + " ".join(["word"] * words)
+        + "\n\n## Decision\n\n## Consequences\n"
+    )
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    # The record is not committed yet, so it is new and over the cap: exit 1.
+    fixed = CliRunner().invoke(app, ["check", "--fix", "--path", str(repo)])
+    assert fixed.exit_code == 1, fixed.output
+    return path
+
+
+def _length_branch(tmp_path: Path) -> Path:
+    """main holds a 900-word accepted record and is origin/main; branch feature adds a 450-word one, committed."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _kmctl(repo, "init")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "init")
+    _long_record(repo, "0002", 900)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "a long record on main")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "feature")
+    _long_record(repo, "0003", 450)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "a long record on the branch")
+    return repo
+
+
+def _recording_bin(tmp_path: Path) -> tuple[Path, Path]:
+    """A kmctl that writes its arguments to a file, then runs this checkout's kmctl."""
+    real = _kmctl_bin(tmp_path)
+    log = tmp_path / "kmctl-args.txt"
+    bin_dir = tmp_path / "rec-bin"
+    bin_dir.mkdir()
+    (bin_dir / "kmctl").write_text(
+        f'#!/bin/sh\necho "$@" >> {log}\nexec {real / "kmctl"} "$@"\n'
+    )
+    (bin_dir / "kmctl").chmod(0o755)
+    return bin_dir, log
+
+
+@pytest.mark.parametrize(
+    ("drafts", "pr_draft"),
+    [("pass", False), ("fail", False), ("fail-when-ready", True), (None, False)],
+)
+def test_length_base_passed_on_every_pull_request(
+    tmp_path: Path, drafts: str | None, pr_draft: bool
+) -> None:
+    """Whatever the drafts input, a pull request runs kmctl check --base origin/BASE, so only the record it adds is over the cap."""
+    repo = _length_branch(tmp_path)
+    bin_dir, log = _recording_bin(tmp_path)
+    event = tmp_path / "pr-event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": pr_draft}}))
+    env = {
+        "GITHUB_EVENT_NAME": "pull_request",
+        "GITHUB_EVENT_PATH": str(event),
+        "GITHUB_BASE_REF": "main",
+    }
+    if drafts is not None:
+        env["KMCTL_DRAFTS"] = drafts
+
+    proc, summary = _run(repo, bin_dir, tmp_path, env)
+
+    assert "--base origin/main" in log.read_text()
+    assert proc.returncode == 1, summary
+    assert "error  decision-length  .okf/decisions/0003-long.md" in summary
+    assert "0002-long.md" not in summary
+
+
+def test_length_base_not_passed_on_a_push(tmp_path: Path) -> None:
+    """A push has no base branch: kmctl check runs without --base, and a committed record is not new."""
+    repo = _length_branch(tmp_path)
+    bin_dir, log = _recording_bin(tmp_path)
+    env = {k: "" for k in ("GITHUB_BASE_REF", "GITHUB_EVENT_PATH")}
+    env["GITHUB_EVENT_NAME"] = "push"
+
+    proc, summary = _run(repo, bin_dir, tmp_path, env)
+
+    assert "--base" not in log.read_text()
+    assert proc.returncode == 0, summary
+    assert "decision-length" not in summary
+
+
+def test_length_base_passed_with_drafts_pass_when_the_base_cannot_be_read(
+    tmp_path: Path,
+) -> None:
+    """With drafts: pass and a base git cannot read, the script still passes --base, so kmctl refuses with the fix."""
+    repo = _length_branch(tmp_path)
+    bin_dir, log = _recording_bin(tmp_path)
+    env = _ready_env(tmp_path, base="nope") | {"KMCTL_DRAFTS": "pass"}
+
+    proc, summary = _run(repo, bin_dir, tmp_path, env)
+
+    assert "--base origin/nope" in log.read_text()
+    assert proc.returncode == 2
+    assert "kmctl check: refused" in summary and "origin/nope" in summary

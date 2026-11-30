@@ -1157,7 +1157,7 @@ def test_rewritten_decision_line_warns_names_the_fix_and_passes(
         .index("- Workers poll the queue every 10 seconds.")
         + 1
     )
-    assert "## Correction, YYYY-MM-DD" in finding["message"]
+    assert "a dated line under `## Corrections`" in finding["message"]
     assert "one line per stale fact" in finding["message"]
     assert "superseding record" in finding["message"]
     assert "kmctl decision supersede" in finding["message"]
@@ -1356,3 +1356,386 @@ def test_base_draft_never_blocks_a_kmctl_mv_link_rewrite(tmp_path: Path) -> None
 
     assert result.exit_code == 0, result.output
     assert _draft_findings(tmp_path, "--base", "origin/main") == []
+
+
+# Decision length: caps on the records a change adds -------------------------
+
+LONG_FILE = ".okf/decisions/0002-use-a-queue.md"
+NEW_FILE = ".okf/decisions/0003-use-a-stream.md"
+CUT = (
+    "cut it to the shape: Context in three sentences, one 'We chose X over Y "
+    "because Z' sentence and an optional 'Also rejected' line, three "
+    "Consequences; move detail to a prototype or the pull request"
+)
+
+
+def _words(n: int, word: str = "word") -> str:
+    """``n`` words, ten to a line."""
+    return "\n".join(" ".join([word] * 10) for _ in range(n // 10)) + (
+        "\n" + " ".join([word] * (n % 10)) if n % 10 else ""
+    )
+
+
+def _sized(
+    title: str, body_words: int, description_words: int = 5, extra: str = ""
+) -> str:
+    """A stable decision whose body, from its heading on, holds ``body_words`` words, then ``extra``."""
+    heading = f"# {title}"
+    padding = body_words - len(heading.split()) - 6  # the three "## Name" headings
+    return (
+        f'---\ntype: decision\ntitle: "{title}"\n'
+        f'description: "{_words(description_words, "why").replace(chr(10), " ")}"\n'
+        "status: stable\n---\n\n"
+        f"{heading}\n\n## Context\n\n{_words(padding)}\n\n## Decision\n\n"
+        f"## Consequences\n{extra}"
+    )
+
+
+def _length_repo(root: Path) -> Path:
+    """main holds 0001 and a 900-word accepted decision 0002; the checkout is branch topic, split from main."""
+    _good_repo(root)
+    _write(root, LONG_FILE, _sized("ADR 0002: Use a queue", 900))
+    assert _check(root, "--fix").exit_code == 1  # outside git, every record is new
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    _git(root, "checkout", "-q", "-b", "topic")
+    return root / LONG_FILE
+
+
+def _add_record(
+    root: Path, body_words: int, description_words: int = 5, extra: str = ""
+) -> Path:
+    """Write decision 0003 with the given sizes and index it; nothing is committed."""
+    _write(
+        root,
+        NEW_FILE,
+        _sized("ADR 0003: Use a stream", body_words, description_words, extra),
+    )
+    assert _check(root, "--fix").exit_code in (0, 1)
+    return root / NEW_FILE
+
+
+def _length_findings(root: Path, *args: str) -> list[dict]:
+    """The decision-length findings ``kmctl check --json ARGS`` reports for ``root``."""
+    result = _check(root, "--json", *args)
+    assert result.exit_code in (0, 1), result.output
+    return [f for f in json.loads(result.stdout) if f["check"] == "decision-length"]
+
+
+def _commit(root: Path, message: str = "change") -> None:
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", message)
+
+
+def test_decision_length_new_record_over_400_body_words_errors(tmp_path: Path) -> None:
+    """A new 450-word record fails, and the message names the count, the cap and the fix."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+    _commit(tmp_path)
+
+    result = _check(tmp_path, "--base", "main")
+    [finding] = _length_findings(tmp_path, "--base", "main")
+
+    assert result.exit_code == 1
+    assert finding["level"] == "error"
+    assert finding["file"] == NEW_FILE
+    assert finding["message"] == (
+        f"body has 450 words, over the 400-word cap for a new decision record; {CUT}"
+    )
+
+
+def test_decision_length_new_record_over_200_body_words_warns(tmp_path: Path) -> None:
+    """A new 250-word record is a warning, and check still passes."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 250)
+    _commit(tmp_path)
+
+    result = _check(tmp_path, "--base", "main")
+    [finding] = _length_findings(tmp_path, "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert finding["level"] == "warning"
+    assert finding["message"] == (
+        f"body has 250 words, over the 200-word cap for a new decision record; {CUT}"
+    )
+
+
+def test_decision_length_new_record_within_the_caps_passes(tmp_path: Path) -> None:
+    """200 body words and a 25-word description are within the caps."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 200, description_words=25)
+    _commit(tmp_path)
+
+    assert _length_findings(tmp_path, "--base", "main") == []
+
+
+@pytest.mark.parametrize(
+    ("words", "level", "cap"), [(45, "error", 40), (30, "warning", 25)]
+)
+def test_decision_length_new_record_long_description(
+    tmp_path: Path, words: int, level: str, cap: int
+) -> None:
+    """A new record's 45-word description fails and a 30-word one warns, at the description's line."""
+    _length_repo(tmp_path)
+    record = _add_record(tmp_path, 100, description_words=words)
+    _commit(tmp_path)
+
+    [finding] = _length_findings(tmp_path, "--base", "main")
+
+    assert finding["level"] == level
+    assert (
+        finding["line"]
+        == record.read_text()
+        .splitlines()
+        .index(
+            next(
+                r
+                for r in record.read_text().splitlines()
+                if r.startswith("description:")
+            )
+        )
+        + 1
+    )
+    assert finding["message"] == (
+        f"description has {words} words, over the {cap}-word cap for a new "
+        "decision record; cut it to one short sentence that states the decision"
+    )
+
+
+def _supersede(root: Path) -> None:
+    """Supersede 0002 with a short new decision 0003, through kmctl."""
+    runner = CliRunner()
+    made = runner.invoke(
+        app,
+        [
+            "new",
+            "decision",
+            "Use a stream",
+            "--description",
+            "Why.",
+            "--path",
+            str(root),
+        ],
+    )
+    assert made.exit_code == 0, made.output
+    done = runner.invoke(
+        app, ["decision", "supersede", "2", "--by", "3", "--path", str(root)]
+    )
+    assert done.exit_code == 0, done.output
+
+
+@pytest.mark.parametrize(
+    "edit",
+    ["accept", "supersede", "correction", "body", "description"],
+)
+def test_decision_length_existing_record_edits_never_count(
+    tmp_path: Path, edit: str
+) -> None:
+    """A 900-word record already on the base gets no length finding, whatever the branch does to it."""
+    record = _length_repo(tmp_path)
+    if edit == "accept":
+        record.write_text(record.read_text().replace("status: stable", "status: draft"))
+        _git(tmp_path, "commit", "-qam", "draft on base")
+        _git(tmp_path, "branch", "-f", "main")
+        accepted = CliRunner().invoke(
+            app,
+            ["decision", "accept", "2", "--by", "human:ada", "--path", str(tmp_path)],
+        )
+        assert accepted.exit_code == 0, accepted.output
+    elif edit == "supersede":
+        _supersede(tmp_path)
+    elif edit == "correction":
+        record.write_text(
+            record.read_text() + "\n## Corrections\n\n- 2026-11-30: a fact.\n"
+        )
+    elif edit == "body":
+        record.write_text(record.read_text() + "\n" + _words(300) + "\n")
+    else:
+        record.write_text(
+            record.read_text().replace(
+                'description: "', f'description: "{_words(50, "more")} '
+            )
+        )
+    _commit(tmp_path, edit)
+
+    assert [f["file"] for f in _length_findings(tmp_path, "--base", "main")] == []
+    assert [f["file"] for f in _length_findings(tmp_path)] == []
+
+
+def test_decision_length_existing_record_beside_a_new_long_one(tmp_path: Path) -> None:
+    """The plan's outcome: a branch adds a 450-word record and accepts, supersedes and edits the old one; one error, on the new record."""
+    record = _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+    record.write_text(
+        record.read_text()
+        + "\n"
+        + _words(100)
+        + "\n\n## Corrections\n\n- 2026-11-30: a fact.\n"
+    )
+    _commit(tmp_path)
+
+    findings = _length_findings(tmp_path, "--base", "main")
+
+    assert [(f["level"], f["file"]) for f in findings] == [("error", NEW_FILE)]
+    _git(tmp_path, "checkout", "-q", "main")
+    assert _length_findings(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("extra", "words"),
+    [
+        ("\n## Corrections\n\n" + "- 2026-11-30: " + _words(300) + "\n", 150),
+        ("\n## Correction, 2026-11-30\n\n" + _words(300) + "\n", 150),
+        ("\n## Supersedes\n\n- [ADR 0001](0001-first.md): " + _words(300) + "\n", 150),
+        ("\n<!-- " + _words(300) + " -->\n", 150),
+        ("\nAlso rejected: " + _words(98) + "\n", 250),
+        ("\n## Amended\n\n" + _words(98) + "\n", 250),
+    ],
+    ids=[
+        "corrections",
+        "old-correction",
+        "supersedes",
+        "comment",
+        "also-rejected",
+        "amended",
+    ],
+)
+def test_decision_length_counting(tmp_path: Path, extra: str, words: int) -> None:
+    """Corrections, Supersedes and HTML comments do not count; an Also rejected line and an Amended section do."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 150, extra=extra)
+    _commit(tmp_path)
+
+    findings = _length_findings(tmp_path, "--base", "main")
+
+    if words <= 200:
+        assert findings == []
+    else:
+        [finding] = findings
+        assert finding["message"].startswith(f"body has {words} words"), finding
+
+
+def test_decision_length_without_base_untracked_record_errors(tmp_path: Path) -> None:
+    """Without --base, an untracked long record is new."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+
+    [finding] = _length_findings(tmp_path)
+
+    assert (finding["level"], finding["file"]) == ("error", NEW_FILE)
+    assert _check(tmp_path).exit_code == 1
+
+
+def test_decision_length_without_base_staged_record_errors(tmp_path: Path) -> None:
+    """Without --base, a long record staged but not committed is new."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+    _git(tmp_path, "add", "-A")
+
+    assert [(f["level"], f["file"]) for f in _length_findings(tmp_path)] == [
+        ("error", NEW_FILE)
+    ]
+
+
+def test_decision_length_without_base_committed_record_is_existing(
+    tmp_path: Path,
+) -> None:
+    """Without --base, a committed long record gives nothing, edited or not."""
+    record = _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+    _commit(tmp_path)
+
+    assert _length_findings(tmp_path) == []
+    record.write_text(record.read_text() + "\n" + _words(100) + "\n")
+    (tmp_path / NEW_FILE).write_text(
+        (tmp_path / NEW_FILE).read_text() + "\n" + _words(100) + "\n"
+    )
+    assert _length_findings(tmp_path) == []
+
+
+def test_decision_length_without_base_a_rename_is_not_new(tmp_path: Path) -> None:
+    """kmctl mv of a committed long record, staged, does not make it new."""
+    _length_repo(tmp_path)
+    moved = CliRunner().invoke(
+        app,
+        [
+            "mv",
+            "decisions/0002-use-a-queue",
+            "decisions/0002-keep",
+            "--path",
+            str(tmp_path),
+        ],
+    )
+    assert moved.exit_code == 0, moved.output
+    _git(tmp_path, "add", "-A")
+
+    assert _length_findings(tmp_path) == []
+    assert _length_findings(tmp_path, "--base", "main") == []
+
+
+def test_decision_length_without_base_outside_git_every_record_counts(
+    tmp_path: Path,
+) -> None:
+    """Outside a git repository every record is new."""
+    _good_repo(tmp_path)
+    _write(tmp_path, LONG_FILE, _sized("ADR 0002: Use a queue", 450))
+    assert _check(tmp_path, "--fix").exit_code == 1
+
+    assert [(f["level"], f["file"]) for f in _length_findings(tmp_path)] == [
+        ("error", LONG_FILE)
+    ]
+
+
+def test_decision_length_base_refuses_when_git_cannot_compare(tmp_path: Path) -> None:
+    """A base HEAD shares no history with is refused with the fix, never read as every record new."""
+    _length_repo(tmp_path)
+    _git(tmp_path, "checkout", "-q", "--orphan", "lone")
+    _git(tmp_path, "commit", "-q", "-m", "no shared history")
+
+    result = _check(tmp_path, "--base", "main")
+
+    assert result.exit_code == 2
+    assert "which decision records this branch adds" in result.stderr
+    assert "git fetch" in result.stderr
+
+
+# Corrections: one section of dated lines; old dated headings still pass ----
+
+
+def test_corrections_section_old_dated_headings_pass_check(tmp_path: Path) -> None:
+    """A record that ends in old dated Correction headings, and a new one with Supersedes and Corrections, pass kmctl check."""
+    _length_repo(tmp_path)
+    _add_record(
+        tmp_path,
+        100,
+        extra="\n## Supersedes\n\n- [ADR 0001](0001-first.md): why.\n\n"
+        "## Corrections\n\n- 2026-11-30: a fact.\n",
+    )
+    record = tmp_path / LONG_FILE
+    record.write_text(
+        record.read_text()
+        + "\n## Correction, 2026-10-16\n\nA fact.\n\n## Correction, 2026-11-01\n\nAnother.\n"
+    )
+    _commit(tmp_path)
+
+    result = _check(tmp_path, "--base", "main", "--strict")
+
+    assert result.exit_code == 0, result.output
+
+
+def test_corrections_section_words_never_count_toward_a_cap(tmp_path: Path) -> None:
+    """A new record of 190 words keeps no finding with 400 more words under Supersedes and Corrections."""
+    _length_repo(tmp_path)
+    _add_record(
+        tmp_path,
+        190,
+        extra="\n## Supersedes\n\n- [ADR 0001](0001-first.md): "
+        + _words(200)
+        + "\n\n## Corrections\n\n- 2026-11-30: "
+        + _words(200)
+        + "\n",
+    )
+    _commit(tmp_path)
+
+    assert _length_findings(tmp_path, "--base", "main") == []
