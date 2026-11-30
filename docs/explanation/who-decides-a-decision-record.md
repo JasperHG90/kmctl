@@ -1,8 +1,9 @@
 ---
-description: "Why the author of a pull request accepts each draft decision, their coding agent runs the command, and CI only blocks a draft at review."
+description: "Why the author of a pull request accepts each draft decision in their coding agent's dialog, and CI only blocks a draft at review."
 stale_after: 2027-02-23
 sources:
   - resource: "packages/kmctl/src/kmctl/accept.py"
+  - resource: "packages/kmctl/src/kmctl/mcp_server.py"
   - resource: "packages/kmctl/src/kmctl/checks.py"
   - resource: "action/knowledge-ci.sh"
 verified:
@@ -26,14 +27,15 @@ and CI enforces.
 ## How it works
 
 Two parties act. The **author** of the pull request decides. Their **coding
-agent**, in the author's local session, runs every kmctl command. CI only
-checks.
+agent**, in the author's local session, runs every kmctl command but one:
+to accept a draft, the agent's `accept` tool asks the author in a dialog,
+and only the author's **Accept** writes it. CI only checks.
 
 | Step | Decides | Runs it | Where | How |
 |---|---|---|---|---|
 | Draft | Coding agent | Coding agent | Local | `kmctl new decision --draft` |
-| List open drafts | | Coding agent | Local | `kmctl check --no-drafts` |
-| Accept or drop | Author | Coding agent | Local | `kmctl decision accept NUMBER`, or delete the file |
+| List open drafts | | Coding agent | Local | kmctl's `decisions` tool, or `kmctl check --no-drafts` |
+| Accept or drop | Author | Author, in the agent's dialog | Local | kmctl's `accept` tool, which asks the author; `kmctl decision accept NUMBER` in a terminal; or delete the file |
 | Mark ready | Author | Author | GitHub | Ready for review |
 | Block drafts | | kmctl's action | CI | `kmctl check --no-drafts` |
 | Review and merge | Reviewer | Reviewer | GitHub | Normal code review |
@@ -55,7 +57,7 @@ which runs CI again.
 ```mermaid
 flowchart TD
     A[Coding agent drafts decisions] --> C{Author: keep each draft?}
-    C -->|yes, agent runs kmctl decision accept| F[Author marks PR ready]
+    C -->|yes, author presses Accept in the agent's dialog| F[Author marks PR ready]
     C -->|no, agent deletes it| F
     F --> G{CI: drafts left?}
     G -->|yes| C
@@ -71,8 +73,9 @@ sequenceDiagram
     participant CI
     participant R as Reviewer
     G->>A: open drafts, one summary each
-    A->>G: accept or drop each
-    G->>CI: kmctl decision accept, push
+    G->>A: accept dialog for each kept draft
+    A->>G: Accept, or drop
+    G->>CI: push
     A->>CI: mark PR ready
     CI->>CI: kmctl check --no-drafts
     R->>CI: approve and merge
@@ -82,8 +85,8 @@ sequenceDiagram
 
 **A person says yes.** `stable` has to mean somebody chose it. So only a
 person accepts (ADR 0050): `kmctl decision accept` refuses a `--by` that is
-not `human:<id>`, the knowledge rules tell the agent to run it only on the
-author's explicit yes, and CI never runs it. kmctl adds no log line for it (ADR 0066), and
+not `human:<id>`, the agent's `accept` tool writes only when the author
+presses Accept in its dialog (ADR 0074), and CI never runs it. kmctl adds no log line for it (ADR 0066), and
 the commit's author may be the agent, so until accept writes a `verified`
 entry naming the person, the name given to `--by` is printed but not kept.
 

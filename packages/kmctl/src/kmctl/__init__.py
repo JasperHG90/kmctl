@@ -35,7 +35,7 @@ from kmctl.plugin import patch as patch_plugin
 from kmctl.plugin import unpatch as unpatch_plugin
 from kmctl.review_due import review_due
 from kmctl.scaffold import AGENT_FILES, scaffold
-from kmctl.supersede import supersede
+from kmctl.supersede import CLI_REASON, supersede
 
 app = typer.Typer(
     help="kmctl: keep a repository's docs/ and .okf/ knowledge current.",
@@ -899,8 +899,11 @@ def decision_accept(
         "Examples:\n\n"
         "  kmctl decision supersede 3 --by 7\n\n"
         "  kmctl decision supersede 0003 --by 0007 --json\n\n"
-        "The old record keeps its body: it gets status deprecated and an appended "
-        "Correction section. Write the new record first with kmctl new decision. "
+        "The old record keeps its body: it gets status deprecated and a dated line, "
+        "- YYYY-MM-DD: superseded by [ADR NEW](file)., under its ## Corrections. "
+        "The new record gets - [ADR OLD](file): the new record replaces it. under "
+        "its ## Supersedes; edit that reason, or give your own with kmctl mcp's "
+        "supersede tool. Write the new record first with kmctl new decision. "
         "It rewrites .okf/decisions/index.md as kmctl check --fix does, so the old "
         "record's entry ends in (superseded by ADR NNNN)."
     ),
@@ -936,7 +939,7 @@ def decision_supersede(
 ) -> None:
     """Mark one decision superseded by another and link the two records both ways."""
     try:
-        result = supersede(path, old, by)
+        result = supersede(path, old, by, CLI_REASON)
     except ConceptError as error:
         typer.echo(f"kmctl decision supersede: refused: {error}", err=True)
         raise typer.Exit(1) from error
@@ -1103,7 +1106,7 @@ plugin_app = typer.Typer(
     help=(
         "Finish installing kmctl's APM package for an agent harness. APM (Agent "
         "Package Manager) installs the package from apm.yml: the skills, audit "
-        "agent, knowledge rules, session hooks and okf's MCP server. Verb: "
+        "agent, knowledge rules, session hooks, and okf's and kmctl's MCP servers. Verb: "
         "patch, which adds what APM cannot install yet. kmctl doctor checks the "
         "install."
     ),
@@ -1254,7 +1257,9 @@ _DOCTOR_EPILOG = (
     "lock (apm.lock.yaml names kmctl's package at v<this version>); files "
     "(every kmctl file the lock lists for the harness exists with its "
     "sha256); okf-skills (the same for okf's skills); okf-mcp (okf's MCP "
-    "server as kmctl's package declares it). claude.hook (the SessionStart "
+    "server as kmctl's package declares it); kmctl-mcp, for claude and "
+    "antigravity (kmctl's own MCP server, kmctl mcp, run by uvx at the "
+    "release tag of this kmctl, as kmctl's package declares it). claude.hook (the SessionStart "
     "hook in settings.json); claude.old-plugin (no settings file enables "
     "kmctl@kmctl or okf@scaccogatto; at project scope it also reads the user "
     "settings.json in $CLAUDE_CONFIG_DIR). antigravity.plugin (every file in "
@@ -1331,6 +1336,31 @@ def doctor_cmd(
     typer.echo(doctor_json(result) if as_json else render_doctor(result))
     if not result.ok:
         raise typer.Exit(1)
+
+
+@app.command(
+    "mcp",
+    epilog=(
+        "Examples:\n\n"
+        "  kmctl mcp\n\n"
+        "A harness that speaks MCP starts this command and talks to it over "
+        "stdin and stdout; you do not run it by hand. kmctl's APM package "
+        "declares it for Claude Code and Antigravity, at the package's release "
+        "tag, and kmctl doctor checks it. Its tools: new, accept, supersede, mv, "
+        "check, review_due, handoffs, schema and decisions. Each takes path, "
+        "the repository, and returns JSON; a refused call comes back as a tool "
+        "error naming the fix. accept asks the person in a dialog and writes "
+        "only when they press Accept; a client that cannot show one is refused, "
+        "and the person runs kmctl decision accept N or commits the suggestion "
+        "on the pull request. Search and read knowledge with okf's MCP server. "
+        "docs/reference/mcp-tools.md lists every tool."
+    ),
+)
+def mcp_cmd() -> None:
+    """Serve kmctl's verbs as MCP tools over stdio, for a harness that speaks MCP."""
+    from kmctl.mcp_server import server
+
+    server.run("stdio")
 
 
 def main() -> None:

@@ -43,10 +43,9 @@ pages on the list for good, while an edit is something the author already makes.
 - **A page that still holds after its source changed needs an edit to leave
   the list,** which costs more than a stamp did for a page that needs no change.
 
-Supersedes [ADR 0006](0006-staleness-from-okf-fields.md).
+## Supersedes
 
-Supersedes [ADR 0023](0023-kmctl-verify-records-a-person-s-check.md).
-
-Supersedes [ADR 0055](0055-one-verify-for-the-pages-a-branch-made-due.md).
-
-Supersedes [ADR 0059](0059-kmctl-verify-takes-a-folder-id.md).
+- [ADR 0006](0006-staleness-from-okf-fields.md): review due no longer reads `verified` entries, so a page is due only when a source changed after its own last commit or its `stale_after` passed.
+- [ADR 0023](0023-kmctl-verify-records-a-person-s-check.md): `kmctl verify` is gone, so no `verified` entry clears a page.
+- [ADR 0055](0055-one-verify-for-the-pages-a-branch-made-due.md): its `kmctl verify` of several ids is gone with the verb, while `kmctl review due --base` stays.
+- [ADR 0059](0059-kmctl-verify-takes-a-folder-id.md): `kmctl verify` is gone, so it takes no folder id.

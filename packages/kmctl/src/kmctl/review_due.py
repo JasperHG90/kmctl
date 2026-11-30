@@ -82,7 +82,11 @@ class ReviewDue:
 def _git(root: Path, *args: str) -> str | None:
     """The stripped output of ``git -C root ARGS``, or None when it fails."""
     proc = subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, text=True, check=False
+        ["git", "-C", str(root), *args],
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        check=False,
     )
     return proc.stdout.strip() if proc.returncode == 0 else None
 
@@ -134,6 +138,7 @@ def _changed(root: Path, base: str, source: str) -> bool:
     proc = subprocess.run(
         ["git", "-C", str(root), "diff", "--quiet", base, "HEAD", "--", source],
         capture_output=True,
+        stdin=subprocess.DEVNULL,
         check=False,
     )
     return proc.returncode == 1
@@ -226,6 +231,7 @@ def branch_changes(root: Path, base: str) -> set[str]:
             "--",
         ],
         capture_output=True,
+        stdin=subprocess.DEVNULL,
         text=True,
         check=False,
     )

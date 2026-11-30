@@ -65,7 +65,9 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   `.okf/` section indexes, `kmctl check --base` names the `kmctl mv` that
   renumbers a branch's decision whose number the base took, and the
   `kmctl-check` pre-commit hook runs the check, ADR 0022), and list live
-  and expired handoffs. kmctl holds no audit: that is kmaudit's (ADR 0043).
+  and expired handoffs. Agents drive these verbs through `kmctl mcp`, a
+  stdio MCP server whose `accept` tool writes only when the person answers
+  its dialog (ADR 0074). kmctl holds no audit: that is kmaudit's (ADR 0043).
 - **kmaudit, a package of its own** in `packages/kmaudit/` of this
   repository, which installs and runs without kmctl (ADR 0043). Agents
   drive it through the tools of its stdio MCP server, `kmaudit mcp`; its
@@ -107,7 +109,8 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   Claude Code; elsewhere the skills do the batch with the same tools.
   Skills route; `kmctl` and `kmaudit` decide and write.
   The package also ships, per harness, the SessionStart hook that relays
-  `kmctl`'s briefing (ADR 0070), okf's MCP server and, for Antigravity, okf's
+  `kmctl`'s briefing (ADR 0070), okf's MCP server, kmctl's own MCP server at
+  the package's release tag (ADR 0074) and, for Antigravity, okf's
   Stop check (ADR 0018), so APM (Agent Package Manager) installs all of it
   (ADR 0020). The user adds the package to `apm.yml` at the CLI's own
   version and runs `apm install --target claude` (or `--target

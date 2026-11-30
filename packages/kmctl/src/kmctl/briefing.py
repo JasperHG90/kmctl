@@ -49,10 +49,11 @@ Knowledge in this repository:
   practices/ lessons; proposals/ designs not yet built; prototypes/ spikes;
   handoffs/ notes on where work stopped.
 - Skills do repeatable tasks; the rules your tool loads cover writing knowledge.
-Verbs: kmctl new decision|practice|proposal|prototype|handoff to add a concept;
-kmctl new doc tutorial|how-to|reference|explanation for a docs/ page;
-kmctl check when done (--fix writes docs indexes; never edit one);
-kmctl handoffs for live handoffs; kmctl schema KIND for a document's shape. All take --help and --json."""
+Verbs: read with okf's MCP tools search_concepts, read_concept, get_neighbors;
+find open drafts with kmctl's decisions tool; write with kmctl's tools new,
+check when done (fix writes indexes; never edit one), mv and supersede;
+accept asks the person. CLI: kmctl new, kmctl check --fix, kmctl mv,
+kmctl schema KIND; each takes --help."""
 
 #: ROUTING for a bundle with no .okf/summary.md yet (kmctl update writes one).
 ROUTING_NO_SUMMARY = ROUTING.replace(

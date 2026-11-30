@@ -119,7 +119,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "0f01d851f7ba95d035c19e03e3940b403a9e12934ac841e6179ca3d514a9b812",
+        "8e0fb555bdba7cca5250ede76c32a8f727192e5a0f6ee7cd71ab768df3b965cf",
     ),
 }
 
@@ -707,7 +707,8 @@ def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
     ]
     assert len([c for c in commands if "kmctl briefing" in c]) == 1
     servers = json.loads((consumer / ".mcp.json").read_text())["mcpServers"]
-    assert list(servers) == ["bundle"]
+    assert list(servers) == ["bundle", "kmctl"]
+    assert plugin.kmctl_server_current(servers["kmctl"])
     dev = set(_dev_items())
     assert len(dev) == 14  # 13 rules and the frontend-design skill
     written = [p.relative_to(consumer).parts for p in consumer.rglob("*")]
@@ -719,7 +720,15 @@ def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
     ] == []
     assert "jasperhg90/skills" not in (consumer / "apm.lock.yaml").read_text().lower()
     checks = {c.id: c for c in run_doctor(consumer).checks}
-    for cid in ("lock", "files", "okf-skills", "hook", "okf-mcp", "old-plugin"):
+    for cid in (
+        "lock",
+        "files",
+        "okf-skills",
+        "hook",
+        "okf-mcp",
+        "kmctl-mcp",
+        "old-plugin",
+    ):
         assert checks[f"claude.{cid}"].ok, checks[f"claude.{cid}"]
     after = {rel: (REAL_CLAUDE / rel).exists() for rel in WATCHED}
     assert after == before, f"the install wrote into {REAL_CLAUDE}"
@@ -733,7 +742,11 @@ def _hooks(harness: str) -> dict:
 
 
 def test_split_package_declares_okf_mcp_at_the_pin() -> None:
-    [server] = _load(PACKAGE / "apm.yml")["dependencies"]["mcp"]
+    [server] = [
+        s
+        for s in _load(PACKAGE / "apm.yml")["dependencies"]["mcp"]
+        if s["name"] == plugin.MCP_NAME
+    ]
 
     # okf-skills declares its own server as bundle; one direct server of that
     # name keeps apm audit's config-consistency check passing (issue #28).
@@ -748,6 +761,38 @@ def test_split_package_declares_okf_mcp_at_the_pin() -> None:
     okf = _load(PACKAGE / "apm.yml")["dependencies"]["apm"][0]
     assert plugin.OKF_COMMIT in okf
     assert plugin.OKF_COMMIT in server["args"][1]
+
+
+def test_shared_package_declares_the_kmctl_mcp_server_at_its_release() -> None:
+    """The shared package, not a harness sub-package, runs kmctl mcp by uvx at the tag of its own version."""
+    data = _load(PACKAGE / "apm.yml")
+    [server] = [s for s in data["dependencies"]["mcp"] if s["name"] == "kmctl"]
+
+    assert server == {
+        "name": plugin.KMCTL_MCP_NAME,
+        "registry": False,
+        "transport": "stdio",
+        **plugin.kmctl_mcp_server(f"v{data['version']}"),
+    }
+    assert server["args"][1].endswith(
+        f"@v{data['version']}#subdirectory=packages/kmctl"
+    )
+    assert server["args"][2:] == ["kmctl", "mcp"]
+    for harness in ("claude", "antigravity"):
+        assert "mcp" not in _load(PACKAGE / harness / "apm.yml").get("dependencies", {})
+
+
+def test_package_ships_one_hook_beside_the_mcp_server() -> None:
+    """Invariant I1: with the MCP server added, kmctl's own hook is still one SessionStart entry per harness."""
+    for harness in ("claude", "antigravity"):
+        hooks = _hooks(harness)["hooks"]
+        [group] = hooks["SessionStart"]
+        [start] = group["hooks"]
+        assert "kmctl briefing" in start["command"], harness
+        assert "kmctl mcp" not in json.dumps(hooks), harness
+    # Antigravity's Stop entry runs okf's check, not kmctl.
+    assert set(_hooks("claude")["hooks"]) == {"SessionStart"}
+    assert set(_hooks("antigravity")["hooks"]) == {"SessionStart", "Stop"}
 
 
 def test_split_package_shared_part_has_no_rules_and_claude_rules_keep_their_globs() -> (
@@ -995,3 +1040,34 @@ def test_corrections_section_in_the_init_block_and_the_template(tmp_path: Path) 
     assert "a dated line under `## Corrections`" in block
     assert "Correction, YYYY-MM-DD" not in block
     assert "a dated line under ## Corrections: - YYYY-MM-DD: <fact>." in template
+
+
+# kmctl-mcp-server: the rules route agents to the MCP tools -------------------------
+
+#: okf's tools that search and read knowledge, and kmctl's that write it.
+OKF_READ_TOOLS = ("search_concepts", "read_concept", "get_neighbors")
+KMCTL_WRITE_TOOLS = ("new", "check", "mv", "supersede")
+
+
+@pytest.mark.parametrize(
+    "path", OKF_BUNDLE_COPIES, ids=lambda p: p.relative_to(ROOT).as_posix()
+)
+def test_okf_bundle_routing_names_the_read_and_write_tools(path: Path) -> None:
+    """Every okf-bundle copy sends reads to okf's tools, open drafts to decisions, writes and accepts to kmctl's tools."""
+    flat = _flat(path.read_text())
+
+    for tool in (*OKF_READ_TOOLS, "decisions", *KMCTL_WRITE_TOOLS, "accept"):
+        assert f"`{tool}`" in flat, (path, tool)
+    assert "okf's MCP tools" in flat and "kmctl's MCP tools" in flat
+    assert "call kmctl's `accept` tool" in flat
+    assert "Never run `kmctl decision accept` for them" in flat
+    assert "commit suggestion" in flat.lower()
+
+
+def test_okf_bundle_routing_is_the_same_in_both_shipped_copies() -> None:
+    """The Antigravity copy carries the Claude copy's routing word for word, since sync writes it."""
+    claude = _split((INSTRUCTIONS / "okf-bundle.instructions.md").read_text())[1]
+    ag = _split((AG_INSTRUCTIONS / "okf-bundle.instructions.md").read_text())[1]
+
+    assert claude == ag
+    assert "## Tools" in claude

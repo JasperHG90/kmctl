@@ -406,3 +406,52 @@ def test_explainer_is_in_the_folder_index() -> None:
     index = (DOCS / "explanation" / "README.md").read_text()
 
     assert "(what-you-do-and-when.md)" in index
+
+
+# kmctl mcp: the reference page and the explainer -----------------------------------
+
+MCP_TOOLS = DOCS / "reference" / "mcp-tools.md"
+#: The warning Antigravity users get wherever accepting is described.
+ANTIGRAVITY_WARNING = re.compile(
+    r"> \[!WARNING\]\n> Antigravity shows no dialog.*?kmctl decision accept N.*?suggestion",
+    re.DOTALL,
+)
+
+
+def _server_tools() -> list[str]:
+    import asyncio
+
+    from kmctl.mcp_server import server
+
+    async def names() -> list[str]:
+        return [t.name for t in await server.list_tools()]
+
+    return asyncio.run(names())
+
+
+def test_mcp_reference_lists_every_tool_the_server_lists() -> None:
+    text = MCP_TOOLS.read_text()
+    summary = text.split("## Details", 1)[0]
+    rows = set(re.findall(r"^\| `([a-z_]+)` \|", summary, re.MULTILINE))
+    sections = set(re.findall(r"^### `([a-z_]+)`$", text, re.MULTILINE))
+
+    assert set(_server_tools()) == rows == sections
+
+
+def test_mcp_explainer_names_the_dialog_and_the_review_due_tool() -> None:
+    steps = dict(_steps(EXPLAINER.read_text()))
+    [accept] = [body for heading, body in steps.items() if "accept" in heading]
+    [later] = [body for heading, body in steps.items() if "later" in heading]
+
+    assert "asks you in a dialog" in accept and "**Accept**" in accept
+    assert "`review_due` tool" in later
+
+
+@pytest.mark.parametrize("page", [MCP_TOOLS, EXPLAINER], ids=lambda p: p.name)
+def test_mcp_antigravity_warning_on_the_reference_and_the_explainer(page: Path) -> None:
+    """Both pages warn that Antigravity shows no dialog and name the CLI and the pull request suggestion."""
+    assert ANTIGRAVITY_WARNING.search(page.read_text()), page
+
+
+def test_mcp_reference_is_linked_from_the_commands_reference() -> None:
+    assert "](mcp-tools.md)" in (DOCS / "reference" / "commands.md").read_text()

@@ -35,15 +35,6 @@ Also rejected: keeping the check as a warning only, because a warning on
 every concept change is noise people learn to skip; exempting accepts,
 because any other concept change still needed an ack.
 
-Supersedes ADR 0027 because its freshness rule, `kmctl summary ack` and the
-briefing's summary state go; its summary at `.okf/summary.md`, written by
-`kmctl init`, linked from `.okf/index.md` and read first, stays, with its
-four sections and the `kmctl check` warning (failing with `--strict`) on a
-body over 500 words. Supersedes ADR 0048 because there are no ack files.
-Supersedes ADR 0054 and ADR 0058 because there is no freshness rule left to
-exempt a change from. Supersedes ADR 0056 because `--summary-current` and
-the action's `summary:` input go.
-
 ## Consequences
 
 - **Nothing fails or warns because the summary is behind:** not
@@ -55,12 +46,10 @@ the action's `summary:` input go.
 - **The summary can drift.** A reader who doubts it follows its links to the
   concepts, which `kmctl review due` keeps listing as their sources change.
 
-Supersedes [ADR 0027](0027-the-bundle-opens-with-a-summary-that-kmctl-keeps-in-step.md).
+## Supersedes
 
-Supersedes [ADR 0048](0048-kmctl-summary-ack-writes-one-file-per-ack-so-branches-merge-without-a-conflict.md).
-
-Supersedes [ADR 0054](0054-a-verify-does-not-put-the-summary-behind.md).
-
-Supersedes [ADR 0056](0056-the-ci-action-fails-a-pull-request-whose-summary-is-behind.md).
-
-Supersedes [ADR 0058](0058-a-draft-decision-does-not-put-the-summary-behind.md).
+- [ADR 0027](0027-the-bundle-opens-with-a-summary-that-kmctl-keeps-in-step.md): its freshness rule, `kmctl summary ack` and the briefing's summary state go, while its summary at `.okf/summary.md`, written by `kmctl init`, linked from `.okf/index.md` and read first, stays with its four sections and the `kmctl check` warning (failing with `--strict`) on a body over 500 words.
+- [ADR 0048](0048-kmctl-summary-ack-writes-one-file-per-ack-so-branches-merge-without-a-conflict.md): there are no ack files.
+- [ADR 0054](0054-a-verify-does-not-put-the-summary-behind.md): there is no freshness rule left to exempt a change from.
+- [ADR 0056](0056-the-ci-action-fails-a-pull-request-whose-summary-is-behind.md): `--summary-current` and the action's `summary:` input go.
+- [ADR 0058](0058-a-draft-decision-does-not-put-the-summary-behind.md): there is no freshness rule left to exempt a change from.

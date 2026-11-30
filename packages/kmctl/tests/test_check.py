@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -1717,6 +1718,13 @@ def test_corrections_section_old_dated_headings_pass_check(tmp_path: Path) -> No
         record.read_text()
         + "\n## Correction, 2026-10-16\n\nA fact.\n\n## Correction, 2026-11-01\n\nAnother.\n"
     )
+    # check supersedes holds the replaced record to status deprecated.
+    first = tmp_path / ".okf/decisions/0001-first.md"
+    first.write_text(
+        first.read_text().replace(
+            'description: "A note."', 'description: "A note."\nstatus: deprecated'
+        )
+    )
     _commit(tmp_path)
 
     result = _check(tmp_path, "--base", "main", "--strict")
@@ -1739,3 +1747,133 @@ def test_corrections_section_words_never_count_toward_a_cap(tmp_path: Path) -> N
     _commit(tmp_path)
 
     assert _length_findings(tmp_path, "--base", "main") == []
+
+
+# check supersedes: each ## Supersedes bullet links a deprecated record ------------
+
+
+def _supersedes_repo(root: Path, status: str, bullet: str) -> None:
+    """A good repository whose decision 0002 lists ``bullet`` under ## Supersedes and 0001 has ``status``."""
+    _good_repo(root)
+    _write(
+        root,
+        ".okf/decisions/0001-first.md",
+        CONCEPT.format(title="ADR 0001").replace(
+            'description: "A note."', f'description: "A note."\nstatus: {status}'
+        ),
+    )
+    _write(
+        root,
+        ".okf/decisions/0002-second.md",
+        CONCEPT.format(title="ADR 0002") + f"\n## Supersedes\n\n{bullet}\n",
+    )
+    _write(
+        root,
+        ".okf/decisions/index.md",
+        "# Decisions\n\n- [ADR 0001](0001-first.md): the first.\n"
+        "- [ADR 0002](0002-second.md): the second.\n",
+    )
+
+
+def _supersedes_findings(root: Path) -> list[tuple[str, int, str]]:
+    return [
+        (f["file"], f["line"], f["message"])
+        for f in _findings(root)
+        if f["check"] == "supersedes"
+    ]
+
+
+def test_supersedes_section_passes_a_deprecated_record(tmp_path: Path) -> None:
+    """A deprecated record passes; a second link, in the reason, is not the record replaced."""
+    _supersedes_repo(
+        tmp_path,
+        "deprecated",
+        "- The draft check of [ADR 0001](0001-first.md): [ADR 0002](0002-second.md) says why.",
+    )
+
+    assert _supersedes_findings(tmp_path) == []
+
+
+def test_supersedes_section_fails_a_record_that_is_not_deprecated(
+    tmp_path: Path,
+) -> None:
+    _supersedes_repo(tmp_path, "stable", "- [ADR 0001](0001-first.md): why.")
+
+    [(file, line, message)] = _supersedes_findings(tmp_path)
+    result = _check(tmp_path)
+
+    assert result.exit_code == 1
+    assert file == ".okf/decisions/0002-second.md" and line == 11
+    assert "not deprecated" in message and "kmctl decision supersede" in message
+
+
+def test_supersedes_section_fails_a_link_that_does_not_resolve(tmp_path: Path) -> None:
+    _supersedes_repo(tmp_path, "deprecated", "- [ADR 0009](0009-gone.md): why.")
+
+    [(_, _, message)] = _supersedes_findings(tmp_path)
+
+    assert "0009-gone.md, which does not exist" in message
+    assert _check(tmp_path).exit_code == 1
+
+
+def test_supersedes_section_fails_a_bullet_with_no_record(tmp_path: Path) -> None:
+    _supersedes_repo(tmp_path, "deprecated", "- ADR 0001, because why.")
+
+    [(_, _, message)] = _supersedes_findings(tmp_path)
+
+    assert "links no record" in message
+
+
+#: The epic's records, which list what they supersede only in ## Supersedes.
+NORMALIZED = range(66, 73)
+DECISIONS = Path(__file__).resolve().parents[3] / ".okf" / "decisions"
+
+
+#: One ## Supersedes bullet: a record, or a part of one, then the reason.
+BULLET = re.compile(r"- (?:The .+ of )?\[ADR \d{4}\]\(\d{4}-[a-z0-9-]+\.md\): \S.*\.")
+_SECTION = re.compile(r"^## Supersedes\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+
+
+@pytest.mark.parametrize("number", NORMALIZED, ids=lambda n: f"{n:04d}")
+def test_supersedes_section_only_in_adrs_0066_to_0072(number: int) -> None:
+    """Outside its ## Supersedes section the record never says supersedes; each bullet in it has the one form."""
+    [path] = DECISIONS.glob(f"{number:04d}-*.md")
+    body = path.read_text().split("\n---\n", 1)[1]
+
+    assert "supersedes" not in _SECTION.sub("", body).lower(), path.name
+    for section in _SECTION.findall(body):
+        bullets = [x for x in section.splitlines() if x.strip()]
+        assert bullets, path.name
+        for bullet in bullets:
+            assert BULLET.fullmatch(bullet), bullet
+
+
+def test_supersedes_section_part_bullet_needs_only_a_resolving_link(
+    tmp_path: Path,
+) -> None:
+    """A part bullet's record may stay stable; a broken part link still fails."""
+    _supersedes_repo(
+        tmp_path, "stable", "- The draft check of [ADR 0001](0001-first.md): why."
+    )
+    assert _supersedes_findings(tmp_path) == []
+
+    _supersedes_repo(
+        tmp_path, "stable", "- The draft check of [ADR 0009](0009-gone.md): why."
+    )
+    [(_, _, message)] = _supersedes_findings(tmp_path)
+    assert "does not exist" in message
+
+
+def test_supersedes_section_adr_0072_part_line_in_adr_0050() -> None:
+    """ADR 0072 replaces only ADR 0050's draft check: 0050, deprecated by 0068, names that once, as the dated part line."""
+    [old] = DECISIONS.glob("0050-*.md")
+    [new] = DECISIONS.glob("0072-*.md")
+    text = old.read_text()
+
+    assert "status: deprecated" in text
+    assert (
+        f"- 2026-11-30: the draft check is superseded by [ADR 0072]({new.name})."
+        in text
+    )
+    assert text.count(f"]({new.name})") == 1
+    assert f"- The draft check of [ADR 0050]({old.name}): " in new.read_text()

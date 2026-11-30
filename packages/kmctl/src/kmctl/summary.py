@@ -20,6 +20,7 @@ def _git(root: Path, *args: str) -> str | None:
     proc = subprocess.run(
         ["git", "-C", str(root), *args],
         capture_output=True,
+        stdin=subprocess.DEVNULL,
         text=True,
         check=False,
     )

@@ -17,19 +17,17 @@ Capture the substance: the goal, the approach, the decisions and their reasons,
 what is done, what is half done or untested, and the open questions. Name real
 files, branches, commands and tickets; vague summaries save nobody any work.
 
-## 2. Save it with kmctl
+## 2. Save it with kmctl's `new` tool
 
-```
-kmctl new handoff 'Short title of the work' --description 'One sentence: what and where it stands.' ${CLAUDE_CODE_SESSION_ID:+--key "$CLAUDE_CODE_SESSION_ID"} --json
-```
-
-The key ties the handoff to this Claude Code session, so a second `/handoff`
-in the same session updates the same handoff instead of adding another. Pass
-`--key` only when `CLAUDE_CODE_SESSION_ID` is set and not empty (the
-`${CLAUDE_CODE_SESSION_ID:+...}` form above does this); kmctl refuses an empty
-key. kmctl writes the front matter and the index entry, and prints the
-path. If it refuses because `.okf/` is missing, say so and
-suggest `kmctl init`; do not write the file yourself.
+Call the `new` tool of kmctl's MCP server with `kind: handoff`, a short
+`title` and a one-sentence `description` of what the work is and where it
+stands. Leave `key` out. In Claude Code the server reads the session id
+itself, so a second `/handoff` in the same session updates the same handoff
+instead of adding another; in Antigravity, which has no session id, each
+`/handoff` is a new file. Pass `key` only to tie the handoff to another
+session; an empty key is refused. The tool writes the front matter and the
+index entry and returns the path. If it refuses because `.okf/` is missing,
+say so and suggest `kmctl init`; do not write the file yourself.
 
 ## 3. Write the four sections
 
@@ -43,5 +41,5 @@ act on:
 
 ## 4. Confirm
 
-Run `kmctl check`, then tell the user the handoff's title and path in one line,
+Call kmctl's `check` tool, then tell the user the handoff's title and path in one line,
 and that `/continue` will offer it in a later session.

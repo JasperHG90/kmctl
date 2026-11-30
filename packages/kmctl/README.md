@@ -127,7 +127,11 @@ package; approve it with `apm approve`.
 
 APM installs kmctl's skills and the okf skills, the knowledge rules, a
 session hook that prints kmctl's briefing at the start of every session,
-and okf's MCP server (`bundle`), which lets the agent search `.okf/`.
+okf's MCP server (`bundle`), which lets the agent search `.okf/`, and
+kmctl's own MCP server (`kmctl`), through which the agent writes knowledge
+and asks you to accept a decision
+([MCP tools](../../docs/reference/mcp-tools.md)). `uvx` runs kmctl's server
+at the package's release tag, and `kmctl doctor` checks it.
 For OpenCode, `kmctl plugin patch` writes the session hook into kmctl's
 plugin instead.
 `kmctl plugin patch` then adds what APM cannot install yet. Run it after
@@ -166,6 +170,11 @@ repository root once:
   "Yes, I trust this folder".
 
 Antigravity installs per repository only; there is no user-scope install.
+
+> [!WARNING]
+> Antigravity shows no dialog, so the agent cannot ask you to accept a
+> decision there. Accept with `kmctl decision accept N` in a terminal, or
+> commit the suggestion on the pull request.
 
 #### OpenCode
 
@@ -330,9 +339,9 @@ the block. Then ask in plain words:
   which become records
   ([Find unrecorded decisions](../../docs/how-to/find-unrecorded-decisions.md)).
 - "Which draft decisions are on this branch?" before you mark a pull request
-  ready. The agent explains each draft, and on your yes runs
-  `kmctl decision accept`, or you click Commit suggestion on the pull
-  request; CI fails a ready pull request while a draft it adds is left
+  ready. The agent explains each draft, and on your yes asks you to accept it
+  in a dialog, or you run `kmctl decision accept N` or click Commit
+  suggestion on the pull request; CI fails a ready pull request while a draft it adds is left
   ([Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)).
 - `/handoff` at the end of a session saves where the work stands; `/continue`
   at the start of the next picks it up.
@@ -421,6 +430,7 @@ The [docs index](../../docs/README.md) links each folder's index. The pages:
 - How-to: [Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)
 - Reference: [Commands](../../docs/reference/commands.md)
 - Reference: [Decision records](../../docs/reference/decision-records.md)
+- Reference: [MCP tools](../../docs/reference/mcp-tools.md)
 - Explanation: [Why one hook and report-only audits](../../docs/explanation/why-one-hook-and-report-only-audits.md)
 - Explanation: [Where kmctl fits in knowledge management](../../docs/explanation/where-kmctl-fits-in-knowledge-management.md)
 - Explanation: [Who decides a decision record](../../docs/explanation/who-decides-a-decision-record.md)

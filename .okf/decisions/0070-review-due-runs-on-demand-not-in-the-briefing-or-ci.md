@@ -30,10 +30,6 @@ costs briefing tokens and job-summary space and gets skipped.
 Also rejected: failing CI on a due page, because a source change does not
 make a page wrong, so audits stay report-only (ADR 0005).
 
-Supersedes ADR 0029 because it relied on the briefing and the CI report to
-show what is behind; its rule stays: the SessionStart briefing is kmctl's
-only hook and never blocks (I1).
-
 ## Consequences
 
 - The briefing's state line lists live handoffs only, and its JSON has no
@@ -43,4 +39,6 @@ only hook and never blocks (I1).
 - A person finds due pages by asking their agent, which runs
   `kmctl review due`.
 
-Supersedes [ADR 0029](0029-the-session-briefing-is-kmctl-s-only-hook-again.md).
+## Supersedes
+
+- [ADR 0029](0029-the-session-briefing-is-kmctl-s-only-hook-again.md): it relied on the briefing and the CI report to show what is behind, while its rule stays that the SessionStart briefing is kmctl's only hook and never blocks (I1).

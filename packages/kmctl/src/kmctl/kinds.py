@@ -221,7 +221,8 @@ KINDS: dict[str, DocumentKind] = {
         then=Pattern(
             rf"{SUPERSEDES}|{CORRECTIONS}|{CORRECTION}, \d{{4}}-\d{{2}}-\d{{2}}",
             f"then, optionally, ## {SUPERSEDES} and ## {CORRECTIONS}, in that "
-            f"order; ## {SUPERSEDES} lists the records this one replaces and "
+            f"order; ## {SUPERSEDES} lists the records this one replaces, or "
+            "the part of one (- The <part> of [ADR N](file): <reason>.), and "
             f"the supersede tool writes it; ## {CORRECTIONS} holds one line per "
             "stale fact, - YYYY-MM-DD: <fact>.; an older record may instead "
             f"end in dated {CORRECTION}, YYYY-MM-DD sections, which still pass",
