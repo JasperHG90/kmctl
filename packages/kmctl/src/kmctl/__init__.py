@@ -35,7 +35,6 @@ from kmctl.plugin import patch as patch_plugin
 from kmctl.plugin import unpatch as unpatch_plugin
 from kmctl.review_due import review_due
 from kmctl.scaffold import AGENT_FILES, scaffold
-from kmctl.summary import ack as ack_summary
 from kmctl.supersede import supersede
 
 app = typer.Typer(
@@ -195,7 +194,6 @@ app.command(
         "  kmctl check --path ../other-repo --json\n\n"
         "  kmctl check --strict\n\n"
         "  kmctl check --no-drafts\n\n"
-        "  kmctl check --summary-current\n\n"
         "  kmctl check --base origin/main\n\n"
         "--fix rebuilds each .okf/ section index.md from the concepts in its "
         "folder, one entry per concept as kmctl new writes it, so an index left "
@@ -248,8 +246,8 @@ def check(
         typer.Option(
             "--strict",
             help=(
-                "Fail (exit 1) on warnings too, such as a summary over 500 words or "
-                "behind its concepts. Default: off, so warnings print and pass."
+                "Fail (exit 1) on warnings too, such as a summary over 500 words. "
+                "Default: off, so warnings print and pass."
             ),
         ),
     ] = False,
@@ -261,17 +259,6 @@ def check(
                 "Also fail on, and list, each decision record whose status is draft. "
                 "kmctl's CI action sets it on pull requests that are ready for "
                 "review (ADR 0050). Default: off, so drafts pass."
-            ),
-        ),
-    ] = False,
-    summary_current: Annotated[
-        bool,
-        typer.Option(
-            "--summary-current",
-            help=(
-                "Fail when .okf/summary.md is behind the concepts that changed "
-                "after it; the fix is to update it or run kmctl summary ack. "
-                "kmctl's CI action sets it (ADR 0056). Default: off, so it warns."
             ),
         ),
     ] = False,
@@ -300,9 +287,7 @@ def check(
         for rel in fixed:
             typer.echo(f"fixed {rel}", err=as_json)
     try:
-        findings = run_checks(
-            path, no_drafts=no_drafts, summary_current=summary_current, base=base
-        )
+        findings = run_checks(path, no_drafts=no_drafts, base=base)
     except ValueError as error:
         typer.echo(f"kmctl check: refused: {error}", err=True)
         raise typer.Exit(2) from error
@@ -802,74 +787,6 @@ def schema_cmd(
         )
         raise typer.Exit(1)
     typer.echo(json.dumps(schema(kind), indent=2))
-
-
-summary_app = typer.Typer(
-    help=(
-        "Keep .okf/summary.md, the bundle's first page, in step with its "
-        "concepts. Verbs: ack."
-    ),
-    no_args_is_help=True,
-)
-app.add_typer(summary_app, name="summary")
-
-
-@summary_app.command(
-    "ack",
-    epilog=(
-        "Examples:\n\n"
-        "  kmctl summary ack\n\n"
-        "  kmctl summary ack --path ../other-repo --json\n\n"
-        "kmctl check warns that the summary is behind, naming the concepts "
-        "that changed, when a concept (the manifesto, a decision, practice, proposal, "
-        "prototype README or architecture page) changed in a commit that no "
-        "edit of the summary and no ack file has in its history, or is changed "
-        "in the working tree while the summary is not. Editing the summary "
-        "clears that. When you have read "
-        "the changed concepts and the summary still holds, run this instead: it "
-        "writes one ack file under .okf/.acks/ (at: the UTC time to the second, "
-        "against: those ids, less any deleted since), removes the ack files "
-        "that were there, and the warning goes. Commit it with the "
-        "concepts. Each ack file has its own name, so two branches that both "
-        "ack merge without a conflict (ADR 0048). It also removes a checked "
-        "block from the summary's front matter, which kmctl wrote before. It is "
-        "an agent's word, not a person's review (ADR 0027). When the summary "
-        "is current it writes nothing.\n\n"
-        "Exit 1, with the reason on stderr, when there is no .okf/summary.md, "
-        "its front matter is unreadable or lacks type: summary, or there is no "
-        "git history (not a repository, or a shallow clone)."
-    ),
-)
-def summary_ack(
-    path: Annotated[Path, _PATH_OPTION] = Path("."),
-    as_json: Annotated[
-        bool,
-        typer.Option(
-            "--json",
-            help=(
-                "Print one JSON object (path, at, against, file), for scripts; "
-                "at and file are null when nothing was written."
-            ),
-        ),
-    ] = False,
-) -> None:
-    """Record that .okf/summary.md still holds after the concepts that changed since it."""
-    try:
-        result = ack_summary(path)
-    except ConceptError as error:
-        typer.echo(f"kmctl summary ack: refused: {error}", err=True)
-        raise typer.Exit(1) from error
-    if as_json:
-        typer.echo(json.dumps(asdict(result)))
-        return
-    if result.at is None:
-        typer.echo(f"nothing to ack: {result.path} is current")
-        return
-    typer.echo(
-        f"checked {result.path} at {result.at} against "
-        f"{', '.join(result.against) or 'none'}"
-    )
-    typer.echo(next_step("kmctl review due"))
 
 
 decision_app = typer.Typer(

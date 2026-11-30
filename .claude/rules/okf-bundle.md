@@ -75,11 +75,9 @@ Bring each one up to date and commit the edit, which takes it off the list.
 Touching a concept means updating its body. A change needs no line in
 `log.md`.
 
-When you add or change a concept, update `.okf/summary.md` in the same
-change, or run `kmctl summary ack` when it still holds. `kmctl check` warns
-until you do, and kmctl's CI action fails the pull request. A draft decision
-you add, edit or delete does not put the summary behind. Accepting the draft
-does.
+When a change makes `.okf/summary.md` wrong, update it in the same change.
+The summary is best-effort: nothing checks that it is current, so no check
+warns or fails when a concept changes and the summary does not.
 
 <constraint name="kmctl-writes-no-log">
 WHY: every line appended to the end of `log.md` lands in the same place, so

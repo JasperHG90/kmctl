@@ -1,7 +1,0 @@
-# kmctl summary ack: .okf/summary.md was read against these concepts and still holds.
-at: 2026-11-30T14:00:25Z
-against:
-  - architecture/overview
-  - decisions/0012-releases-come-from-ci
-  - decisions/0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated
-  - manifesto

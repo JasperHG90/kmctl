@@ -71,7 +71,7 @@ Your duties while you work:
 2. When a concept describes code, name that code with `--source PATH` (repeat it for more) so `kmctl review due` lists the concept once the code changes; give anything time-bound a `--stale-after` (`30d`, `6m`, or a date like `2027-01-15`).
 3. Keep `.okf/architecture/` matching the code: add or update a page when the design changes.
 4. A `docs/` page may carry `description`, `stale_after` and `sources` front matter; `kmctl new doc` writes them. Never edit a folder `README.md` index: run `kmctl check --fix`.
-5. When you add or change a concept, update `.okf/summary.md`, which distils what the knowledge says as a whole in 500 words at most, citing concepts as evidence (the indexes list the concepts), or run `kmctl summary ack` when it is still right.
+5. Update `.okf/summary.md` when a change makes it wrong. It distils what the knowledge says as a whole in 500 words at most, citing concepts as evidence (the indexes list the concepts). Nothing checks that it is current.
 6. Run `kmctl check` before you finish.
 {BLOCK_END}
 """

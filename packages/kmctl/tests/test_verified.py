@@ -10,7 +10,8 @@ from kmctl import verified
 SRC = Path(__file__).resolve().parents[1] / "src" / "kmctl"
 #: The modules that use the moved names. review_due.py no longer needs any:
 #: it compares each page with its own last commit and reads no verified entry.
-CALLERS = ("summary.py", "accept.py")
+#: Nor does summary.py, since nothing checks the summary is current (ADR 0069).
+CALLERS = ("accept.py",)
 
 
 def _imports(path: Path) -> set[str]:
@@ -26,7 +27,6 @@ def _imports(path: Path) -> set[str]:
 
 
 def test_verified_module_holds_the_moved_names() -> None:
-    assert callable(verified.outside_verify)
     assert callable(verified._block)
     assert verified._PERSON.fullmatch("human:ada@example.com")
 
@@ -62,20 +62,6 @@ def test_verified_person_accepts_a_person(by: str) -> None:
 )
 def test_verified_person_refuses_anything_else(by: str) -> None:
     assert not verified._PERSON.fullmatch(by)
-
-
-def test_verified_outside_verify_ignores_verified_and_stale_after() -> None:
-    plain = "---\ntitle: x\n---\n\nBody.\n"
-    checked = (
-        "---\ntitle: x\nverified:\n  - by: human:ada\n    at: 2026-01-01T00:00:00Z\n"
-        "stale_after: 2027-01-01\n---\n\nBody.\n"
-    )
-    edited = "---\ntitle: y\n---\n\nBody.\n"
-
-    assert verified.outside_verify(plain) == verified.outside_verify(checked)
-    assert verified.outside_verify(plain) != verified.outside_verify(edited)
-    assert verified.outside_verify(None) is None
-    assert verified.outside_verify("---\n: [\n---\n") == (None, "---\n: [\n---\n")
 
 
 def test_verified_block_spans_a_top_level_value() -> None:

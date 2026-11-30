@@ -89,8 +89,9 @@ only when a count shows it catches something.
 A fourth hook shipped for a while and was dropped: after each tool call, it
 told the agent when a concept in `.okf/` had changed after `.okf/summary.md`.
 The summary distils what is on disk, so a later agent can bring it up to date
-as well as the one that changed a concept, and the briefing, the CLAUDE.md
-block and `kmctl review due` already say when it is behind. The hook made
+as well as the one that changed a concept, and the CLAUDE.md block already
+asks the agent to keep it right; since ADR 0069 nothing checks that it is
+current at all. The hook made
 every tool call wait for kmctl to start
 ([ADR 0029](../../.okf/decisions/0029-the-session-briefing-is-kmctl-s-only-hook-again.md)).
 

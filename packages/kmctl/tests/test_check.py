@@ -1016,3 +1016,74 @@ def test_number_clash_with_base_when_both_records_are_new_on_the_branch(
             ),
         ),
     ]
+
+
+# The summary is best-effort: no check says it is behind (ADR 0069) -------------
+
+
+def _summary_repo(root: Path) -> Path:
+    """A git repository set up by kmctl init, committed, then a decision added and committed."""
+    _git(root, "init", "-q", "-b", "main")
+    assert CliRunner().invoke(app, ["init", "--path", str(root)]).exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "init")
+    made = CliRunner().invoke(
+        app,
+        [
+            "new",
+            "decision",
+            "Use a queue",
+            "--description",
+            "One.",
+            "--path",
+            str(root),
+        ],
+    )
+    assert made.exit_code == 0, made.output
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "a concept the summary does not name")
+    return root
+
+
+def _summary_findings(root: Path, *args: str) -> list[dict]:
+    """Every finding of check ``summary`` that ``kmctl check --json`` reports."""
+    result = _check(root, "--json", *args)
+    return [f for f in json.loads(result.stdout) if f["check"] == "summary"]
+
+
+def test_summary_is_not_behind_after_a_committed_concept_change(tmp_path: Path) -> None:
+    root = _summary_repo(tmp_path)
+
+    assert _summary_findings(root) == []
+    assert _check(root, "--strict").exit_code == 0
+
+
+def test_summary_is_not_behind_after_a_working_tree_concept_change(
+    tmp_path: Path,
+) -> None:
+    root = _summary_repo(tmp_path)
+    (decision,) = (root / ".okf/decisions").glob("0002-*.md")
+    decision.write_text(decision.read_text() + "\nAn edit the summary does not see.\n")
+
+    result = _check(root, "--strict")
+
+    assert _summary_findings(root) == []
+    assert result.exit_code == 0, result.stdout
+    assert "behind" not in result.stdout
+
+
+def test_summary_over_500_words_still_warns(tmp_path: Path) -> None:
+    root = _summary_repo(tmp_path)
+    path = root / ".okf/summary.md"
+    text = path.read_text()
+    end = text.index("\n---", 4) + len("\n---\n")
+    path.write_text(text[:end] + "\n# Summary\n\n" + " ".join(["word"] * 499) + "\n")
+
+    findings = _summary_findings(root)
+
+    assert [(f["level"], f["file"]) for f in findings] == [
+        ("warning", ".okf/summary.md")
+    ]
+    assert "501 words" in findings[0]["message"]
+    assert _check(root).exit_code == 0
+    assert _check(root, "--strict").exit_code == 1

@@ -38,18 +38,6 @@ case "$drafts" in
     ;;
 esac
 
-# KMCTL_SUMMARY (the summary input): fail fails when .okf/summary.md is behind
-# the concepts that changed after it; pass only warns (ADR 0056).
-summary_mode="${KMCTL_SUMMARY:-fail}"
-case "$summary_mode" in
-  fail) check_args+=(--summary-current) ;;
-  pass) ;;
-  *)
-    echo "kmctl action: summary must be fail or pass, not '$summary_mode'." >&2
-    exit 1
-    ;;
-esac
-
 # On a pull request, GITHUB_BASE_REF names the base branch. A checkout with
 # fetch-depth: 0 already has origin/BASE; fetch it only when it is missing,
 # since a fetch fails in a private repository checked out with
@@ -72,11 +60,6 @@ fi
     *" --no-drafts "*) echo "Draft decisions fail (drafts: $drafts)." ;;
     *) echo "Draft decisions pass here (drafts: $drafts)." ;;
   esac
-  if [ "$summary_mode" = "fail" ]; then
-    echo "A summary behind its concepts fails (summary: fail); run kmctl summary ack when it is still right."
-  else
-    echo "A summary behind its concepts only warns (summary: pass)."
-  fi
   echo
   echo '```'
 } >> "$summary"

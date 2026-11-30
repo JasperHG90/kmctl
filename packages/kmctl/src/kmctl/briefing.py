@@ -23,7 +23,6 @@ from kmctl import plugin
 from kmctl.handoffs import live_handoffs
 from kmctl.kinds import ARCHITECTURE
 from kmctl.review_due import review_due
-from kmctl.summary import changed_concepts
 
 #: The most tokens the briefing may take, estimated at CHARS_PER_TOKEN.
 TOKEN_BUDGET = 500
@@ -76,9 +75,6 @@ class State:
     due: int
     live_handoffs: int
     newest_handoff: str | None
-    #: How many concepts changed after .okf/summary.md (0 when it is current),
-    #: or None when there is no summary or no git history to tell (ADR 0027).
-    summary_behind: int | None
 
 
 @dataclass(frozen=True)
@@ -204,12 +200,10 @@ def build_briefing(root: Path) -> Briefing:
     if not setup.initialized:
         return Briefing(routing=EMPTY, setup=setup, state=None, rules=RULES, skills=[])
     handoffs = live_handoffs(root)
-    changed = changed_concepts(root)
     state = State(
         due=len(review_due(root).due),
         live_handoffs=len(handoffs),
         newest_handoff=_clip(handoffs[0].title) if handoffs else None,
-        summary_behind=None if changed is None else len(changed),
     )
     routing = (
         ROUTING if (root / ".okf" / "summary.md").is_file() else ROUTING_NO_SUMMARY
@@ -262,11 +256,6 @@ def render(briefing: Briefing) -> str:
         )
         if s.newest_handoff:
             line += f", newest: {s.newest_handoff}"
-        if s.summary_behind == 0:
-            line += "; summary current"
-        elif s.summary_behind is not None:
-            changed = "concept" if s.summary_behind == 1 else "concepts"
-            line += f"; summary behind: {s.summary_behind} {changed} changed"
         lines.append(line + ".")
     lines.append("Reading knowledge:")
     lines += [f"- {name}: {text}" for name, text in briefing.rules]

@@ -338,12 +338,13 @@ def test_system_prompt_names_the_repo_and_no_shell(repo: Path, tmp_path: Path) -
     assert "Report only" in rec.instructions
 
 
-def test_prompt_names_draft_and_summary_ack_and_no_kmctl_verify() -> None:
+def test_prompt_names_draft_and_no_kmctl_verify_or_summary_ack() -> None:
+    """The summary is best-effort (ADR 0069), so no fix ends with an ack."""
     text = agent.PROMPT.read_text()
 
     assert "kmctl new decision --draft" in text
     assert "kmctl verify" not in text
-    assert "kmctl summary ack" in text
+    assert "summary ack" not in text
 
 
 def test_script_declares_the_tracing_dependencies() -> None:

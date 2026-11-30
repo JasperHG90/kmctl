@@ -102,3 +102,17 @@ def test_help_lists_no_verify_verb() -> None:
     assert not any(words[0] == "verify" for words in VERBS)
     assert not re.search(r"\bverify\b", plain(result.stdout))
     assert CliRunner().invoke(app, ["verify", "manifesto"]).exit_code != 0
+
+
+def test_help_names_no_summary_ack_or_summary_current() -> None:
+    """kmctl summary ack and kmctl check --summary-current are gone (ADR 0069)."""
+    for words in ([], ["check"]):
+        result = CliRunner().invoke(app, [*words, "--help"], terminal_width=200)
+        text = " ".join(plain(result.stdout).replace("│", " ").split())
+
+        assert result.exit_code == 0, result.output
+        assert "summary ack" not in text, words
+        assert "--summary-current" not in text, words
+    assert not any(words[0] == "summary" for words in VERBS)
+    assert CliRunner().invoke(app, ["summary", "ack"]).exit_code != 0
+    assert CliRunner().invoke(app, ["check", "--summary-current"]).exit_code == 2

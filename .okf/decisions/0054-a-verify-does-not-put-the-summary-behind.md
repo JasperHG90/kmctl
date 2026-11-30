@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.16.1
   at: 2026-11-26T08:25:25Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/summary.py"
 verified:
@@ -61,3 +61,7 @@ We rejected two other ways:
   `kmctl review due` uses too.
 - `VERIFY_FIELDS` and the comparison outside them now live in `verify.py`,
   next to the code that writes those fields.
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md).

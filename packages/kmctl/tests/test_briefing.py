@@ -298,7 +298,7 @@ def test_briefing_long_handoff_title_keeps_the_budget(tmp_path: Path) -> None:
     assert title not in out
 
 
-# The summary: where to start, and whether it is current (ADR 0027) ---------------
+# The summary: where to start (ADR 0027), and no freshness state (ADR 0069) ----
 
 
 def _git(root: Path, *args: str) -> None:
@@ -343,52 +343,17 @@ def test_briefing_without_a_summary_starts_at_the_index(tmp_path: Path) -> None:
     assert "summary.md" not in out and "summary.md" not in routing
 
 
-def test_briefing_summary_current_then_behind(tmp_path: Path) -> None:
+def test_briefing_carries_no_summary_state(tmp_path: Path) -> None:
+    """ADR 0069: the summary is best-effort, so the briefing says nothing of its freshness."""
     root = _git_repo(tmp_path)
-    assert _state_line(_briefing(root).stdout).endswith("; summary current.")
-    assert json.loads(_briefing(root, "--json").stdout)["state"]["summary_behind"] == 0
-
     _invoke("new", "decision", "One", "--description", "One.", "--path", str(root))
-    one = _state_line(_briefing(root).stdout)
-    _invoke("new", "practice", "Two", "--description", "Two.", "--path", str(root))
-    two = _state_line(_briefing(root).stdout)
 
-    assert one.endswith("; summary behind: 1 concept changed.")
-    assert two.endswith("; summary behind: 2 concepts changed.")
-    assert json.loads(_briefing(root, "--json").stdout)["state"]["summary_behind"] == 2
+    state = _state_line(_briefing(root).stdout)
+    data = json.loads(_briefing(root, "--json").stdout)["state"]
 
-
-def test_briefing_summary_state_left_out_without_git(tmp_path: Path) -> None:
-    out = _briefing(_repo(tmp_path)).stdout
-
-    assert "summary current" not in out and "summary behind" not in out
-    assert (
-        json.loads(_briefing(tmp_path, "--json").stdout)["state"]["summary_behind"]
-        is None
-    )
-
-
-def test_briefing_summary_behind_with_a_long_handoff_title_keeps_the_budget(
-    tmp_path: Path,
-) -> None:
-    """The worst case: a clipped handoff title, and a summary 100 concepts behind."""
-    root = _git_repo(tmp_path)
-    title = " ".join(["ab"] * 40)
-    result = _invoke(
-        "new", "handoff", title, "--description", "x.", "--path", str(root)
-    )
-    assert result.exit_code == 0, result.output
-    for n in range(100):
-        made = _invoke(
-            "new", "decision", f"D {n}", "--description", "x.", "--path", str(root)
-        )
-        assert made.exit_code == 0, made.output
-
-    out = _briefing(root).stdout
-
-    assert "; summary behind: 100 concepts changed." in out
-    assert estimate_tokens(out) < TOKEN_BUDGET, estimate_tokens(out)
-    assert title not in out
+    assert "summary" not in state
+    assert not [key for key in data if "summary" in key]
+    assert "summary" not in json.dumps(data)
 
 
 # The newer-release line and the not-installed notice (ADR 0026) -----------------

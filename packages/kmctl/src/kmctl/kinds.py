@@ -225,10 +225,9 @@ KINDS: dict[str, DocumentKind] = {
         detail=(
             "There is one, and kmctl init writes it. Its body is at most 500 "
             "words, which kmctl check warns about (fails with --strict), and holds no counts or due "
-            "lists. kmctl check warns, naming the concepts that changed, when a "
-            "concept changed after the summary's last commit; editing it or "
-            "kmctl summary ack, which writes an ack file under .okf/.acks/, "
-            "clears that. It is never verified and has no stale_after."
+            "lists. It is best-effort: the agent updates it when a change makes "
+            "it wrong, and nothing checks that it is current (ADR 0069). It is "
+            "never verified and has no stale_after."
         ),
         fields=(*_WRITTEN, "checked"),
         required=_WRITTEN,
@@ -399,19 +398,19 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
         "properties": {
             "at": {
                 **_DATE,
-                "description": "When kmctl summary ack ran, a UTC timestamp to the second.",
+                "description": "When it was written, a UTC timestamp to the second.",
             },
             "against": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "The ids of the concepts that had changed and are still in the bundle, which it was checked against.",
+                "description": "The ids of the concepts the summary was checked against.",
             },
         },
         "description": (
-            "Written by kmctl summary ack before ADR 0048, which now writes an "
-            "ack file under .okf/.acks/ and removes this field. "
-            "An agent's word, from kmctl summary ack, that the summary still "
-            "holds after the concepts that changed; not a person's review."
+            "An agent's word that the summary still held, which kmctl wrote "
+            "before ADR 0048. Nothing reads it since ADR 0069; kmctl mv still "
+            "rewrites a renamed id in it so it names no dead id. A summary may "
+            "drop it."
         ),
     },
 }

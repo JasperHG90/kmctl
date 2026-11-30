@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.17.1
   at: 2026-11-26T13:28:40Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/summary.py"
 verified:
@@ -69,3 +69,7 @@ We rejected two other ways:
 - A draft that is dropped before review leaves the summary as it was.
 - A decision that is changed back from `stable` to `draft` counts, because the
   change is not draft on both sides.
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md).
