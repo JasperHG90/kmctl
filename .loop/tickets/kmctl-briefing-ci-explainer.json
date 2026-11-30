@@ -1,25 +1,45 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-briefing-ci-explainer",
-  "stage": "ready",
-  "attempts": 0,
+  "stage": "done",
+  "attempts": 1,
   "plan_rounds": 2,
-  "review_rounds": 0,
+  "review_rounds": 3,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 2,
+    "fingerprint": "c702afa56a11182831d0aa732e0ccc94361fb56770e45688bcd4c560fe716799",
+    "tree": "6c3f2c306d69f9931d111b6553dc10aaa6e54785",
+    "decisions": [
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          "docs/explanation/why-one-hook-and-report-only-audits.md"
+        ]
+      }
+    ],
+    "at": "2026-11-30T19:27:20+00:00"
+  },
   "ask": null,
   "split": "j-20261130T133045+0000-b553aa91",
   "split_plan_hash": "acb5f9a1e075286c29159718d51565ff044351bf14126f64a0acf68c6ba9ef60",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "5775fb7b353e280d7baac07804d5a69b8b6bbac3",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
-  "worktree": null,
-  "branch": null,
-  "stamps": [],
+  "worktree": "/home/vscode/workspace.worktrees/kmctl-briefing-ci-explainer",
+  "branch": "loop/kmctl-briefing-ci-explainer",
+  "stamps": [
+    "5b7e32f6cf72678185cc1b759b8d20dfc1c6e412fcac80006ac68eb3491b1efb",
+    "29112fbbc4f33fbaa95c6565e18feba051b7641659e241717a395b42127da252",
+    "c702afa56a11182831d0aa732e0ccc94361fb56770e45688bcd4c560fe716799"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
     "hash": "5243bfdc66b98f8e525dcb066a92f74a71b2375eb7ae6e398267feb7ac2a07c1",
@@ -76,16 +96,16 @@
   "waivers": [],
   "overrides": [],
   "round": {
-    "kind": "plan",
-    "n": 2,
-    "binds": "acb5f9a1e075286c29159718d51565ff044351bf14126f64a0acf68c6ba9ef60",
-    "started_at": "2026-11-30T13:38:26+00:00",
+    "kind": "review",
+    "n": 3,
+    "binds": "c702afa56a11182831d0aa732e0ccc94361fb56770e45688bcd4c560fe716799",
+    "started_at": "2026-11-30T19:27:22+00:00",
     "passes": [
-      "plan-reviewer"
+      "reviewer"
     ],
-    "tree": null,
-    "plan_hash": null,
-    "eval_hash": null,
+    "tree": "6c3f2c306d69f9931d111b6553dc10aaa6e54785",
+    "plan_hash": "acb5f9a1e075286c29159718d51565ff044351bf14126f64a0acf68c6ba9ef60",
+    "eval_hash": "5243bfdc66b98f8e525dcb066a92f74a71b2375eb7ae6e398267feb7ac2a07c1",
     "scope": "full",
     "sent_back": [],
     "since": null,
@@ -116,8 +136,50 @@
       "to": "ready",
       "at": "2026-11-30T13:41:25+00:00",
       "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-30T18:30:25+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-30T18:59:59+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-30T19:07:23+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-30T19:13:17+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-30T19:20:10+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-30T19:27:21+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T19:34:35+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:42:08+00:00"
+  "at": "2026-11-30T19:34:35+00:00"
 }

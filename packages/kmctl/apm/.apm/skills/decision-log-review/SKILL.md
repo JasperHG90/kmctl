@@ -5,9 +5,11 @@ description: "Review instructions for .okf/decisions/ records. The kmctl-auditor
 
 # Decision-log review: does the decision still hold?
 
-A decision record says what was chosen, why, and what was rejected. Records
-are never rewritten; a decision that no longer holds is superseded by a new
-one (`kmctl decision supersede`).
+A decision record says what was chosen, why, and what was rejected. An
+accepted record's existing text is never rewritten: a stale fact gets a
+dated `## Correction, YYYY-MM-DD` section with one line per stale fact, and
+a decision that no longer holds gets a superseding record
+(`kmctl decision supersede`).
 
 For each record:
 
@@ -30,6 +32,14 @@ For each record:
    successor is fine as it is; check only that the successor exists and that
    no other field still says it is in force.
 
+6. Check the record against the decision bar: a record is written only
+   when a choice changes how the team builds software (process,
+   architecture, conventions, the toolchain) and no code or lint already
+   enforces it. A record of a product feature, or of a choice a check
+   already enforces, is `unsure`, with a note that it may not need a
+   record; never suggest deleting an accepted one.
+
 `holds` when the code and later records agree with it. `drifted` names what
-overtook it and where, and suggests whether it needs a superseding record. A
+overtook it and where, and suggests the fix: a one-line dated Correction
+for a stale fact, or a superseding record for a changed decision. A
 decision about process you cannot see in the repository is `unsure`.

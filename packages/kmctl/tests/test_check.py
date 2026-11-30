@@ -1087,3 +1087,150 @@ def test_summary_over_500_words_still_warns(tmp_path: Path) -> None:
     assert "501 words" in findings[0]["message"]
     assert _check(root).exit_code == 0
     assert _check(root, "--strict").exit_code == 1
+
+
+# A rewritten accepted decision: a warning with --base, never a failure -------
+
+QUEUE = """---
+type: decision
+title: "ADR 0002: Use a queue"
+description: "Jobs go through a queue."
+tags: [decision]
+status: {status}
+---
+
+# ADR 0002: Use a queue
+
+## Context
+
+Jobs pile up at night; [ADR 0001](0001-first.md) keeps the knowledge.
+
+## Decision
+
+We chose a queue over a cron job because jobs arrive at random.
+
+## Consequences
+
+- Workers poll the queue every 5 seconds.
+"""
+QUEUE_FILE = ".okf/decisions/0002-use-a-queue.md"
+
+
+def _accepted_repo(root: Path, status: str = "stable") -> Path:
+    """main holds 0001 and decision 0002 with ``status``; the checkout is branch topic, split from main."""
+    _good_repo(root)
+    _write(root, QUEUE_FILE, QUEUE.format(status=status))
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    _git(root, "checkout", "-q", "-b", "topic")
+    return root / QUEUE_FILE
+
+
+def _rewrite_findings(root: Path) -> list[dict]:
+    """The rewrite findings ``kmctl check --base main --json`` reports for ``root``."""
+    return [
+        f
+        for f in json.loads(_check(root, "--base", "main", "--json").stdout)
+        if f["check"] == "rewrite"
+    ]
+
+
+def test_rewritten_decision_line_warns_names_the_fix_and_passes(
+    tmp_path: Path,
+) -> None:
+    """A changed line of a stable decision is one warning at that line, naming the fix; check still exits 0."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
+
+    result = _check(tmp_path, "--base", "main")
+    [finding] = _rewrite_findings(tmp_path)
+
+    assert result.exit_code == 0, result.output
+    assert finding["level"] == "warning"
+    assert finding["file"] == QUEUE_FILE
+    assert (
+        finding["line"]
+        == record.read_text()
+        .splitlines()
+        .index("- Workers poll the queue every 10 seconds.")
+        + 1
+    )
+    assert "## Correction, YYYY-MM-DD" in finding["message"]
+    assert "one line per stale fact" in finding["message"]
+    assert "superseding record" in finding["message"]
+    assert "kmctl decision supersede" in finding["message"]
+    assert "warning  rewrite  .okf/decisions/0002-use-a-queue.md:" in result.stdout
+    assert "all checks passed, 1 warning" in result.stdout
+
+
+def test_rewritten_decision_needs_base(tmp_path: Path) -> None:
+    """Without --base there is nothing to compare with, so no rewrite finding."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
+
+    found = json.loads(_check(tmp_path, "--json").stdout)
+
+    assert [f for f in found if f["check"] == "rewrite"] == []
+
+
+def test_rewritten_decision_silent_for_an_appended_correction(tmp_path: Path) -> None:
+    """A dated Correction section appended to a stable decision is no rewrite."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(
+        record.read_text()
+        + "\n## Correction, 2026-11-30\n\n- Workers poll every 10 seconds, not 5.\n"
+    )
+
+    assert _rewrite_findings(tmp_path) == []
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_rewritten_decision_silent_for_kmctl_mv_link_rewrites(tmp_path: Path) -> None:
+    """kmctl mv rewrites a stable decision's link to the moved concept: no rewrite."""
+    record = _accepted_repo(tmp_path)
+
+    moved = CliRunner().invoke(
+        app,
+        ["mv", "decisions/0001-first", "decisions/0001-keep", "--path", str(tmp_path)],
+    )
+
+    assert moved.exit_code == 0, moved.output
+    assert "(0001-keep.md)" in record.read_text()
+    assert _rewrite_findings(tmp_path) == []
+
+
+def test_rewritten_decision_silent_for_supersede(tmp_path: Path) -> None:
+    """kmctl decision supersede deprecates a stable decision and appends its Correction: no rewrite."""
+    record = _accepted_repo(tmp_path)
+    runner = CliRunner()
+    made = runner.invoke(
+        app,
+        [
+            "new",
+            "decision",
+            "Use a stream",
+            "--description",
+            "Why.",
+            "--path",
+            str(tmp_path),
+        ],
+    )
+    assert made.exit_code == 0, made.output
+
+    done = runner.invoke(
+        app, ["decision", "supersede", "2", "--by", "3", "--path", str(tmp_path)]
+    )
+
+    assert done.exit_code == 0, done.output
+    assert "status: deprecated" in record.read_text()
+    assert _rewrite_findings(tmp_path) == []
+
+
+def test_rewritten_decision_silent_for_a_draft(tmp_path: Path) -> None:
+    """A draft decision can still change before it is accepted: no rewrite."""
+    record = _accepted_repo(tmp_path, status="draft")
+    record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
+
+    assert _rewrite_findings(tmp_path) == []

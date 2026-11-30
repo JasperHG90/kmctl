@@ -1061,6 +1061,44 @@ def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
     assert "kmctl mv decisions/0003-use-a-file decisions/0005-use-a-file" in summary
 
 
+def test_script_shows_a_rewritten_decision_warning_and_passes(tmp_path: Path) -> None:
+    """A pull request that changes a line of an accepted decision gets a warning naming the fix, and passes."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    assert CliRunner().invoke(app, ["init", "--path", str(repo)]).exit_code == 0
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "init")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "feature")
+    [record] = (repo / ".okf" / "decisions").glob("0001-*.md")
+    record.write_text(record.read_text().replace("A wiki.", "A shared wiki."))
+    _git(repo, "commit", "-qam", "rewrite")
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": False}}))
+
+    proc, summary = _run(
+        repo,
+        _kmctl_bin(tmp_path),
+        tmp_path,
+        {
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_EVENT_PATH": str(event),
+            "GITHUB_BASE_REF": "main",
+        },
+    )
+    check = summary.split("## kmctl review due", 1)[0]
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert f"warning  rewrite  .okf/decisions/{record.name}:" in check
+    assert "one line per stale fact" in check
+    assert "superseding record" in check
+
+
 # The summary is best-effort: no summary input, no freshness check (ADR 0069) ---
 
 

@@ -42,12 +42,16 @@ The index format, which every kmctl verb that writes an index follows:
   Nothing checks that it is current: it is best-effort (ADR 0069).
 - With ``--no-drafts`` (``run_checks(no_drafts=True)``), a decision record
   whose ``status`` is draft fails (check name ``draft``).
+- With ``--base REF``, a decision that was stable where the branch split
+  from REF and whose existing lines the branch changed is a warning (check
+  name ``rewrite``, ``check_rewrites``): an accepted record keeps its text.
 - No concept counts are written or checked.
 """
 
 import re
 import subprocess
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Literal
 from urllib.parse import unquote
@@ -60,7 +64,7 @@ from kmctl.docs_index import (
     folder_pages,
     is_generated,
 )
-from kmctl.kinds import DEPRECATED, DRAFT
+from kmctl.kinds import DEPRECATED, DRAFT, STABLE
 from kmctl.okf import (
     BadFrontMatter,
     as_datetime,
@@ -85,6 +89,10 @@ _CONFLICT = re.compile(r"^(<{7}|={7}|>{7}|\|{7})(\s|$)")
 _ITEM = re.compile(r"^\s*[-*+]\s")
 #: The body line kmctl decision supersede writes into the record it deprecates.
 _SUPERSEDED = re.compile(r"^Superseded by \[ADR (\d+)\]\(", re.MULTILINE)
+#: An inline link, its text in group 1, as a rewrite check reads it (``_comparable``).
+_LINK_PARTS = re.compile(r"!?\[([^\]]*)\]\(" + _TARGET + r"\)")
+#: ``ADR`` and a number in a link's text, which ``kmctl mv`` renumbers.
+_ADR_NUMBER = re.compile(r"\bADR \d+\b")
 
 
 @dataclass(frozen=True)
@@ -398,16 +406,20 @@ def base_records(root: Path, base: str) -> tuple[list[str], list[str] | None]:
             f"git finds no branch or commit {base!r} in {root}; fetch it (for "
             "origin/main, git fetch origin main) or pass one that exists"
         )
-    fork = subprocess.run(
+    fork = _fork(root, base)
+    at_fork = _decision_names(root, fork) if fork is not None else None
+    return _decision_names(root, base), at_fork
+
+
+def _fork(root: Path, base: str) -> str | None:
+    """``git merge-base HEAD base``: where this branch split from ``base``; None when they share no history."""
+    found = subprocess.run(
         ["git", "-C", str(root), "merge-base", "HEAD", base],
         capture_output=True,
         text=True,
         check=False,
     )
-    at_fork = (
-        _decision_names(root, fork.stdout.strip()) if fork.returncode == 0 else None
-    )
-    return _decision_names(root, base), at_fork
+    return found.stdout.strip() if found.returncode == 0 else None
 
 
 def entry_targets(index: Path) -> list[str]:
@@ -776,6 +788,92 @@ def _check_decisions(
     return findings
 
 
+def _comparable(body: str) -> list[tuple[int, str]]:
+    """The non-blank lines of a decision's ``body``, each from 1, as a rewrite check compares them.
+
+    Whitespace runs read as one space, and a link's target and the ``ADR
+    NNNN`` in its text are left out, so the link rewrites ``kmctl mv`` makes
+    compare equal.
+    """
+    lines = []
+    for number, line in enumerate(body.split("\n"), start=1):
+        flat = " ".join(line.split())
+        if not flat:
+            continue
+        flat = _LINK_PARTS.sub(lambda m: f"[{_ADR_NUMBER.sub('ADR', m[1])}]()", flat)
+        lines.append(
+            (number, _REF_DEF.sub(lambda m: m[0][: m.start(1) - m.start()], flat))
+        )
+    return lines
+
+
+def check_rewrites(root: Path, base: str) -> list[Finding]:
+    """One warning for each accepted decision whose existing text this branch changed since it split from ``base``.
+
+    An accepted record keeps its text as written (ADR 0071): a stale fact
+    gets an appended dated Correction section, one line per fact, and a
+    changed decision gets a superseding record. So a record that was
+    ``status: stable`` at ``git merge-base HEAD base``, and whose body has a
+    line there that the working tree changed or removed, gets a warning at
+    the first such line. Lines added anywhere, front matter, a record that
+    was a draft or is gone, and link targets (``kmctl mv``) are not compared.
+    The finding is a warning, so ``kmctl check`` still passes.
+    """
+    section = root / ".okf" / "decisions"
+    fork = _fork(root, base)
+    if fork is None or not section.is_dir():
+        return []
+    findings = []
+    for name in _decision_names(root, fork):
+        record = section / name
+        if not _RECORD.fullmatch(name) or not record.is_file():
+            continue
+        old = subprocess.run(
+            ["git", "-C", str(root), "show", f"{fork}:./.okf/decisions/{name}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        try:
+            old_meta, old_body = split_front_matter(old.stdout)
+            text = _read(record)
+            _, body = split_front_matter(text)
+        except (_Unreadable, BadFrontMatter):
+            continue
+        if old.returncode != 0 or field(old_meta, "status") != STABLE:
+            continue
+        before, after = _comparable(old_body), _comparable(body)
+        matcher = SequenceMatcher(
+            None, [t for _, t in before], [t for _, t in after], autojunk=False
+        )
+        changed = [
+            (j1, i2 - i1)
+            for op, i1, i2, j1, _ in matcher.get_opcodes()
+            if op in ("replace", "delete")
+        ]
+        if not changed:
+            continue
+        offset = text[: len(text) - len(body)].count("\n")
+        first = after[min(changed[0][0], len(after) - 1)][0] if after else 1
+        count = sum(n for _, n in changed)
+        findings.append(
+            Finding(
+                "rewrite",
+                _rel(root, record),
+                offset + first,
+                f"changes {count} line{'s' if count > 1 else ''} this accepted "
+                f"decision had where this branch split from {base}; keep its text "
+                "as written: for a stale "
+                "fact add a dated `## Correction, YYYY-MM-DD` section with one "
+                "line per stale fact, and for a changed decision write a "
+                "superseding record (kmctl new decision, then kmctl decision "
+                "supersede)",
+                "warning",
+            )
+        )
+    return findings
+
+
 def check_prototypes(root: Path) -> list[Finding]:
     """Check that every folder directly under .okf/prototypes/ has a README.md concept.
 
@@ -971,4 +1069,5 @@ def run_checks(
         + check_summary(root)
         + check_links(root)
         + (check_drafts(root) if no_drafts else [])
+        + (check_rewrites(root, base) if base is not None else [])
     )

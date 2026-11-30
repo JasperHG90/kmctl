@@ -44,10 +44,10 @@ Knowledge in this repository:
 - docs/: pages for people who use the project, one folder per Diataxis type,
   each with a generated README.md.
 - .okf/: an OKF v0.2 bundle for people and agents working on it. Start at
-  .okf/summary.md. manifesto.md is the design; decisions/ records each choice and
-  what it rejected; architecture/ the design as diagrams; practices/ lessons;
-  proposals/ designs not yet built; prototypes/ spikes; handoffs/ notes on
-  where work stopped.
+  .okf/summary.md. manifesto.md is the design; decisions/ records choices on how
+  the team builds that no lint enforces; architecture/ the design as diagrams;
+  practices/ lessons; proposals/ designs not yet built; prototypes/ spikes;
+  handoffs/ notes on where work stopped.
 - Skills do repeatable tasks; the rules your tool loads cover writing knowledge.
 Verbs: kmctl new decision|practice|proposal|prototype|handoff to add a concept;
 kmctl new doc tutorial|how-to|reference|explanation for a docs/ page;

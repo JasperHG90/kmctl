@@ -108,3 +108,31 @@ def test_judge_verdict_and_record_only_count_match_score() -> None:
         )
     else:
         assert "not worth building" in readme
+
+
+def test_readme_reports_the_numbers_under_the_decision_bar() -> None:
+    """The 15 positives the decision bar drops are relabelled, and the README reports what score.py prints for the rest."""
+    out = _score()
+    readme = _readme()
+    relabelled = re.search(
+        r"under the decision bar: (\d+) positives relabelled not a decision \((ADR [\d, ]+)\)",
+        out,
+    )
+    recall = re.search(
+        r"bar recall (\d+/\d+ \(\d+%\)), 95% Wilson (\d+%) to (\d+%)", out
+    )
+    missed = re.search(r"bar missed (ADR [\d, ]+|none)", out)
+    claims = re.search(r"bar claims on relabelled positives (\d+)", out)
+    precision = re.search(
+        r"bar precision (\d+/\d+ \(\d+%\)), 95% Wilson (\d+%) to (\d+%)", out
+    )
+    verdict = re.search(r"bar verdict: (build|do not build)", out)
+    assert relabelled and recall and missed and claims and precision and verdict
+
+    assert relabelled[1] == "15"
+    assert relabelled[2].strip() in readme
+    assert f"{recall[1]}, 95% Wilson {recall[2]} to {recall[3]}" in readme
+    assert missed[1].strip() in readme
+    assert f"{claims[1]} claims on relabelled positives" in readme
+    assert f"{precision[1]}, 95% Wilson {precision[2]} to {precision[3]}" in readme
+    assert f"Under the bar, score.py's verdict is {verdict[1]}" in readme

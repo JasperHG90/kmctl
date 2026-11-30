@@ -8,7 +8,9 @@ It reads ``units.jsonl``, ``signals.jsonl``, ``judge.jsonl`` and
 ``labels.json`` from the folder and prints the filter table, the judge's
 recall with a 95% Wilson interval, its claims on negatives by label, its
 precision, cost and time, and the verdict against the bars set in the
-ticket's plan before the judge ran.
+ticket's plan before the judge ran; then the same numbers with the
+positives the decision bar drops (``labels.json``'s ``under_bar``)
+counted as negatives.
 """
 
 from __future__ import annotations
@@ -107,6 +109,36 @@ def main() -> int:
     }
     print("\nbars: " + ", ".join(f"{k} {'met' if v else 'NOT met'}" for k, v in bars.items()))
     print("verdict: " + ("build" if all(bars.values()) else "do not build"))
+
+    # The same judge answers against the labels relabelled under the decision
+    # bar: a positive the bar drops is a negative, and a judge claim on it is
+    # a false alarm. The claim labels on the 130 other units are unchanged.
+    dropped = labels["under_bar"]["not_a_decision"]
+    kept = [s for s in counted if s not in dropped]
+    dropped_adrs = [a for s in counted if s in dropped for a in units[s]["adds_decisions"]]
+    print(f"\nunder the decision bar: {len(dropped)} positives relabelled not a decision "
+          f"(ADR {', '.join(dropped_adrs)}), {len(kept)} positives count")
+    bar_hits = sum(1 for s in kept if s in missing and labels["positives"].get(s, {}).get("matches_hidden_decision"))
+    bar_low, bar_high = wilson(bar_hits, len(kept))
+    bar_recall = bar_hits / len(kept)
+    print(f"bar recall {bar_hits}/{len(kept)} ({bar_recall:.0%}), 95% Wilson {bar_low:.0%} to {bar_high:.0%}")
+    bar_missed = [a for s in kept if s not in missing for a in units[s]["adds_decisions"]]
+    print(f"bar missed {'ADR ' + ', '.join(bar_missed) if bar_missed else 'none'}")
+    relabelled_claims = sum(1 for s in dropped if s in missing)
+    print(f"bar claims on relabelled positives {relabelled_claims}, each a false alarm")
+    bar_judged = judged + relabelled_claims
+    bar_precision = count["gap"] / bar_judged
+    bar_plow, bar_phigh = wilson(count["gap"], bar_judged)
+    print(f"bar precision {count['gap']}/{bar_judged} ({bar_precision:.0%}), "
+          f"95% Wilson {bar_plow:.0%} to {bar_phigh:.0%}")
+    bar_bars = {
+        f"recall >= {MIN_RECALL:.0%}": bar_recall >= MIN_RECALL,
+        f"Wilson lower >= {MIN_RECALL_LOWER:.0%}": bar_low >= MIN_RECALL_LOWER,
+        f"precision >= {MIN_PRECISION:.0%}": bar_precision >= MIN_PRECISION,
+        f"range cost <= ${MAX_RANGE_COST:.0f}": cost <= MAX_RANGE_COST,
+    }
+    print("bar bars: " + ", ".join(f"{k} {'met' if v else 'NOT met'}" for k, v in bar_bars.items()))
+    print("bar verdict: " + ("build" if all(bar_bars.values()) else "do not build"))
     return 0
 
 

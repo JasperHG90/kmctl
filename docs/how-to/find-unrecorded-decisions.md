@@ -51,7 +51,10 @@ the report and decide which findings become records.
 
    Treat each finding as a lead to confirm: measured on kmctl's own history,
    about six in ten of its claims were real gaps
-   ([ADR 0047](../../.okf/decisions/0047-unrecorded-decisions-are-listed-by-kmctl-and-judged-by-a-skill-that-only-reports.md)).
+   ([ADR 0047](../../.okf/decisions/0047-unrecorded-decisions-are-listed-by-kmctl-and-judged-by-a-skill-that-only-reports.md)),
+   and about a third once product features no longer count as decisions.
+   Check each one against the bar in
+   [Decide whether a choice needs a decision record](decide-whether-a-choice-needs-a-decision-record.md).
 
 ## Check it worked
 

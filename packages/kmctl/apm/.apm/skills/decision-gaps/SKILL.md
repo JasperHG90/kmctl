@@ -13,11 +13,17 @@ nothing.** Which findings become records is the user's call: they turn one
 into a record with `kmctl new decision`, or ask you to, for the findings
 they pick.
 
+A change counts only when its choice passes the decision bar: it changes
+how the team builds software and no code or lint already enforces it. A
+product feature, or a detail of one, is not a decision by itself.
+
 The approach was measured on kmctl's own history
 (`.okf/prototypes/decision-gaps/` in kmctl's repository): a judge looking at
-every change found 25 of 30 hidden decisions, and about six in ten of its
-other claims were real gaps. So treat each finding as a lead for the user
-to confirm, not a verdict, and judge every change rather than only the ones
+every change found 25 of 30 hidden decisions. Relabelled under the bar, it
+found 14 of 15, but only about a third of its other claims were real gaps,
+mostly because it was not told to leave product features out; the judging
+reference now tells it. So treat each finding as a lead for the user to
+confirm, not a verdict, and judge every change rather than only the ones
 that look likely: the no-model score missed one decision in six.
 
 ## 1. List the candidates

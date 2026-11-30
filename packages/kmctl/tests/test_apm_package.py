@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 import yaml
-from conftest import apm_install
+from conftest import CORRECTION_FIX, DECISION_BAR, apm_install
 from jsonschema import Draft202012Validator
 from typer.testing import CliRunner, Result
 
@@ -99,7 +99,8 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: docs-layout and okf-bundle: ADR 0067, no kmctl verify and review due
 #: compares a page with its own last commit, and ADR 0068, accept writes a
 #: verified entry; okf-bundle: ADR 0069, the summary is best-effort, with no
-#: ack and no freshness check).
+#: ack and no freshness check; okf-bundle: ADR 0071, the decision bar and
+#: accepted records keep their text).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -115,7 +116,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "826ab014f5a3bfaa1c1bbdda0fc0d0b24bb78c2482e57ff96e7df0c134a11b4a",
+        "0844f87ab96d9969ab62f67da4f7c67c0c112041891375f9d3e2de02fffef0d3",
     ),
 }
 
@@ -282,6 +283,68 @@ def test_okf_bundle_rules_say_accept_writes_verified() -> None:
         assert "after the page's own last commit" in bundle, folder
         assert "after the page's own last commit changes a source" in docs, folder
         assert "newest `verified` entry" not in docs, folder
+
+
+#: Every copy of the okf-bundle rule: Claude Code's, Antigravity's and this repository's.
+OKF_BUNDLE_COPIES = (
+    INSTRUCTIONS / "okf-bundle.instructions.md",
+    AG_INSTRUCTIONS / "okf-bundle.instructions.md",
+    ROOT / ".claude" / "rules" / "okf-bundle.md",
+)
+#: The how-to that states the decision bar for people.
+BAR_HOW_TO = (
+    ROOT / "docs" / "how-to" / "decide-whether-a-choice-needs-a-decision-record.md"
+)
+#: The surfaces outside the rules that say how to fix a drifted stable decision.
+DRIFT_FIXES = (
+    ROOT / "action" / "prompt.md",
+    ROOT / "docs" / "tutorials" / "audit-your-repository-with-the-agent.md",
+    INSTALL_HOW_TO,
+    COMMANDS,
+)
+
+
+def test_okf_bundle_rules_state_the_decision_bar() -> None:
+    """Every okf-bundle copy states the decision bar word for word, and OLD_RULES pins the shipped body."""
+    for path in OKF_BUNDLE_COPIES:
+        assert DECISION_BAR in _flat(path.read_text()), path
+    _, body = _split((INSTRUCTIONS / "okf-bundle.instructions.md").read_text())
+    assert hashlib.sha256(body.encode()).hexdigest() == OLD_RULES["okf-bundle"][1]
+
+
+def test_okf_bundle_rules_give_the_correction_rule() -> None:
+    """Every okf-bundle copy limits a Correction to one dated line per stale fact, sends a changed decision to a superseding record, and forbids rewriting."""
+    for path in OKF_BUNDLE_COPIES:
+        flat = _flat(path.read_text())
+        assert CORRECTION_FIX in flat, path
+        assert "a changed decision gets a superseding record" in flat, path
+        assert "existing text is never rewritten" in flat, path
+
+
+@pytest.mark.parametrize(
+    "path", DRIFT_FIXES, ids=lambda p: p.relative_to(ROOT).as_posix()
+)
+def test_drift_fix_is_a_one_line_correction_or_a_superseding_record(
+    path: Path,
+) -> None:
+    """The audit prompt and the docs give the rules' fix for a drifted stable decision."""
+    flat = _flat(path.read_text())
+
+    assert CORRECTION_FIX in flat, path
+    assert "superseding record" in flat, path
+    assert "a dated Correction section appended to it" not in flat, path
+    assert "is a dated Correction section, a new draft" not in flat, path
+
+
+def test_same_bar_sentence_in_the_rules_the_init_block_and_the_how_to() -> None:
+    """The rules, the CLAUDE.md block kmctl init writes and the how-to state one bar; none says to record each choice."""
+    texts = {str(p): p.read_text() for p in (*OKF_BUNDLE_COPIES, BAR_HOW_TO)}
+    texts["BLOCK"] = BLOCK
+
+    for name, text in texts.items():
+        flat = _flat(text)
+        assert DECISION_BAR in flat, name
+        assert "record each choice" not in flat.lower(), name
 
 
 def test_package_old_layout_is_gone() -> None:

@@ -64,7 +64,7 @@ created CLAUDE.md
 created .okf/decisions/index.md
 created .okf/decisions/0001-keep-project-knowledge-in-an-okf-bundle.md
 created .gitattributes
-Next: install kmctl's package with APM for the skills and the knowledge rules (the kmctl README's install section: an apm.yml entry, apm install, kmctl plugin patch), then fill the purpose and invariants in .okf/manifesto.md (its values are the operator's to write), then add a diagram page to .okf/architecture/ once there is code, then record each choice as you make it with kmctl new decision
+Next: install kmctl's package with APM for the skills and the knowledge rules (the kmctl README's install section: an apm.yml entry, apm install, kmctl plugin patch), then fill the purpose and invariants in .okf/manifesto.md (its values are the operator's to write), then add a diagram page to .okf/architecture/ once there is code, then record a choice that changes how the team builds with kmctl new decision
 ```
 
 `docs/README.md` is the index of the docs for people who use your project. It
