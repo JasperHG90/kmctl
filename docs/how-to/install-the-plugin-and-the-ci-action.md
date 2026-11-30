@@ -359,12 +359,12 @@ vendor's own API, or your own server.
 | `base_url` | an OpenAI-compatible endpoint's base URL, usually ending in `/v1` |
 | `api_key_env` | with `base_url`, the name of the variable that holds the key; leave it out for an endpoint that takes no key |
 | `timeout` | how long the agent may run; default `30m` |
-| `report_name` | the artifact's name, in audit and publish mode alike; default `agent-report` |
+| `report_name` | the artifact's name: audit mode uploads it, publish mode downloads it, and previous mode downloads it from the run the last comment links; default `agent-report` |
 | `base`, `head` | on a dispatch, the pull request's base branch and head commit, from the previous job's outputs; on a `pull_request` they come from the event |
 
 Previous mode, in a job of its own before the audit, takes `pr` (on a
 dispatch, the pull request's number; on a `pull_request` it comes from the
-event) and `title`. On a dispatch it looks the pull request up, refuses one
+event), `title` and `report_name`. On a dispatch it looks the pull request up, refuses one
 that is closed, a draft, from a fork, or not at the run's commit, and sets
 the outputs `pr`, `base` and `head`.
 
