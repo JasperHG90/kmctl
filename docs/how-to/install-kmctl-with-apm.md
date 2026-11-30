@@ -11,8 +11,9 @@ This page adds kmctl's APM package to a repository's `apm.yml`, for a
 repository that already manages its agent files with
 [APM](https://microsoft.github.io/apm), the Agent Package Manager, or one
 that will. The package holds kmctl's skills, its audit agent, its four
-knowledge rules, the SessionStart hook that prints the kmctl briefing and
-okf's MCP server, `bundle`, and brings the okf skills they use. APM
+knowledge rules, the SessionStart hook that prints the kmctl briefing,
+okf's MCP server, `bundle`, and kmctl's own MCP server, `kmctl`, and brings
+the okf skills they use. APM
 installs, upgrades and removes it; `kmctl plugin patch` then adds what APM
 cannot install yet.
 
@@ -107,9 +108,11 @@ kmctl plugin patch
 Use `--target antigravity` for Antigravity, `apm install --target opencode`
 for OpenCode, or a list such as `--target claude,antigravity,opencode` for
 more than one. APM writes the SessionStart hook into `.claude/settings.json`
-and okf's MCP server, `bundle`, into `.mcp.json`, along with the skills,
-agent and rules. For Antigravity it writes the skills, rules, hooks and
-`bundle` into `.agents/`, but not the agents: patch writes those into
+and okf's MCP server, `bundle`, and kmctl's, `kmctl`, into `.mcp.json`,
+along with the skills, agent and rules. kmctl's server runs `kmctl mcp`
+through `uvx` at the package's release tag, so it matches the skills
+([MCP tools](../reference/mcp-tools.md)). For Antigravity it writes the
+skills, rules, hooks, `bundle` and `kmctl` into `.agents/`, but not the agents: patch writes those into
 `.agents/plugins/kmctl/`. For
 OpenCode it writes the skills into `.agents/skills/`, the agents into
 `.opencode/agents/` and `bundle` into `opencode.json`; patch then
@@ -128,12 +131,17 @@ repository only.
 ### 3. Start a new session
 
 Start a new Claude Code session in the repository. Claude Code asks once
-whether to use the `bundle` server from `.mcp.json`. The SessionStart
+whether to use the `bundle` and `kmctl` servers from `.mcp.json`. The SessionStart
 hook prints the kmctl briefing at the start of each session.
 
 For Antigravity, trust the repository root: open it in the IDE and accept
 the trust prompt, or run `agy` there and choose "Yes, I trust this folder".
 Antigravity loads `.agents/` only from a trusted folder.
+
+> [!WARNING]
+> Antigravity shows no dialog, so kmctl's `accept` tool cannot ask you to
+> accept a decision there. Accept with `kmctl decision accept N` in a
+> terminal, or commit the suggestion on the pull request.
 
 For OpenCode, start a new session in the repository. The plugin adds the
 briefing to the system prompt. okf's MCP server runs through `uv`, so `uv`
@@ -162,8 +170,9 @@ v0.7.0", and the agent tells you. kmctl reads the newest release from
 session start waits on the network. Set `KMCTL_NO_UPDATE_CHECK=1` to turn
 it off. If the briefing says the pinned kmctl is not installed yet, run
 `apm install` and `kmctl plugin patch` again, or the `uvx` command it
-names: a session hook never waits for uv to build a release. `kmctl doctor` checks the hook (`claude.hook`)
-and okf's MCP server (`claude.okf-mcp`) along with the rest; when one is
+names: a session hook never waits for uv to build a release. `kmctl doctor` checks the hook (`claude.hook`),
+okf's MCP server (`claude.okf-mcp`) and kmctl's (`claude.kmctl-mcp`, and
+`antigravity.kmctl-mcp` for Antigravity) along with the rest; when one is
 missing, check whether `apm approve --pending` lists kmctl's package.
 
 To upgrade a repository, set `ref` to the new tag and run `apm install`

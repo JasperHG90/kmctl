@@ -1,7 +1,9 @@
 """Every verb's help says what it produces, gives an example for each input and fits 80 columns."""
 
+import asyncio
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -116,3 +118,38 @@ def test_help_names_no_summary_ack_or_summary_current() -> None:
     assert not any(words[0] == "summary" for words in VERBS)
     assert CliRunner().invoke(app, ["summary", "ack"]).exit_code != 0
     assert CliRunner().invoke(app, ["check", "--summary-current"]).exit_code == 2
+
+
+#: Run in a fresh interpreter: kmctl's help, then whether the mcp SDK or the server was imported.
+HELP_IMPORTS = """
+import sys
+from typer.testing import CliRunner
+from kmctl import app
+for words in ([], ["mcp"], ["check"]):
+    assert CliRunner().invoke(app, [*words, "--help"]).exit_code == 0, words
+print(sorted(m for m in sys.modules if m == "mcp" or m.startswith(("mcp.", "kmctl.mcp"))))
+"""
+
+
+def test_help_does_not_import_mcp() -> None:
+    """kmctl --help, kmctl mcp --help and the other verbs' help load neither the mcp SDK nor the server."""
+    done = subprocess.run(
+        [sys.executable, "-c", HELP_IMPORTS],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "[]"
+
+
+def test_help_mcp_names_every_tool() -> None:
+    from kmctl.mcp_server import server
+
+    async def names() -> list[str]:
+        return [t.name for t in await server.list_tools()]
+
+    epilog = " ".join((VERBS[("mcp",)].epilog or "").split())
+    for name in asyncio.run(names()):
+        assert name in epilog, name

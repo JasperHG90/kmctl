@@ -53,7 +53,7 @@ kmctl writes nothing to `.okf/log.md`.
   `the-log-records-lifecycle-events-only` becomes `kmctl-writes-no-log`, in
   the rules kmctl installs for Claude Code and Antigravity and in this
   repository's own rule.
-- **This supersedes ADR 0049.** Of ADR 0051, the union merge stays: `kmctl
+- **The union merge of ADR 0051 stays.** `kmctl
   init` still writes `merge=union` for `.okf/log.md` beside the indexes in
   `.gitattributes`, so a log people still append to by hand merges as it did.
   The indexes keep their union merge for the reason ADR 0051 gave.
@@ -85,4 +85,6 @@ Rejected:
 - **Older records that say a log line records an event** (ADR 0011, 0023,
   0027, 0031, 0050) each carry a one-line Correction pointing here.
 
-Supersedes [ADR 0049](0049-the-log-records-lifecycle-events-only.md).
+## Supersedes
+
+- [ADR 0049](0049-the-log-records-lifecycle-events-only.md): its lifecycle lines were the last log writes, and git history holds the same facts.

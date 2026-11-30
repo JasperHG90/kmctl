@@ -42,9 +42,10 @@ package in this repository. Its commands are in
 | `kmctl decision supersede` | Mark one decision superseded by another and link the two records both ways. |
 | `kmctl decision candidates` | List the changes since the newest decision record that may hold an unrecorded decision. |
 | `kmctl mv` | Rename a concept in `.okf/` and rewrite the links to it in `.okf/` and `docs/`. |
-| `kmctl plugin` | Finish installing kmctl's APM package for an agent harness. APM (Agent Package Manager) installs the package from `apm.yml`: the skills, audit agent, knowledge rules, session hooks and okf's MCP server. Verb: `patch`. `kmctl doctor` checks the install. |
+| `kmctl plugin` | Finish installing kmctl's APM package for an agent harness. APM (Agent Package Manager) installs the package from `apm.yml`: the skills, audit agent, knowledge rules, session hooks, and okf's and kmctl's MCP servers. Verb: `patch`. `kmctl doctor` checks the install. |
 | `kmctl plugin patch` | Add what APM cannot install yet for kmctl's package; run it after `apm install`. |
 | `kmctl doctor` | Check kmctl's tools, its installed package per harness and the `kmctl init` files. |
+| `kmctl mcp` | Serve kmctl's verbs as MCP tools over stdio, for a harness that speaks MCP. [MCP tools](mcp-tools.md) lists them. |
 
 ## Details
 
@@ -206,9 +207,11 @@ exists (check `index`). `kmctl check --fix` writes each one from its folder:
 the lines above its first list item (its heading) stay, without git's
 conflict lines, and below them comes one entry per concept in path order, in
 the form `kmctl new` writes, `- [title](file): description`, from the
-concept's front matter. A deprecated decision whose body holds the
-`Superseded by [ADR N](...)` line `kmctl decision supersede` writes keeps
-`(superseded by ADR N)` at the end of its entry. Anything else written by
+concept's front matter. A deprecated decision keeps `(superseded by ADR N)`
+at the end of its entry when its `## Corrections` holds the dated
+`superseded by [ADR N](...)` line that superseding writes (or, in an older
+record, a `Superseded by [ADR N](...)` line). A part supersede's "the <part>
+is superseded by" line adds no marker. Anything else written by
 hand below the heading is dropped, so an index left with conflict lines, or
 with both sides of a union merge, is fixed by one `kmctl check --fix`, and a
 second run changes nothing. `.okf/index.md` is never rewritten.
@@ -521,8 +524,17 @@ login (gh is missing or not signed in; the refusal says to give `--by`).
 `kmctl decision supersede OLD --by NEW`
 
 Mark one decision superseded by another and link the two records both ways.
-The old record keeps its body: it gets `status: deprecated` and an appended
-Correction section. Write the new record first with `kmctl new decision`.
+The old record keeps its body: it gets `status: deprecated` and a dated
+line, `- YYYY-MM-DD: superseded by [ADR NEW](file).`, under its
+`## Corrections`. The new record gets
+`- [ADR OLD](file): the new record replaces it.` under its `## Supersedes`,
+before any `## Corrections`; edit
+that reason, or give your own with the `supersede` tool of `kmctl mcp`
+([MCP tools](mcp-tools.md)), which can also replace only a part of the old
+record and leave its status. `kmctl check` fails a `## Supersedes` bullet
+whose link does not resolve, or, unless the bullet names only a part
+(`- The <part> of [ADR N](file): ...`), whose record is not deprecated. Write the
+new record first with `kmctl new decision`.
 It rewrites `.okf/decisions/index.md` as `kmctl check --fix` does, so the
 old record's entry ends in "(superseded by ADR NNNN)".
 
@@ -862,11 +874,13 @@ installed gets no checks.
 | `claude.okf-skills`, `antigravity.okf-skills`, `opencode.okf-skills` | each | The same for okf's skills (and, for `opencode`, without its rewritten agents). | `apm install --target H (kmctl's package must be in apm.yml), then kmctl plugin patch` |
 | `claude.hook` | claude | `.claude/settings.json` (at user scope, the one in `$CLAUDE_CONFIG_DIR`) holds exactly the SessionStart hook kmctl's package ships, which APM writes. | when missing, `apm install --target claude (kmctl's package must be in apm.yml), then kmctl plugin patch`; when changed, `set kmctl's entry in apm.yml to {"git": …, "path": …, "ref": "vVERSION"}, run apm install --target claude, then kmctl plugin patch`, with the same entry as the lock check's fix |
 | `claude.okf-mcp` | claude | `.mcp.json` (at user scope, `.claude.json` in `$CLAUDE_CONFIG_DIR`, by default `~/.claude.json`) declares `bundle` running `okf_mcp.py`, which kmctl's package declares and okf names its own server, or another server that runs `okf_mcp.py`. | when missing, `apm install --target claude (kmctl's package must be in apm.yml), then kmctl plugin patch`; when `bundle` runs no `okf_mcp.py`, `take bundle out of .mcp.json` (at user scope, `run claude mcp remove bundle --scope user`) first, since APM skips a server that is already there |
+| `claude.kmctl-mcp` | claude | `.mcp.json` (at user scope, `.claude.json` in `$CLAUDE_CONFIG_DIR`) declares kmctl's own MCP server `kmctl` as kmctl's package does: `uvx --from` kmctl's git URL at the tag of this kmctl's version, with `#subdirectory=packages/kmctl`, then `kmctl mcp`. | when missing, `apm install --target claude (kmctl's package must be in apm.yml), then kmctl plugin patch`; when it differs, `take kmctl out of .mcp.json` first, since APM skips a server that is already there |
 | `claude.old-plugin` | claude | No settings file enables `kmctl@kmctl` or `okf@scaccogatto`: `.claude/settings.json`, `.claude/settings.local.json` and the user `settings.json` in `$CLAUDE_CONFIG_DIR` (a plugin enabled there loads in every repository); at user scope, only the user `settings.json`. The detail names each file. A plugin in the user file does not mark Claude Code as installed in the repository. | per file: `kmctl plugin patch` when `kmctl@kmctl` is enabled (it removes okf too when okf came as its dependency); for `kmctl@kmctl` in the user file at project scope, `claude plugin uninstall kmctl@kmctl --scope user, claude plugin prune --scope user --yes, claude plugin marketplace remove kmctl --scope user`; otherwise `claude plugin uninstall okf@scaccogatto --scope SCOPE`, the scope of the file that enables it |
 | `antigravity.plugin` | antigravity | Every file under `.agents/plugins/kmctl/` is what this kmctl writes, `plugin.json` and the translated agents, with none missing or extra. Fails with `apm_modules/ is missing` when okf's agents cannot be read to compare. | `kmctl plugin patch`; for a missing `apm_modules/`, `apm install --target antigravity (kmctl's package must be in apm.yml), then kmctl plugin patch` |
 | `antigravity.hook` | antigravity | `.agents/hooks.json` holds the SessionStart hook (`kmctl briefing --format antigravity`) and the okf Stop check that kmctl's package ships, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml), then kmctl plugin patch` |
 | `antigravity.apm-hooks` | antigravity | `.agents/hooks.json` does not run `okf-stop-check.sh`. APM writes okf's Stop handler there with a path agy cannot find, so it fails at the end of every turn; every `apm install` puts it back. It also fails when the file is not a JSON object, which agy cannot load. | `kmctl plugin patch`; for a file that is not a JSON object, repair it by hand first |
 | `antigravity.okf-mcp` | antigravity | `.agents/mcp_config.json` declares okf's MCP server `bundle` with the command and args kmctl's package declares, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml), then kmctl plugin patch` |
+| `antigravity.kmctl-mcp` | antigravity | `.agents/mcp_config.json` declares kmctl's own MCP server `kmctl` with the command and args kmctl's package declares at this kmctl's release, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml), then kmctl plugin patch`; when it differs, take `kmctl` out of `.agents/mcp_config.json` first |
 | `antigravity.trust` | antigravity | Checked only when `agy` is on PATH: the repository is in `trustedWorkspaces` of `~/.gemini/antigravity-cli/settings.json`. Antigravity loads `.agents/` only from a trusted folder. Warns, not fails, when it is not: doctor reads only the agy CLI's list and does not check trust given in the Antigravity IDE. | run `agy` in the folder and choose "Yes, I trust this folder" |
 | `antigravity.okf-mcp-url` | antigravity | With `--online` only: okf's MCP script URL, which the MCP server runs with `uv run`, answers HTTP 200. | check the network, then run it again |
 | `opencode.agents` | opencode | Each agent in `.opencode/agents/` is kmctl's translation into OpenCode's format. It fails after a bare `apm install`, which puts APM's Claude-format copies back; fails with `apm_modules/ is missing` when okf's agents cannot be read. | `kmctl plugin patch`; for a missing `apm_modules/`, `apm install --target opencode (kmctl's package must be in apm.yml), then kmctl plugin patch` |
@@ -890,8 +904,20 @@ a repository.
 Exit code: 0 when no check fails (a warning fails nothing), 1 when any
 fails, 2 for a usage error such as a `--path` that is not a folder.
 
+### `kmctl mcp`
+
+`kmctl mcp`
+
+Serve kmctl's verbs as MCP tools over stdio, for a harness that speaks MCP.
+A harness starts it and talks to it over stdin and stdout; you do not run it
+by hand. kmctl's APM package declares it for Claude Code and Antigravity, run
+by `uvx` at the package's release tag, and `kmctl doctor` checks it
+(`claude.kmctl-mcp`, `antigravity.kmctl-mcp`). [MCP tools](mcp-tools.md)
+lists every tool, its inputs and what it returns. It takes no options.
+
 ### Environment
 
 | Variable | Used by | Meaning |
 |---|---|---|
+| `CLAUDE_CODE_SESSION_ID` | `kmctl mcp` | Set by Claude Code in the server's environment; the `new` tool uses it as a handoff's key when none is given, so a second handoff in one session updates the first. |
 | `CLAUDE_CONFIG_DIR` | `kmctl plugin patch --scope user`, `kmctl doctor --scope user` | Claude Code's user folder, where the hook's `settings.json` and APM's user-scope skills, agent and rules go; by default `~/.claude`. |

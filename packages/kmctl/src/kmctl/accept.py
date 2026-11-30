@@ -39,6 +39,7 @@ def gh_person() -> str | None:
         done = subprocess.run(
             ["gh", "api", "user", "--jq", ".login"],
             capture_output=True,
+            stdin=subprocess.DEVNULL,
             text=True,
             check=False,
         )

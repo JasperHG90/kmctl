@@ -28,7 +28,7 @@ record at all is in
 | `## Context` | At most three sentences: the problem and what forced a choice. |
 | `## Decision` | One sentence, "We chose X over Y because Z.", then, when other options were rejected too, one line: "Also rejected: A, because ...; B, because ...", with a short reason for each. |
 | `## Consequences` | At most three bullets: what changes for the team. |
-| `## Supersedes` | Optional. The records this one replaces, each with a link and a reason. The supersede tool writes it; nobody types it by hand. |
+| `## Supersedes` | Optional. The records this one replaces, or a part of one (`- The <part> of [ADR N](file): <reason>.`), each with a link and a reason. A record replaced whole is deprecated; one replaced in part keeps its status. The supersede tool writes it; nobody types it by hand. |
 | `## Corrections` | Optional, and last. One dated line per stale fact in an accepted record: `- YYYY-MM-DD: <fact>.` |
 
 The sections come in that order. Detail that does not fit goes in a linked

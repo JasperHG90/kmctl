@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -696,3 +697,34 @@ def test_briefing_refresh_leaves_the_cache_on_failure(
     pin.refresh()
 
     assert pin.cache_file().read_text() == "v0.1.0\n"
+
+
+#: The tools the briefing routes to: okf's to read, kmctl's to find drafts and to write.
+READ_TOOLS = ("search_concepts", "read_concept", "get_neighbors")
+WRITE_TOOLS = ("new", "check", "mv", "supersede", "accept")
+
+
+def test_briefing_routing_names_the_read_and_write_tools(tmp_path: Path) -> None:
+    """The Verbs line sends reads to okf's tools, open drafts to decisions and writes to kmctl's tools (O8)."""
+    routing = json.loads(_briefing(_repo(tmp_path), "--json").stdout)["routing"]
+    verbs = " ".join(routing.split("Verbs:", 1)[1].split())
+
+    for tool in READ_TOOLS:
+        assert tool in verbs, tool
+    assert "okf's MCP tools" in verbs
+    assert "kmctl's decisions tool" in verbs and "open drafts" in verbs
+    for tool in WRITE_TOOLS:
+        assert re.search(rf"\b{tool}\b", verbs), tool
+    assert "accept asks the person" in verbs
+
+
+def test_briefing_routing_tools_are_the_server_s(tmp_path: Path) -> None:
+    """Every kmctl tool the Verbs line names is one kmctl mcp serves."""
+    import asyncio
+
+    from kmctl.mcp_server import server
+
+    async def names() -> set[str]:
+        return {t.name for t in await server.list_tools()}
+
+    assert {"decisions", *WRITE_TOOLS} <= asyncio.run(names())

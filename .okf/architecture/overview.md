@@ -27,7 +27,8 @@ audit mode runs `action/agent.py`, a whole audit agent of its own that needs
 nothing from kmctl (ADR 0017). Its suggest mode runs the same script with
 kmctl's `accept.py` from the action's own checkout (ADR 0072). Both audits read and report only.
 APM installs the package from the consumer's `apm.yml`, writing its skills,
-SessionStart hooks, okf's MCP server and per-harness rules (ADR 0014,
+SessionStart hooks, okf's MCP server, kmctl's own MCP server (`kmctl mcp`,
+ADR 0074) and per-harness rules (ADR 0014,
 ADR 0020); `kmctl plugin patch` then adds the Antigravity agents as the
 plugin folder `.agents/plugins/kmctl/` (ADR 0015, ADR 0021), and for
 OpenCode rewrites the agents into its format and writes the rules, their
@@ -250,6 +251,7 @@ cached, and the copy on PATH adds the newer-release line from
 | `kmaudit namespaces` | `namespaces.py` | nothing; it reads each store under `.kmaudit/`, and an old `.kmctl/audit.sqlite` as `.okf` |
 | `kmaudit briefing` | `briefing.py`, with `check_verbs.py`'s `status_row` over a read-only store and `sections.py` to count pending sections | nothing; it opens each store read-only (SQLite may add its `-wal` and `-shm` files) and always exits 0 |
 | `kmaudit ui` | `ui.py` (the server and the page's data), `ui.html` (the page), `feedback.py`, with `check_verbs.py` for each claim's status and `judge.py` for a second opinion | only the namespace's store: the `feedback`, `decisions` and `cache` tables (a second opinion on a claim caches the CLI help walk it reads lines from), and on each page load the `sections` table, which it refreshes as `claims_todo` does, deleting the claims, extractions and verdicts of a section that is gone; a server on 127.0.0.1 that answers only local Hosts and writes only JSON from its own Origin; a second opinion is the `judge` call, off until a question is switched on, and Rerun stale checks (`POST /api/rerun`) calls `check_verbs.run`, as `checks_run` does, writing what a rerun writes (ADR 0041) |
+| `kmctl mcp` | `mcp_server.py`, an `MCPServer` from the `mcp` SDK imported only by this verb, whose tools `new`, `accept`, `supersede`, `mv`, `check`, `review_due`, `handoffs` and `schema` call the modules of the rows above, and whose `decisions` tool reads `decisions.py` | what the verb its tool wraps writes; `accept` asks the person through an MCP elicitation resolver and writes `accept.py`'s text only on their Accept, refusing a client with no elicitation capability (ADR 0074); `supersede` requires a reason |
 | `kmctl doctor` | `doctor.py`, with `plugin.py` for the hook, MCP entries and lock reader, `antigravity.py` for the folder comparison and `opencode.py` for the OpenCode files | nothing; it reads `apm.yml`, `apm.lock.yaml` and the files it lists, the settings files, `.mcp.json`, `.agents/plugins/kmctl/`, `.opencode/`, `opencode.json` and agy's trust list, and runs only `uv tool run --offline --from apm-cli==0.33.0 apm --version`; `--online` fetches okf's MCP script URL |
 
 The kmaudit rows above are a separate package, `packages/kmaudit/src/kmaudit/`,
@@ -312,7 +314,11 @@ and `claude/.apm/instructions/`, for the OpenCode rules.
 - **Three packages in one folder** (ADR 0020). `packages/kmctl/apm/` holds what both
   harnesses get: the skills, the auditor, okf-skills and okf's MCP server
   `bundle` under `dependencies.mcp` (an `sh` launcher that runs
-  `okf_mcp.py` at the pinned commit for the nearest `.okf/`). It depends on
+  `okf_mcp.py` at the pinned commit for the nearest `.okf/`), and kmctl's
+  own server `kmctl`, which `uvx` runs from kmctl's git URL at the
+  package's release tag, `#subdirectory=packages/kmctl`, as `kmctl mcp`;
+  `scripts/release.py set` moves that tag, and `doctor.py` checks it per
+  harness (ADR 0074). It depends on
   its `claude/` and `antigravity/`, each with its own `targets:`, which
   hold that harness's rules and hooks. APM writes and records all of it.
 - **One hook of kmctl's own.** Each harness's sub-package ships one
@@ -510,7 +516,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   `kmctl-auditor` has no shell and no write tool; nothing the action's audit
   changes is committed or pushed), I3 (the hook prints `kmctl briefing`),
   I4 (`okf.py` reads OKF fields for every module).
-- Verbs: `kmctl init`, `kmctl update`, `kmctl check`, `kmctl briefing` (and `--format antigravity`), `kmctl review due`,
+- Verbs: `kmctl init`, `kmctl update`, `kmctl check`, `kmctl briefing` (and `--format antigravity`), `kmctl review due`, `kmctl mcp`,
   `kmctl handoffs`, `kmctl new decision`, `kmctl new practice`,
   `kmctl new proposal`, `kmctl new prototype`, `kmctl new handoff`,
   `kmctl new doc`, `kmctl schema`, `kmctl decision accept`, `kmctl decision supersede`, `kmctl decision candidates`, `kmctl mv`, `kmctl plugin patch`,
@@ -519,7 +525,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   `kmaudit briefing`.
 - Modules: `packages/kmctl/src/kmctl/__init__.py`, `scaffold.py`, `checks.py`,
   `briefing.py`, `review_due.py`, `handoffs.py`, `concepts.py`,
-  `docs.py`, `docs_index.py`, `supersede.py`, `candidates.py` (the changes since the newest decision, ADR 0047), `mv.py`, `accept.py`, `verified.py`, `summary.py` (the
+  `docs.py`, `docs_index.py`, `supersede.py`, `candidates.py` (the changes since the newest decision, ADR 0047), `mv.py`, `accept.py`, `verified.py`, `mcp_server.py` (kmctl's MCP server, ADR 0074), `decisions.py` (the decision list its `decisions` tool returns), `summary.py` (the
   summary's path and word limit), `packages/kmctl/src/kmctl/plugin.py` (the hook and MCP
   writers), `packages/kmctl/src/kmctl/antigravity.py` (the Antigravity plugin folder),
   `packages/kmctl/src/kmctl/opencode.py` (the OpenCode agents, rules and briefing plugin),

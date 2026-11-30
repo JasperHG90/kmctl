@@ -30,6 +30,7 @@ from kmctl import antigravity, opencode
 from kmctl.plugin import (
     APM_CLI,
     HARNESSES,
+    KMCTL_MCP_NAME,
     MCP_NAME,
     OLD_PLUGIN,
     PACKAGE_PATHS,
@@ -48,6 +49,7 @@ from kmctl.plugin import (
     kmctl_files,
     kmctl_hooks,
     kmctl_package,
+    kmctl_server_current,
     new_entry,
     okf_mcp_url,
     other_okf_server,
@@ -503,6 +505,37 @@ def _claude_mcp(cwd: Path, scope: Scope) -> Check:
     return _fail("claude.okf-mcp", "claude", detail, _install_fix("claude", scope))
 
 
+def _kmctl_mcp(cid: str, harness: str, path: Path, cwd: Path, fix: str) -> Check:
+    """Whether the MCP file at ``path`` declares kmctl's own server as kmctl's package does at this release."""
+    shown = shown_path(path, cwd)
+    data, broken = _load(path)
+    if broken:
+        return _fail(cid, harness, f"{shown} {broken}", f"fix {shown}")
+    servers = data.get("mcpServers")
+    own = servers.get(KMCTL_MCP_NAME) if isinstance(servers, dict) else None
+    if kmctl_server_current(own):
+        return _pass(cid, harness, f"{shown} runs kmctl mcp at {package_ref()}")
+    if own is not None:
+        # APM skips a server that is already configured, so this one must go first.
+        detail = (
+            f"kmctl's MCP server {KMCTL_MCP_NAME} in {shown} is not the one kmctl's "
+            "package declares at this release"
+        )
+        return _fail(
+            cid, harness, detail, f"take {KMCTL_MCP_NAME} out of {shown}, then {fix}"
+        )
+    detail = f"kmctl's MCP server {KMCTL_MCP_NAME} is missing from {shown}"
+    return _fail(cid, harness, detail, fix)
+
+
+def _claude_kmctl_mcp(cwd: Path, scope: Scope) -> Check:
+    """Whether kmctl's own MCP server is declared for Claude Code as kmctl's package declares it."""
+    path = cwd / ".mcp.json" if scope == "project" else user_mcp_file()
+    return _kmctl_mcp(
+        "claude.kmctl-mcp", "claude", path, cwd, _install_fix("claude", scope)
+    )
+
+
 def _old_plugin_fix(path: Path, names: list[str], cwd: Path, scope: Scope) -> str:
     """The fix for the old plugins ``names`` enabled in settings file ``path``."""
     user = settings_path(cwd, "user")
@@ -617,6 +650,17 @@ def _antigravity_mcp(cwd: Path) -> Check:
         f"{shown} is missing okf's MCP server {MCP_NAME} as kmctl's package declares it"
     )
     return _fail("antigravity.okf-mcp", "antigravity", detail, antigravity.APM_FIX)
+
+
+def _antigravity_kmctl_mcp(cwd: Path) -> Check:
+    """Whether APM's .agents/mcp_config.json declares kmctl's own MCP server as kmctl's package does."""
+    return _kmctl_mcp(
+        "antigravity.kmctl-mcp",
+        "antigravity",
+        cwd / ".agents" / "mcp_config.json",
+        cwd,
+        antigravity.APM_FIX,
+    )
 
 
 def _antigravity_trust(cwd: Path) -> Check | None:
@@ -743,6 +787,7 @@ def _harness(cwd: Path, scope: Scope, harness: str, online: bool) -> list[Check]
         checks += [
             _claude_hook(cwd, scope),
             _claude_mcp(cwd, scope),
+            _claude_kmctl_mcp(cwd, scope),
             _claude_old_plugin(cwd, scope),
         ]
         return checks
@@ -758,6 +803,7 @@ def _harness(cwd: Path, scope: Scope, harness: str, online: bool) -> list[Check]
         _antigravity_hook(cwd),
         _antigravity_apm_hooks(cwd),
         _antigravity_mcp(cwd),
+        _antigravity_kmctl_mcp(cwd),
     ]
     trust = _antigravity_trust(cwd)
     if trust is not None:
@@ -812,7 +858,8 @@ def run_doctor(
     (``init.okf``, ``init.docs``); which harnesses are installed
     (``kmctl.harness``, or ``claude.scope`` when only a user-scope install
     exists); then each harness's checks: ``HARNESS.lock``, ``.files``,
-    ``.okf-skills``, ``.okf-mcp``, and for claude ``claude.hook`` and
+    ``.okf-skills``, ``.okf-mcp``, ``.kmctl-mcp`` (claude and antigravity
+    only), and for claude ``claude.hook`` and
     ``claude.old-plugin``, for antigravity ``antigravity.plugin``,
     ``antigravity.hook``, ``antigravity.trust`` (when agy is on PATH; it
     warns rather than fails) and,

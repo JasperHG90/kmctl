@@ -43,10 +43,11 @@ same entry.
   accepting edits the record; ADR 0052's special case for the `status` line
   is no longer needed.
 
-Supersedes [ADR 0050](0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md).
+## Supersedes
 
-Supersedes [ADR 0052](0052-accepting-a-draft-does-not-make-a-verified-record-due.md).
+- [ADR 0050](0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md): accept names the person in a `verified` entry instead of a log line.
+- [ADR 0052](0052-accepting-a-draft-does-not-make-a-verified-record-due.md): accepting edits the record, so it leaves review due without a special case for the `status` line.
 
-## Correction, 2026-11-30
+## Corrections
 
-The draft check fails a pull request only on the drafts it adds, and a draft is also accepted by Commit suggestion; see [ADR 0072](0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md).
+- 2026-11-30: The draft check fails a pull request only on the drafts it adds, and a draft is also accepted by Commit suggestion; see [ADR 0072](0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md).

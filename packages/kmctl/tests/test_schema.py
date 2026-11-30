@@ -242,7 +242,8 @@ def test_schema_matches_what_kmctl_writes_on_supersede(tmp_path: Path) -> None:
     (second,) = decisions.glob("0002-*.md")
     result = _invoke("decision", "supersede", "1", "--by", "2", "--path", str(tmp_path))
     assert result.exit_code == 0, result.output
-    assert "## Correction, " in first.read_text(encoding="utf-8")
+    assert "\n## Corrections\n\n- " in first.read_text(encoding="utf-8")
+    assert "\n## Supersedes\n\n- [ADR 0001]" in second.read_text(encoding="utf-8")
 
     _check(first, "decision")
     _check(second, "decision")

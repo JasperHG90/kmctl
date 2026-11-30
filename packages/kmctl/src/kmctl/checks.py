@@ -56,6 +56,10 @@ The index format, which every kmctl verb that writes an index follows:
   since the branch split from ``--base``; without ``--base``, when it is
   untracked or added since HEAD; outside git, always. An edit to a record
   that already existed never brings it in.
+- Each bullet under a decision's ``## Supersedes`` links the record it
+  replaces, which exists and, unless the bullet names only a part of it
+  (``- The <part> of [ADR N](file): ...``), has status deprecated (check
+  name ``supersedes``); otherwise it fails.
 - No concept counts are written or checked.
 """
 
@@ -108,8 +112,12 @@ _ADR = re.compile(r"ADR (\d+)\b")
 #: A line git writes around a merge conflict.
 _CONFLICT = re.compile(r"^(<{7}|={7}|>{7}|\|{7})(\s|$)")
 _ITEM = re.compile(r"^\s*[-*+]\s")
-#: The body line kmctl decision supersede writes into the record it deprecates.
-_SUPERSEDED = re.compile(r"^Superseded by \[ADR (\d+)\]\(", re.MULTILINE)
+#: The line supersede writes into the record it deprecates: the dated line
+#: under ## Corrections, or the "Superseded by" line older records carry.
+_SUPERSEDED = re.compile(
+    r"^(?:Superseded by|- \d{4}-\d{2}-\d{2}: superseded by) \[ADR (\d+)\]\(",
+    re.MULTILINE,
+)
 #: An inline link, its text in group 1, as a rewrite check reads it (``_comparable``).
 _LINK_PARTS = re.compile(r"!?\[([^\]]*)\]\(" + _TARGET + r"\)")
 #: ``ADR`` and a number in a link's text, which ``kmctl mv`` renumbers.
@@ -297,9 +305,10 @@ def _concept_entry(section: Path, page: Path) -> str:
     """``page``'s entry in its section index: title and description from its front matter.
 
     A page without a ``title`` is named by its file (a prototype by its
-    folder). A deprecated decision whose body holds the "Superseded by
-    [ADR N](...)" line ``kmctl decision supersede`` writes gets
-    " (superseded by ADR N)" after its description.
+    folder). A deprecated decision whose body holds the
+    "- YYYY-MM-DD: superseded by [ADR N](...)." line supersede writes under
+    ## Corrections, or an older record's "Superseded by [ADR N](...)" line,
+    gets " (superseded by ADR N)" after its description.
     """
     rel = page.relative_to(section).as_posix()
     try:
@@ -396,6 +405,7 @@ def _decision_names(root: Path, commit: str) -> list[str]:
             f"{commit}:./.okf/decisions",
         ],
         capture_output=True,
+        stdin=subprocess.DEVNULL,
         text=True,
         check=False,
     )
@@ -428,6 +438,7 @@ def base_records(root: Path, base: str) -> tuple[list[str], list[str] | None]:
             f"{base}^{{commit}}",
         ],
         capture_output=True,
+        stdin=subprocess.DEVNULL,
         text=True,
         check=False,
     )
@@ -446,6 +457,7 @@ def _fork(root: Path, base: str) -> str | None:
     found = subprocess.run(
         ["git", "-C", str(root), "merge-base", "HEAD", base],
         capture_output=True,
+        stdin=subprocess.DEVNULL,
         text=True,
         check=False,
     )
@@ -861,6 +873,7 @@ def check_rewrites(root: Path, base: str) -> list[Finding]:
         old = subprocess.run(
             ["git", "-C", str(root), "show", f"{fork}:./.okf/decisions/{name}"],
             capture_output=True,
+            stdin=subprocess.DEVNULL,
             text=True,
             check=False,
         )
@@ -1196,6 +1209,93 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     return findings
 
 
+#: A link to a decision record in a ``## Supersedes`` bullet: its target in group 1.
+_ADR_LINK = re.compile(r"\[ADR \d+\]\(([^)\s]+)\)")
+#: A ``## Supersedes`` bullet that replaces only a part of a record.
+_PART = re.compile(r"^\s*[-*+]\s+The .+? of \[ADR \d+\]\(")
+
+
+def check_supersedes(root: Path) -> list[Finding]:
+    """An error for each ``## Supersedes`` bullet whose link does not resolve, or whose whole record is not deprecated.
+
+    supersede writes one bullet per record a decision replaces,
+    ``- [ADR N](file): <reason>.``, and sets that record's status to
+    deprecated; a bullet written by hand, or a record restored by hand,
+    can break either half. A part bullet, ``- The <part> of [ADR N](file):
+    <reason>.``, needs only a link that resolves, since the rest of that
+    record may still hold.
+    """
+    section = root / ".okf" / "decisions"
+    if not section.is_dir():
+        return []
+    fix = (
+        "run kmctl decision supersede OLD --by NEW (the supersede tool), which "
+        "deprecates the old record and writes the bullet"
+    )
+    findings = []
+    for record in sorted(section.glob("*.md")):
+        if not _RECORD.fullmatch(record.name):
+            continue
+        try:
+            lines = _read(record).splitlines()
+        except _Unreadable:
+            continue
+        inside, fence = False, False
+        for number, line in enumerate(lines, start=1):
+            if _FENCE.match(line):
+                fence = not fence
+            if fence:
+                continue
+            if line.startswith("## "):
+                inside = line.rstrip() == f"## {SUPERSEDES}"
+                continue
+            if not inside or not _ITEM.match(line):
+                continue
+            rel = _rel(root, record)
+            links = _ADR_LINK.findall(line)
+            if not links:
+                findings.append(
+                    Finding(
+                        "supersedes",
+                        rel,
+                        number,
+                        "this ## Supersedes bullet links no record; write it as "
+                        "- [ADR N](file): <reason>., or " + fix,
+                    )
+                )
+                continue
+            # The first link is the record replaced; the reason may link others.
+            for href in links[:1]:
+                target = (record.parent / unquote(href.split("#")[0])).resolve()
+                if not target.is_file():
+                    findings.append(
+                        Finding(
+                            "supersedes",
+                            rel,
+                            number,
+                            f"this ## Supersedes bullet links {href}, which does "
+                            "not exist; link the record this one replaces",
+                        )
+                    )
+                    continue
+                try:
+                    status = field(front_matter(target), "status")
+                except BadFrontMatter:
+                    continue  # the okf validator reports front matter that does not parse
+                # A part bullet replaces only part of the record, which may still hold.
+                if status != DEPRECATED and not _PART.match(line):
+                    findings.append(
+                        Finding(
+                            "supersedes",
+                            rel,
+                            number,
+                            f"this ## Supersedes bullet links {href}, whose status "
+                            f"is {status or 'none'}, not {DEPRECATED}; {fix}",
+                        )
+                    )
+    return findings
+
+
 def run_checks(
     root: Path,
     no_drafts: bool = False,
@@ -1232,6 +1332,7 @@ def run_checks(
         + check_prototypes(root)
         + check_summary(root)
         + check_decision_lengths(root, base)
+        + check_supersedes(root)
         + check_links(root)
         + (check_drafts(root, base) if no_drafts else [])
         + (check_rewrites(root, base) if base is not None else [])

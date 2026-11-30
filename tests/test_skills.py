@@ -26,8 +26,10 @@ def test_handoff_and_continue_skills_exist() -> None:
 
     assert handoff.startswith("---\nname: handoff\n")
     assert resume.startswith("---\nname: continue\n")
-    assert '${CLAUDE_CODE_SESSION_ID:+--key "$CLAUDE_CODE_SESSION_ID"}' in handoff
-    assert "only when `CLAUDE_CODE_SESSION_ID` is set and not empty" in handoff
+    # The skill saves through kmctl's new tool, which reads the session id itself.
+    assert "Call the `new` tool of kmctl's MCP server with `kind: handoff`" in handoff
+    assert "Leave `key` out." in handoff
+    assert "kmctl new handoff" not in handoff
     assert "kmctl handoffs --json" in resume
     assert "multiSelect: true" in resume
 

@@ -1,0 +1,177 @@
+---
+description: "Every tool kmctl mcp serves, its inputs and what it returns."
+stale_after: 2027-02-28
+sources:
+  - resource: "packages/kmctl/src/kmctl/mcp_server.py"
+  - resource: "packages/kmctl/src/kmctl/decisions.py"
+---
+
+# MCP tools
+
+## Summary
+
+`kmctl mcp` is a stdio MCP server. Claude Code and Antigravity start it from
+the entry kmctl's APM package declares, `uvx --from` kmctl's git URL at the
+package's release tag, then `kmctl mcp`; `kmctl doctor` checks that entry.
+Each tool wraps the library function its CLI verb calls, so both write the
+same bytes, and returns JSON: what the verb prints with `--json`. To search
+and read knowledge, use okf's MCP server (`search_concepts`,
+`read_concept`, `get_neighbors`); this one does not.
+
+Every tool but `schema` takes `path`, the repository: absolute, or relative
+to the folder the server started in, from which kmctl walks up to the first
+folder with `.git`. The default is the folder the server started in. An
+absolute path is safest. A refused call is a tool error,
+`Error executing tool TOOL: refused: REASON`, where the reason names the fix.
+
+| Tool | What it does | CLI verb it mirrors |
+|---|---|---|
+| `new` | Create a `.okf/` concept or a `docs/` page with its front matter, skeleton and index entry. | `kmctl new KIND`, `kmctl new doc TYPE` |
+| `accept` | Ask the person, in a dialog, to accept a draft decision; it writes only when they press Accept. | `kmctl decision accept` |
+| `supersede` | Mark one decision superseded by another, with the reason, and link the two records both ways. | `kmctl decision supersede` |
+| `mv` | Rename a concept and rewrite the links to it. | `kmctl mv` |
+| `check` | Check indexes, decision numbers and lengths, front matter and links; `fix` writes the indexes first. | `kmctl check` |
+| `review_due` | List the concepts and `docs/` pages due for review, with the reasons. | `kmctl review due` |
+| `handoffs` | List the live handoffs, newest first. | `kmctl handoffs` |
+| `schema` | Print one document kind's JSON Schema, or list the kinds. | `kmctl schema` |
+| `decisions` | List the decision records, and for each draft how a person accepts it. | none |
+
+> [!WARNING]
+> Antigravity shows no dialog. It declares the elicitation capability, then
+> answers `cancel` at once, so `accept` writes nothing there. In Antigravity,
+> accept a draft with `kmctl decision accept N` in a terminal, or commit the
+> suggestion kmctl's CI action posts on the pull request.
+
+## Details
+
+### `new`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `kind` | `decision`, `practice`, `proposal`, `prototype` or `handoff` for a `.okf/` concept; `doc` for a `docs/` page. Required. | |
+| `title` | The title; its kebab-case form names the file. Required. | |
+| `description` | One sentence for the front matter and the index entry. Required for a concept. | empty |
+| `doc_type` | `doc` only, and required for it: `tutorial`, `how-to`, `reference` or `explanation`. | none |
+| `sources` | Not for a handoff or a doc: files or folders the concept describes; each must exist. | none |
+| `stale_after` | Not for a doc: a duration (`30d`, `12w`, `6m`, `1y`) or a date. | `14d` for a handoff, else none |
+| `draft` | `decision` only: write `status: draft`. | `false` |
+| `key` | `handoff` only: a session key; a handoff with the same key is updated in place. Leave it out in Claude Code, where the server reads `CLAUDE_CODE_SESSION_ID` itself. In Antigravity, which sets no session id, leave it out: each handoff is then a new file. An empty key is refused. | the session id in Claude Code, else none |
+| `path` | The repository. | the server's folder |
+
+Returns, for a concept, `id`, `path`, `created_section` and `updated`; for a
+doc, `path`, `created_folder` and `warnings`.
+
+### `accept`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `number` | The draft's number, `12` or `0012`. Required. | |
+| `path` | The repository. | the server's folder |
+
+It takes no identity: the person gives it. The tool asks through MCP
+elicitation. The dialog quotes the record's title and its Decision sentence
+(an older record's `description` when it has none), and its form has one
+field, who accepts it, filled in with `human:` and the `gh api user` login.
+It has no checkbox. Only the person's Accept writes `status: stable` and
+the `verified` entry, the bytes `kmctl decision accept` writes. The result
+is JSON:
+
+- On accept: `accepted: true`, `id`, `path`, `status`, `verified`
+  (`by`, `at`) and a `message` naming them.
+- On decline: `accepted: false` and "Nothing was written: the person
+  declined decision N."
+- On cancel: `accepted: false`, "Nothing was written", and, if no dialog
+  showed, to run `kmctl decision accept N` or commit the suggestion on the
+  pull request.
+
+A client that declared no elicitation capability is refused, naming the
+same two routes. A record that is missing or not a draft is refused before
+anything is asked.
+
+### `supersede`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `old` | The number of the decision being replaced. Required. | |
+| `new` | The number of the decision that replaces it; write it first with `new`. Required. | |
+| `reason` | Why, as one short clause. Required; an empty one is refused. | |
+| `part` | The part of the old decision replaced, when not all of it, such as `draft check`. | none |
+| `path` | The repository. | the server's folder |
+
+The new record gets `- [ADR OLD](file): <reason>.`, or
+`- The <part> of [ADR OLD](file): <reason>.`, under its `## Supersedes`. The
+old record gets
+`status: deprecated` and `- YYYY-MM-DD: superseded by [ADR NEW](file).`
+under its `## Corrections`, and its index entry ends in
+"(superseded by ADR NEW)". With `part`, only that part goes: the old record
+keeps its status, and may already be deprecated, and gets
+`- YYYY-MM-DD: the <part> is superseded by [ADR NEW](file).` under its
+`## Corrections` and adds no index marker.
+`kmctl check` holds a whole-record bullet's record to `deprecated`, and a
+part bullet only to a link that resolves. Returns `old` and `new`, both
+concept ids.
+
+### `mv`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `old` | The concept's id, such as `decisions/0008-x`. Required. | |
+| `new` | Its new id, in the same folder. Required. | |
+| `path` | The repository. | the server's folder |
+
+Returns `old`, `new`, `path`, `updated` and `mentions`: the lines that still
+name the old id, to fix by hand.
+
+### `check`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `fix` | First write each missing or stale docs folder index and `.okf/` section index. | `false` |
+| `no_drafts` | Also fail on each draft decision; with `base`, only on those the branch adds. | `false` |
+| `base` | The branch this one merges into, such as `origin/main`. | none |
+| `path` | The repository. | the server's folder |
+
+Returns `fixed`, the files `fix` wrote, and `findings`, the list
+`kmctl check --json` prints (`check`, `file`, `line`, `message`, `level`).
+The change is done when no finding has level `error`.
+
+### `review_due`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `base` | List only what the branch made due since it split from this one. | none |
+| `path` | The repository. | the server's folder |
+
+Returns what `kmctl review due --json` prints: `due`, `notices`,
+`expired_handoffs` and `history_skipped`.
+
+### `handoffs`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `path` | The repository. | the server's folder |
+
+Returns a list of the live handoffs (`id`, `path`, `title`, `description`,
+`date`), newest first.
+
+### `schema`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `kind` | A document kind, such as `decision`. | none: the list of kinds |
+
+Returns the kind's JSON Schema, or with no kind an object of each kind to
+where it lives and what it is for.
+
+### `decisions`
+
+| Input | Meaning | Default |
+|---|---|---|
+| `status` | Only records with this status: `draft`, `stable` or `deprecated`. `draft` lists the open ones. | every record |
+| `path` | The repository. | the server's folder |
+
+Returns a list, one entry per record by number: `number`, `id`, `path`,
+`title`, `status`, `description` and `accept`. For a draft, `accept` names
+the three ways a person accepts it: the `accept` tool, `kmctl decision
+accept N` in a terminal, and Commit suggestion on the comment kmctl's CI
+action posts on the pull request. For any other record it is empty.

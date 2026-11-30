@@ -35,7 +35,9 @@ line building from ``packages/kmctl`` (ADR 0044), and moves the starter
 template's ``kmctl_ref`` default in ``copier.yml`` to that tag, so the template
 a release tag carries pins that release (ADR 0025). It points the two install
 hints in the Claude Code hook's ``hooks.json`` at the tag too, so the hook a
-release tag carries installs that release. This script never
+release tag carries installs that release. It rewrites the tag of kmctl's own MCP
+server, which ``MANIFEST`` declares as ``uvx --from git+...@vVERSION#subdirectory=packages/kmctl
+kmctl mcp``, so the package a release tag carries runs that release's server. This script never
 commits or tags: ``.github/workflows/release.yml`` opens the version pull
 request and ``release-tag.yml`` tags the merge, so there is one release path.
 """
@@ -95,6 +97,10 @@ _HOOK_INSTALL = re.compile(
     r"(#subdirectory=packages/kmctl)?"
 )
 _USES = re.compile(r"^(\s*- uses: JasperHG90/kmctl)@\S+$", re.MULTILINE)
+# The source of kmctl's own MCP server in its package's apm.yml, with its tag.
+_SERVER = re.compile(
+    r'("git\+https://github\.com/JasperHG90/kmctl)@v[^"#]+(#subdirectory=packages/kmctl")'
+)
 # One top-level ``version:`` line, rewritten as text so comments and layout stay;
 # packages/kmctl/pyproject.toml's [tool.hatch.version] reads the same line.
 _APM_VERSION = re.compile(r"^(version: )(.*)$", re.MULTILINE)
@@ -312,10 +318,11 @@ def pin_docs(text: str, version: str) -> tuple[str, int]:
 
 
 def set_version(repo: Path, version_text: str) -> list[Path]:
-    """Write the version into the four apm.yml files, pin the docs, the hook's hints and copier.yml's default.
+    """Write the version into the four apm.yml files, pin the docs, the hook's hints, kmctl's MCP server and copier.yml's default.
 
     Nothing is written unless the version is valid, all eight install lines are
-    found, each apm.yml has a ``version:`` line, ``copier.yml`` has a
+    found, each apm.yml has a ``version:`` line, ``MANIFEST`` declares kmctl's
+    MCP server (whose tag it rewrites), ``copier.yml`` has a
     ``kmctl_ref`` default and ``HOOKS`` has its two install hints. ``APM_DOC``'s install line
     is pinned too; its "Older installs" example keeps the version it shows.
 
@@ -329,7 +336,8 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
     ReleaseRefused
         When the version is malformed, the docs hold fewer than eight install
         lines, an apm.yml has no ``version:``, copier.yml has no
-        ``kmctl_ref`` default, or ``HOOKS`` lacks an install hint.
+        ``kmctl_ref`` default, ``HOOKS`` lacks an install hint, or ``MANIFEST``
+        declares no kmctl MCP server.
     """
     version = str(parse_release(version_text))
     docs: dict[Path, str] = {}
@@ -350,6 +358,13 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
         )
         if count != 1:
             raise ReleaseRefused(f"{rel} has no top-level version: line; restore it")
+    apm[MANIFEST], count = _SERVER.subn(rf"\g<1>@v{version}\g<2>", apm[MANIFEST])
+    if count != 1:
+        raise ReleaseRefused(
+            f"{MANIFEST} declares no kmctl MCP server from "
+            "git+https://github.com/JasperHG90/kmctl@vX.Y.Z#subdirectory=packages/kmctl; "
+            "restore its uvx --from args"
+        )
     copier, count = _COPIER_DEFAULT.subn(
         rf"\g<1>v{version}", (repo / COPIER).read_text(), count=1
     )

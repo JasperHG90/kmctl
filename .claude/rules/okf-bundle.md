@@ -48,6 +48,14 @@ nor checks concept counts.
 
 `index.md` and `log.md` are reserved names. Never use either for a concept.
 
+## Tools
+
+Search and read knowledge with okf's MCP tools: `search_concepts`,
+`read_concept` and `get_neighbors`. Find the open decisions with kmctl's
+`decisions` tool and `status: draft`; it names how to accept each one.
+Write with kmctl's MCP tools: `new`, `check`, `mv` and `supersede`. Where
+kmctl's MCP server is not running, the same verbs run as `kmctl` commands.
+
 ## One concept is one file
 
 A concept's path minus `.md` is its id. Filenames are kebab-case and name an
@@ -121,8 +129,9 @@ fact (a path, a count, a SHA) gets a dated line under `## Corrections`,
 `- YYYY-MM-DD: <fact>.`, one line per stale fact, naming the fact and its
 new value (the section is the record's last, and a record that has none
 gets one), and a changed decision gets a superseding record: write the new one with
-`kmctl new decision`, then run `kmctl decision supersede OLD --by NEW`,
-which deprecates the old record and links the two. `kmctl check --base
+`kmctl new decision`, then call kmctl's `supersede` tool with the reason
+(or run `kmctl decision supersede OLD --by NEW`), which deprecates the old
+record and links the two. `kmctl check --base
 origin/main` warns when a branch changes an accepted record's existing
 lines.
 </constraint>
@@ -152,11 +161,14 @@ said yes to them.
 Write a decision you record for a person as a draft
 (`kmctl new decision --draft`). Before the pull request is marked ready for
 review, list the drafts it adds with
-`kmctl check --no-drafts --base origin/main` and explain each one to its
-author in a sentence or two. The author says accept, change or drop. On an
-explicit yes, run `kmctl decision accept <number> --by human:<their id>`, or
-the author clicks Commit suggestion on the comment kmctl's CI action posts;
-to drop one, delete its file and its line in `.okf/decisions/index.md`.
+`kmctl check --no-drafts --base origin/main`, or kmctl's `decisions` tool,
+and explain each one to its author in a sentence or two. The author says
+accept, change or drop. To accept, call kmctl's `accept` tool: it asks the
+author in a dialog and writes only when they press Accept. Never run
+`kmctl decision accept` for them. Where no dialog shows (Antigravity, or a
+cancelled dialog), the author runs `kmctl decision accept <number>` in a
+terminal or clicks Commit suggestion on the comment kmctl's CI action posts.
+To drop one, delete its file and its line in `.okf/decisions/index.md`.
 Never accept a draft the author did not say yes to. kmctl's CI action fails a
 pull request that is ready for review while a draft it adds is left.
 </constraint>

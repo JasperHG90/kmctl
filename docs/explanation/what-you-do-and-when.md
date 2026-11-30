@@ -4,6 +4,7 @@ stale_after: 2027-02-28
 sources:
   - resource: "packages/kmctl/src/kmctl/briefing.py"
   - resource: "packages/kmctl/src/kmctl/accept.py"
+  - resource: "packages/kmctl/src/kmctl/mcp_server.py"
   - resource: "action/knowledge-ci.sh"
   - resource: "action/agent.py"
 ---
@@ -35,8 +36,16 @@ record as a draft, because only you can say the choice is yours.
 ## 3. You accept each draft once
 
 Read each draft decision your agent wrote. If you agree with it, tell your
-agent so. It runs `kmctl decision accept N`, where `N` is the record's
-number. That marks the record as accepted and adds your name to it.
+agent so. The agent asks you in a dialog: Claude Code shows the decision and
+your name, and only your click on **Accept** marks the record as accepted
+and adds your name to it. The agent cannot answer the dialog for you. In a
+terminal, `kmctl decision accept N` does the same, where `N` is the
+record's number.
+
+> [!WARNING]
+> Antigravity shows no dialog, so the agent cannot ask you there. Accept
+> with `kmctl decision accept N` in a terminal, or commit the suggestion on
+> the pull request, as below.
 
 Or accept it on the pull request. When CI runs kmctl's `suggest` job, each
 draft your pull request adds gets a review comment that quotes the
@@ -70,8 +79,9 @@ You merge the pull request as usual. Nothing else is needed.
 
 Code changes, and a note about that code can fall behind. When you want to
 know which notes may be out of date, ask your agent what is due for review.
-It lists each note whose code changed since the note was last edited, or
-whose review date has passed. Ask it to bring each one up to date.
+It answers with its `review_due` tool, which lists each note whose code
+changed since the note was last edited, or whose review date has passed. Ask
+it to bring each one up to date.
 
 Nothing reminds you of this step. Do it when it suits you, for example
 before a release.

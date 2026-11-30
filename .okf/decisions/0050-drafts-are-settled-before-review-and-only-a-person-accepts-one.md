@@ -104,6 +104,6 @@ kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-not
 
 Superseded by [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md).
 
-## Correction, 2026-11-30
+## Corrections
 
-The draft check fails a pull request only on the drafts it adds, and a draft is also accepted by Commit suggestion; see [ADR 0072](0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md).
+- 2026-11-30: the draft check is superseded by [ADR 0072](0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md).

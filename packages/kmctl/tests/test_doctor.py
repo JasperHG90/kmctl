@@ -84,6 +84,7 @@ ALL_IDS = [
     "claude.okf-skills",
     "claude.hook",
     "claude.okf-mcp",
+    "claude.kmctl-mcp",
     "claude.old-plugin",
     "antigravity.lock",
     "antigravity.files",
@@ -92,6 +93,7 @@ ALL_IDS = [
     "antigravity.hook",
     "antigravity.apm-hooks",
     "antigravity.okf-mcp",
+    "antigravity.kmctl-mcp",
     "antigravity.trust",
 ]
 #: Ids that appear only in some states: no install here, or with --online.
@@ -180,6 +182,8 @@ def _apm_writes(harnesses: tuple[str, ...], scope: str) -> dict[str, str]:
         f"{OKF_AGENTS}/event-analyzer.md": AGENT.format(name="event-analyzer"),
     }
     server = {"type": "stdio", **plugin.okf_mcp_server()}
+    kmctl_server = {"type": "stdio", **plugin.kmctl_mcp_server()}
+    servers = {plugin.MCP_NAME: server, plugin.KMCTL_MCP_NAME: kmctl_server}
     if "claude" in harnesses:
         # As APM 0.33.0 writes kmctl's package (spike:apm-hands-back/1, /5).
         group = {"matcher": "*", "hooks": [plugin.hook_entry()]}
@@ -188,7 +192,7 @@ def _apm_writes(harnesses: tuple[str, ...], scope: str) -> dict[str, str]:
             {"SessionStart": [{**group, "_apm_source": "kmctl/claude"}]}
         )
         mcp = ".claude/.claude.json" if scope == "user" else ".mcp.json"
-        out[mcp] = json.dumps({"mcpServers": {plugin.MCP_NAME: server}})
+        out[mcp] = json.dumps({"mcpServers": servers})
     if "antigravity" in harnesses:
         hook = {
             event: [{"type": "command", "command": command, "timeout": 10}]
@@ -198,9 +202,7 @@ def _apm_writes(harnesses: tuple[str, ...], scope: str) -> dict[str, str]:
             )
         }
         out[".agents/hooks.json"] = json.dumps({"apm": hook})
-        out[".agents/mcp_config.json"] = json.dumps(
-            {"mcpServers": {plugin.MCP_NAME: server}}
-        )
+        out[".agents/mcp_config.json"] = json.dumps({"mcpServers": servers})
     return out
 
 
@@ -356,7 +358,14 @@ def test_all_ok_with_another_okf_mcp_server(complete: Setup) -> None:
     """An okf server under another name is kept by install, so doctor accepts it too."""
     path = complete.repo / ".mcp.json"
     path.write_text(
-        json.dumps({"mcpServers": {"okf": {"command": "uv", "args": ["okf_mcp.py"]}}})
+        json.dumps(
+            {
+                "mcpServers": {
+                    "okf": {"command": "uv", "args": ["okf_mcp.py"]},
+                    plugin.KMCTL_MCP_NAME: plugin.kmctl_mcp_server(),
+                }
+            }
+        )
     )
 
     result, data = _doctor()
@@ -369,7 +378,8 @@ def test_all_ok_with_okf_own_bundle_server(complete: Setup) -> None:
     """A bundle server that runs okf's script, as okf itself declares it, passes without kmctl's launcher."""
     path = complete.repo / ".mcp.json"
     own = {"command": "uv", "args": ["run", "${CLAUDE_PLUGIN_ROOT}/servers/okf_mcp.py"]}
-    path.write_text(json.dumps({"mcpServers": {"bundle": own}}))
+    kmctl = plugin.kmctl_mcp_server()
+    path.write_text(json.dumps({"mcpServers": {"bundle": own, "kmctl": kmctl}}))
 
     result, data = _doctor()
 
@@ -384,6 +394,27 @@ def test_all_ok_with_okf_own_bundle_server(complete: Setup) -> None:
 
 def _edit(path: Path, old: str, new: str) -> None:
     path.write_text(path.read_text().replace(old, new))
+
+
+def _drop_server(path: Path, name: str) -> None:
+    """Take MCP server ``name`` out of the MCP file at ``path``, keeping the rest."""
+    data = json.loads(path.read_text())
+    del data["mcpServers"][name]
+    path.write_text(json.dumps(data))
+
+
+def test_kmctl_mcp_passes_for_claude_and_antigravity(complete: Setup) -> None:
+    """kmctl's own MCP server, as the package declares it at this release, passes in both harnesses' files."""
+    _, data = _doctor()
+    checks = _by_id(data)
+
+    for harness, shown in (
+        ("claude", ".mcp.json"),
+        ("antigravity", ".agents/mcp_config.json"),
+    ):
+        check = checks[f"{harness}.kmctl-mcp"]
+        assert check["ok"] and check["status"] == "ok", check
+        assert check["detail"] == f"{shown} runs kmctl mcp at {REF}"
 
 
 SKILL = f".claude/skills/{SKILL_NAMES[0]}/SKILL.md"
@@ -479,6 +510,27 @@ BREAKS: dict[str, tuple[Callable[[Path], None], str, str, str]] = {
         "claude.okf-mcp",
         "okf's MCP server bundle in .mcp.json is not the one kmctl's package declares",
         f"take bundle out of .mcp.json, then {CLAUDE_FIX}",
+    ),
+    "kmctl-mcp": (
+        lambda r: _drop_server(r / ".mcp.json", "kmctl"),
+        "claude.kmctl-mcp",
+        "kmctl's MCP server kmctl is missing from .mcp.json",
+        CLAUDE_FIX,
+    ),
+    "kmctl-mcp-old-tag": (
+        lambda r: _edit(r / ".mcp.json", f"@{REF}#", "@v0.0.1#"),
+        "claude.kmctl-mcp",
+        (
+            "kmctl's MCP server kmctl in .mcp.json is not the one kmctl's package "
+            "declares at this release"
+        ),
+        f"take kmctl out of .mcp.json, then {CLAUDE_FIX}",
+    ),
+    "antigravity-kmctl-mcp": (
+        lambda r: _drop_server(r / ".agents" / "mcp_config.json", "kmctl"),
+        "antigravity.kmctl-mcp",
+        "kmctl's MCP server kmctl is missing from .agents/mcp_config.json",
+        antigravity.APM_FIX,
     ),
     "lock": (
         lambda r: (r / "apm.lock.yaml").unlink(),
@@ -701,7 +753,14 @@ def _user_install(s: Setup) -> None:
     """Install claude at user scope; the fake claude cannot add the MCP server, so write it."""
     _install(s, ("claude",), "--scope", "user")
     plugin.user_mcp_file().write_text(
-        json.dumps({"mcpServers": {plugin.MCP_NAME: plugin.okf_mcp_server()}})
+        json.dumps(
+            {
+                "mcpServers": {
+                    plugin.MCP_NAME: plugin.okf_mcp_server(),
+                    plugin.KMCTL_MCP_NAME: plugin.kmctl_mcp_server(),
+                }
+            }
+        )
     )
 
 

@@ -573,6 +573,45 @@ def okf_mcp_server() -> dict[str, object]:
     return {"type": "stdio", "command": "sh", "args": ["-c", okf_mcp_launcher()]}
 
 
+# kmctl's own MCP server ----------------------------------------------------------
+
+#: The name kmctl's package gives its own MCP server, ``kmctl mcp``.
+KMCTL_MCP_NAME = "kmctl"
+#: Where uvx builds ``kmctl mcp`` from, before the release tag.
+KMCTL_MCP_SOURCE = "git+https://github.com/JasperHG90/kmctl"
+
+
+def kmctl_mcp_server(ref: str | None = None) -> dict[str, object]:
+    """The MCP server entry kmctl's package declares for ``kmctl mcp``: uvx at release ``ref``.
+
+    ``ref`` is the release tag, by default this kmctl's (``package_ref``), so
+    the server runs the release the lock pins (ADR 0026). The package's
+    apm.yml declares the same command and args, which a test keeps equal.
+    """
+    tag = ref or package_ref()
+    return {
+        "command": "uvx",
+        "args": [
+            "--from",
+            f"{KMCTL_MCP_SOURCE}@{tag}{subdirectory_fragment(tag)}",
+            "kmctl",
+            "mcp",
+        ],
+    }
+
+
+def kmctl_server_current(server: object) -> bool:
+    """Whether a ``kmctl`` entry runs the command and args kmctl's package declares at this release.
+
+    Only those two count: APM adds keys such as ``type`` of its own.
+    """
+    want = kmctl_mcp_server()
+    return isinstance(server, dict) and (server.get("command"), server.get("args")) == (
+        want["command"],
+        want["args"],
+    )
+
+
 def is_okf_server(server: object) -> bool:
     """Whether an MCP server entry runs okf's server script."""
     if not isinstance(server, dict):

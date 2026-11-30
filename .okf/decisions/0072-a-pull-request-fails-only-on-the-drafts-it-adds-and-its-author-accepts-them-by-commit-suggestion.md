@@ -39,10 +39,6 @@ Also rejected: failing on a base draft the branch edits, because `kmctl mv`
 rewrites links inside drafts it did not add, and a draft already on `main`
 must never fail another person's pull request.
 
-Supersedes the draft check of [ADR 0050](0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md),
-which [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md) kept,
-because ADR 0050 rejected checking only a branch's drafts.
-
 ## Consequences
 
 - `kmctl check --no-drafts --base REF` fails only on added drafts and, when
@@ -54,3 +50,7 @@ because ADR 0050 rejected checking only a branch's drafts.
   `kmctl decision accept` writes, and is addressed to the pull request's
   author alone, since it names them; a fork or a bot gets a notice and nothing.
 - Drafts already on `main` are accepted or dropped with the CLI.
+
+## Supersedes
+
+- The draft check of [ADR 0050](0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md): ADR 0050 rejected checking only a branch's drafts, and [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md) kept that check.
