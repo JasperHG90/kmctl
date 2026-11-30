@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-quality",
-  "plan_hash": "5212b3984e1c80412f86f7983366ebfe009504d88f0075e602ef3c1c53b6f802",
+  "plan_hash": "c77410447000b29edc818df420c67e2dd17d2ae08361ec116c992cb5224994ea",
   "problems": [
     {
       "id": "P1",
@@ -82,10 +82,10 @@
       "touches": [
         "new:.okf/prototypes/decision-quality/scripts/run_arm.py",
         "tests/test_decision_quality_prototype.py",
-        "new:.okf/prototypes/decision-quality/results/baseline/context.md",
+        "new:.okf/prototypes/decision-quality/results/baseline/context.md.txt",
         "new:.okf/prototypes/decision-quality/results/baseline/records.jsonl"
       ],
-      "checked_by": "`new:.okf/prototypes/decision-quality/results/baseline/context.md` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)",
+      "checked_by": "`new:.okf/prototypes/decision-quality/results/baseline/context.md.txt` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)",
       "seen_by": "operator"
     },
     {
