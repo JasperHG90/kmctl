@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-drop-summary-ack",
-  "stage": "building",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 1,
   "review_rounds": 0,
@@ -123,8 +123,14 @@
       "to": "building",
       "at": "2026-11-30T17:25:11+00:00",
       "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-30T17:51:24+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T17:51:17+00:00"
+  "at": "2026-11-30T17:51:24+00:00"
 }
