@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-thin-cli",
-  "plan_hash": "20d0c9223209222843b2eea20c9b09bc40999f93ea243813b9dadeb70afbc819",
+  "plan_hash": "577f7d688cecf9f55919e9d2873ca601e7fda605a17eede13500c22c68e28bf8",
   "problems": [
     {
       "id": "P1",
