@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-accept-by-suggestion",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 2,
@@ -32,7 +32,7 @@
   "split": "j-20261130T133224+0000-f550d99f",
   "split_plan_hash": "b7793495f77a504e54a35da19a64b97618b449a83a2479a4aa05997c8e899bb3",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "942368f89c13c8dbaec7baab6efd977c1271011e",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -168,8 +168,14 @@
       "to": "verifying",
       "at": "2026-11-30T20:26:20+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T20:51:15+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T20:33:34+00:00"
+  "at": "2026-11-30T20:51:15+00:00"
 }
