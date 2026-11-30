@@ -6,12 +6,12 @@ tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-30T13:43:12+00:00'
+  at: '2026-11-30T23:38:12+00:00'
 slug: kmctl-thin-cli
 signoff:
   signer: delegated:jasperginn@gmail.com/claude-opus-5-5
-  hash: 87986cde90ce3e1fec9959fece138f933b521e2c20aed77cc46c11081e1bb4a8
-  at: '2026-11-30T13:43:12+00:00'
+  hash: 7586803fa7a9b7a20293f3efc290666420b24121f65cc187bebcf358b0b0435d
+  at: '2026-11-30T23:38:12+00:00'
 verified: null
 ---
 
@@ -25,8 +25,8 @@ Rows: rows.json; the fields each row takes: loopctl schema eval-rows.
   Fails when: the grep test finds any removed verb named as a command, the briefing budget test fails, or the clash message names kmctl mv
 - r4: kmctl plugin patch is gone: no .agents/plugins/kmctl/ is written and the package ships no agy Stop wrapper; kmctl update removes APM's broken okf Stop handler from .agents/hooks.json and nothing else, and removes what patch left (.agents/plugins/kmctl/, the OpenCode files) and nothing else; its help names the drop condition; doctor reports the handler when present; the starter's install and install-frozen recipes run apm install then kmctl update.
   Fails when: any of those tests fails, or the starter still names plugin patch
-- r5: OpenCode is no longer a target: opencode.py and its test are gone, HARNESSES is claude and antigravity, and kmctl's src, docs, starter and README name no OpenCode.
-  Fails when: packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, or a grep finds OpenCode in kmctl's src, docs/, starter/ or packages/kmctl/README.md
+- r5: OpenCode is no longer a target: opencode.py and its test are gone, HARNESSES is claude and antigravity, and kmctl's docs, starter and README name no OpenCode; in kmctl's src only the update tidy step (plugin.py) and the kmctl update help that describes it name OpenCode, because r4 requires update to remove the OpenCode files an older plugin patch left
+  Fails when: packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, a grep finds OpenCode in docs/, starter/ or packages/kmctl/README.md, or a src file other than plugin.py and __init__.py names it
 - r6: The shipped skills call the MCP tools; in Antigravity, which has no kmctl-auditor agent, the audit skill does its review step itself; the knowledge rules name the MCP tools, kmctl accept and the decisions tool; the Antigravity rule copy is in sync.
   Fails when: a skill test fails, the audit skill does not name both paths, or the sync check fails
 - r7 (judgment): Each changed skill's evals are rerun through skill-creator with results recorded beside the old ones, including a by-hand agy run of the audit skill; a decision record, the manifesto and the overview diagram describe the thin CLI and the MCP tools, and every verb in the diagram's Depicts list resolves to a kept CLI verb or an MCP tool.

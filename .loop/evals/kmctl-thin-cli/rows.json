@@ -27,9 +27,9 @@
     },
     {
       "id": "r5",
-      "behavior": "OpenCode is no longer a target: opencode.py and its test are gone, HARNESSES is claude and antigravity, and kmctl's src, docs, starter and README name no OpenCode.",
-      "fails_when": "packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, or a grep finds OpenCode in kmctl's src, docs/, starter/ or packages/kmctl/README.md",
-      "command": "test ! -f packages/kmctl/src/kmctl/opencode.py && ! grep -rniI 'opencode' packages/kmctl/src/kmctl/ docs/ starter/ packages/kmctl/README.md --exclude='kmaudit-*' && uv run pytest -q packages/kmctl/tests/test_plugin.py -k 'harnesses'"
+      "behavior": "OpenCode is no longer a target: opencode.py and its test are gone, HARNESSES is claude and antigravity, and kmctl's docs, starter and README name no OpenCode; in kmctl's src only the update tidy step (plugin.py) and the kmctl update help that describes it name OpenCode, because r4 requires update to remove the OpenCode files an older plugin patch left",
+      "fails_when": "packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, a grep finds OpenCode in docs/, starter/ or packages/kmctl/README.md, or a src file other than plugin.py and __init__.py names it",
+      "command": "test ! -f packages/kmctl/src/kmctl/opencode.py && ! grep -rniI 'opencode' docs/ starter/ packages/kmctl/README.md --exclude='kmaudit-*' && ! grep -rliI 'opencode' packages/kmctl/src/kmctl/ | grep -vE '/(plugin|__init__)\\.py$' && uv run pytest -q packages/kmctl/tests/test_plugin.py -k 'harnesses'"
     },
     {
       "id": "r6",

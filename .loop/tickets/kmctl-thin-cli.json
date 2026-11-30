@@ -22,8 +22,8 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "87986cde90ce3e1fec9959fece138f933b521e2c20aed77cc46c11081e1bb4a8",
-    "at": "2026-11-30T13:43:12+00:00"
+    "hash": "7586803fa7a9b7a20293f3efc290666420b24121f65cc187bebcf358b0b0435d",
+    "at": "2026-11-30T23:38:12+00:00"
   },
   "delegation": null,
   "budget_base": null,
@@ -58,9 +58,9 @@
     },
     {
       "id": "r5",
-      "behavior": "OpenCode is no longer a target: opencode.py and its test are gone, HARNESSES is claude and antigravity, and kmctl's src, docs, starter and README name no OpenCode.",
-      "fails_when": "packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, or a grep finds OpenCode in kmctl's src, docs/, starter/ or packages/kmctl/README.md",
-      "command": "test ! -f packages/kmctl/src/kmctl/opencode.py && ! grep -rniI 'opencode' packages/kmctl/src/kmctl/ docs/ starter/ packages/kmctl/README.md --exclude='kmaudit-*' && uv run pytest -q packages/kmctl/tests/test_plugin.py -k 'harnesses'",
+      "behavior": "OpenCode is no longer a target: opencode.py and its test are gone, HARNESSES is claude and antigravity, and kmctl's docs, starter and README name no OpenCode; in kmctl's src only the update tidy step (plugin.py) and the kmctl update help that describes it name OpenCode, because r4 requires update to remove the OpenCode files an older plugin patch left",
+      "fails_when": "packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, a grep finds OpenCode in docs/, starter/ or packages/kmctl/README.md, or a src file other than plugin.py and __init__.py names it",
+      "command": "test ! -f packages/kmctl/src/kmctl/opencode.py && ! grep -rniI 'opencode' docs/ starter/ packages/kmctl/README.md --exclude='kmaudit-*' && ! grep -rliI 'opencode' packages/kmctl/src/kmctl/ | grep -vE '/(plugin|__init__)\\.py$' && uv run pytest -q packages/kmctl/tests/test_plugin.py -k 'harnesses'",
       "judgment": false
     },
     {
@@ -78,7 +78,24 @@
       "judgment": true
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "r5 grep contradicted r4: kmctl update must remove the OpenCode files an older plugin patch left, so its tidy code and help name OpenCode; r5 now excludes plugin.py and __init__.py only",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r5": [
+            "behavior",
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-11-30T23:38:12+00:00"
+    }
+  ],
   "accepted_risks": [
     {
       "risk_hash": "4f82750a20ea99d89d9b8c015a08e5e0771a19dd8eff045d5edbb4c4b4bb0200",
@@ -139,5 +156,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T23:01:16+00:00"
+  "at": "2026-11-30T23:38:12+00:00"
 }
