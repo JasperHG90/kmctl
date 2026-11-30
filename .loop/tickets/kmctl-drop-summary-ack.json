@@ -3,7 +3,7 @@
   "slug": "kmctl-drop-summary-ack",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -28,8 +28,27 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
-  "plan_hash": "88141bd5f25ecb88ad1ce44e19b705f7d484f96de2cd2a188edc449e9dffa776",
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "504dc0e5c486ad0f2a309f235adf9bd36dd20a8994dbc23289ffc61f547d2481",
+    "started_at": "2026-11-30T13:17:54+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
+  "plan_hash": "504dc0e5c486ad0f2a309f235adf9bd36dd20a8994dbc23289ffc61f547d2481",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [
@@ -46,5 +65,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:16:07+00:00"
+  "at": "2026-11-30T13:17:54+00:00"
 }
