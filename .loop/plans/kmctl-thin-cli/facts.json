@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-thin-cli",
-  "plan_hash": "6537a2692da2146bb046aba7044442cc1e7736a42b33043d2b0ef00bcde42446",
+  "plan_hash": "f3fb32690beb5360b9bac9b33e2234939297397a1851fd7894244e0d637666d3",
   "problems": [
     {
       "id": "P1",
@@ -154,7 +154,7 @@
         "tests/test_audit.py",
         "packages/kmctl/tests/test_decision_gaps_skill.py"
       ],
-      "checked_by": "the skill tests updated, and each changed skill's evals rerun through skill-creator with the results recorded beside the old ones",
+      "checked_by": "the skill tests updated; the audit skill says that where no `kmctl-auditor` agent exists (Antigravity) it does the review step itself with the review skill's text and read-only tools, and a test in `tests/test_audit.py` checks the skill names both paths, with an eval note recording a by-hand agy run of the audit skill; and each changed skill's evals rerun through skill-creator with the results recorded beside the old ones",
       "seen_by": "operator"
     },
     {
@@ -214,7 +214,7 @@
     },
     {
       "id": "O8",
-      "change": "`kmctl plugin patch` is gone, and `kmctl update` takes out APM's broken okf Stop handler for agy",
+      "change": "`kmctl plugin patch` is gone, and `kmctl update` follows `apm install`, takes out APM's broken okf Stop handler for agy and removes what patch left",
       "kind": "behaviour",
       "goal": "G3",
       "goal_index": 2,
@@ -229,13 +229,15 @@
         "packages/kmctl/src/kmctl/scaffold.py",
         "packages/kmctl/src/kmctl/__init__.py",
         "packages/kmctl/apm/antigravity/.apm/hooks/hooks.json",
+        "starter/justfile.jinja",
+        "packages/kmctl/tests/test_starter.py",
         "packages/kmctl/tests/test_plugin_patch.py",
         "packages/kmctl/tests/test_plugin.py",
         "packages/kmctl/tests/test_antigravity.py",
         "packages/kmctl/tests/test_doctor.py",
         "packages/kmctl/tests/test_init.py"
       ],
-      "checked_by": "tests that `kmctl plugin` exits 2 with No such command; that no `.agents/plugins/kmctl/` is written and the package ships no agy Stop wrapper; that `kmctl update` on an install whose .agents/hooks.json holds APM's okf Stop handler removes that handler and nothing else, and its help names the drop condition; that doctor reports the handler when present; and that `drop_old_hook`, `remove_old_plugin`, the old-entry refusal and doctor's old-plugin check are gone (spike:kmctl-thin-cli/2)",
+      "checked_by": "tests that `kmctl plugin` exits 2 with No such command; that no `.agents/plugins/kmctl/` is written and the package ships no agy Stop wrapper; that `kmctl update` on an install whose .agents/hooks.json holds APM's okf Stop handler removes that handler and nothing else, and its help names the drop condition; that doctor reports the handler when present; that `kmctl update` on an install holding `.agents/plugins/kmctl/` and the OpenCode files an older kmctl wrote removes them and nothing else; that the starter's `install` and `install-frozen` recipes run `apm install` then `kmctl update` and name no `plugin patch`; and that `drop_old_hook`, `remove_old_plugin`, the old-entry refusal and doctor's old-plugin check are gone (spike:kmctl-thin-cli/2)",
       "seen_by": "operator"
     },
     {
@@ -323,7 +325,7 @@
       "touches": [
         "packages/kmctl/tests/test_help.py"
       ],
-      "checked_by": "the test itself, run before the change (about 300 hits) and after (0)",
+      "checked_by": "the test itself, whose removed verbs include `plugin patch`, run before the change (about 300 hits) and after (0)",
       "seen_by": "nobody"
     }
   ]

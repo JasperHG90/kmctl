@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-briefing-ci-explainer",
-  "stage": "planning",
+  "stage": "ready",
   "attempts": 0,
-  "plan_rounds": 1,
+  "plan_rounds": 2,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -20,19 +20,66 @@
   "worktree": null,
   "branch": null,
   "stamps": [],
-  "signoff": null,
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "5243bfdc66b98f8e525dcb066a92f74a71b2375eb7ae6e398267feb7ac2a07c1",
+    "at": "2026-11-30T13:42:08+00:00"
+  },
   "delegation": null,
   "budget_base": null,
-  "signed_rows": [],
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "The session briefing shows no due count, in text or --json, and briefing.py no longer calls review_due; the briefing stays under its 500-token budget, and its help, HOOK_DESCRIPTION and the Claude Code hooks.json description say nothing about what is due, with HOOK_DESCRIPTION still equal to the hooks.json description.",
+      "fails_when": "the briefing's state line or --json carries a due count, briefing.py imports or calls review_due, the token budget test fails, or the help, HOOK_DESCRIPTION or hooks.json mention what is due or disagree",
+      "command": "uv run pytest -q packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_plugin.py -k 'due or token_budget or hook_description'",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "The CI action's checks mode runs kmctl check alone: on a repository with a due concept it passes and writes no review due section, on a pull request and on a push; it keeps the full-history and base-branch fetch that later --base checks need.",
+      "fails_when": "knowledge-ci.sh runs kmctl review due, writes a review due section, fails on a due concept, or drops the history or base fetch",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py -k 'review_due or checks_mode'",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "action.yml's description, the starter's workflow comment, the manifesto, the overview diagram, the docs and the package README no longer say the briefing or the CI action shows what is due.",
+      "fails_when": "a grep over action.yml, starter/, .okf/manifesto.md, .okf/architecture/overview.md, docs/ and packages/kmctl/README.md finds a sentence saying the briefing or CI shows what is due, or test_docs fails",
+      "command": "! grep -rniE '(briefing|ci|action)[^.]*(shows|lists|reports)[^.]*(what is due|due for review|review due)' action.yml starter/ .okf/manifesto.md .okf/architecture/overview.md docs/ packages/kmctl/README.md && uv run pytest -q packages/kmctl/tests/test_docs.py",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "An explainer page, docs/explanation/what-you-do-and-when.md, walks what a user does and when: nothing at session start; the agent writes pages and draft decisions; the person accepts each draft once; CI checks structure and drafts left on a ready pull request; merge; any time later, ask the agent what is due for review, with no CLI verb named for that step. Every kmctl verb it names exists in kmctl --help, and the folder index lists it.",
+      "fails_when": "the page is missing, skips a step, names a CLI verb for the review-due step, names a kmctl verb missing from kmctl --help, or kmctl check reports the index stale",
+      "command": "test -f docs/explanation/what-you-do-and-when.md && uv run pytest -q packages/kmctl/tests/test_docs.py -k 'explainer' && uv run kmctl check",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "A new decision record supersedes ADR 0029, keeps its one-hook rule (I1), and says CI runs kmctl check alone while audits stay report-only; every id in the overview diagram's Depicts section resolves.",
+      "fails_when": "the record is missing, ADR 0029 is not superseded, I1 is dropped, or a Depicts id does not resolve",
+      "command": null,
+      "judgment": true
+    },
+    {
+      "id": "r6",
+      "behavior": "The explainer reads as plain language for a person who has never used kmctl: short, in the order things happen, with no jargon.",
+      "fails_when": "the reviewer finds a step a new user could not act on, or jargon a plain word would replace",
+      "command": null,
+      "judgment": true
+    }
+  ],
   "resigns": [],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
   "round": {
     "kind": "plan",
-    "n": 1,
-    "binds": "9229f75aa02a437465eae04004245f5ac5a219db87db69c4d89c35884f942c0e",
-    "started_at": "2026-11-30T13:17:59+00:00",
+    "n": 2,
+    "binds": "acb5f9a1e075286c29159718d51565ff044351bf14126f64a0acf68c6ba9ef60",
+    "started_at": "2026-11-30T13:38:26+00:00",
     "passes": [
       "plan-reviewer"
     ],
@@ -46,9 +93,9 @@
     "chosen": {},
     "skipped": [],
     "closed": true,
-    "outcome": "fail"
+    "outcome": "pass"
   },
-  "plan_hash": "9229f75aa02a437465eae04004245f5ac5a219db87db69c4d89c35884f942c0e",
+  "plan_hash": "acb5f9a1e075286c29159718d51565ff044351bf14126f64a0acf68c6ba9ef60",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [
@@ -63,8 +110,14 @@
       "to": "planning",
       "at": "2026-11-30T13:12:18+00:00",
       "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-30T13:41:25+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:30:46+00:00"
+  "at": "2026-11-30T13:42:08+00:00"
 }

@@ -338,11 +338,11 @@ def test_system_prompt_names_the_repo_and_no_shell(repo: Path, tmp_path: Path) -
     assert "Report only" in rec.instructions
 
 
-def test_prompt_names_draft_verify_and_summary_ack() -> None:
+def test_prompt_names_draft_and_summary_ack_and_no_kmctl_verify() -> None:
     text = agent.PROMPT.read_text()
 
     assert "kmctl new decision --draft" in text
-    assert re.search(r"kmctl verify ID .*--by human:", text, re.DOTALL)
+    assert "kmctl verify" not in text
     assert "kmctl summary ack" in text
 
 
@@ -841,8 +841,7 @@ def test_render_is_compact_on_a_live_report() -> None:
         assert finding.fix not in visible
         for cite in finding.contradicted_by:
             assert f"`{cite}`" in folded and cite not in visible
-    assert "kmctl verify .okf/decisions/0025-" in folded
-    assert "kmctl verify" not in visible.replace("see `kmctl verify` below", "")
+    assert "kmctl verify" not in markdown
 
 
 def test_render_names_pages_short() -> None:
@@ -916,7 +915,7 @@ def test_render_short_names_keep_abbreviations_and_folders() -> None:
 
 
 def test_render_empty_and_all_hold_reports() -> None:
-    """An empty report has no holds line or verify command; an all-hold one names them all."""
+    """An empty report has no holds line; an all-hold one names them all and offers no kmctl verify."""
     empty = agent.render(
         agent.Report(summary="Nothing in scope.", checked=[], findings=[])
     )
@@ -934,10 +933,7 @@ def test_render_empty_and_all_hold_reports() -> None:
     )
     assert held.startswith("**All 2 pages hold**\n")
     assert "Still hold: ADR 0001, b." in held
-    assert (
-        "kmctl verify .okf/decisions/0001-a.md docs/how-to/b.md --by human:<you>"
-        in held
-    )
+    assert "kmctl verify" not in held
     assert "\n\n\n" not in held
 
 
@@ -2156,3 +2152,26 @@ def test_a_page_in_scope_needs_no_reason(repo: Path, tmp_path: Path) -> None:
     assert _main(repo, tmp_path, FunctionModel(rec)) == 0
 
     assert rec.retries == []
+
+
+def test_render_offers_no_kmctl_verify() -> None:
+    """The PR comment lists the pages that hold and offers no kmctl verify command (ADR 0067)."""
+    live = agent.render(agent.Report.model_validate_json(FIXTURE.read_text()))
+    held = agent.render(
+        agent.Report(
+            summary="It holds.",
+            checked=[
+                agent.Checked(
+                    subject=".okf/decisions/0001-a.md",
+                    against="src/app.py",
+                    evidence=[],
+                )
+            ],
+            findings=[],
+        )
+    )
+
+    assert "Still hold: ADR 0001." in held
+    for markdown in (live, held):
+        assert "kmctl verify" not in markdown
+        assert "--by human:" not in markdown

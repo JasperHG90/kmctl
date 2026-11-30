@@ -112,11 +112,14 @@ without one. With no checkbox, so nothing on it can contradict the
 Accept button. Only the `accept` action writes; `decline` and `cancel`
 (what a headless Claude Code sends) write nothing and say so. A client
 that did not declare the `elicitation` capability gets a refusal naming
-`kmctl accept` for a person at a terminal, never a silent accept. The
+`kmctl decision accept N` for a person at a terminal, never a silent accept. The
 agent passes the decision number and nothing else: the tool takes no
 identity argument. The result names what it wrote: the file, the new
 status and the `verified` entry. The okf-bundle rule tells agents to
-accept through this tool and never to run `kmctl accept` for the person.
+accept through this tool and never to run the CLI accept verb for the person.
+Every message this ticket ships names the verb as it exists when it merges,
+`kmctl decision accept N`; `kmctl-thin-cli` renames it to `kmctl accept N`
+and updates these messages with it (review finding p3, plan round 2).
 Measured over this repository's history: all 12 `Accepted decisions/...`
 lines in `.okf/log.md` landed in commits co-authored by Claude (`git log
 -G` on the log line, then the commit's `Co-Authored-By`), so every
@@ -125,18 +128,27 @@ person agreed.
 
 **Without a dialog.** Antigravity (agy) gets the same server and tools.
 The operator ran the elicitation prototype in an interactive agy 1.5.20
-session (`.okf/prototypes/mcp-elicitation/` (its README)): agy declares the
-`elicitation` capability (`form` and `url`), then answers `cancel` about
-1 ms later without showing a dialog. So two cases need a clear answer:
+session (the Antigravity section of
+`.okf/prototypes/mcp-elicitation/README.md`, and its event log
+events-agy.jsonl in the same folder, not yet tracked): agy declares the
+`elicitation` capability (`form` and `url`), asks twice, and the server
+receives `cancel` 1 ms after the second ask, with no dialog shown. The
+tool's result reached the agent, which reported `action=cancel data=None`
+to the person. So agy calls the tool back with `cancel`, and the message O6
+returns on a cancel reaches the agent. As a second route that does not rely
+on that answer, the `accept` tool's description and the server's
+instructions name the other ways to accept (`kmctl decision accept N`, and the
+suggestion on the pull request), so an agent knows them before it calls.
+So two cases need a clear answer:
 
 - A client that does not declare the capability gets a refusal from
   `accept` that tells the agent to point the person at the CLI's accept
-  verb with the number (`kmctl accept NUMBER` once `kmctl-thin-cli`
-  names it so) or at the suggestion the CI action posts on the pull request
+  verb with the number (`kmctl decision accept N` today; `kmctl-thin-cli`
+  renames it to `kmctl accept N`) or at the suggestion the CI action posts on the pull request
   (`kmctl-accept-by-suggestion`).
 - A `cancel` answer, which is what agy sends, gets a result that says
   "nothing was written; if you saw no dialog, your client cannot show one:
-  run `kmctl accept N` or commit the suggestion on the pull request", with
+  run `kmctl decision accept N` or commit the suggestion on the pull request", with
   the number filled in.
 
 Every other tool works the same in both harnesses. The docs carry a
@@ -171,7 +183,9 @@ Stop hook is added.
 
 **Docs and records.** A reference page lists every tool, its inputs and
 what it returns. The explainer page `kmctl-briefing-ci-explainer` writes on when to
-do what gains "the agent asks you in a dialog" for accepting a decision.
+do what gains "the agent asks you in a dialog" for accepting a decision,
+and its "ask your agent what is due for review" step names the `review_due`
+tool once it exists.
 The install how-to says APM installs the server and doctor checks it, and
 the reference page and the explainer carry a warning callout for
 Antigravity users: no dialog there, accept with the CLI or the pull
@@ -248,7 +262,7 @@ and the same two routes.
 - fixes: P2
 - needs: O2
 - touches: `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/tests/test_mcp.py`
-- checked by: a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does: the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain "nothing was written"
+- checked by: a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does (the Antigravity section of `.okf/prototypes/mcp-elicitation/README.md`): the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain "nothing was written"; a test that the `accept` tool's description and the server's instructions name `kmctl decision accept N` (a verb `kmctl --help` lists when this ticket merges) and the pull request suggestion
 - seen by: operator
 
 ### O7: The decisions tool lists decision records and names the accept routes for each draft
@@ -274,10 +288,11 @@ and the same two routes.
 - goal: G1
 - fixes: P1
 - needs: O1, O2, O3, O5, O6, O7, O8
-- touches: `new:docs/reference/mcp-tools.md`, `docs/reference/README.md`, `docs/explanation/*.md`, `docs/how-to/install-kmctl-with-apm.md`, `packages/kmctl/README.md`, `new:.okf/decisions/0064-agents-drive-kmctl-through-its-mcp-server.md`, `.okf/decisions/index.md`, `.okf/manifesto.md`, `.okf/architecture/overview.md`
-- checked by: `kmctl check` passes; a docs test that every tool the server lists appears in the reference page; the explainer page names the dialog for accepting a decision; the reference page and the explainer carry the Antigravity warning (no dialog; use the CLI or the pull request suggestion); the overview's Depicts list names `kmctl mcp` and `mcp_server.py` and every id in it resolves
+- touches: `new:docs/reference/mcp-tools.md`, `docs/reference/README.md`, `docs/explanation/*.md`, `docs/how-to/install-kmctl-with-apm.md`, `packages/kmctl/README.md`, `new:.okf/decisions/0067-agents-drive-kmctl-through-its-mcp-server.md`, `.okf/decisions/index.md`, `.okf/manifesto.md`, `.okf/architecture/overview.md`
+- checked by: `kmctl check` passes; the new decision record takes the next free number, picked at build time with `kmctl new decision` (0064 and 0065 are taken, and earlier tickets in the epic add records, so 0067 in touches is a placeholder); a docs test that every tool the server lists appears in the reference page; the explainer page names the dialog for accepting a decision; the reference page and the explainer carry the Antigravity warning (no dialog; use the CLI or the pull request suggestion); the overview's Depicts list names `kmctl mcp` and `mcp_server.py` and every id in it resolves
 - seen by: operator
 
 ## Could invalidate this plan
 
 - Antigravity (agy) may not show an elicitation dialog. Settled by the operator's run of the prototype in agy 1.5.20 (`.okf/prototypes/mcp-elicitation/` (its README)): agy declares the capability and answers `cancel` about 1 ms later with no dialog. The plan takes that as a warning, not a blocker: O6 makes a cancelled accept name the CLI and the pull request suggestion, and the docs warn Antigravity users.
+- agy 1.5.20 may not start a server declared in a project's .agents/mcp_config.json as `uvx --from git+https://github.com/JasperHG90/kmctl@REF#subdirectory=packages/kmctl kmctl mcp`, or may not offer its tools to the agent. This ticket moves the handoff skill to the `new` tool, so an Antigravity user without the server loses /handoff, and `kmctl-thin-cli` removes the CLI verbs on the strength of it. The apm-hands-back/2 spike shows agy 1.4.0 starting okf's server from that file, not a uvx git server. Settled by spike:kmctl-mcp-server/1: agy 1.5.20 started kmaudit's uvx git+ server from a project's .agents/mcp_config.json and offered all 11 of its tools to the agent, and the operator's interactive run in a scratch project whose .agents/mcp_config.json starts kmaudit's server the same way (`uvx --from git+https://github.com/JasperHG90/kmctl@kmaudit-v0.1.0#subdirectory=packages/kmaudit kmaudit mcp`): agy starts it and the agent lists and calls its tools. If agy does not, the server ships for Claude Code only and the handoff skill keeps its CLI path in Antigravity.

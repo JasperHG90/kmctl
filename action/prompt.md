@@ -43,9 +43,9 @@ and folds the rest away:
 - each finding: title in a few words, summary in one sentence, fix in one
   sentence.
 
-Never run `kmctl verify ID ID ... --by human:<their id>` yourself, and never
-claim a page was verified; the comment offers that command for the pages
-that hold, for the author to run once they have read them.
+Never claim a page was verified: only a person who accepts a decision
+writes a `verified` entry. The comment lists the pages that hold, for the
+author to read.
 
 You may add a page the change affects though its sources do not name a
 changed file. Give it a checked entry whose added_because says why the

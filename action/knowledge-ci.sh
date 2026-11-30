@@ -50,6 +50,21 @@ case "$summary_mode" in
     ;;
 esac
 
+# On a pull request, GITHUB_BASE_REF names the base branch. A checkout with
+# fetch-depth: 0 already has origin/BASE; fetch it only when it is missing,
+# since a fetch fails in a private repository checked out with
+# persist-credentials: false. kmctl check --base then fails a new decision
+# whose number the base gives to another file, naming the kmctl mv that fixes it.
+base_ref="origin/${GITHUB_BASE_REF:-}"
+has_base=false
+if [ -n "${GITHUB_BASE_REF:-}" ] && {
+  git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null ||
+    git fetch --quiet origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$base_ref" 2>/dev/null
+}; then
+  has_base=true
+  check_args+=(--base "$base_ref")
+fi
+
 {
   echo "## kmctl check"
   echo
@@ -74,20 +89,13 @@ if [ "$check_status" -ne 0 ]; then
 fi
 
 # On a pull request, first the pages this pull request made due: the ones to
-# read before review (ADR 0055). GITHUB_BASE_REF names the base branch. A
-# checkout with fetch-depth: 0 already has origin/BASE; fetch it only when it
-# is missing, since a fetch fails in a private repository checked out with
-# persist-credentials: false.
-base_ref="origin/${GITHUB_BASE_REF:-}"
-if [ -n "${GITHUB_BASE_REF:-}" ] && {
-  git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null ||
-    git fetch --quiet origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$base_ref" 2>/dev/null
-}; then
+# read before review (ADR 0055).
+if [ "$has_base" = true ]; then
   {
     echo
     echo "## Pages this pull request made due"
     echo
-    echo "Read each one; a person who checked them runs kmctl verify ID ID ... --by human:<id>."
+    echo "Read each one before review; an edit that brings a page up to date takes it off the list."
     echo
     echo '```'
   } >> "$summary"

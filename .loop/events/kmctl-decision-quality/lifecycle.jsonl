@@ -9,3 +9,18 @@
 {"at": "2026-11-30T13:30:32+00:00", "dispatched_at": "2026-11-30T13:29:06+00:00", "kind": "round-close", "n": 3, "outcome": "pass", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-11-30T13:30:07+00:00"}}
 {"at": "2026-11-30T13:30:53+00:00", "by": "advance", "from": "planning", "kind": "transition", "schema_version": "1.0", "to": "ready"}
 {"at": "2026-11-30T13:31:35+00:00", "grant": "g13", "hash": "f2920d72c96a8e5bbbcb9962fc3e11c51b37588eb6c1c44e062aafd803e3e87a", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}
+{"at": "2026-11-30T13:32:46+00:00", "by": "advance", "from": "ready", "kind": "transition", "schema_version": "1.0", "to": "building"}
+{"at": "2026-11-30T17:00:26+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "building"}
+{"at": "2026-11-30T17:05:37+00:00", "by": "advance", "from": "building", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
+{"at": "2026-11-30T17:05:39+00:00", "binds": "777f28fb4118bdf14d209baa9a4f005a6993482f248a3c47d47de221daaf704c", "kind": "round-start", "n": 1, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "f26529e3335858db453985373b40ddfe6890e9e6"}
+{"at": "2026-11-30T17:15:23+00:00", "diff": {"added": [], "changed": {"r1": ["behavior"], "r6": ["behavior", "fails_when"]}, "removed": []}, "grant": "g13", "hash": "6f1776f4ec44df4ef2d260a2eded29eadf3f3920a3c9f6d338131ae3c205f8c9", "kind": "signoff", "reason": "The operator, leaving, told Claude on 2026-11-30 to 'Finish the rest and label it yourself'; r6 now accepts a marked delegated (4), and r1 names select_units.py", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}
+{"at": "2026-11-30T17:36:16+00:00", "dispatched_at": "2026-11-30T17:05:39+00:00", "kind": "round-close", "n": 1, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-30T17:12:53+00:00"}}
+{"at": "2026-11-30T17:44:15+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "verifying"}
+{"at": "2026-11-30T17:44:22+00:00", "binds": "ec1ffa88c6c72f766f3f1c1e99c949c7ee749bf6a2795a909eb8292c83fbdb0d", "kind": "round-start", "n": 2, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "532ab8bb26b9b4641cb18bd0ebaf44438e24178c"}
+{"at": "2026-11-30T17:51:19+00:00", "by": "review close", "from": "verifying", "kind": "transition", "schema_version": "1.0", "to": "fixing"}
+{"at": "2026-11-30T17:51:19+00:00", "dispatched_at": "2026-11-30T17:44:22+00:00", "kind": "round-close", "n": 2, "outcome": "fail", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-30T17:50:51+00:00"}}
+{"at": "2026-11-30T17:58:56+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "fixing"}
+{"at": "2026-11-30T17:59:08+00:00", "by": "review fixed", "from": "fixing", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
+{"at": "2026-11-30T17:59:10+00:00", "binds": "02342a6f00508312d6684e0907439e994f8452d360b8c1b2bfabcfb771a7c357", "kind": "round-start", "n": 3, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "186be2e626dff995245cefc5a8d1fb056331f4eb"}
+{"at": "2026-11-30T18:06:09+00:00", "dispatched_at": "2026-11-30T17:59:10+00:00", "kind": "round-close", "n": 3, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-30T18:05:54+00:00"}}
+{"at": "2026-11-30T18:06:27+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "ddb38c47fb4d0be3c44ce17863cf6913e722f59f"}

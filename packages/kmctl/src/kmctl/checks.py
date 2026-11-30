@@ -9,8 +9,9 @@ The index format, which every kmctl verb that writes an index follows:
   is left alone with a warning and checked like any index.
   docs/README.md links each of those folders (a warning when it does not)
   and indexes every other page under docs/. Each .okf/ section's index.md
-  indexes the concepts in that section; .okf/index.md indexes the sections
-  and any concept at the bundle root.
+  indexes the concepts in that section, and ``kmctl check --fix`` writes it
+  from their front matter (``section_index``); .okf/index.md indexes the
+  sections and any concept at the bundle root.
 - A docs/ page may carry front matter: ``description``, ``stale_after``,
   ``verified`` and ``sources``, the OKF v0.2 fields of those names (check
   name ``front-matter``). Each one present must have its OKF shape.
@@ -26,6 +27,10 @@ The index format, which every kmctl verb that writes an index follows:
   ``#`` heading starts with ``ADR`` and a number must carry its file's
   number (check name ``decision``). The decisions index's entry for a record
   reads the record's title, or just ``ADR NNNN`` (check name ``index``).
+  Two records with one number fail, and the finding names the ``kmctl mv``
+  that renumbers one; with ``--base REF`` (``run_checks(base=REF)``) it is
+  the record REF lacks, also before REF is merged in, when the branch added
+  the number since it split from REF.
 - Every folder directly under .okf/prototypes/ is a prototype and needs a
   README.md (check name ``prototype``).
 - Every link in docs/ and .okf/ must resolve (check name ``link``), links
@@ -44,12 +49,13 @@ The index format, which every kmctl verb that writes an index follows:
 """
 
 import re
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 from urllib.parse import unquote
 
-from kmctl.concepts import link_text
+from kmctl.concepts import index_entry, link_text
 from kmctl.docs_index import (
     FOLDER_TITLES,
     diataxis_folders,
@@ -57,7 +63,7 @@ from kmctl.docs_index import (
     folder_pages,
     is_generated,
 )
-from kmctl.kinds import DRAFT
+from kmctl.kinds import DEPRECATED, DRAFT
 from kmctl.okf import (
     BadFrontMatter,
     as_datetime,
@@ -78,6 +84,11 @@ _REF_DEF = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:\s*(<[^<>\n]*>(?=\s|$)|[^<\s]\S*
 _CODE_SPAN = re.compile(r"`[^`]*`")
 _RECORD = re.compile(r"(\d{4,})-.+\.md")
 _ADR = re.compile(r"ADR (\d+)\b")
+#: A line git writes around a merge conflict.
+_CONFLICT = re.compile(r"^(<{7}|={7}|>{7}|\|{7})(\s|$)")
+_ITEM = re.compile(r"^\s*[-*+]\s")
+#: The body line kmctl decision supersede writes into the record it deprecates.
+_SUPERSEDED = re.compile(r"^Superseded by \[ADR (\d+)\]\(", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -248,6 +259,161 @@ def _section_concepts(section: Path) -> list[Path]:
     )
 
 
+def _concept_entry(section: Path, page: Path) -> str:
+    """``page``'s entry in its section index: title and description from its front matter.
+
+    A page without a ``title`` is named by its file (a prototype by its
+    folder). A deprecated decision whose body holds the "Superseded by
+    [ADR N](...)" line ``kmctl decision supersede`` writes gets
+    " (superseded by ADR N)" after its description.
+    """
+    rel = page.relative_to(section).as_posix()
+    try:
+        meta, body = split_front_matter(_read(page))
+    except (_Unreadable, BadFrontMatter):
+        meta, body = (
+            {},
+            "",
+        )  # the okf validator reports front matter that does not parse
+    title = field(meta, "title")
+    if not isinstance(title, str) or not title.strip():
+        title = page.parent.name if page.name == "README.md" else page.stem
+    description = field(meta, "description")
+    entry = index_entry(title, rel, description if isinstance(description, str) else "")
+    superseded = _SUPERSEDED.findall(body)
+    if (
+        section.name == "decisions"
+        and field(meta, "status") == DEPRECATED
+        and superseded
+    ):
+        entry += f" (superseded by ADR {superseded[-1]})"
+    return entry
+
+
+def section_index(section: Path) -> str:
+    """The text ``kmctl check --fix`` writes to ``section``'s index.md.
+
+    It keeps the index's lines above its first list item, such as the
+    heading, without git's conflict lines, then lists one entry per concept
+    in path order (see ``_concept_entry``). Anything below the first list
+    item is rebuilt, so a merge conflict or a union merge's leftovers there
+    are gone. A missing or unreadable index gets the heading ``kmctl new``
+    writes.
+    """
+    header = [f"# {section.name.capitalize()}"]
+    index = section / "index.md"
+    try:
+        text = _read(index) if index.is_file() else ""
+    except _Unreadable:
+        text = ""
+    if text.strip():
+        prose = dict(_prose_lines(text))
+        kept = []
+        for number, line in enumerate(text.splitlines(), start=1):
+            if number in prose and _ITEM.match(line):
+                break
+            if not _CONFLICT.match(line):
+                kept.append(line)
+        if any(line.strip() for line in kept):
+            header = kept
+    entries = [_concept_entry(section, page) for page in _section_concepts(section)]
+    return "\n".join(header + entries) + "\n"
+
+
+def fix_okf_indexes(root: Path) -> tuple[list[str], list[str]]:
+    """Write each .okf/ section's index.md that is missing or differs from ``section_index``.
+
+    The bundle's own .okf/index.md is left alone.
+
+    Returns
+    -------
+    tuple[list[str], list[str]]
+        The indexes created and the indexes rewritten, relative to ``root``.
+    """
+    okf = root / ".okf"
+    created: list[str] = []
+    updated: list[str] = []
+    if not okf.is_dir():
+        return created, updated
+    for section in sorted(okf.iterdir()):
+        if not section.is_dir() or section.name.startswith("."):
+            continue
+        index = section / "index.md"
+        text = section_index(section)
+        if not index.is_file():
+            created.append(_rel(root, index))
+        elif index.read_bytes() != text.encode("utf-8"):
+            updated.append(_rel(root, index))
+        else:
+            continue
+        index.write_text(text, encoding="utf-8")
+    return created, updated
+
+
+def _decision_names(root: Path, commit: str) -> list[str]:
+    """The file names in .okf/decisions/ at ``commit``; none when it has no such folder."""
+    listed = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "ls-tree",
+            "--name-only",
+            f"{commit}:./.okf/decisions",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return listed.stdout.splitlines() if listed.returncode == 0 else []
+
+
+def base_records(root: Path, base: str) -> tuple[list[str], list[str] | None]:
+    """The decision file names at ``base`` and where HEAD split from it, for ``kmctl check --base``.
+
+    Returns
+    -------
+    tuple[list[str], list[str] | None]
+        The file names in .okf/decisions/ at ``base``, and at
+        ``git merge-base HEAD base``; the second is None when the two share
+        no history.
+
+    Raises
+    ------
+    ValueError
+        When git finds no commit ``base`` in the repository at ``root``.
+    """
+    found = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            f"{base}^{{commit}}",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if found.returncode != 0:
+        raise ValueError(
+            f"git finds no branch or commit {base!r} in {root}; fetch it (for "
+            "origin/main, git fetch origin main) or pass one that exists"
+        )
+    fork = subprocess.run(
+        ["git", "-C", str(root), "merge-base", "HEAD", base],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    at_fork = (
+        _decision_names(root, fork.stdout.strip()) if fork.returncode == 0 else None
+    )
+    return _decision_names(root, base), at_fork
+
+
 def entry_targets(index: Path) -> list[str]:
     """The target of each entry in ``index``, or none when it is not UTF-8 text."""
     try:
@@ -394,8 +560,21 @@ def check_docs(root: Path) -> list[Finding]:
     return findings
 
 
-def check_okf(root: Path) -> list[Finding]:
-    """Check the root index lists every section and root concept, each section its concepts, and decision numbers."""
+def check_okf(root: Path, base: str | None = None) -> list[Finding]:
+    """Check the root index lists every section and root concept, each section its concepts, and decision numbers.
+
+    With ``base``, a decision whose number the branch added since it split
+    from that commit also fails when the commit gives the number to another
+    file (see ``_check_decisions``).
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no such commit.
+    """
+    base_names, fork_names = (
+        base_records(root, base) if base is not None else (None, None)
+    )
     okf = root / ".okf"
     if not okf.is_dir():
         return [
@@ -434,18 +613,37 @@ def check_okf(root: Path) -> list[Finding]:
             continue
         findings += _check_index(root, index, _section_concepts(section))
         if section.name == "decisions":
-            findings += _check_decisions(root, section)
+            findings += _check_decisions(root, section, base, base_names, fork_names)
     return findings
 
 
-def _check_decisions(root: Path, section: Path) -> list[Finding]:
+def _move(record: Path, number: str, to: int) -> str:
+    """The ``kmctl mv`` that gives decision ``record`` the number ``to``."""
+    stem = record.stem
+    return f"kmctl mv decisions/{stem} decisions/{to:04d}{stem[len(number) :]}"
+
+
+def _check_decisions(
+    root: Path,
+    section: Path,
+    base: str | None = None,
+    base_names: list[str] | None = None,
+    fork_names: list[str] | None = None,
+) -> list[Finding]:
     """Findings for decision records whose ADR number is not their file's or is another record's, and index entries that misname them.
 
     A record's ``title`` or ``#`` heading that starts with ``ADR NNNN`` must
     carry the number its file name starts with. No two records may start
     with the same number: two branches that both ran ``kmctl new decision``
     take the same one, and git merges them without a conflict because the
-    file names differ. The section index's entry
+    file names differ. Each such finding names the exact ``kmctl mv`` that
+    moves a record to the next free number. With ``base`` (its records in
+    ``base_names``), the record to move is the one ``base`` lacks, and the
+    number is the next one free in both the working tree and ``base``.
+    Before the merge, a record fails when the branch added its number (no
+    record held it in ``fork_names``, at ``git merge-base HEAD base``) and
+    ``base`` gives that number to a file; a rename that keeps the number,
+    on either side, is no clash. The section index's entry
     for a record must read the record's title, or just ``ADR NNNN``; a title
     that starts with the wrong ``ADR NNNN`` counts, and is suggested, with
     the file's number in its place. A record
@@ -491,19 +689,68 @@ def _check_decisions(root: Path, section: Path) -> list[Finding]:
                         f"{number}; make it ADR {number}",
                     )
                 )
-    free = max((int(number) for number in numbered), default=0) + 1
-    for number, same in numbered.items():
-        for record in same if len(same) > 1 else []:
+    on_base: dict[str, list[str]] = {}
+    for name in base_names or []:
+        if match := _RECORD.fullmatch(name):
+            on_base.setdefault(match.group(1), []).append(name)
+    free = max((int(number) for number in [*numbered, *on_base]), default=0) + 1
+    moves: dict[Path, str] = {}
+    on_base_names = set(base_names or [])
+    at_fork = {
+        match.group(1)
+        for name in fork_names or []
+        if (match := _RECORD.fullmatch(name))
+    }
+    for number, same in sorted(numbered.items()):
+        for record in same:
+            taken = [n for n in on_base.get(number, []) if n != record.name]
+            if len(same) == 1:
+                # Before the merge: the branch added this number and the base took it.
+                added = fork_names is not None and number not in at_fork
+            else:
+                # After the merge: the record the base lacks is the branch's.
+                added = base_names is not None and record.name not in base_names
+            if added and taken:
+                moves[record] = _move(record, number, free)
+                free += 1
+    for number, same in sorted(numbered.items()):
+        for record in same:
             others = ", ".join(r.name for r in same if r != record)
-            findings.append(
-                Finding(
-                    "decision",
-                    _rel(root, record),
-                    None,
-                    f"number {number} is also the number of {others}; give one "
-                    f"of them the next free number, {free:04d}, with kmctl mv",
+            movers = [r for r in same if r in moves]
+            if len(same) == 1 and record in moves:
+                message = (
+                    f"number {number} is taken on {base} by "
+                    f"{', '.join(on_base[number])}; move this branch's record to the "
+                    f"next number free on both sides with {moves[record]}"
                 )
-            )
+            elif len(same) == 1:
+                continue
+            elif record in moves:
+                message = (
+                    f"number {number} is also the number of {others}; {base} lacks "
+                    "this record, so move it to the next number free on both sides "
+                    f"with {moves[record]}"
+                )
+            elif movers:
+                message = (
+                    f"number {number} is also the number of {others}; {base} lacks "
+                    f"{movers[0].name}, so move that one to the next number free on "
+                    f"both sides with {moves[movers[0]]}"
+                )
+            elif base is not None and not any(r.name in on_base_names for r in same):
+                message = (
+                    f"number {number} is also the number of {others}; both records "
+                    "are new on this branch, so either one may move to the next "
+                    f"number free on both sides, this one with {_move(record, number, free)}"
+                )
+            else:
+                message = (
+                    f"number {number} is also the number of {others}; if this branch "
+                    "added this record, move it to the next free number with "
+                    f"{_move(record, number, free)}; kmctl check --base origin/main "
+                    "says which record the branch added"
+                )
+            findings.append(Finding("decision", _rel(root, record), None, message))
     index = section / "index.md"
     try:
         entries = _entries(index)
@@ -728,7 +975,10 @@ def check_drafts(root: Path) -> list[Finding]:
 
 
 def run_checks(
-    root: Path, no_drafts: bool = False, summary_current: bool = False
+    root: Path,
+    no_drafts: bool = False,
+    summary_current: bool = False,
+    base: str | None = None,
 ) -> list[Finding]:
     """Run every knowledge check on the repository at ``root``.
 
@@ -740,15 +990,23 @@ def run_checks(
         Also fail on each decision record that is still a draft.
     summary_current : bool
         Fail, not warn, when the summary is behind its concepts.
+    base : str | None
+        A branch or commit, such as ``origin/main``, whose decision numbers a
+        record it lacks may not take (see ``_check_decisions``).
 
     Returns
     -------
     list[Finding]
         Every finding, errors, warnings and skipped parts alike, in check order.
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no such commit.
     """
     return (
         check_docs(root)
-        + check_okf(root)
+        + check_okf(root, base)
         + check_prototypes(root)
         + check_summary(root, current=summary_current)
         + check_links(root)

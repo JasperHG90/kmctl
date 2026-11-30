@@ -1,17 +1,33 @@
 ---
 type: eval
 title: 'Eval: kmctl-thin-cli'
-description: 'Definition of done for kmctl-thin-cli: 0 row(s).'
+description: 'Definition of done for kmctl-thin-cli: 7 row(s).'
 tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-11-30T11:49:35+00:00'
+  at: '2026-11-30T13:43:12+00:00'
 slug: kmctl-thin-cli
-signoff: null
+signoff:
+  signer: delegated:jasperginn@gmail.com/claude-opus-5-5
+  hash: 87986cde90ce3e1fec9959fece138f933b521e2c20aed77cc46c11081e1bb4a8
+  at: '2026-11-30T13:43:12+00:00'
 verified: null
 ---
 
 Rows: rows.json; the fields each row takes: loopctl schema eval-rows.
 
-No rows yet.
+- r1: kmctl --help lists exactly init, update, check, briefing, accept, mcp and doctor; every removed verb (new, mv, decision, review, handoffs, schema, summary, verify, plugin) exits 2 with No such command; kmctl accept NUMBER writes what kmctl decision accept wrote.
+  Fails when: kmctl --help lists any other command or misses one, a removed verb runs, or kmctl accept writes different bytes
+- r2: A candidates MCP tool returns what candidates.py returns, with and without since.
+  Fails when: the tool is missing from the server or its result differs from the library's
+- r3: No shipped surface (kmctl's src, its APM package except dated evals/results.md, action/, action.yml, starter/, docs/, packages/kmctl/README.md, .claude/rules/) names a removed verb as a command, plugin patch included; the briefing stays under its token budget and names the MCP tools; check's clash message names the mv tool.
+  Fails when: the grep test finds any removed verb named as a command, the briefing budget test fails, or the clash message names kmctl mv
+- r4: kmctl plugin patch is gone: no .agents/plugins/kmctl/ is written and the package ships no agy Stop wrapper; kmctl update removes APM's broken okf Stop handler from .agents/hooks.json and nothing else, and removes what patch left (.agents/plugins/kmctl/, the OpenCode files) and nothing else; its help names the drop condition; doctor reports the handler when present; the starter's install and install-frozen recipes run apm install then kmctl update.
+  Fails when: any of those tests fails, or the starter still names plugin patch
+- r5: OpenCode is no longer a target: opencode.py and its test are gone, HARNESSES is claude and antigravity, and kmctl's src, docs, starter and README name no OpenCode.
+  Fails when: packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, or a grep finds OpenCode in kmctl's src, docs/, starter/ or packages/kmctl/README.md
+- r6: The shipped skills call the MCP tools; in Antigravity, which has no kmctl-auditor agent, the audit skill does its review step itself; the knowledge rules name the MCP tools, kmctl accept and the decisions tool; the Antigravity rule copy is in sync.
+  Fails when: a skill test fails, the audit skill does not name both paths, or the sync check fails
+- r7 (judgment): Each changed skill's evals are rerun through skill-creator with results recorded beside the old ones, including a by-hand agy run of the audit skill; a decision record, the manifesto and the overview diagram describe the thin CLI and the MCP tools, and every verb in the diagram's Depicts list resolves to a kept CLI verb or an MCP tool.
+  Fails when: a changed skill has no new eval results, the agy audit run is not recorded, the record is missing, or a Depicts verb does not resolve

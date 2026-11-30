@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from conftest import okf_validate
+from conftest import HAND_LOG, okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app
@@ -40,7 +40,6 @@ def test_existing_key_updates_in_place(tmp_path: Path) -> None:
     page = root / first["path"]
     page.write_text(page.read_text() + "\nold notes\n")
     before = front_matter(page)
-    log_before = (root / ".okf/log.md").read_text().splitlines()
 
     second = _handoff(root, "Parser work, day two", "Nearly done.")
     after = front_matter(page)
@@ -59,7 +58,6 @@ def test_existing_key_updates_in_place(tmp_path: Path) -> None:
     assert after["stale_after"] >= before["stale_after"]
     assert index.count(f"({page.name})") == 1
     assert "Nearly done." in index
-    assert (root / ".okf/log.md").read_text().splitlines() == log_before
 
 
 def test_unknown_key_creates_handoff(tmp_path: Path) -> None:
@@ -122,17 +120,14 @@ def test_updates_on_later_days_write_no_log_line(tmp_path: Path) -> None:
     from kmctl.concepts import new_concept
 
     root = _repo(tmp_path)
+    (root / ".okf/log.md").write_bytes(HAND_LOG)
     day1 = datetime(2026, 10, 15, 9, tzinfo=UTC)
     day2 = datetime(2026, 10, 16, 9, tzinfo=UTC)
     new_concept(root, "handoff", "Work", "Start.", now=day1, key=KEY)
-    after_create = (root / ".okf/log.md").read_text()
     new_concept(root, "handoff", "Work", "More.", now=day1, key=KEY)
     new_concept(root, "handoff", "Work", "Even more.", now=day2, key=KEY)
 
-    log = (root / ".okf/log.md").read_text()
-
-    assert log == after_create
-    assert log.count("`handoffs/work`") == 1
+    assert (root / ".okf/log.md").read_bytes() == HAND_LOG
 
 
 def test_update_checks_the_title(tmp_path: Path) -> None:

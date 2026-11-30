@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the (4) labels were delegated to a model while eval r6 required them to be the operator's",
+      "anchor": ".okf/prototypes/decision-quality/README.md:224",
+      "category": "contract",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r6"
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "stale README text (description, index entry, (4) heading, Method step 3 stripped subject)",
+      "anchor": ".okf/prototypes/decision-quality/README.md:1",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "the README number check matched small numbers anywhere in the file",
+      "anchor": "tests/test_decision_quality_prototype.py:782",
+      "category": "test-strength",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r5"
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "judge agreement counted only the scored arm's (4) labels",
+      "anchor": ".okf/prototypes/decision-quality/scripts/score.py:172",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "resolved",
+      "claim": "Wilson intervals were presented as if the 90 samples were independent",
+      "anchor": ".okf/prototypes/decision-quality/README.md:206",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f6",
+      "disposition": "open",
+      "claim": "several README counts come from no script in the folder (the label-inconsistency counts 6 of 30 and the 8 paired changes, the 8/12 split of the (4) items, and drafts by source 4/14/8), against the prototypes-hold-their-scripts constraint",
+      "anchor": ".okf/prototypes/decision-quality/README.md:254",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f7",
+      "disposition": "open",
+      "claim": "the README gives judge agreement over 36 answers next to \"the 60 match answers\" without saying the 24 answers on no-record changes are never compared, because match.py asks the judge no field question where there is no gold sentence",
+      "anchor": ".okf/prototypes/decision-quality/README.md:199",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "ec1ffa88c6c72f766f3f1c1e99c949c7ee749bf6a2795a909eb8292c83fbdb0d",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T17:50:51+00:00",
+  "checklist": null
+}

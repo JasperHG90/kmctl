@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-quality",
-  "plan_hash": "5212b3984e1c80412f86f7983366ebfe009504d88f0075e602ef3c1c53b6f802",
+  "plan_hash": "82f5d5c427f802d5e4cee8ad9480f34887afcf8bc3b37c4c07a1a6482d773ea1",
   "problems": [
     {
       "id": "P1",
@@ -34,13 +34,13 @@
       "needs": [],
       "needs_index": [],
       "touches": [
-        "new:.okf/prototypes/decision-quality/scripts/select.py",
+        "new:.okf/prototypes/decision-quality/scripts/select_units.py",
         "new:.okf/prototypes/decision-quality/scripts/drafts.py",
         "new:tests/test_decision_quality_prototype.py",
         "new:.okf/prototypes/decision-quality/results/sample.json",
         "new:.okf/prototypes/decision-quality/results/drafts.json"
       ],
-      "checked_by": "`new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit that has something to draft from (a hidden ADR, a spike rewrite or a judge claim), taken from the spike rewrite where one exists, and none for the 4 plain negatives; rerunning `select.py` gives the same file",
+      "checked_by": "`new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit that has something to draft from (a hidden ADR, a spike rewrite or a judge claim), taken from the spike rewrite where one exists, and none for the 4 plain negatives; rerunning `select_units.py` gives the same file",
       "seen_by": "operator"
     },
     {
@@ -82,10 +82,10 @@
       "touches": [
         "new:.okf/prototypes/decision-quality/scripts/run_arm.py",
         "tests/test_decision_quality_prototype.py",
-        "new:.okf/prototypes/decision-quality/results/baseline/context.md",
+        "new:.okf/prototypes/decision-quality/results/baseline/context.md.txt",
         "new:.okf/prototypes/decision-quality/results/baseline/records.jsonl"
       ],
-      "checked_by": "`new:.okf/prototypes/decision-quality/results/baseline/context.md` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)",
+      "checked_by": "`new:.okf/prototypes/decision-quality/results/baseline/context.md.txt` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)",
       "seen_by": "operator"
     },
     {

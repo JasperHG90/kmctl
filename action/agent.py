@@ -760,8 +760,7 @@ def render(report: Report, min_severity: str = "info") -> str:
     The visible part is a counts line, the summary's first sentence, one
     bullet per finding at or above ``min_severity`` (most severe first), and
     the pages that still hold, by short name. A ``<details>`` block holds each
-    finding's full text, fix and citations, the ``kmctl verify`` command for
-    the pages that hold, and each checked page's evidence.
+    finding's full text, fix and citations, and each checked page's evidence.
     """
     floor = SEVERITIES.index(min_severity)
     shown = sorted(
@@ -815,9 +814,7 @@ def render(report: Report, min_severity: str = "info") -> str:
     if holds:
         lines += [
             "",
-            "Still hold: "
-            + ", ".join(short_names(holds).values())
-            + ". To confirm them, see `kmctl verify` below.",
+            "Still hold: " + ", ".join(short_names(holds).values()) + ".",
         ]
     if not (shown or holds or report.checked):
         return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
@@ -832,15 +829,6 @@ def render(report: Report, min_severity: str = "info") -> str:
             f"Fix: {f.fix}",
             "",
             f"Contradicted by: {against}",
-            "",
-        ]
-    if holds:
-        lines += [
-            "Once you have read the pages that still hold:",
-            "",
-            "```",
-            "kmctl verify " + " ".join(holds) + " --by human:<you>",
-            "```",
             "",
         ]
     lines += [f"Checked ({len(report.checked)}):", ""]

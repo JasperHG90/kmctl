@@ -180,11 +180,14 @@ def test_decision_0012_names_both_version_sources_since_adr_0045() -> None:
     )
 
 
-@pytest.mark.parametrize(
-    "number", ["0012-releases-come-from-ci", "0014-apm-is-the-only-install-route"]
-)
+@pytest.mark.parametrize("number", ["0012-releases-come-from-ci"])
 def test_index_note_names_no_path_adr_0045_removed(number: str) -> None:
-    """The index note for the decision names no bare apm/apm.yml and no apm/ folder outside packages/."""
+    """The index note for the decision names no bare apm/apm.yml and no apm/ folder outside packages/.
+
+    ADR 0014 is left out: kmctl check --fix writes its entry from the record's
+    own description, which keeps the path it named when accepted, and its
+    Correction names packages/kmctl/apm/apm.yml (tested above).
+    """
     index = (DECISIONS / "index.md").read_text()
     entry = index.split(f"]({number}.md)", 1)[1].split("\n- [", 1)[0]
     note = " ".join(entry.split())

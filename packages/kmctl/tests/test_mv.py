@@ -3,10 +3,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate
+from conftest import HAND_LOG, okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app
+from kmctl.mv import mv
 from kmctl.okf import front_matter
 
 OLD_ID = "decisions/0003-use-a-stream"
@@ -124,18 +125,25 @@ def test_mv_updates_the_summary_checked_against(tmp_path: Path) -> None:
     assert checked["against"] == ["decisions/0002-use-a-queue", NEW_ID]
 
 
-def test_mv_logs_and_passes_the_checks(tmp_path: Path) -> None:
+def test_mv_no_log_write(tmp_path: Path) -> None:
+    """A rename leaves a kept log as it was, even one that links the moved record."""
     root = _repo(tmp_path)
-    log_before = (root / ".okf/log.md").read_text()
+    log = root / ".okf/log.md"
+    kept = HAND_LOG + f"\n- See [the stream]({OLD_ID}.md) and `{OLD_ID}`.".encode()
+    log.write_bytes(kept)
+
+    moved = mv(root, OLD_ID, NEW_ID)
+
+    assert log.read_bytes() == kept
+    assert ".okf/log.md" not in moved.updated
+    assert not [m for m in moved.mentions if m.file == ".okf/log.md"]
+
+
+def test_mv_passes_the_checks(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
 
     _mv(root)
 
-    log = (root / ".okf/log.md").read_text()
-    assert log.startswith(log_before.rstrip("\n"))
-    assert log.strip().splitlines()[-1] == (
-        f"- Moved `{OLD_ID}` to `{NEW_ID}` with `kmctl mv`, rewriting links to it "
-        "in `decisions/0002-use-a-queue`, `decisions/index`, `summary`."
-    )
     check = okf_validate(root / ".okf")
     assert check.returncode == 0, check.stdout + check.stderr
     result = _invoke("check", "--path", str(root))

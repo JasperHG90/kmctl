@@ -37,7 +37,12 @@ what they do at each step of the flow that exists once the ceremony is cut:
 session start (nothing to do), the agent writing pages and draft decisions,
 the person accepting each draft once with `kmctl decision accept`, pull
 request CI checking structure and drafts left on a ready pull request, merge,
-and `kmctl review due` on demand. The explainer describes the flow
+and, any time later, asking your agent what is due for review. That last
+step names no CLI verb: `kmctl-thin-cli` makes review due an MCP tool only
+(`review_due`, served by `kmctl-mcp-server`), so the page says to ask the
+agent. `kmctl-mcp-server` lands after this ticket and edits this page; it
+names the `review_due` tool there, so this page never names a tool that
+does not exist yet. The explainer describes the flow
 `kmctl-cut-ceremony` (no verify, accept writes `verified`) and
 `kmctl-drop-summary-ack` (no ack, no freshness check) leave, so this ticket
 depends on both: before them the page would describe steps that still exist
@@ -70,6 +75,14 @@ concept prints a state line with no due count; the action's checks mode on
 the same repository writes only the `kmctl check` report to the job summary
 and passes; and the explainer page names only verbs `kmctl --help` lists.
 
+The briefing's help (`kmctl briefing`, in `packages/kmctl/src/kmctl/__init__.py`),
+the SessionStart hook's description (`HOOK_DESCRIPTION` in
+`packages/kmctl/src/kmctl/plugin.py`) and the shipped Claude Code hook file
+(`packages/kmctl/apm/claude/.apm/hooks/hooks.json`) also say the briefing
+shows "what is due"; they change with the briefing. The Antigravity hook file
+(`packages/kmctl/apm/antigravity/.apm/hooks/hooks.json`) carries no such
+text.
+
 ## Problems
 
 - P1: The briefing shows a due count and the CI action lists review due on every pull request (42 since 2026-10-01), though nobody is asked to act on either
@@ -88,8 +101,8 @@ and passes; and the explainer page names only verbs `kmctl --help` lists.
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `packages/kmctl/src/kmctl/briefing.py`, `packages/kmctl/tests/test_briefing.py`
-- checked by: briefing tests that the state line and `--json` carry no due count and that `briefing.py` no longer calls `review_due`, and the I3 test that it stays under the 500-token budget
+- touches: `packages/kmctl/src/kmctl/briefing.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/src/kmctl/plugin.py`, `packages/kmctl/apm/claude/.apm/hooks/hooks.json`, `packages/kmctl/tests/test_briefing.py`, `packages/kmctl/tests/test_plugin.py`, `kmctl briefing`
+- checked by: briefing tests that the state line and `--json` carry no due count and that `briefing.py` no longer calls `review_due`, and the I3 test that it stays under the 500-token budget; `briefing.py`'s docstring, the `kmctl briefing` help, `HOOK_DESCRIPTION` and the description in the Claude Code `hooks.json` say nothing about what is due, and `HOOK_DESCRIPTION` still equals the `hooks.json` description
 - seen by: operator
 
 ### O2: The CI action's checks mode runs only `kmctl check`
@@ -125,7 +138,7 @@ and passes; and the explainer page names only verbs `kmctl --help` lists.
 - fixes: P3
 - needs: O4
 - touches: `new:docs/explanation/what-you-do-and-when.md`, `docs/explanation/README.md`
-- checked by: the page walks session start (nothing to do), the agent writing pages and draft decisions, the person accepting each draft once with `kmctl decision accept`, pull request CI checking structure and drafts left on a ready pull request, merge, and `kmctl review due` on demand; a docs test that every verb it names exists in `kmctl --help`; `kmctl check --fix` lists it in the folder index
+- checked by: the page walks session start (nothing to do), the agent writing pages and draft decisions, the person accepting each draft once with `kmctl decision accept`, pull request CI checking structure and drafts left on a ready pull request, merge, and, any time later, asking the agent what is due for review, with no CLI verb named for that step; a docs test that every `kmctl` verb it names exists in `kmctl --help`, which treats an MCP tool name (such as `review_due`, once `kmctl-mcp-server` adds it) separately and never looks it up in `kmctl --help`; `kmctl check --fix` lists it in the folder index
 - seen by: operator
 
 ## Could invalidate this plan

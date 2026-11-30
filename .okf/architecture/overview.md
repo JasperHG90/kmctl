@@ -75,7 +75,7 @@ flowchart LR
         supersede["supersede.py<br/>decision supersede"]
         candidatesPy["candidates.py<br/>decision candidates"]
         mvPy["mv.py<br/>mv"]
-        verifyPy["verify.py<br/>verify"]
+        acceptPy["accept.py<br/>decision accept"]
         summaryPy["summary.py<br/>summary ack; when<br/>summary.md is behind"]
         pluginPy["plugin.py<br/>plugin patch"]
         doctorPy["doctor.py<br/>doctor: reads the install,<br/>runs apm --version offline"]
@@ -144,8 +144,8 @@ flowchart LR
     app -- "main: before any verb" --> pinPy
     pinPy -- "Lock, kmctl_package,<br/>package_ref" --> pluginPy
     pinPy -. "reads apm.lock.yaml" .-> consumer & agConsumer & ocConsumer
-    app --> scaffold & checks & briefing & reviewDue & handoffs & concepts & docs & supersede & candidatesPy & mvPy & verifyPy & summaryPy & pluginPy & doctorPy & kinds
-    reviewDue & checks & briefing -- "changed_concepts" --> summaryPy
+    app --> scaffold & checks & briefing & reviewDue & handoffs & concepts & docs & supersede & candidatesPy & mvPy & acceptPy & summaryPy & pluginPy & doctorPy & kinds
+    checks & briefing -- "changed_concepts" --> summaryPy
     summaryPy -. "git log, diff, status" .-> repo
     summaryPy -- "write: an ack file in .okf/.acks/" --> repo
     doctorPy -- "hook and MCP entries,<br/>lock reader" --> pluginPy
@@ -155,18 +155,22 @@ flowchart LR
     briefing --> reviewDue & handoffs
     briefing -- "skills_dir: names the package's skills" --> pluginPy
     briefing -- "ARCHITECTURE: the setup line" --> kinds
-    concepts & handoffs & reviewDue & supersede & verifyPy & summaryPy --> okf
-    docs & supersede & verifyPy & mvPy --> concepts
+    concepts & handoffs & reviewDue & supersede & acceptPy & summaryPy --> okf
+    docs & supersede & acceptPy & mvPy --> concepts
     mvPy -- "link parsing" --> checks
     mvPy -- "git ls-files: mentions" --> summaryPy
     checks & docs & scaffold -- "generate, compare" --> docsIndex
     app -- "check --fix" --> docsIndex
+    app -- "check --fix: section_index,<br/>check --base" --> checks
+    supersede -- "section_index" --> checks
+    checks -- "write: .okf/SECTION/index.md" --> repo
+    checks -. "git ls-tree BASE (--base)" .-> repo
     docsIndex & checks --> okf
     scaffold & concepts & docs & supersede -- "skeletons, status values" --> kinds
     kinds -- "ALLOWED_FIELDS" --> okf
     scaffold -- "first decision" --> concepts
     scaffold -- "harnesses_found:<br/>rules folders for the block" --> doctorPy
-    scaffold & concepts & docs & supersede & mvPy & verifyPy -- "write" --> repo
+    scaffold & concepts & docs & supersede & mvPy & acceptPy -- "write" --> repo
     scaffold -- "write: CLAUDE.md /<br/>AGENTS.md block" --> agentFiles
     checks & okf -. "read" .-> repo
     docsIndex -- "write: docs/FOLDER/README.md" --> repo
@@ -223,19 +227,19 @@ cached, and the copy on PATH adds the newer-release line from
 
 | Verb | Module | Writes |
 |---|---|---|
-| `kmctl init`, `kmctl update` (an alias) | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry and log line (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014) |
-| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit and whether it is behind (a warning) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) |
+| `kmctl init`, `kmctl update` (an alias) | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014), and no `.okf/log.md` (ADR 0066) |
+| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit and whether it is behind (a warning) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git |
 | `kmctl briefing` | `briefing.py`, with `review_due.py`, `handoffs.py`, `summary.py` for whether the summary is current, `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`, `.opencode/rules/`), not the briefing | nothing |
-| `kmctl review due` | `review_due.py`, with `summary.py` for the summary's one reason, `concepts changed` (ADR 0027) | nothing |
-| `kmctl summary ack` | `summary.py` | one ack file in `.okf/.acks/`, and it removes any old `checked` block from `.okf/summary.md`'s front matter; an agent's word that the summary holds, not a person's review (ADR 0023, ADR 0027, ADR 0048) |
+| `kmctl review due` | `review_due.py`, comparing each page with its own last commit (ADR 0067) | nothing |
+| `kmctl summary ack` | `summary.py` | one ack file in `.okf/.acks/`, and it removes any old `checked` block from `.okf/summary.md`'s front matter; an agent's word that the summary holds, not a person's review (ADR 0027, ADR 0048) |
 | `kmctl handoffs` | `handoffs.py` | nothing |
 | `kmctl schema` | `kinds.py`, with `okf.py` for the field names | nothing |
-| `kmctl new decision`, `practice`, `proposal`, `prototype`, `handoff` | `concepts.py`, with `okf.py` to find each `--source` the way `review_due.py` does | the concept, its section index entry and a log line; `--stale-after` and `--source` write its `stale_after` and `sources` |
+| `kmctl new decision`, `practice`, `proposal`, `prototype`, `handoff` | `concepts.py`, with `okf.py` to find each `--source` the way `review_due.py` does | the concept and its section index entry; `--stale-after` and `--source` write its `stale_after` and `sources` |
 | `kmctl new doc` | `docs.py`, with `docs_index.py` | the page with its front matter, its folder's generated `README.md`, and a `docs/README.md` link to the folder when missing (ADR 0022) |
-| `kmctl decision supersede` | `supersede.py` | both decision records and a log line |
+| `kmctl decision supersede` | `supersede.py`, with `checks.py` for the decisions index | both decision records, `.okf/decisions/index.md` as `kmctl check --fix` writes it |
 | `kmctl decision candidates` | `candidates.py`, reading git history from the repository's top level | nothing |
-| `kmctl mv` | `mv.py`, with `checks.py` to find links as `kmctl check` does and `concepts.py` for the name check and the log line | the renamed concept (its file, or a prototype's folder), each `.okf/` and `docs/` page with a link to it, a decision's new number in its `title` and heading, the summary's `checked.against`, and a log line; lines elsewhere that still name it are listed, not rewritten (ADR 0034) |
-| `kmctl verify` | `verify.py`, with `concepts.py` for `--stale-after` and the log line | a `verified` entry (and, with `--stale-after`, `stale_after`) in one concept or docs page, and a log line for a concept; only a person verifies, never an audit (ADR 0005, ADR 0023) |
+| `kmctl mv` | `mv.py`, with `checks.py` to find links as `kmctl check` does and `concepts.py` for the name check | the renamed concept (its file, or a prototype's folder), each `.okf/` and `docs/` page with a link to it, a decision's new number in its `title` and heading, and the summary's `checked.against`; lines elsewhere that still name it are listed, not rewritten (ADR 0034) |
+| `kmctl decision accept` | `accept.py`, with `verified.py` for the person check and the entry, and `supersede.py` to find the record; `--by` defaults to the `gh api user` login | the draft record's `status: stable` and one `verified` entry naming the person; only a person accepts, never CI (ADR 0068) |
 | `kmctl plugin patch` | `plugin.py`, with `antigravity.py` for the plugin folder and `opencode.py` for OpenCode | never runs APM, only `claude` to remove the old plugin: reads `apm.lock.yaml`; refuses an `apm.yml` that names the package the v0.3.0 way, naming the `apm uninstall`; for claude, removes the hook an older kmctl wrote and the old claude plugin `kmctl@kmctl`; for antigravity, writes `.agents/plugins/kmctl/` with the translated agents and takes APM's broken okf Stop handler out of `.agents/hooks.json` (ADR 0018, ADR 0020, ADR 0021); for opencode, rewrites the three agents in `.opencode/agents/`, writes `.opencode/rules/`, the `instructions` entry in `opencode.json` and `.opencode/plugins/kmctl.js` (ADR 0024); `--undo` deletes the plugin folder and the OpenCode files, and with `--scope user` deletes nothing in the repository and names them |
 | `claims_todo`, `claims_submit`, `claims_list` (MCP tools); `kmaudit claims list` | `verbs.py`, with `sections.py` (the section cutter and keys, reading front matter through its own `frontmatter.py`), `instructions.py`, `models.py` (the answer schema) and `store.py` | only the namespace's store under `.kmaudit/` and `.kmaudit/.gitignore` (`*`), never `.okf/` or `docs/`; no model call (ADR 0036) |
 | `checks_todo`, `checks_try`, `checks_submit`, `checks_run`, `checks_list` (MCP tools); `kmaudit checks list` | `check_verbs.py`, with `steps.py` (the step DSL and runner), `anchors.py` and `lines.py` (what a claim names and the lines around it), `mutate.py` (the weak bar), `check_instructions.py` and `check_store.py` | only `.kmaudit/`: the namespace's store, and its `.gitignore` when missing; `checks_try` writes nothing; no model call; code and query steps load ast-grep-py and jmespath, which kmaudit installs (ADR 0038) |
@@ -280,7 +284,7 @@ prints a JSON Schema built from it, so the schema is what kmctl writes.
 
 `okf.py` is the one reader of OKF front matter. `checks.py`, `concepts.py`,
 `docs_index.py`, `handoffs.py`, `review_due.py`, `summary.py`,
-`supersede.py` and `verify.py` read fields through it; kmaudit has its own
+`supersede.py` and `accept.py` read fields through it; kmaudit has its own
 reader, `frontmatter.py`.
 `kinds.py` names each kind's fields itself and cites `okf.py`'s
 `ALLOWED_FIELDS` for where each comes from, and `packages/kmctl/tests/test_schema.py` checks
@@ -381,8 +385,8 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   included, but not deprecated or superseded decisions, handoffs, the log
   or `index.md` pages. With none, it writes an empty report and never calls
   the model. Otherwise it hands the model `action/prompt.md`, which ships
-  with the action and carries the draft, verify and summary rules (ADR 0050,
-  ADR 0055, ADR 0056), followed by the pages in scope with their status and
+  with the action and carries the draft and summary rules (ADR 0068,
+  ADR 0056), followed by the pages in scope with their status and
   changed files. With `--previous`, it adds the previous report's findings
   by id and the pages changed since its commit; the output validator sends
   back a report that leaves an earlier finding unanswered or raises a new
@@ -489,13 +493,13 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
 - Verbs: `kmctl init`, `kmctl update`, `kmctl check`, `kmctl briefing` (and `--format antigravity`), `kmctl review due`,
   `kmctl handoffs`, `kmctl new decision`, `kmctl new practice`,
   `kmctl new proposal`, `kmctl new prototype`, `kmctl new handoff`,
-  `kmctl new doc`, `kmctl schema`, `kmctl decision supersede`, `kmctl decision candidates`, `kmctl mv`, `kmctl verify`, `kmctl summary ack`, `kmctl plugin patch`,
+  `kmctl new doc`, `kmctl schema`, `kmctl decision accept`, `kmctl decision supersede`, `kmctl decision candidates`, `kmctl mv`, `kmctl summary ack`, `kmctl plugin patch`,
   `kmctl doctor`; kmaudit's `kmaudit mcp`, `kmaudit ui`,
   `kmaudit claims list`, `kmaudit checks list`, `kmaudit namespaces` and
   `kmaudit briefing`.
 - Modules: `packages/kmctl/src/kmctl/__init__.py`, `scaffold.py`, `checks.py`,
   `briefing.py`, `review_due.py`, `handoffs.py`, `concepts.py`,
-  `docs.py`, `docs_index.py`, `supersede.py`, `candidates.py` (the changes since the newest decision, ADR 0047), `mv.py`, `verify.py`, `summary.py` (the
+  `docs.py`, `docs_index.py`, `supersede.py`, `candidates.py` (the changes since the newest decision, ADR 0047), `mv.py`, `accept.py`, `verified.py`, `summary.py` (the
   summary's freshness rule and ack), `packages/kmctl/src/kmctl/plugin.py` (the hook and MCP
   writers), `packages/kmctl/src/kmctl/antigravity.py` (the Antigravity plugin folder),
   `packages/kmctl/src/kmctl/opencode.py` (the OpenCode agents, rules and briefing plugin),

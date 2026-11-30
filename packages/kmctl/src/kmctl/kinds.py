@@ -225,11 +225,10 @@ KINDS: dict[str, DocumentKind] = {
         detail=(
             "There is one, and kmctl init writes it. Its body is at most 500 "
             "words, which kmctl check warns about (fails with --strict), and holds no counts or due "
-            "lists. kmctl review due lists it, with the concepts that changed, "
-            "when a concept changed after the summary's last commit; editing it "
-            "or kmctl summary ack, which writes an ack file under .okf/.acks/, "
-            "clears that. It is "
-            "never verified and has no stale_after."
+            "lists. kmctl check warns, naming the concepts that changed, when a "
+            "concept changed after the summary's last commit; editing it or "
+            "kmctl summary ack, which writes an ack file under .okf/.acks/, "
+            "clears that. It is never verified and has no stale_after."
         ),
         fields=(*_WRITTEN, "checked"),
         required=_WRITTEN,
@@ -257,7 +256,7 @@ KINDS: dict[str, DocumentKind] = {
     ),
     "log": _page(
         ".okf/log.md",
-        "the bundle's dated log of changes",
+        "a dated log of changes, kept by hand; kmctl writes none",
         Pattern(r"\d{4}-\d{2}-\d{2}", "one dated section per day, YYYY-MM-DD"),
     ),
     ARCHITECTURE: DocumentKind(
@@ -350,8 +349,8 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
     "verified": {
         "anyOf": [{"type": "array", "items": _BY_AT}, _BY_AT],
         "description": (
-            "Who checked it against the code and when, newest last; one mapping "
-            "also reads as a list of one."
+            "Who accepted it and when, newest last: kmctl decision accept "
+            "writes one on a decision. One mapping also reads as a list of one."
         ),
     },
     "sources": {
@@ -378,7 +377,7 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
         },
         "description": (
             "What it describes; kmctl review due lists it when one changes in a "
-            "commit after its verification. kmctl new writes --source as resource mappings."
+            "commit after its own last commit. kmctl new writes --source as resource mappings."
         ),
     },
     "status": {

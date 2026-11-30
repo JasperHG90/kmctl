@@ -19,7 +19,7 @@ def _invoke(*args: str) -> Result:
 
 
 def _repo(root: Path) -> Path:
-    """A repository with a bundle, one concept due (unverified) and two live handoffs."""
+    """A repository with a bundle and two live handoffs."""
     assert _invoke("init", "--path", str(root)).exit_code == 0
     for title in ("Earlier work", "Latest work"):
         result = _invoke(
@@ -45,7 +45,7 @@ def test_briefing_has_three_parts(tmp_path: Path) -> None:
     assert "Knowledge in this repository" in out
     assert "Verbs:" in out
     assert "due for review" in out
-    assert "unverified-is-a-lead" in out
+    assert "due-is-a-lead" in out
 
 
 #: The briefing's rules line before consumer-surfaces, which named Claude Code's folder alone.
@@ -79,6 +79,15 @@ def test_briefing_state_counts(tmp_path: Path) -> None:
     assert state["live_handoffs"] == len(live) == 2
     assert state["newest_handoff"] == live[0]["title"]
     assert "manifesto" not in json.dumps(state)
+
+
+def test_briefing_lead_rule_follows_review_due() -> None:
+    """The lead rule names what review due lists, not a missing verified entry (ADR 0067)."""
+    [(name, text)] = RULES
+
+    assert name == "due-is-a-lead"
+    assert "kmctl review due" in text and "lead to check, not a fact" in text
+    assert "unverified" not in name and "no verified entry" not in text
 
 
 def test_briefing_token_budget(tmp_path: Path) -> None:
@@ -132,15 +141,11 @@ def test_briefing_json(tmp_path: Path) -> None:
 
 def test_briefing_state_line_reads_right_for_one(tmp_path: Path) -> None:
     assert _invoke("init", "--path", str(tmp_path)).exit_code == 0
-    # Verify init's first decision, so the manifesto is the one concept due.
-    decision = (
-        tmp_path / ".okf/decisions/0001-keep-project-knowledge-in-an-okf-bundle.md"
-    )
-    decision.write_text(
-        decision.read_text().replace(
-            "status: stable\n",
-            "status: stable\nverified:\n  - by: human:test\n    at: 2026-10-15T00:00:00Z\n",
-            1,
+    # Give the manifesto a past stale_after, so it is the one concept due.
+    manifesto = tmp_path / ".okf/manifesto.md"
+    manifesto.write_text(
+        manifesto.read_text().replace(
+            "\n---\n", "\nstale_after: 2020-01-01T00:00:00Z\n---\n", 1
         )
     )
     _invoke(
@@ -201,7 +206,6 @@ def test_briefing_unchanged_by_the_seeded_files(tmp_path: Path) -> None:
     for rel in (
         "docs/README.md",
         ".okf/index.md",
-        ".okf/log.md",
         ".okf/manifesto.md",
         ".okf/summary.md",
     ):
@@ -214,7 +218,7 @@ def test_briefing_unchanged_by_the_seeded_files(tmp_path: Path) -> None:
 
     for key in ("routing", "rules", "skills"):
         assert with_seed[key] == without[key], key
-    assert [r["name"] for r in with_seed["rules"]] == ["unverified-is-a-lead"]
+    assert [r["name"] for r in with_seed["rules"]] == ["due-is-a-lead"]
 
 
 def test_briefing_setup_after_init_puts_the_scaffold_first(tmp_path: Path) -> None:

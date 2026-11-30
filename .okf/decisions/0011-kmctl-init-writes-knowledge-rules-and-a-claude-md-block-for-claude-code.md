@@ -246,3 +246,7 @@ kmctl's APM package lives in `packages/kmctl/apm`, whose `apm.yml`,
 `packages/kmctl/apm/apm.yml`, carries kmctl's version, so the rules sit in
 `packages/kmctl/apm/claude/.apm/instructions/` and
 `packages/kmctl/apm/antigravity/.apm/instructions/`.
+
+## Correction, 2026-11-30
+
+kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).

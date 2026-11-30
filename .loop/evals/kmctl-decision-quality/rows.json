@@ -3,7 +3,7 @@
   "rows": [
     {
       "id": "r1",
-      "behavior": "select.py picks 30 units from decision-gaps' units.jsonl in the stated category counts (10 positives that stay decisions, 8 product-feature positives, 4 labelled gaps, 4 labelled false alarms, 4 plain negatives), always including the units of ADRs 0014, 0023, 0042 and 0043, and a rerun writes the same sample.json; drafts.py writes one draft per unit that has something to draft from and none for the plain negatives.",
+      "behavior": "select_units.py (named so it does not shadow the standard select module) picks 30 units from decision-gaps' units.jsonl in the stated category counts (10 positives that stay decisions, 8 product-feature positives, 4 labelled gaps, 4 labelled false alarms, 4 plain negatives), always including the units of ADRs 0014, 0023, 0042 and 0043, and a rerun writes the same sample.json; drafts.py writes one draft per unit that has something to draft from and none for the plain negatives.",
       "fails_when": "the category counts differ, one of the four ADR units is missing, a rerun changes sample.json, or a plain negative gets a draft or a draftable unit gets none",
       "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'sample or drafts'"
     },
@@ -33,8 +33,8 @@
     },
     {
       "id": "r6",
-      "behavior": "The gold labels are the operator's: gold.json holds answers (1) to (3) for all 30 units and about 20 ratings, then (4) for about 20 written records, every one marked human:, and the baseline arm has run against them.",
-      "fails_when": "gold.json is missing answers, any answer is marked by a model, or results/baseline/scores.json was produced before the labels existed",
+      "behavior": "The gold labels (1) to (3) are the operator's: gold.json holds answers (1) to (3) for all 30 units and about 20 ratings, every one marked human:. (4), the judge-validation answers, may be the operator's or delegated by the operator; delegated answers are marked delegated:<model> for human:<login>, and the README says which part is whose and that judge agreement then measures the judge against the delegate. The baseline arm ran after (1) to (3) existed.",
+      "fails_when": "an answer in (1) to (3) is missing or not marked human:, a delegated (4) answer is not marked as delegated, the README does not say who labelled (4), or results/baseline/scores.json was produced before (1) to (3) existed",
       "judgment": true
     }
   ]

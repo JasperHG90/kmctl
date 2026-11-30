@@ -1,36 +1,69 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-quality",
-  "stage": "ready",
-  "attempts": 0,
+  "stage": "done",
+  "attempts": 1,
   "plan_rounds": 3,
-  "review_rounds": 0,
+  "review_rounds": 3,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 2,
+    "fingerprint": "02342a6f00508312d6684e0907439e994f8452d360b8c1b2bfabcfb771a7c357",
+    "tree": "186be2e626dff995245cefc5a8d1fb056331f4eb",
+    "decisions": [
+      {
+        "finding": "reviewer:f6",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261130T175908+0000-6a362675",
+        "paths": [
+          ".okf/prototypes/decision-quality/README.md",
+          ".okf/prototypes/decision-quality/scripts/label_stats.py",
+          "tests/test_decision_quality_prototype.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f7",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          ".okf/prototypes/decision-quality/README.md"
+        ]
+      }
+    ],
+    "at": "2026-11-30T17:59:08+00:00"
+  },
   "ask": null,
   "split": "j-20261130T132833+0000-9a5189a2",
   "split_plan_hash": "5212b3984e1c80412f86f7983366ebfe009504d88f0075e602ef3c1c53b6f802",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "ddb38c47fb4d0be3c44ce17863cf6913e722f59f",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
-  "worktree": null,
-  "branch": null,
-  "stamps": [],
+  "worktree": "/home/vscode/workspace.worktrees/kmctl-decision-quality",
+  "branch": "loop/kmctl-decision-quality",
+  "stamps": [
+    "e16dbe825411b5f33dd18372a170eca7450134c6a83fe00852873816134950d2",
+    "67d1000ffd15d79fedc57a385f9026102615c6ac454b89a19f71034f760c03a2",
+    "777f28fb4118bdf14d209baa9a4f005a6993482f248a3c47d47de221daaf704c",
+    "ec1ffa88c6c72f766f3f1c1e99c949c7ee749bf6a2795a909eb8292c83fbdb0d",
+    "02342a6f00508312d6684e0907439e994f8452d360b8c1b2bfabcfb771a7c357"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "f2920d72c96a8e5bbbcb9962fc3e11c51b37588eb6c1c44e062aafd803e3e87a",
-    "at": "2026-11-30T13:31:35+00:00"
+    "hash": "6f1776f4ec44df4ef2d260a2eded29eadf3f3920a3c9f6d338131ae3c205f8c9",
+    "at": "2026-11-30T17:15:23+00:00"
   },
   "delegation": null,
   "budget_base": null,
   "signed_rows": [
     {
       "id": "r1",
-      "behavior": "select.py picks 30 units from decision-gaps' units.jsonl in the stated category counts (10 positives that stay decisions, 8 product-feature positives, 4 labelled gaps, 4 labelled false alarms, 4 plain negatives), always including the units of ADRs 0014, 0023, 0042 and 0043, and a rerun writes the same sample.json; drafts.py writes one draft per unit that has something to draft from and none for the plain negatives.",
+      "behavior": "select_units.py (named so it does not shadow the standard select module) picks 30 units from decision-gaps' units.jsonl in the stated category counts (10 positives that stay decisions, 8 product-feature positives, 4 labelled gaps, 4 labelled false alarms, 4 plain negatives), always including the units of ADRs 0014, 0023, 0042 and 0043, and a rerun writes the same sample.json; drafts.py writes one draft per unit that has something to draft from and none for the plain negatives.",
       "fails_when": "the category counts differ, one of the four ADR units is missing, a rerun changes sample.json, or a plain negative gets a draft or a draftable unit gets none",
       "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'sample or drafts'",
       "judgment": false
@@ -65,27 +98,46 @@
     },
     {
       "id": "r6",
-      "behavior": "The gold labels are the operator's: gold.json holds answers (1) to (3) for all 30 units and about 20 ratings, then (4) for about 20 written records, every one marked human:, and the baseline arm has run against them.",
-      "fails_when": "gold.json is missing answers, any answer is marked by a model, or results/baseline/scores.json was produced before the labels existed",
+      "behavior": "The gold labels (1) to (3) are the operator's: gold.json holds answers (1) to (3) for all 30 units and about 20 ratings, every one marked human:. (4), the judge-validation answers, may be the operator's or delegated by the operator; delegated answers are marked delegated:<model> for human:<login>, and the README says which part is whose and that judge agreement then measures the judge against the delegate. The baseline arm ran after (1) to (3) existed.",
+      "fails_when": "an answer in (1) to (3) is missing or not marked human:, a delegated (4) answer is not marked as delegated, the README does not say who labelled (4), or results/baseline/scores.json was produced before (1) to (3) existed",
       "command": null,
       "judgment": true
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "The operator, leaving, told Claude on 2026-11-30 to 'Finish the rest and label it yourself'; r6 now accepts a marked delegated (4), and r1 names select_units.py",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior"
+          ],
+          "r6": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-11-30T17:15:23+00:00"
+    }
+  ],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
   "round": {
-    "kind": "plan",
+    "kind": "review",
     "n": 3,
-    "binds": "5212b3984e1c80412f86f7983366ebfe009504d88f0075e602ef3c1c53b6f802",
-    "started_at": "2026-11-30T13:29:06+00:00",
+    "binds": "02342a6f00508312d6684e0907439e994f8452d360b8c1b2bfabcfb771a7c357",
+    "started_at": "2026-11-30T17:59:10+00:00",
     "passes": [
-      "plan-reviewer"
+      "reviewer"
     ],
-    "tree": null,
-    "plan_hash": null,
-    "eval_hash": null,
+    "tree": "186be2e626dff995245cefc5a8d1fb056331f4eb",
+    "plan_hash": "c77410447000b29edc818df420c67e2dd17d2ae08361ec116c992cb5224994ea",
+    "eval_hash": "6f1776f4ec44df4ef2d260a2eded29eadf3f3920a3c9f6d338131ae3c205f8c9",
     "scope": "full",
     "sent_back": [],
     "since": null,
@@ -113,8 +165,38 @@
       "to": "ready",
       "at": "2026-11-30T13:30:53+00:00",
       "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-30T13:32:46+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-30T17:05:37+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-30T17:51:19+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-30T17:59:08+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T18:06:27+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T13:31:35+00:00"
+  "at": "2026-11-30T18:06:27+00:00"
 }

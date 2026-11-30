@@ -1,4 +1,4 @@
-"""Create one OKF concept with its front matter, heading skeleton, index entry and log line.
+"""Create one OKF concept with its front matter, heading skeleton and index entry.
 
 The agent writes the prose; this writes the structure, following the index
 format in ``kmctl.checks`` and only allowed OKF fields plus `handoff_key` (I4, ADR 0009).
@@ -79,6 +79,28 @@ def one_line(text: str) -> str:
 def link_text(title: str) -> str:
     """``title`` on one line, with square brackets turned into parentheses, so an index entry parses."""
     return one_line(title).replace("[", "(").replace("]", ")")
+
+
+def index_entry(title: str, rel: str, description: str) -> str:
+    """One section index entry, ``- [title](rel): description``, as every kmctl verb writes it.
+
+    Parameters
+    ----------
+    title : str
+        The concept's title, put on one line with ``link_text``.
+    rel : str
+        The concept's path from its section folder.
+    description : str
+        The concept's description, put on one line; an empty one leaves the
+        entry without its ``: description`` part.
+
+    Returns
+    -------
+    str
+        The entry, one line.
+    """
+    entry = f"- [{link_text(title)}]({rel})"
+    return entry + (f": {one_line(description)}" if description.strip() else "")
 
 
 def _add_months(when: datetime, months: int) -> datetime:
@@ -221,17 +243,6 @@ def _front_matter(
     return "\n".join([*lines, "---", ""])
 
 
-def append_log(log: Path, line: str, now: datetime) -> None:
-    text = log.read_text(encoding="utf-8") if log.exists() else "# Log\n"
-    heading = f"## {now.date().isoformat()}"
-    headings = [h for h in text.splitlines() if h.startswith("## ")]
-    if not headings or headings[-1] != heading:
-        text = text.rstrip("\n") + f"\n\n{heading}\n\n"
-    else:
-        text = text.rstrip("\n") + "\n"
-    log.write_text(text + line + "\n", encoding="utf-8")
-
-
 def _by_key(section: Path, key: str) -> Path | None:
     """The handoff in ``section`` whose ``handoff_key`` is ``key``, if one exists."""
     for path in sorted(section.glob("*.md")):
@@ -272,7 +283,9 @@ def new_concept(
     sources: list[str] | None = None,
     draft: bool = False,
 ) -> NewConcept:
-    """Write a new concept of ``kind`` under ``root``'s .okf/ and index and log it.
+    """Write a new concept of ``kind`` under ``root``'s .okf/ and index it.
+
+    It writes nothing to .okf/log.md (ADR 0066).
 
     Parameters
     ----------
@@ -289,8 +302,7 @@ def new_concept(
     key : str | None
         Handoffs only: the session key (``handoff_key``, ADR 0009). When a
         handoff with this key exists, it is updated in place: same file and
-        index entry, new title, description, body skeleton and dates, and no
-        line in the log (ADR 0049).
+        index entry, new title, description, body skeleton and dates.
     stale_after : str | None
         When kmctl review due lists the concept as due (expired, for a
         handoff): a duration or a date, read by ``stale_after_time``. A
@@ -357,11 +369,8 @@ def new_concept(
             + f"\n# {title}\n\n{body}\n",
             encoding="utf-8",
         )
-        _replace_entry(
-            section / "index.md", rel, f"- [{link_text(title)}]({rel}): {description}"
-        )
+        _replace_entry(section / "index.md", rel, index_entry(title, rel, description))
         cid = existing.relative_to(okf).with_suffix("").as_posix()
-        # An update is an edit, not a lifecycle event, so it writes no log line (ADR 0049).
         return NewConcept(
             id=cid,
             path=existing.relative_to(root).as_posix(),
@@ -399,11 +408,10 @@ def new_concept(
         + f"\n# {title}\n\n{body}\n",
         encoding="utf-8",
     )
-    _append_entry(section / "index.md", f"- [{link_text(title)}]({rel}): {description}")
+    _append_entry(section / "index.md", index_entry(title, rel, description))
     cid = path.relative_to(okf).with_suffix("").as_posix()
     if kind == "prototype":
         cid = path.parent.relative_to(okf).as_posix()
-    append_log(okf / "log.md", f"- Added `{cid}` with `kmctl new {kind}`.", now)
     return NewConcept(
         id=cid, path=path.relative_to(root).as_posix(), created_section=created_section
     )

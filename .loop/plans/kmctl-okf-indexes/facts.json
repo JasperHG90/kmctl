@@ -1,19 +1,15 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-okf-indexes",
-  "plan_hash": "9365dec559ae3ca8bc24b5f7429ef498d3bf5f96a3b59b11f3a7bdd993bffe33",
+  "plan_hash": "1a19e1710b58e9d07ffb97e1bf31e78cab3c95445b219d5d743b725f00ad40b9",
   "problems": [
     {
       "id": "P1",
-      "text": "`kmctl check --fix` writes only the docs/ folder indexes, so a conflict in an `.okf/` section `index.md` is resolved by hand (9 merges on origin/main)"
+      "text": "`kmctl check --fix` writes only the docs/ folder indexes, so a conflict in an `.okf/` section `index.md` is resolved by hand (9 merges on origin/main); a rebuild from front matter alone would also erase the \"(superseded by ADR N)\" marker `kmctl decision supersede` writes only into the index, which pre-commit's `check --fix` would do on every commit"
     },
     {
       "id": "P2",
       "text": "When a branch's new decision takes a number main already used, `kmctl check` names no exact command to renumber the branch's record, and before main is merged in it says nothing"
-    },
-    {
-      "id": "P4",
-      "text": "A front-matter-only rebuild of `.okf/decisions/index.md` would erase the \"(superseded by ADR N)\" marker that `kmctl decision supersede` writes only into the index, and pre-commit runs `kmctl check --fix` on every commit"
     },
     {
       "id": "P3",
@@ -33,7 +29,7 @@
   "outcomes": [
     {
       "id": "O1",
-      "change": "`kmctl check --fix` writes the `.okf/` section indexes from their files",
+      "change": "`kmctl check --fix` writes the `.okf/` section indexes from their files, keeping each superseded decision's marker",
       "kind": "behaviour",
       "goal": "G1",
       "goal_index": 0,
@@ -44,35 +40,14 @@
       "touches": [
         "packages/kmctl/src/kmctl/checks.py",
         "packages/kmctl/src/kmctl/concepts.py",
+        "packages/kmctl/src/kmctl/supersede.py",
         "packages/kmctl/src/kmctl/__init__.py",
         "packages/kmctl/tests/test_check.py",
-        "kmctl check --fix"
-      ],
-      "checked_by": "tests that `kmctl check --fix` rewrites a section `index.md` with one entry per concept in the form `kmctl new` writes (title and description from front matter), that an index with git conflict markers is fixed by one run, that a second run changes nothing, and that `kmctl check` without `--fix` still fails on an index that disagrees with its folder",
-      "seen_by": "operator"
-    },
-    {
-      "id": "O4",
-      "change": "A superseded decision's index entry keeps its \"(superseded by ADR N)\" marker through `check --fix`",
-      "kind": "support",
-      "goal": "G1",
-      "goal_index": 0,
-      "fixes": "P4",
-      "fixes_index": 2,
-      "needs": [
-        "O1"
-      ],
-      "needs_index": [
-        0
-      ],
-      "touches": [
-        "packages/kmctl/src/kmctl/checks.py",
-        "packages/kmctl/src/kmctl/supersede.py",
-        "packages/kmctl/tests/test_check.py",
         "packages/kmctl/tests/test_supersede.py",
+        "kmctl check --fix",
         "kmctl decision supersede"
       ],
-      "checked_by": "tests that the generated entry for a record with `status: deprecated` and a \"Superseded by [ADR N](...)\" body line ends in \" (superseded by ADR N)\", that one without the line gets no marker, and that `kmctl decision supersede` then `kmctl check --fix` leaves the index unchanged with the marker in place",
+      "checked_by": "tests that `kmctl check --fix` rewrites a section `index.md` with one entry per concept in the form `kmctl new` writes (title and description from front matter), that an index with git conflict markers is fixed by one run, that a second run changes nothing, and that `kmctl check` without `--fix` still fails on an index that disagrees with its folder; that the generated entry for a record with `status: deprecated` and a \"Superseded by [ADR N](...)\" body line ends in \" (superseded by ADR N)\" and one without the line gets no marker; and that `kmctl decision supersede` then `kmctl check --fix` leaves the index unchanged with the marker in place, so O1 never ships without the marker (review finding p3, plan round 2)",
       "seen_by": "operator"
     },
     {
@@ -103,14 +78,14 @@
       "goal": "G2",
       "goal_index": 1,
       "fixes": "P3",
-      "fixes_index": 3,
+      "fixes_index": 2,
       "needs": [
         "O1",
         "O2"
       ],
       "needs_index": [
         0,
-        2
+        1
       ],
       "touches": [
         ".claude/rules/okf-bundle.md",

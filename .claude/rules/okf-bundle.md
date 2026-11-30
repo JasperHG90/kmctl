@@ -61,34 +61,37 @@ fields the spec defines plus the extension fields an ADR names (ADR 0009).
 ## Trust
 
 An agent records itself in `generated.by` as `<producer>/<version>` (for
-example `claude-opus/5.5`) and leaves the concept unverified. Only a person
-who checked the content adds a `verified` entry with `by: human:<id>`.
+example `claude-opus/5.5`). A `verified` entry with `by: human:<id>` is
+written when a person accepts a decision with `kmctl decision accept`, not
+by a check of each page.
+
+`kmctl review due` lists a page whose source changed after the page's own
+last commit, or whose `stale_after` passed. Before review,
+`kmctl review due --base origin/main` lists the pages the branch made due.
+Bring each one up to date and commit the edit, which takes it off the list.
 
 ## Writing back
 
-Touching a concept means updating its body. `log.md` records lifecycle
-events only, and it is append-only.
+Touching a concept means updating its body. A change needs no line in
+`log.md`.
 
 When you add or change a concept, update `.okf/summary.md` in the same
-change, or run `kmctl summary ack` when it still holds. `kmctl review due`
-lists the summary until you do, and kmctl's CI action fails the pull request.
-A `kmctl verify` alone does not put the summary behind, and neither does
-a draft decision you add, edit or delete. Accepting the draft does.
+change, or run `kmctl summary ack` when it still holds. `kmctl check` warns
+until you do, and kmctl's CI action fails the pull request. A draft decision
+you add, edit or delete does not put the summary behind. Accepting the draft
+does.
 
-<constraint name="the-log-records-lifecycle-events-only">
+<constraint name="kmctl-writes-no-log">
 WHY: every line appended to the end of `log.md` lands in the same place, so
-two open pull requests that both append one conflict there on GitHub. In a
-repository that used kmctl, 52 of 81 merged pull requests wrote to the log,
-and 18 of those wrote only lines about edits. Git history already records an
-edit, and a page's `verified` front matter records a check.
+two open pull requests that both append one conflict there. In a repository
+that used kmctl, a third of the commits touched the log, and git history
+already records each of those changes.
 
-A change appends a line to `log.md` only for a lifecycle event: a concept
-created, renamed, superseded, deprecated, removed, or regenerated after its
-source changed, a decision accepted (`draft` to `stable`), or a concept
-verified. The line names each concept by
-its id, in backticks. An edit to a concept gets no line. A change never
-removes or rewrites an earlier line. kmctl's own verbs write their line; a
-hand change that is a lifecycle event writes its own.
+No kmctl verb adds a line to `log.md`, and `kmctl init` creates no log.
+Git history is the record of what changed and when, and a decision's
+`verified` front matter records who accepted it. A repository may still keep
+a log by hand, so an existing `log.md` is left alone: never rewrite or delete
+it, and never use the name for a concept.
 </constraint>
 
 ## Decisions
@@ -98,8 +101,9 @@ acts on it. The record carries Context, Decision (with the rejected
 alternative) and Consequences. `status` is `draft`, `stable` or
 `deprecated`. A `draft` record holds a choice written down but not yet
 accepted; a proposal in `proposals/` weighs options before there is a
-choice. `kmctl decision accept` makes a draft `stable` and logs who accepted
-it. Beyond that, a record is never rewritten: a correction is an appended
+choice. `kmctl decision accept` makes a draft `stable` and adds a
+`verified` entry naming the person. Beyond that, a record is never
+rewritten: a correction is an appended
 `## Correction, YYYY-MM-DD` section, and a reversal is written in both
 records (`kmctl decision supersede` does this).
 
@@ -129,7 +133,12 @@ with `--strict`.
 <constraint name="okf-indexes-track-their-directory">
 WHY: a reader who trusts an index stops looking when it is wrong.
 
-Adding, renaming or removing a concept updates that section's `index.md`, and
-a new section adds its link to the root index, in the same change. Rename a
-concept with `kmctl mv OLD NEW`, which also rewrites the links to it.
+Adding, renaming or removing a concept updates that section's `index.md` in
+the same change: `kmctl check --fix` writes it from the front matter of the
+concepts in its folder. After a merge, a conflict in a section index is fixed
+by running `kmctl check --fix` again, not by hand. A new section adds its link
+to the root index. Rename a concept with `kmctl mv OLD NEW`, which also
+rewrites the links to it. When `kmctl check` reports two decisions with one
+number, or `kmctl check --base origin/main` reports a number the base already
+took, run the `kmctl mv` it names.
 </constraint>

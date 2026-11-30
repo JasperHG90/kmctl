@@ -85,7 +85,8 @@ kmctl init
 It writes `docs/`, a starter `.okf/` bundle and a short block in `AGENTS.md`
 or `CLAUDE.md`, and keeps any file that already exists. The exceptions are
 its own block and entries: in a bundle from an older kmctl, it adds the
-index and log lines for the pages it adds, such as `.okf/summary.md`.
+index entries for the pages it adds, such as `.okf/summary.md`. It writes
+no `.okf/log.md`; git history is the record of changes.
 
 ### 3. Add kmctl's package to `apm.yml`
 
@@ -341,9 +342,8 @@ kmctl new decision 'Store data in SQLite' --description 'One SQLite file, no dat
 kmctl new doc how-to 'Back up the database' --description 'Copy the SQLite file safely.'
 kmctl check                      # indexes agree with their folders, links resolve
 kmctl check --fix                # also rewrite the generated docs/ folder indexes
-kmctl review due                 # what is unverified or stale
+kmctl review due                 # pages whose sources changed, or past stale_after
 kmctl decision candidates        # changes since the newest decision, for the decision-gaps skill
-kmctl verify manifesto --by human:you  # you read it and it holds: drop it from review due
 ```
 
 `kmctl init` keeps files that already exist, except the kmctl block, which it

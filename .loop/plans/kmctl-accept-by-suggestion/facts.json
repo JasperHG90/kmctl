@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-accept-by-suggestion",
-  "plan_hash": "8247e90bc920e71319feec7dd8b8fbbc17baa691eeaedd33b28ad7b3b8b27157",
+  "plan_hash": "b7793495f77a504e54a35da19a64b97618b449a83a2479a4aa05997c8e899bb3",
   "problems": [
     {
       "id": "P1",
-      "text": "The draft check fails a ready PR on every draft in the repository (4 on `main` today), including drafts the PR did not touch and cannot accept by suggestion"
+      "text": "The draft check fails a ready PR on every draft in the repository (4 on `main` today), including drafts the PR did not add and cannot accept by suggestion"
     },
     {
       "id": "P2",
@@ -19,7 +19,7 @@
   "goals": [
     {
       "id": "G1",
-      "text": "A ready PR fails only on the drafts it adds or edits"
+      "text": "A ready PR fails only on the drafts it adds; a draft already on `main` never fails another person's PR"
     },
     {
       "id": "G2",
@@ -33,7 +33,7 @@
   "outcomes": [
     {
       "id": "O1",
-      "change": "`kmctl check --no-drafts --base REF` fails only on drafts changed since REF, and the action passes the PR's base",
+      "change": "`kmctl check --no-drafts --base REF` fails only on drafts the branch adds since REF, and the action passes the PR's base",
       "kind": "behaviour",
       "goal": "G1",
       "goal_index": 0,
@@ -50,7 +50,7 @@
         "packages/kmctl/tests/test_action.py",
         "kmctl check"
       ],
-      "checked_by": "tests where a branch adds one draft over a base holding another (only the added one fails), a body edit to a base draft fails it, no `--base` fails both, and the action script passes `--base origin/$GITHUB_BASE_REF` on a ready pull request",
+      "checked_by": "tests where a branch adds one draft over a base holding another (only the added one fails), a body edit to a base draft does not fail it, no `--base` fails both, and the action script passes `--base origin/$GITHUB_BASE_REF` on a ready pull request",
       "seen_by": "operator"
     },
     {
@@ -72,7 +72,7 @@
     },
     {
       "id": "O3",
-      "change": "The action's `suggest` mode posts one Commit suggestion per draft the PR adds or edits, without reposting",
+      "change": "The action's `suggest` mode posts one Commit suggestion per draft the PR adds, or base draft whose status line is in the diff, without reposting",
       "kind": "behaviour",
       "goal": "G2",
       "goal_index": 1,
@@ -92,7 +92,7 @@
         "packages/kmctl/tests/test_action.py",
         "tests/scripts/test_workflows.py"
       ],
-      "checked_by": "tests with a fake gh: applying the posted suggestion to the head file gives the accept function's bytes; the comment quotes the Decision sentence of a record in the new shape and the `description` of an old one; a second run on the same head posts nothing; an outdated comment is reposted; a fork PR prints a notice and posts nothing; a draft outside the diff gets a file comment naming the CLI; plus one live PR in this repository where Commit suggestion passes CI",
+      "checked_by": "tests with a fake gh: applying the posted suggestion to the head file gives the accept function's bytes; the comment quotes the Decision sentence of a record in the new shape and the `description` of an old one; a second run on the same head posts nothing; an outdated comment is reposted; a fork PR prints a notice and posts nothing; a draft the PR adds whose lines are outside the diff gets a file comment naming the CLI; a base draft the PR edits gets a suggestion when its status line is in the diff and no comment otherwise; plus one live PR in this repository where Commit suggestion passes CI",
       "seen_by": "operator"
     },
     {
@@ -115,10 +115,12 @@
         "docs/how-to/accept-or-drop-draft-decisions-before-review.md",
         "docs/how-to/install-the-plugin-and-the-ci-action.md",
         "docs/reference/commands.md",
+        "docs/explanation/*.md",
+        "new:.okf/decisions/0066-the-draft-check-covers-the-drafts-a-pull-request-adds.md",
         ".okf/decisions/0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md",
         ".okf/decisions/index.md"
       ],
-      "checked_by": "`kmctl check` and strict OKF validation pass, and the new record names ADR 0050 and the spike",
+      "checked_by": "`kmctl check` and strict OKF validation pass; the new record (number picked at build time, next free after 0065) names ADR 0050 and the spike and says the check fails only on drafts a PR adds; the explainer docs/explanation/what-you-do-and-when.md, which `kmctl-briefing-ci-explainer` creates (cited by the `docs/explanation/*.md` glob in touches because it does not exist yet), names the Commit suggestion path",
       "seen_by": "operator"
     },
     {
@@ -139,7 +141,7 @@
         "packages/kmctl/tests/test_check.py",
         "packages/kmctl/tests/test_action.py"
       ],
-      "checked_by": "tests where `main` holds a draft decision and a branch changes only other files: `kmctl check --no-drafts --base origin/main` exits 0 with no draft finding, and `action/knowledge-ci.sh` with `drafts: fail-when-ready` on a ready pull_request event passes",
+      "checked_by": "tests where `main` holds a draft decision and a branch changes only other files: `kmctl check --no-drafts --base origin/main` exits 0 with no draft finding, and `action/knowledge-ci.sh` with `drafts: fail-when-ready` on a ready pull_request event passes; and a test where the branch runs `kmctl mv` on an unrelated concept that the base draft links to, so the draft's link is rewritten in the diff, and the same check and action still pass",
       "seen_by": "operator"
     }
   ]

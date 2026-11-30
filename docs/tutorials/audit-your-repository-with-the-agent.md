@@ -149,10 +149,8 @@ the pages that still hold, such as ADR 0046.
 
 Everything else sits in the folded **Fixes and evidence** block below: each
 finding's full text, its fix, the claim's `path:line` and the lines that
-contradict it, the `kmctl verify ... --by human:<your id>` command for the
-pages that still hold, and each page the agent compared with the lines it
-read. The agent never runs `kmctl verify` itself. The fix depends on the
-page:
+contradict it, and each page the agent compared with the lines it read. The
+fix depends on the page:
 
 - For the how-to, an edit to the page.
 - For ADR 0047, a stable decision, never an edit to its body: a dated
