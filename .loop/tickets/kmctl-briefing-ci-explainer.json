@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-briefing-ci-explainer",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 3,
@@ -29,7 +29,7 @@
   "split": "j-20261130T133045+0000-b553aa91",
   "split_plan_hash": "acb5f9a1e075286c29159718d51565ff044351bf14126f64a0acf68c6ba9ef60",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "5775fb7b353e280d7baac07804d5a69b8b6bbac3",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -172,8 +172,14 @@
       "to": "verifying",
       "at": "2026-11-30T19:27:21+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T19:34:35+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-11-30T19:34:26+00:00"
+  "at": "2026-11-30T19:34:35+00:00"
 }
