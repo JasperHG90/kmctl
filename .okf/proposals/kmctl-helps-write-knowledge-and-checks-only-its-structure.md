@@ -60,6 +60,15 @@ approve, ack or verify.
 - The skills `write-docs`, `handoff` and `continue`, and the writing rules.
   The rules get one more line: a change to something the summary states
   updates the summary in the same change.
+- A bar for a decision record, in the rules and the `CLAUDE.md` block. Today
+  they say "each choice" and "a real alternative", so an agent records small
+  choices too. The new wording: write a decision when you choose between
+  real alternatives and an agent reading only the code could plausibly
+  choose the other way. Write it in the same change, with `--source PATH`.
+  Skip it when the code or a lint already makes the choice, and say the
+  choice in the commit or pull request instead. A choice that must hold
+  every time also goes in `AGENTS.md`, a skill or a lint, because an agent
+  does not read every record.
 - A source hint when the agent stops. A page's `sources` name the code it
   describes. When the agent stops, a hook prints once the pages whose
   sources the change touched, so the agent fixes a page the change made
