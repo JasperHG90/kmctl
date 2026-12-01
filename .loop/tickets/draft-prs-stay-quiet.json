@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "draft-prs-stay-quiet",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
@@ -13,7 +13,7 @@
   "split": "j-20261201T085211+0000-15135f5a",
   "split_plan_hash": "4a9ebdd88ed1e2b3effe24d63db4995ea0a6421b36119e2eac02201d66d45c7c",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "55450ad14ff021d7da58c11c424f04690bbb794a",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -119,8 +119,14 @@
       "to": "verifying",
       "at": "2026-12-01T09:09:05+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T09:16:30+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:16:23+00:00"
+  "at": "2026-12-01T09:16:30+00:00"
 }
