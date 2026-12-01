@@ -17,8 +17,18 @@ SCRIPT = ROOT / "action" / "knowledge-ci.sh"
 AGENT = ROOT / "action" / "agent.py"
 
 
+def _env() -> dict[str, str]:
+    """This process's environment without the CI runner's GitHub variables.
+
+    On a pull request run the runner sets GITHUB_EVENT_NAME, GITHUB_BASE_REF
+    and more; the scripts under test would read them and look for a base
+    branch the scratch repository lacks. Each test adds the ones it means.
+    """
+    return {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
+
+
 def _git(cwd: Path, *args: str) -> None:
-    env = os.environ | {
+    env = _env() | {
         "GIT_AUTHOR_NAME": "t",
         "GIT_AUTHOR_EMAIL": "t@example.com",
         "GIT_COMMITTER_NAME": "t",
@@ -74,7 +84,7 @@ def _run(
     summary = tmp_path / "summary.md"
     summary.write_text("")
     env = (
-        os.environ
+        _env()
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
             "GITHUB_STEP_SUMMARY": str(summary),
@@ -449,9 +459,7 @@ def _run_check(
     output.write_text("")
     proc = subprocess.run(
         ["bash", "-c", step["run"]],
-        env=os.environ
-        | {"GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output)}
-        | env,
+        env=_env() | {"GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output)} | env,
         capture_output=True,
         text=True,
         check=False,
@@ -555,7 +563,7 @@ def _run_step(step: dict, tmp_path: Path, event: str, **env: str) -> list[str]:
     proc = subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
         cwd=tmp_path,
-        env=os.environ
+        env=_env()
         | base_env
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
@@ -605,7 +613,7 @@ def test_publish_step_refuses_without_a_pull_request(tmp_path: Path) -> None:
 
     proc = subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
-        env=os.environ
+        env=_env()
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
             "GITHUB_EVENT_NAME": "workflow_dispatch",
@@ -744,7 +752,7 @@ def test_audit_step_passes_previous_only_when_present(tmp_path: Path) -> None:
     subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
         cwd=with_dir,
-        env=os.environ
+        env=_env()
         | {k: "" for k in agent["env"]}
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
@@ -795,11 +803,7 @@ def _run_drafts(
     repo = _draft_repo(tmp_path / "r")
     summary = tmp_path / "summary.md"
     summary.write_text("")
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in ("GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH", "KMCTL_DRAFTS")
-    } | {
+    env = {k: v for k, v in _env().items() if k != "KMCTL_DRAFTS"} | {
         "PATH": f"{_kmctl_bin(tmp_path)}:{os.environ['PATH']}",
         "GITHUB_STEP_SUMMARY": str(summary),
     }
@@ -1033,7 +1037,7 @@ def _run_with_agent(
     proc = subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
         cwd=tmp_path,
-        env=os.environ
+        env=_env()
         | {k: "" for k in step.get("env", {})}
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
@@ -1396,7 +1400,7 @@ def test_suggest_step_refuses_without_a_pull_request(tmp_path: Path) -> None:
 
     proc = subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
-        env=os.environ
+        env=_env()
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
             "GITHUB_EVENT_NAME": "push",
