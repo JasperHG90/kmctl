@@ -39,6 +39,16 @@ lives in the action, so every repository on the action gets it without a
 workflow edit. `kmctl check` (mode `checks`) keeps running on drafts: it is
 fast and never fails a draft pull request on its draft decisions.
 
+This repository's own `.github/workflows/knowledge-audit-pending.yml`
+does not call the action: its one step posts the status with `gh api`, a
+shape `tests/scripts/test_workflows.py` pins. It gets the same skip in its
+job's `if` (`!github.event.pull_request.draft`), and the test pins that.
+
+A skipped pending run leaves the required `audit` status missing, not
+passed: the job is not named `audit`. Required checks only block merging,
+never marking a draft ready, and a draft cannot merge; `ready_for_review`
+then posts the pending status as today.
+
 It worked when, on a draft pull request's event payload, `pending` posts no
 status and `suggest` posts no comment and both exit 0 with a line saying
 the pull request is a draft; on a ready one both act as today.
@@ -58,10 +68,10 @@ the pull request is a draft; on a ready one both act as today.
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `action.yml`, `action/agent.py`, `tests/test_agent.py`, `packages/kmctl/tests/test_action.py`, `docs/how-to/install-the-plugin-and-the-ci-action.md`
+- touches: `action.yml`, `action/agent.py`, `.github/workflows/knowledge-audit-pending.yml`, `tests/scripts/test_workflows.py`, `tests/test_agent.py`, `packages/kmctl/tests/test_action.py`, `docs/how-to/install-the-plugin-and-the-ci-action.md`
 - checked by: tests that feed each mode a draft and a ready pull_request payload and assert no status or comment call on the draft, the usual call on the ready one, and exit 0 with the skip line
 - seen by: operator
 
 ## Could invalidate this plan
 
-- R1: GitHub's required-status rule blocks marking a draft ready when the required `audit` status is missing; it does not (a draft cannot merge, and ready_for_review posts the status), but confirm in the docs
+- none
