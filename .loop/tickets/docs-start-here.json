@@ -21,7 +21,8 @@
   "branch": "loop/docs-start-here",
   "stamps": [
     "072172fa1bba6be73f1f2a6f8f868015870c77d478c0c99dd3c649b36b064275",
-    "704a9d539a5260f90b2bc67b3376dad01cf689119e4601c33e087ab86c90971c"
+    "704a9d539a5260f90b2bc67b3376dad01cf689119e4601c33e087ab86c90971c",
+    "004a3a8546c9ef2df219f27641c51077f39b06b7ef85c42e1a4dad96fbcb679b"
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -138,5 +139,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T11:43:17+00:00"
+  "at": "2026-12-01T11:49:03+00:00"
 }
