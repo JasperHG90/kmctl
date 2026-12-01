@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "decision-recall-under-the-bar",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 2,
@@ -29,7 +29,7 @@
   "split": "j-20261201T085858+0000-861e577e",
   "split_plan_hash": "ce7fda5a4c12d2f8d547f6f199eef2d6e459f0e7ef3cc2e2bc06853e08523126",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "5cdf2fd75318fb04a38ccfa5399af121605fb4e1",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -170,8 +170,14 @@
       "to": "verifying",
       "at": "2026-12-01T09:32:11+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T09:48:14+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:47:59+00:00"
+  "at": "2026-12-01T09:48:14+00:00"
 }
