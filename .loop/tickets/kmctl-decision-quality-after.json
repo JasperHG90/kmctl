@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-decision-quality-after",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 2,
@@ -38,7 +38,7 @@
   "split": "j-20261130T132847+0000-0fc2b59e",
   "split_plan_hash": "99480aed3000e186a6145a0339459c56fb3fe12ac1bc312aa6d00bf6a273fce8",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "9ba3c1b2dd59cd640b1c12560ce04b9944850996",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -151,8 +151,14 @@
       "to": "verifying",
       "at": "2026-12-01T01:26:30+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T01:32:11+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T01:32:04+00:00"
+  "at": "2026-12-01T01:32:11+00:00"
 }
