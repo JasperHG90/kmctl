@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "accept-only-filled-decisions",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 3,
@@ -29,7 +29,7 @@
   "split": "j-20261201T085300+0000-2296bbac",
   "split_plan_hash": "71936f27be645206cc9ff7a8a0bf97d22f70b60bbcbf3a9199815c59b64b3e1f",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "e8b55cd4a9ae4233a46be67f1a3c4f761a86e3f5",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -172,8 +172,14 @@
       "to": "verifying",
       "at": "2026-12-01T10:44:38+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T10:55:12+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:55:01+00:00"
+  "at": "2026-12-01T10:55:12+00:00"
 }
