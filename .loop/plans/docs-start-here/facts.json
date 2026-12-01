@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "slug": "docs-start-here",
+  "plan_hash": "1c177600b4def8c507fdd2dbe3dfe0c15a26fdf92eb6f5ac312b960d75e531e3",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "No single page tells a person how to install kmctl and what they do at each point"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A person can learn kmctl's whole workflow from one page"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "docs/start-here.md covers install, capture and the person's steps, linked from docs/README.md",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "new:docs/start-here.md",
+        "docs/README.md"
+      ],
+      "checked_by": "kmctl check passes; a test that docs/README.md links start-here.md and that the page names only existing CLI verbs; a reviewer reads each claim against the code",
+      "seen_by": "operator"
+    }
+  ]
+}
