@@ -1,17 +1,17 @@
 {
   "schema_version": "1.0",
   "slug": "decision-quality-after2",
-  "plan_hash": "45d50685de6ee60e675330deb89fa65abb199fedd23321b455166b9cdc47768f",
+  "plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
   "problems": [
     {
       "id": "P1",
-      "text": "Nobody knows yet whether the timing sentence brings back the decisions agents stopped recording"
+      "text": "Nobody knows yet whether leading with the instruction brings back the decisions agents stopped recording"
     }
   ],
   "goals": [
     {
       "id": "G1",
-      "text": "The timing sentence's effect on bar recall and precision is measured on the gold set"
+      "text": "The lead sentence's effect on bar recall and precision is measured on the gold set"
     }
   ],
   "outcomes": [
@@ -33,7 +33,7 @@
         "new:.okf/prototypes/decision-quality/results/after2/scores.json",
         ".okf/prototypes/decision-quality/README.md"
       ],
-      "checked_by": "tests/test_decision_quality_prototype.py finds every after2 number in the README; after2's context holds the timing sentence and differs from after's; its cost is recorded",
+      "checked_by": "tests/test_decision_quality_prototype.py finds every after2 number in the README; after2's context holds the lead sentence and differs from after's; its cost is recorded",
       "seen_by": "operator"
     }
   ]
