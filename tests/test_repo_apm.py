@@ -2,8 +2,8 @@
 
 apm.yml lists them, the rules pinned to one jasperhg90/skills commit and
 each skill to its own source commit, plus kmctl's own package from its
-folder here, and apm.lock.yaml records what `apm install` resolved. These tests read those files and the
-installed rules; they make no network calls.
+folder here, and apm.lock.yaml records what `apm install` resolved. These
+tests read those files and the installed rules; they make no network calls.
 """
 
 import hashlib
@@ -53,8 +53,12 @@ LOCAL = {"./packages/kmctl/apm"}
 GUIDELINES_SHA256 = "a16a4f36531df0ecc8b4f64b6d1dcf04148dcf181bbe794ac4254faec6fb2984"
 
 
+def _load(path: Path) -> dict:
+    return yaml.safe_load(path.read_text())
+
+
 def _manifest() -> dict:
-    return yaml.safe_load((ROOT / "apm.yml").read_text())
+    return _load(ROOT / "apm.yml")
 
 
 def _entries() -> list[str]:
@@ -88,7 +92,7 @@ def test_manifest_targets_claude() -> None:
 def test_manifest_lock_pins_commit_and_hashes() -> None:
     lock = yaml.safe_load((ROOT / "apm.lock.yaml").read_text())
     # A local package's own dependencies resolve under it (depth 2) and are
-    # pinned by its apm.yml, not this one.
+    # pinned by its apm.yml, not this one; the lock must hold those pins.
     top = [d for d in lock["dependencies"] if "depth" not in d]
     local = [d for d in top if d.get("source") == "local"]
     remote = [d for d in top if d.get("source") != "local"]
@@ -100,6 +104,19 @@ def test_manifest_lock_pins_commit_and_hashes() -> None:
         hashes = dep.get("deployed_file_hashes") or {}
         assert hashes, f"{dep.get('virtual_path')} has no file hashes"
         assert all(re.fullmatch(r"sha256:[0-9a-f]{64}", h) for h in hashes.values())
+    for path in LOCAL:
+        pins = dict(
+            _split(e) for e in _load(ROOT / path / "apm.yml")["dependencies"]["apm"]
+        )
+        nested = [
+            d
+            for d in lock["dependencies"]
+            if d.get("resolved_by") == f"_local/{Path(path).name}"
+            and d.get("resolved_commit")
+        ]
+        assert nested, f"no pinned dependency of {path} in the lock"
+        for dep in nested:
+            assert dep["resolved_commit"] == pins[dep["repo_url"]], dep
 
 
 def test_no_aim_files() -> None:
