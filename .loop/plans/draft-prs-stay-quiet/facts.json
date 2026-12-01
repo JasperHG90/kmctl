@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "draft-prs-stay-quiet",
-  "plan_hash": "e0904a1fda4fd63f368f65391d41dc7384b480f2c0881c3311570ccc7461bfd5",
+  "plan_hash": "f8cd4a0a688c2424940a1c108bc3402b090b5764485dbf7780ded8532c3c00d6",
   "problems": [
     {
       "id": "P1",
@@ -29,6 +29,7 @@
         "action.yml",
         "action/agent.py",
         "tests/test_agent.py",
+        "packages/kmctl/tests/test_action.py",
         "docs/how-to/install-the-plugin-and-the-ci-action.md"
       ],
       "checked_by": "tests that feed each mode a draft and a ready pull_request payload and assert no status or comment call on the draft, the usual call on the ready one, and exit 0 with the skip line",
