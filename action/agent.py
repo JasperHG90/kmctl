@@ -1445,12 +1445,46 @@ STATUS_TEXT = {
 }
 
 
+def draft_pull_request() -> bool:
+    """Whether this run's GitHub event is a pull request that is a draft.
+
+    Reads the event GitHub wrote to ``GITHUB_EVENT_PATH``, as
+    action/knowledge-ci.sh does. Any other event, such as a
+    ``workflow_dispatch`` with explicit inputs, has no draft field and is not one.
+    """
+    if os.environ.get("GITHUB_EVENT_NAME") not in (
+        "pull_request",
+        "pull_request_target",
+    ):
+        return False
+    try:
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    except (KeyError, OSError, ValueError):
+        return False
+    return bool((event.get("pull_request") or {}).get("draft", False))
+
+
+def skip_draft(what: str) -> bool:
+    """Say and return True when this run is for a draft pull request, which ``what`` skips."""
+    if not draft_pull_request():
+        return False
+    print(
+        f"kmctl {what}: skipped, as the pull request is a draft; "
+        "it runs when the pull request is marked ready for review."
+    )
+    return True
+
+
 def status(args: argparse.Namespace) -> int:
     """Run the ``status`` command: set the ``audit`` commit status on a commit.
 
     A required ``audit`` status is what lets a repository require the reread:
     a dispatched run's own check run does not count for a pull request.
+    On a draft pull request's event, ``pending`` sets nothing: the status
+    waits for ready for review. ``success`` and ``failure`` always set it.
     """
+    if args.state == "pending" and skip_draft("pending"):
+        return 0
     try:
         gh(
             "api",
@@ -1739,14 +1773,18 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     comment naming ``kmctl accept``. A record with a current
     comment of ours is skipped, so a push does not repost; an outdated one
     is posted again. A pull request from a fork or by a bot gets a notice
-    and nothing. The suggested lines come from ``kmctl.accept.accepted_text``,
-    so committing one writes what ``kmctl accept`` writes.
+    and nothing. On a draft pull request's event it posts nothing and says
+    so; it runs once the pull request is marked ready for review. The
+    suggested lines come from ``kmctl.accept.accepted_text``, so committing
+    one writes what ``kmctl accept`` writes.
 
     Raises
     ------
     UsageError
         If git cannot find where the head split from the base.
     """
+    if skip_draft("suggest"):
+        return 0
     from kmctl.accept import accepted_text
     from kmctl.concepts import ConceptError
     from kmctl.okf import BadFrontMatter, field, split_front_matter
@@ -1994,8 +2032,9 @@ def parser() -> argparse.ArgumentParser:
             "Set the commit status audit on SHA with gh: pending until someone "
             "runs the audit, then success or failure. A repository requires it "
             "in its branch rules; a dispatched run's own check run does not count "
-            "for a pull request, a commit status does. Needs gh, GH_TOKEN and "
-            "statuses: write. Exit codes: 0 set, 1 gh failed, 2 a bad option."
+            "for a pull request, a commit status does. On a draft pull request's "
+            "event (GITHUB_EVENT_PATH), pending sets nothing and exits 0. Needs gh, GH_TOKEN and "
+            "statuses: write. Exit codes: 0 set or skipped, 1 gh failed, 2 a bad option."
         ),
     )
     s.add_argument("sha", help="The commit to set it on: the pull request's head.")
@@ -2056,7 +2095,9 @@ def parser() -> argparse.ArgumentParser:
             "whose lines the diff does not show gets a file comment naming kmctl "
             "accept. A record with a current comment is skipped, so a "
             "push does not repost; an outdated one is posted again. A pull request "
-            "from a fork or by a bot gets a notice and nothing. Needs gh, GH_TOKEN, "
+            "from a fork or by a bot gets a notice and nothing, and a draft pull "
+            "request's event (GITHUB_EVENT_PATH) gets nothing until it is ready "
+            "for review. Needs gh, GH_TOKEN, "
             "pull-requests: write, full git history and kmctl importable. Exit "
             "codes: 0 done, 1 gh failed, 2 a bad option or no shared history."
         ),

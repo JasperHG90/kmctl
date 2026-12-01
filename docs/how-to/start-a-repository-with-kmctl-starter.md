@@ -59,7 +59,7 @@ copier asks:
 | `AGENTS.md` | The project's name and description, and the adversarial-reviews rule if you chose it. `just init` adds kmctl's section on where knowledge lives, and writes `CLAUDE.md`, which imports `AGENTS.md` for Claude Code; Antigravity reads `AGENTS.md` directly. |
 | `.github/workflows/ci.yml` | Two jobs: the pre-commit hooks, and kmctl's checks (`kmctl check` fails the job on a broken bundle and writes its report to the job summary). |
 | `.github/workflows/knowledge-audit.yml` | Only with `pr_audit`. The job that resolves the pull request and fetches the last report, the audit, and the job that posts its comment and settles the `audit` commit status, all at `kmctl_ref`. |
-| `.github/workflows/knowledge-audit-pending.yml` | Only with `pr_audit`. Marks the `audit` commit status pending on each push to a pull request, with a Details link to run the audit; mark `audit` a required check in your branch rules. |
+| `.github/workflows/knowledge-audit-pending.yml` | Only with `pr_audit`. Marks the `audit` commit status pending on each push to a pull request that is not a draft, with a Details link to run the audit; mark `audit` a required check in your branch rules. |
 | `.github/CODEOWNERS` | The owners you named. |
 | `.pre-commit-config.yaml` | Generic hooks only: whitespace, line endings, YAML, TOML and JSON syntax, merge markers, large files, private keys. They skip the agent files APM installs (`.agents/`, `.claude/agents/`, `rules/` and `skills/`), which `apm install` writes again. Run with `just lint` ([prek](https://github.com/j178/prek)). |
 | `.gitignore` | APM's package cache, `apm_modules/`, and common clutter: `.DS_Store` and `Thumbs.db`, editor folders, Python and Node caches and environments, and `.env`. |

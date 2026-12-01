@@ -273,6 +273,11 @@ draft renamed without other changes, the job posts a comment on the file
 instead, naming the `kmctl accept` command to run. A pull request
 from a fork or from Dependabot gets a read-only token, so the job prints a
 notice, posts nothing and passes; its author accepts from a checkout.
+The `pending` and `suggest` modes skip a draft pull request: each prints a
+line saying so, posts nothing and passes. They run when the pull request is
+marked ready for review, so keep `ready_for_review` in the workflow's
+`pull_request` types. A `workflow_dispatch` run with explicit inputs is not a
+pull request event and always runs. `mode: checks` still runs on a draft.
 
 **Require the check with branch protection.** The `knowledge` job fails a
 ready pull request on a draft it adds, but GitHub still lets it merge unless
@@ -529,7 +534,8 @@ permissions:
 jobs:
   # Not named audit: a green pull_request job named audit would pass the rule.
   mark:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # A draft waits: ready_for_review marks it pending then.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -545,8 +551,9 @@ The publish job in the example above has `statuses: write` and passes
 `head` and `audit_result`, so publish sets `audit` to success when the
 audit ran and failure when it did not. Then, in your branch rules, mark
 `audit` a required check. A push after a run sets it pending again, so the
-pull request waits for another run. (The action's `mode: pending` does the
-same as the workflow above.)
+pull request waits for another run. A draft pull request gets no pending
+status until it is marked ready for review. (The action's `mode: pending`
+does the same as the workflow above.)
 
 The previous job refuses a pull request that is closed, a draft, from a
 fork, or whose head is not the run's commit (a run on the wrong branch, or

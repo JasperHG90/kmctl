@@ -1581,9 +1581,9 @@ def test_pending_workflow_posts_audit_pending(tmp_path: Path) -> None:
     assert key != "audit" and job.get("name", key) != "audit", (
         "a job named audit would pass the check"
     )
-    assert (
-        job["if"]
-        == "github.event.pull_request.head.repo.full_name == github.repository"
+    assert job["if"] == (
+        "github.event.pull_request.head.repo.full_name == github.repository"
+        " && !github.event.pull_request.draft"
     )
     assert "actions/checkout" not in text and "secrets." not in text
     [step] = job["steps"]
@@ -1612,6 +1612,15 @@ def test_pending_workflow_posts_audit_pending(tmp_path: Path) -> None:
     fields = dict(call[i + 1].split("=", 1) for i, a in enumerate(call) if a == "-f")
     assert fields["state"] == "pending" and fields["context"] == "audit"
     assert fields["target_url"] == "https://x/wf"
+
+
+def test_pending_workflow_skips_a_draft_and_runs_when_ready() -> None:
+    """A draft pull request gets no pending status until ready_for_review runs the job."""
+    data = _load(AUDIT_PENDING)
+    [job] = data["jobs"].values()
+
+    assert "ready_for_review" in data["on"]["pull_request"]["types"]
+    assert job["if"].endswith(" && !github.event.pull_request.draft")
 
 
 def test_knowledge_audit_settles_the_audit_status(tmp_path: Path) -> None:
