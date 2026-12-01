@@ -20,10 +20,29 @@
   "worktree": null,
   "branch": null,
   "stamps": [],
-  "signoff": null,
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "c4163120641ccc5e7605d6c0558900349a4cbb2534f1f1a6d8d25bfb1a73e3cc",
+    "at": "2026-12-01T02:04:05+00:00"
+  },
   "delegation": null,
   "budget_base": null,
-  "signed_rows": [],
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "No test imports from conftest, the root holds no conftest.py, tests/conftest.py and packages/kmctl/tests/helpers.py exist, and pyproject.toml has no isort exception for conftest.",
+      "fails_when": "a grep finds 'from conftest import' or 'import conftest' under packages/ or tests/, conftest.py exists at the root, either new file is missing, or pyproject.toml names conftest under known-third-party",
+      "command": "! grep -rnE '^(from conftest import|import conftest)' packages tests && test ! -e conftest.py && test -f tests/conftest.py && test -f packages/kmctl/tests/helpers.py && ! grep -q 'known-third-party = \\[\"conftest\"\\]' pyproject.toml",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "One pytest call that collects both test folders passes, and so does each folder alone.",
+      "fails_when": "any of the three pytest runs fails or errors on collection",
+      "command": "uv run pytest -q && uv run pytest -q packages/kmctl/tests && uv run pytest -q tests",
+      "judgment": false
+    }
+  ],
   "resigns": [],
   "accepted_risks": [],
   "waivers": [],
@@ -44,5 +63,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T02:03:54+00:00"
+  "at": "2026-12-01T02:04:05+00:00"
 }
