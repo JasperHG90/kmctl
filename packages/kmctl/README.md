@@ -18,6 +18,9 @@ to use; the rules for writing knowledge come with its package. Its GitHub Action
 at no model cost, and an opt-in audit agent rereads the pages each pull request may
 have outdated and comments on them, without changing anything.
 
+New to kmctl? [Start here](../../docs/start-here.md): install it, what your
+agent captures on its own, and what you do at each point, on one page.
+
 kmctl lives in the kmctl repository beside
 [kmaudit](../kmaudit/README.md), which checks what a folder of markdown docs
 claims against the code. The two work well together and install apart.
