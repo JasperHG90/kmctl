@@ -1,1 +1,2 @@
 {"at": "2026-12-01T11:02:27+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
+{"at": "2026-12-01T11:02:40+00:00", "grant": "g14", "hash": "94361a28eadc5941ede2a80fc442d02e77b5f81390e62f79edfba27b908333c9", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}

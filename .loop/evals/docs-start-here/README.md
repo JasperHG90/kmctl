@@ -1,17 +1,23 @@
 ---
 type: eval
 title: 'Eval: docs-start-here'
-description: 'Definition of done for docs-start-here: 0 row(s).'
+description: 'Definition of done for docs-start-here: 2 row(s).'
 tags:
 - eval
 generated:
   by: process:loopctl/2.4.0
-  at: '2026-12-01T11:02:27+00:00'
+  at: '2026-12-01T11:02:40+00:00'
 slug: docs-start-here
-signoff: null
+signoff:
+  signer: delegated:jasperginn@gmail.com/claude-opus-5-5
+  hash: 94361a28eadc5941ede2a80fc442d02e77b5f81390e62f79edfba27b908333c9
+  at: '2026-12-01T11:02:40+00:00'
 verified: null
 ---
 
 Rows: rows.json; the fields each row takes: loopctl schema eval-rows.
 
-No rows yet.
+- r1: docs/start-here.md exists with description, stale_after and sources front matter, docs/README.md links it, every kmctl command it names is a kept CLI verb, and kmctl check passes.
+  Fails when: the page or its link is missing, its front matter lacks a field, it names a removed verb (kmctl new, mv, decision, review, schema, handoffs, summary, verify, plugin), or kmctl check fails
+- r2 (judgment): Every claim on the page matches current behaviour: install steps, what the agent captures unasked, each step in the table (dialog, kmctl accept, draft PR quiet, ready PR suggestion and failing check, drafts on main ignored), and the two rules (only the person accepts; only a filled-in record can be accepted). Plain language, about one page.
+  Fails when: a claim is false against the code or the other docs, a step the person takes is missing, or the page runs well past one page
