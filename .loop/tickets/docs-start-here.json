@@ -22,17 +22,17 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "94361a28eadc5941ede2a80fc442d02e77b5f81390e62f79edfba27b908333c9",
-    "at": "2026-12-01T11:02:40+00:00"
+    "hash": "fe6b17835736ac2d9ffe56679ee82ed502730d10de11fe50c33224cca1bb2571",
+    "at": "2026-12-01T11:04:53+00:00"
   },
   "delegation": null,
   "budget_base": null,
   "signed_rows": [
     {
       "id": "r1",
-      "behavior": "docs/start-here.md exists with description, stale_after and sources front matter, docs/README.md links it, every kmctl command it names is a kept CLI verb, and kmctl check passes.",
-      "fails_when": "the page or its link is missing, its front matter lacks a field, it names a removed verb (kmctl new, mv, decision, review, schema, handoffs, summary, verify, plugin), or kmctl check fails",
-      "command": "test -f docs/start-here.md && grep -q '](start-here.md)' docs/README.md && grep -q '^stale_after:' docs/start-here.md && grep -q '^sources:' docs/start-here.md && ! grep -nE '`kmctl (new|mv|decision|review|schema|handoffs|summary|verify|plugin)\\b' docs/start-here.md && uv run kmctl check",
+      "behavior": "docs/start-here.md exists with description, stale_after and sources front matter, docs/README.md and packages/kmctl/README.md link it, the docs tests pass, every kmctl command it names is a kept CLI verb, and kmctl check passes.",
+      "fails_when": "the page or a link to it is missing, a docs test fails, its front matter lacks a field, it names a removed verb (kmctl new, mv, decision, review, schema, handoffs, summary, verify, plugin), or kmctl check fails",
+      "command": "test -f docs/start-here.md && grep -q '](start-here.md)' docs/README.md && grep -q '^stale_after:' docs/start-here.md && grep -q '^sources:' docs/start-here.md && ! grep -nE '`kmctl (new|mv|decision|review|schema|handoffs|summary|verify|plugin)\\b' docs/start-here.md && grep -q 'start-here.md' packages/kmctl/README.md && uv run pytest -q packages/kmctl/tests/test_docs.py && uv run kmctl check",
       "judgment": false
     },
     {
@@ -43,7 +43,24 @@
       "judgment": true
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan round 1: kmctl's README must link the page, and the docs tests run in r1",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior",
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-01T11:04:53+00:00"
+    }
+  ],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
@@ -82,5 +99,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T11:04:47+00:00"
+  "at": "2026-12-01T11:04:53+00:00"
 }

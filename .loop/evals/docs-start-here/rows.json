@@ -3,9 +3,9 @@
   "rows": [
     {
       "id": "r1",
-      "behavior": "docs/start-here.md exists with description, stale_after and sources front matter, docs/README.md links it, every kmctl command it names is a kept CLI verb, and kmctl check passes.",
-      "fails_when": "the page or its link is missing, its front matter lacks a field, it names a removed verb (kmctl new, mv, decision, review, schema, handoffs, summary, verify, plugin), or kmctl check fails",
-      "command": "test -f docs/start-here.md && grep -q '](start-here.md)' docs/README.md && grep -q '^stale_after:' docs/start-here.md && grep -q '^sources:' docs/start-here.md && ! grep -nE '`kmctl (new|mv|decision|review|schema|handoffs|summary|verify|plugin)\\b' docs/start-here.md && uv run kmctl check"
+      "behavior": "docs/start-here.md exists with description, stale_after and sources front matter, docs/README.md and packages/kmctl/README.md link it, the docs tests pass, every kmctl command it names is a kept CLI verb, and kmctl check passes.",
+      "fails_when": "the page or a link to it is missing, a docs test fails, its front matter lacks a field, it names a removed verb (kmctl new, mv, decision, review, schema, handoffs, summary, verify, plugin), or kmctl check fails",
+      "command": "test -f docs/start-here.md && grep -q '](start-here.md)' docs/README.md && grep -q '^stale_after:' docs/start-here.md && grep -q '^sources:' docs/start-here.md && ! grep -nE '`kmctl (new|mv|decision|review|schema|handoffs|summary|verify|plugin)\\b' docs/start-here.md && grep -q 'start-here.md' packages/kmctl/README.md && uv run pytest -q packages/kmctl/tests/test_docs.py && uv run kmctl check"
     },
     {
       "id": "r2",
