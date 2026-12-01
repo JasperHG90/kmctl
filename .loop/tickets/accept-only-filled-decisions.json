@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "accept-only-filled-decisions",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
@@ -97,8 +97,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "71936f27be645206cc9ff7a8a0bf97d22f70b60bbcbf3a9199815c59b64b3e1f",
   "intent": {
@@ -130,8 +130,14 @@
       "to": "verifying",
       "at": "2026-12-01T10:04:09+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-01T10:16:58+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:04:13+00:00"
+  "at": "2026-12-01T10:16:58+00:00"
 }
