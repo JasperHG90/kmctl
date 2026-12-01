@@ -20,10 +20,29 @@
   "worktree": null,
   "branch": null,
   "stamps": [],
-  "signoff": null,
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "8342d630f89b54898ec7a2df284c918cb5ebf93fb405d49451e93de655fbde1f",
+    "at": "2026-12-01T08:50:31+00:00"
+  },
   "delegation": null,
   "budget_base": null,
-  "signed_rows": [],
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "On a draft pull request's event, pending posts no commit status and suggest posts no comment; each exits 0 and prints that the pull request is a draft. On a ready pull request both act as before.",
+      "fails_when": "a draft payload leads to a status or comment call, either mode exits non-zero on a draft, the skip line is missing, or a ready payload no longer posts",
+      "command": "uv run pytest -q tests/test_agent.py packages/kmctl/tests/test_action.py -k 'draft_pull_request'",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl check (the checks mode) still runs on a draft pull request, and the how-to page says pending and suggest wait for ready for review.",
+      "fails_when": "the checks mode skips a draft, or the how-to page does not say the two modes skip drafts",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py -k 'checks_run_on_a_draft' && grep -qiE 'draft pull request.*(pending|suggest)|(pending|suggest).*draft pull request' docs/how-to/install-the-plugin-and-the-ci-action.md",
+      "judgment": false
+    }
+  ],
   "resigns": [],
   "accepted_risks": [],
   "waivers": [],
@@ -44,5 +63,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:50:24+00:00"
+  "at": "2026-12-01T08:50:31+00:00"
 }
