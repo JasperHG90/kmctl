@@ -34,15 +34,15 @@ kmctl: _merged
     fi
     kmctl --version
 
-# Install the APM dependencies in apm.yml for its targets, then what APM cannot install yet.
+# Install the APM dependencies in apm.yml for its targets, then let kmctl update tidy the install.
 install: _merged
     {{apm}} install
-    {{kmctl}} plugin patch
+    {{kmctl}} update
 
 # Install exactly what apm.lock.yaml records (for a clean clone or CI).
 install-frozen: _merged
     {{apm}} install --frozen
-    {{kmctl}} plugin patch
+    {{kmctl}} update
 
 # Fail when a frozen install changes a committed file, such as a hand edit to an installed skill.
 # Run it on a clean checkout, as in CI: the install overwrites an uncommitted edit without a word.

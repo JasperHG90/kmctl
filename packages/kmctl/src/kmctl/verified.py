@@ -1,6 +1,6 @@
 """The ``verified`` front matter field: who may be named in it, and how to add an entry.
 
-``kmctl decision accept`` writes the one entry kmctl writes (ADR 0068).
+``kmctl accept`` writes the one entry kmctl writes (ADR 0068).
 """
 
 import json

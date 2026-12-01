@@ -34,7 +34,7 @@ inputs:
       with pull-requests: write, after actions/checkout with fetch-depth: 0
       and persist-credentials: false, posts one review comment per draft
       decision the pull request adds, whose Commit suggestion accepts it as
-      the pull request's author with the bytes kmctl decision accept writes
+      the pull request's author with the bytes kmctl accept writes
       (ADR 0072); it posts nothing again for a record whose comment is still
       current, and a fork's or a bot's pull request gets a notice and
       nothing. previous,
@@ -315,7 +315,7 @@ runs:
         uv run --no-config --script "${{ github.action_path }}/action/agent.py" status "$SHA" pending --url "$URL"
     # Suggest mode: a job of its own on pull_request with pull-requests: write.
     # kmctl comes from this action's checkout, never from the pull request, so
-    # the suggested bytes are what this kmctl's decision accept writes. The
+    # the suggested bytes are what this kmctl's accept writes. The
     # agent reads the pull request's files with git and runs none of them.
     - name: Suggest accepting each draft decision
       if: inputs.mode == 'suggest'

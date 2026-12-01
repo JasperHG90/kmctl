@@ -1,11 +1,17 @@
-import json
-from pathlib import Path
+"""kmctl's new tool with a handoff key: a handoff with the same key is updated in place (ADR 0009)."""
 
+from pathlib import Path
+from typing import Any
+
+import pytest
 from conftest import HAND_LOG, okf_validate
+from fixtures.tools import tool
+from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
 from kmctl import app
 from kmctl.okf import front_matter
+from kmctl.scaffold import scaffold
 
 KEY = "0b5c3a8e-1111-2222-3333-444455556666"
 
@@ -15,28 +21,25 @@ def _invoke(*args: str) -> Result:
 
 
 def _repo(root: Path) -> Path:
-    assert _invoke("init", "--path", str(root)).exit_code == 0
+    scaffold(root)
     return root
 
 
-def _handoff(root: Path, title: str, description: str, key: str | None = KEY) -> Result:
-    extra = ["--key", key] if key else []
-    return _invoke(
+def _handoff(root: Path, title: str, description: str, key: str = KEY) -> Any:
+    """The JSON kmctl's new tool returns for a handoff with ``key``."""
+    return tool(
         "new",
-        "handoff",
-        title,
-        "--description",
-        description,
-        "--path",
-        str(root),
-        "--json",
-        *extra,
+        kind="handoff",
+        title=title,
+        description=description,
+        key=key,
+        path=str(root),
     )
 
 
 def test_existing_key_updates_in_place(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    first = json.loads(_handoff(root, "Parser work", "Halfway.").stdout)
+    first = _handoff(root, "Parser work", "Halfway.")
     page = root / first["path"]
     page.write_text(page.read_text() + "\nold notes\n")
     before = front_matter(page)
@@ -45,8 +48,7 @@ def test_existing_key_updates_in_place(tmp_path: Path) -> None:
     after = front_matter(page)
     index = (root / ".okf/handoffs/index.md").read_text()
 
-    assert second.exit_code == 0, second.output
-    assert json.loads(second.stdout)["path"] == first["path"]
+    assert second["path"] == first["path"] and second["updated"]
     assert sorted(p.name for p in (root / ".okf/handoffs").glob("*.md")) == [
         "index.md",
         page.name,
@@ -64,9 +66,7 @@ def test_unknown_key_creates_handoff(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     _handoff(root, "Parser work", "Halfway.")
 
-    other = json.loads(
-        _handoff(root, "Lexer work", "Started.", key="another-session").stdout
-    )
+    other = _handoff(root, "Lexer work", "Started.", key="another-session")
 
     assert front_matter(root / other["path"])["handoff_key"] == "another-session"
     assert len(list((root / ".okf/handoffs").glob("*.md"))) == 3
@@ -86,30 +86,18 @@ def test_handoff_bundle_validates(tmp_path: Path) -> None:
 def test_key_only_on_handoffs(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
-    result = _invoke(
-        "new", "decision", "X", "--description", "Y.", "--key", KEY, "--path", str(root)
-    )
-
-    assert result.exit_code != 0
+    with pytest.raises(ToolError, match="refused:"):
+        tool(
+            "new", kind="decision", title="X", description="Y.", key=KEY, path=str(root)
+        )
 
 
 def test_empty_key_is_refused(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
     for key in ("", "   "):
-        result = _invoke(
-            "new",
-            "handoff",
-            "A work",
-            "--description",
-            "A.",
-            "--key",
-            key,
-            "--path",
-            str(root),
-        )
-        assert result.exit_code == 1, repr(key)
-        assert "--key is empty" in result.stderr
+        with pytest.raises(ToolError, match="empty"):
+            _handoff(root, "A work", "A.", key=key)
 
     assert not (root / ".okf/handoffs").exists()
 
@@ -134,6 +122,5 @@ def test_update_checks_the_title(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     _handoff(root, "Parser work", "Halfway.")
 
-    result = _handoff(root, "!!!", "Bad title.")
-
-    assert result.exit_code == 1
+    with pytest.raises(ToolError, match="refused:"):
+        _handoff(root, "!!!", "Bad title.")

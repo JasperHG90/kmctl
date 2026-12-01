@@ -39,9 +39,8 @@
     ],
     "workspaceFolder": "/home/vscode/workspace",
     "workspaceMount": "source=${localWorkspaceFolder},target=/home/vscode/workspace,type=bind",
-    // Node backs the OpenCode briefing plugin tests; gh backs the release flow.
+    // gh backs the release flow.
     "features": {
-      "ghcr.io/devcontainers/features/node:1": {},
       "ghcr.io/devcontainers/features/github-cli:1": {}
     },
     // State that outlives a rebuild lives in named volumes. Claude Code, the uv

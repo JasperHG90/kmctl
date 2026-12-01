@@ -23,7 +23,7 @@ What a fix says depends on the page:
   dated line under `## Corrections`, `- YYYY-MM-DD: <fact>.`, one line per
   stale fact, naming the fact and its new value; a superseding record when the decision
   itself changed; or a change to the code. A new decision starts as a draft
-  (`kmctl new decision --draft`), and only the pull request's author accepts
+  (the `new` tool of kmctl's MCP server, with `draft` set), and only the pull request's author accepts
   it; never suggest accepting one for them.
 - A draft decision the pull request adds can still change: say what to
   change in it before the author accepts it, or that it contradicts a stable

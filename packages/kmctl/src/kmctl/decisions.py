@@ -37,14 +37,14 @@ class Decision:
 def accept_routes(number: str) -> list[str]:
     """The three ways a person accepts draft decision ``number``, as an agent should name them.
 
-    ``number`` is written as in ``kmctl decision accept``, without leading zeros.
+    ``number`` is written as in ``kmctl accept``, without leading zeros.
     """
     return [
         (
             f"the accept tool of kmctl's MCP server with number {number}, which asks "
             "the person in a dialog (Claude Code shows one; Antigravity cannot)"
         ),
-        f"the person runs kmctl decision accept {number} in a terminal",
+        f"the person runs kmctl accept {number} in a terminal",
         (
             "the person clicks Commit suggestion on the comment kmctl's CI action "
             "posts on the pull request that adds the draft"
@@ -53,7 +53,7 @@ def accept_routes(number: str) -> list[str]:
 
 
 def short_number(number: str) -> str:
-    """``number`` without leading zeros, as ``kmctl decision accept`` takes it; anything not a number as given."""
+    """``number`` without leading zeros, as ``kmctl accept`` takes it; anything not a number as given."""
     return str(int(number)) if number.isdigit() else number
 
 

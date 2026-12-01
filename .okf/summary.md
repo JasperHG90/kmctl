@@ -20,14 +20,16 @@ project, an `.okf/` bundle for people and agents working on it. Since
 nothing can force knowledge to stay true, kmctl puts it in front of the
 agent at every session start and audits it; a person decides
 ([manifesto](manifesto.md)). It serves maintainers and their agents in
-Claude Code, Antigravity and OpenCode.
+Claude Code and Antigravity.
 
 ## How it works
 
-Four parts ([overview](architecture/overview.md)). The CLI in `packages/kmctl/src/kmctl/`
-alone writes knowledge. An APM package in `packages/kmctl/apm/` carries skills, an audit
+Four parts ([overview](architecture/overview.md)). kmctl in `packages/kmctl/src/kmctl/`
+alone writes knowledge; agents use its MCP server
+([ADR 0075](decisions/0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
+An APM package in `packages/kmctl/apm/` carries skills, an audit
 agent, four knowledge rules and its hooks; APM installs it,
-`kmctl plugin patch` fills the gaps, and projects commit all but
+`kmctl update` tidies up, and projects commit all but
 `apm_modules/` ([ADR 0030](decisions/0030-projects-commit-what-apm-deploys.md)).
 A GitHub Action runs free checks per pull request and an opt-in LLM
 [reread](decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md).

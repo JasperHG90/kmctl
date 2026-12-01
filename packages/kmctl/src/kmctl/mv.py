@@ -98,7 +98,7 @@ def _locate(okf: Path, cid: str) -> Path:
     parts = cid.split("/")
     if len(parts) == 1:
         raise ConceptError(
-            f"{cid!r} is not in a section; kmctl mv renames a concept in a "
+            f"{cid!r} is not in a section; the mv tool renames a concept in a "
             "section, such as decisions/0007-use-a-queue, and the summary and "
             "manifesto keep their names"
         )
@@ -112,7 +112,7 @@ def _locate(okf: Path, cid: str) -> Path:
     found = (path.is_dir() and (path / "README.md").is_file()) or path.is_file()
     if any(p in ("", ".", "..") or p.startswith(".") for p in parts) or not found:
         raise ConceptError(
-            f"no concept {cid!r} in .okf/; give an id as kmctl review due prints "
+            f"no concept {cid!r} in .okf/; give an id as the review_due tool returns "
             "it, such as decisions/0007-use-a-queue"
         )
     return path
@@ -162,7 +162,7 @@ def _check_new(okf: Path, old_id: str, new_id: str, old: Path) -> Path:
         if taken:
             raise ConceptError(
                 f"decision {number.group(1)} is taken by {taken[0].name}; renumber a "
-                "run from the lowest free number upward, one kmctl mv at a time"
+                "run from the lowest free number upward, one mv call at a time"
             )
     return new
 
@@ -345,7 +345,7 @@ def mv(root: Path, old: str, new: str) -> Moved:
     root : Path
         The repository root, holding .okf/ and docs/.
     old : str
-        The concept's id, as ``kmctl review due`` prints it, such as
+        The concept's id, as the ``review_due`` tool returns it, such as
         ``decisions/0008-use-a-queue`` or ``prototypes/parser-speed``.
     new : str
         Its new id, in the same folder. For a decision it starts with a

@@ -55,7 +55,7 @@ def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
     The ``status`` line becomes stable and one ``verified`` entry is added
     at the end of the front matter; every other byte stays, line endings
     included. The CI action's Commit suggestion is built from this, so it
-    writes the same bytes as ``kmctl decision accept``.
+    writes the same bytes as ``kmctl accept``.
 
     Parameters
     ----------

@@ -1,4 +1,4 @@
-"""Read file versions out of git history in one call, for kmctl review due and the summary check."""
+"""Read file versions out of git history in one call, for the review_due tool and the summary check."""
 
 import subprocess
 from pathlib import Path

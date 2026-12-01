@@ -107,3 +107,4 @@ Superseded by [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md).
 ## Corrections
 
 - 2026-11-30: the draft check is superseded by [ADR 0072](0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md).
+- 2026-11-30: the kmctl decision accept verb is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

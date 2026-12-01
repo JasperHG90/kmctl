@@ -13,6 +13,9 @@ from typer.main import get_command
 from typer.testing import CliRunner
 
 from kmctl import app
+from kmctl.concepts import new_concept
+
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def _verbs(
@@ -79,21 +82,95 @@ def test_json_names_no_log_line(tmp_path: Path) -> None:
     """The writing verbs' --json output names no .okf/log.md, even with a kept log."""
     root = str(tmp_path)
     subprocess.run(["git", "init", "-q", root], check=True)
-    runs = [
-        ["init"],
-        ["new", "decision", "Use a queue", "--description", "Use a queue.", "--draft"],
-        ["new", "decision", "Use a stream", "--description", "Use a stream."],
-        ["decision", "accept", "2", "--by", "human:ada"],
-        ["decision", "supersede", "2", "--by", "3"],
-        ["mv", "decisions/0003-use-a-stream", "decisions/0004-use-a-stream"],
-    ]
+    runs = [["init"], ["accept", "2", "--by", "human:ada"], ["update"]]
     for i, words in enumerate(runs):
         result = CliRunner().invoke(app, [*words, "--path", root, "--json"])
         if i == 0:
             (tmp_path / ".okf/log.md").write_bytes(HAND_LOG)
+            new_concept(tmp_path, "decision", "Use a queue", "Use a queue.", draft=True)
 
         assert result.exit_code == 0, (words, result.output)
         assert "log" not in result.stdout, (words, result.stdout)
+
+
+#: The commands kmctl's CLI keeps for people and scripts (ADR 0075).
+KEPT = ["init", "update", "check", "briefing", "accept", "doctor", "mcp"]
+#: The verbs that left the CLI; agents use kmctl's MCP tools instead.
+REMOVED = [
+    "new",
+    "mv",
+    "decision",
+    "review",
+    "handoffs",
+    "schema",
+    "summary",
+    "verify",
+    "plugin",
+]
+
+
+def test_help_lists_exactly_the_kept_verbs() -> None:
+    result = CliRunner().invoke(app, ["--help"], terminal_width=200)
+    listed = re.findall(r"^│ (\w+)\s{2,}", plain(result.stdout), re.MULTILINE)
+
+    assert result.exit_code == 0, result.output
+    assert sorted(listed) == sorted(KEPT)
+    assert sorted(words[0] for words in VERBS) == sorted(KEPT)
+
+
+@pytest.mark.parametrize("verb", REMOVED)
+def test_removed_verb_exits_2_with_no_such_command(verb: str) -> None:
+    result = CliRunner().invoke(app, [verb, "--help"])
+
+    assert result.exit_code == 2
+    assert "No such command" in plain(result.output)
+
+
+#: A removed verb named as a command: kmctl and the verb.
+REMOVED_VERB = re.compile(r"\bkmctl (" + "|".join(REMOVED) + r")\b")
+#: The shipped surfaces: what users, agents and CI read.
+SURFACES = (
+    "packages/kmctl/src/kmctl",
+    "packages/kmctl/apm",
+    "action",
+    "action.yml",
+    "starter",
+    "docs",
+    "packages/kmctl/README.md",
+    ".claude/rules",
+)
+
+
+def _shipped() -> list[Path]:
+    """Every text file on the shipped surfaces but a skill's dated evals/results.md and kmaudit's pages."""
+    files = []
+    for surface in SURFACES:
+        top = ROOT / surface
+        for path in [top] if top.is_file() else sorted(top.rglob("*")):
+            rel = path.relative_to(ROOT).as_posix()
+            if (
+                not path.is_file()
+                or "__pycache__" in path.parts
+                or rel.endswith("evals/results.md")
+                or path.name.startswith("kmaudit-")
+            ):
+                continue
+            files.append(path)
+    return files
+
+
+def test_no_removed_verb_on_a_shipped_surface() -> None:
+    """No shipped file names a removed verb as a command, kmctl plugin patch included."""
+    found = [
+        f"{path.relative_to(ROOT)}:{n}: {line.strip()}"
+        for path in _shipped()
+        for n, line in enumerate(
+            path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1
+        )
+        if REMOVED_VERB.search(line)
+    ]
+
+    assert found == []
 
 
 def test_help_lists_no_verify_verb() -> None:

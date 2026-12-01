@@ -32,3 +32,30 @@ real content this time.
 
 The pick through AskUserQuestion itself was not exercised: the eval runner has
 no AskUserQuestion, so the text fallback is what ran.
+
+## 2026-12-01: MCP tools instead of removed CLI verbs (kmctl-thin-cli)
+
+The skill lists live handoffs with the `handoffs` tool of kmctl's MCP server instead of `kmctl handoffs --json`; the eval definition names the tool.
+
+### Rerun in Claude Code, 2026-12-01
+
+Run with the skill-creator method in Claude Code 2.1.333 (`claude -p`,
+Claude Opus 5.5), one session per case. Each scratch project served
+`kmctl mcp` from the kmctl-thin-cli checkout through a project `.mcp.json`
+(`uv run --project <checkout> kmctl mcp`), had the skill copied into
+`.claude/skills/` and kmctl's rules into `.claude/rules/`, and ran with
+`--strict-mcp-config`, `--setting-sources project`, only the tools the case
+needs allowed, and stdin from /dev/null. One run per case, with the skill
+only: the old skill calls CLI verbs this change removed, so an `old_skill`
+baseline would only show those verbs failing.
+
+Fixtures: a repository with four live handoffs whose sections are filled in
+and one expired (30 days old), and one with none.
+
+| Case | Expectations | Cost, seconds |
+|---|---|---|
+| `/continue` (four live handoffs) | 3/3: listed through the `handoffs` tool and nothing else, the three newest plus `more` as text (no AskUserQuestion in `claude -p`), the expired one left out, read nothing and stopped | $0.10, 8 s |
+| `what was I working on? /continue` (none) | 3/3: said there are no live handoffs, suggested `/handoff`, wrote nothing | $0.10, 10 s |
+| `/continue the parser refactor and the CI action ones` | 3/3: read only those two, one brief with where each stands, how they connect (the release workflow needs the parser's tests) and next steps, ended with the question | $0.12, 16 s |
+
+9 of 9 expectations, $0.32 in all. Nothing failed.

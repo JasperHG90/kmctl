@@ -36,7 +36,7 @@ def _record(decisions: Path, number: str) -> Path:
     found = sorted(decisions.glob(f"{number}-*.md"))
     if not found:
         raise ConceptError(
-            f"no decision {number} in {decisions}; kmctl new decision creates one"
+            f"no decision {number} in {decisions}; kmctl's new tool creates one"
         )
     return found[0]
 
@@ -52,10 +52,6 @@ def _deprecate(text: str) -> str:
     else:
         head += f"\nstatus: {DEPRECATED}"
     return head + body
-
-
-#: The reason ``kmctl decision supersede`` writes, which takes none.
-CLI_REASON = "the new record replaces it"
 
 
 def _with_bullet(
@@ -155,7 +151,7 @@ def supersede(
     old_n, new_n = _number(old), _number(new)
     if old_n == new_n:
         raise ConceptError(
-            f"a decision cannot supersede itself ({old_n}); give the new record's number to --by"
+            f"a decision cannot supersede itself ({old_n}); give the new record's number as new"
         )
     because = _sentence(reason)
     if part is not None and not part.strip():

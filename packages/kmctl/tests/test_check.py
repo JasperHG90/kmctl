@@ -4,10 +4,15 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from fixtures.tools import tool
 from typer.testing import CliRunner, Result
 
 from kmctl import app
+from kmctl.concepts import new_concept
 from kmctl.docs_index import folder_index
+from kmctl.mv import mv as move_concept
+from kmctl.scaffold import scaffold
+from kmctl.supersede import supersede
 
 CONCEPT = (
     '---\ntype: note\ntitle: "{title}"\ndescription: "A note."\n---\n\n# {title}\n'
@@ -486,8 +491,9 @@ def test_decision_check_two_records_with_one_number_fail(tmp_path: Path) -> None
             None,
             (
                 "number 0001 is also the number of 0001-other.md; if this branch "
-                "added this record, move it to the next free number with kmctl mv "
-                "decisions/0001-first decisions/0003-first; kmctl check --base "
+                "added this record, move it to the next free number with kmctl's mv "
+                "tool (old decisions/0001-first, new decisions/0003-first); kmctl "
+                "check --base "
                 "origin/main says which record the branch added"
             ),
         ),
@@ -497,8 +503,9 @@ def test_decision_check_two_records_with_one_number_fail(tmp_path: Path) -> None
             None,
             (
                 "number 0001 is also the number of 0001-first.md; if this branch "
-                "added this record, move it to the next free number with kmctl mv "
-                "decisions/0001-other decisions/0003-other; kmctl check --base "
+                "added this record, move it to the next free number with kmctl's mv "
+                "tool (old decisions/0001-other, new decisions/0003-other); kmctl "
+                "check --base "
                 "origin/main says which record the branch added"
             ),
         ),
@@ -649,22 +656,17 @@ def test_link_check_skips_the_append_only_log(tmp_path: Path) -> None:
 
 
 def _okf_index_repo(root: Path) -> str:
-    """A bundle from kmctl init and kmctl new; returns the decisions index kmctl new wrote."""
-    runner = CliRunner()
-    assert runner.invoke(app, ["init", "--path", str(root)]).exit_code == 0
+    """A bundle from kmctl init and the new tool's writer; returns the decisions index it wrote."""
+    scaffold(root)
     for kind, title in (("decision", "Use a queue"), ("practice", "Measure first")):
-        made = runner.invoke(
-            app,
-            ["new", kind, title, "--description", f"{title}.", "--path", str(root)],
-        )
-        assert made.exit_code == 0, made.output
+        new_concept(root, kind, title, f"{title}.")
     return (root / ".okf/decisions/index.md").read_text()
 
 
-def test_okf_index_fix_writes_one_entry_per_concept_as_kmctl_new_does(
+def test_okf_index_fix_writes_one_entry_per_concept_as_the_new_tool_does(
     tmp_path: Path,
 ) -> None:
-    """--fix rebuilds a wrong section index into what kmctl new wrote, and fills an empty one."""
+    """--fix rebuilds a wrong section index into what the new tool wrote, and fills an empty one."""
     written = _okf_index_repo(tmp_path)
     practices = (tmp_path / ".okf/practices/index.md").read_text()
     index = tmp_path / ".okf/decisions/index.md"
@@ -840,7 +842,7 @@ def _clash_repo(root: Path) -> None:
 
 
 def test_number_clash_with_base_is_reported_before_the_merge(tmp_path: Path) -> None:
-    """--base reports a branch record whose number the base took, with the exact kmctl mv."""
+    """--base reports a branch record whose number the base took, naming the exact mv tool call and no kmctl mv."""
     _clash_repo(tmp_path)
     assert _check(tmp_path).exit_code == 0  # alone, the branch has no clash
 
@@ -858,29 +860,26 @@ def test_number_clash_with_base_is_reported_before_the_merge(tmp_path: Path) -> 
             ".okf/decisions/0002-branch.md",
             (
                 "number 0002 is taken on main by 0002-main.md; move this branch's record "
-                "to the next number free on both sides with "
-                "kmctl mv decisions/0002-branch decisions/0004-branch"
+                "to the next number free on both sides with kmctl's mv tool "
+                "(old decisions/0002-branch, new decisions/0004-branch)"
             ),
         )
     ]
+    assert "kmctl mv" not in json.dumps(findings)
 
 
 def test_number_clash_command_from_base_fixes_the_clash(tmp_path: Path) -> None:
-    """Running the kmctl mv the clash finding names makes check --base pass."""
+    """Calling the mv tool the clash finding names makes check --base pass."""
     _clash_repo(tmp_path)
 
-    moved = CliRunner().invoke(
-        app,
-        [
-            "mv",
-            "decisions/0002-branch",
-            "decisions/0004-branch",
-            "--path",
-            str(tmp_path),
-        ],
+    moved = tool(
+        "mv",
+        old="decisions/0002-branch",
+        new="decisions/0004-branch",
+        path=str(tmp_path),
     )
 
-    assert moved.exit_code == 0, moved.output
+    assert moved["new"] == "decisions/0004-branch"
     assert _check(tmp_path, "--base", "main").exit_code == 0
 
 
@@ -898,7 +897,7 @@ def test_number_clash_after_merge_names_mv_for_the_record_base_lacks(
         if f["level"] == "error"
     ]
 
-    command = "kmctl mv decisions/0002-branch decisions/0004-branch"
+    command = "kmctl's mv tool (old decisions/0002-branch, new decisions/0004-branch)"
     assert findings == [
         (
             ".okf/decisions/0002-branch.md",
@@ -946,11 +945,8 @@ def _rename_repo(root: Path) -> None:
 
 
 def _rename(root: Path, old: str, new: str) -> None:
-    """Rename decision ``old`` to ``new`` with kmctl mv and commit it."""
-    moved = CliRunner().invoke(
-        app, ["mv", f"decisions/{old}", f"decisions/{new}", "--path", str(root)]
-    )
-    assert moved.exit_code == 0, moved.output
+    """Rename decision ``old`` to ``new`` with the mv tool's writer and commit it."""
+    move_concept(root, f"decisions/{old}", f"decisions/{new}")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", f"rename {old}")
 
@@ -1005,7 +1001,8 @@ def test_number_clash_with_base_when_both_records_are_new_on_the_branch(
             (
                 "number 0004 is also the number of 0004-two.md; both records are new "
                 "on this branch, so either one may move to the next number free on "
-                "both sides, this one with kmctl mv decisions/0004-one decisions/0005-one"
+                "both sides, this one with kmctl's mv tool (old decisions/0004-one, "
+                "new decisions/0005-one)"
             ),
         ),
         (
@@ -1013,7 +1010,8 @@ def test_number_clash_with_base_when_both_records_are_new_on_the_branch(
             (
                 "number 0004 is also the number of 0004-one.md; both records are new "
                 "on this branch, so either one may move to the next number free on "
-                "both sides, this one with kmctl mv decisions/0004-two decisions/0005-two"
+                "both sides, this one with kmctl's mv tool (old decisions/0004-two, "
+                "new decisions/0005-two)"
             ),
         ),
     ]
@@ -1025,22 +1023,10 @@ def test_number_clash_with_base_when_both_records_are_new_on_the_branch(
 def _summary_repo(root: Path) -> Path:
     """A git repository set up by kmctl init, committed, then a decision added and committed."""
     _git(root, "init", "-q", "-b", "main")
-    assert CliRunner().invoke(app, ["init", "--path", str(root)]).exit_code == 0
+    scaffold(root)
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "init")
-    made = CliRunner().invoke(
-        app,
-        [
-            "new",
-            "decision",
-            "Use a queue",
-            "--description",
-            "One.",
-            "--path",
-            str(root),
-        ],
-    )
-    assert made.exit_code == 0, made.output
+    new_concept(root, "decision", "Use a queue", "One.")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "a concept the summary does not name")
     return root
@@ -1161,7 +1147,7 @@ def test_rewritten_decision_line_warns_names_the_fix_and_passes(
     assert "a dated line under `## Corrections`" in finding["message"]
     assert "one line per stale fact" in finding["message"]
     assert "superseding record" in finding["message"]
-    assert "kmctl decision supersede" in finding["message"]
+    assert "supersede tool" in finding["message"]
     assert "warning  rewrite  .okf/decisions/0002-use-a-queue.md:" in result.stdout
     assert "all checks passed, 1 warning" in result.stdout
 
@@ -1188,43 +1174,23 @@ def test_rewritten_decision_silent_for_an_appended_correction(tmp_path: Path) ->
     assert _check(tmp_path, "--base", "main").exit_code == 0
 
 
-def test_rewritten_decision_silent_for_kmctl_mv_link_rewrites(tmp_path: Path) -> None:
-    """kmctl mv rewrites a stable decision's link to the moved concept: no rewrite."""
+def test_rewritten_decision_silent_for_mv_link_rewrites(tmp_path: Path) -> None:
+    """The mv tool rewrites a stable decision's link to the moved concept: no rewrite."""
     record = _accepted_repo(tmp_path)
 
-    moved = CliRunner().invoke(
-        app,
-        ["mv", "decisions/0001-first", "decisions/0001-keep", "--path", str(tmp_path)],
-    )
+    move_concept(tmp_path, "decisions/0001-first", "decisions/0001-keep")
 
-    assert moved.exit_code == 0, moved.output
     assert "(0001-keep.md)" in record.read_text()
     assert _rewrite_findings(tmp_path) == []
 
 
 def test_rewritten_decision_silent_for_supersede(tmp_path: Path) -> None:
-    """kmctl decision supersede deprecates a stable decision and appends its Correction: no rewrite."""
+    """The supersede tool deprecates a stable decision and appends its Correction: no rewrite."""
     record = _accepted_repo(tmp_path)
-    runner = CliRunner()
-    made = runner.invoke(
-        app,
-        [
-            "new",
-            "decision",
-            "Use a stream",
-            "--description",
-            "Why.",
-            "--path",
-            str(tmp_path),
-        ],
-    )
-    assert made.exit_code == 0, made.output
+    new_concept(tmp_path, "decision", "Use a stream", "Why.")
 
-    done = runner.invoke(
-        app, ["decision", "supersede", "2", "--by", "3", "--path", str(tmp_path)]
-    )
+    supersede(tmp_path, "2", "3", "the new record replaces it")
 
-    assert done.exit_code == 0, done.output
     assert "status: deprecated" in record.read_text()
     assert _rewrite_findings(tmp_path) == []
 
@@ -1250,20 +1216,9 @@ def _draft_findings(root: Path, *args: str) -> list[str]:
 
 def _add_stream_draft(root: Path) -> None:
     """On the checked-out branch, add draft decision 0003 and commit it."""
-    made = CliRunner().invoke(
-        app,
-        [
-            "new",
-            "decision",
-            "Use a stream",
-            "--description",
-            "Jobs go through a stream.",
-            "--draft",
-            "--path",
-            str(root),
-        ],
+    new_concept(
+        root, "decision", "Use a stream", "Jobs go through a stream.", draft=True
     )
-    assert made.exit_code == 0, made.output
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "add a draft")
 
@@ -1340,15 +1295,11 @@ def test_base_draft_never_blocks_an_unrelated_branch(tmp_path: Path) -> None:
     assert _draft_findings(tmp_path, "--base", "origin/main") == []
 
 
-def test_base_draft_never_blocks_a_kmctl_mv_link_rewrite(tmp_path: Path) -> None:
-    """kmctl mv on a concept the base draft links to rewrites that link; the draft still passes."""
+def test_base_draft_never_blocks_an_mv_link_rewrite(tmp_path: Path) -> None:
+    """The mv tool on a concept the base draft links to rewrites that link; the draft still passes."""
     record = _accepted_repo(tmp_path, status="draft")
     _origin_main(tmp_path)
-    moved = CliRunner().invoke(
-        app,
-        ["mv", "decisions/0001-first", "decisions/0001-keep", "--path", str(tmp_path)],
-    )
-    assert moved.exit_code == 0, moved.output
+    move_concept(tmp_path, "decisions/0001-first", "decisions/0001-keep")
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-q", "-m", "mv")
     assert "(0001-keep.md)" in record.read_text()
@@ -1505,25 +1456,9 @@ def test_decision_length_new_record_long_description(
 
 
 def _supersede(root: Path) -> None:
-    """Supersede 0002 with a short new decision 0003, through kmctl."""
-    runner = CliRunner()
-    made = runner.invoke(
-        app,
-        [
-            "new",
-            "decision",
-            "Use a stream",
-            "--description",
-            "Why.",
-            "--path",
-            str(root),
-        ],
-    )
-    assert made.exit_code == 0, made.output
-    done = runner.invoke(
-        app, ["decision", "supersede", "2", "--by", "3", "--path", str(root)]
-    )
-    assert done.exit_code == 0, done.output
+    """Supersede 0002 with a short new decision 0003, through kmctl's library."""
+    new_concept(root, "decision", "Use a stream", "Why.")
+    supersede(root, "2", "3", "the new record replaces it")
 
 
 @pytest.mark.parametrize(
@@ -1540,8 +1475,7 @@ def test_decision_length_existing_record_edits_never_count(
         _git(tmp_path, "commit", "-qam", "draft on base")
         _git(tmp_path, "branch", "-f", "main")
         accepted = CliRunner().invoke(
-            app,
-            ["decision", "accept", "2", "--by", "human:ada", "--path", str(tmp_path)],
+            app, ["accept", "2", "--by", "human:ada", "--path", str(tmp_path)]
         )
         assert accepted.exit_code == 0, accepted.output
     elif edit == "supersede":
@@ -1656,19 +1590,9 @@ def test_decision_length_without_base_committed_record_is_existing(
 
 
 def test_decision_length_without_base_a_rename_is_not_new(tmp_path: Path) -> None:
-    """kmctl mv of a committed long record, staged, does not make it new."""
+    """The mv tool on a committed long record, staged, does not make it new."""
     _length_repo(tmp_path)
-    moved = CliRunner().invoke(
-        app,
-        [
-            "mv",
-            "decisions/0002-use-a-queue",
-            "decisions/0002-keep",
-            "--path",
-            str(tmp_path),
-        ],
-    )
-    assert moved.exit_code == 0, moved.output
+    move_concept(tmp_path, "decisions/0002-use-a-queue", "decisions/0002-keep")
     _git(tmp_path, "add", "-A")
 
     assert _length_findings(tmp_path) == []
@@ -1804,7 +1728,7 @@ def test_supersedes_section_fails_a_record_that_is_not_deprecated(
 
     assert result.exit_code == 1
     assert file == ".okf/decisions/0002-second.md" and line == 11
-    assert "not deprecated" in message and "kmctl decision supersede" in message
+    assert "not deprecated" in message and "supersede tool" in message
 
 
 def test_supersedes_section_fails_a_link_that_does_not_resolve(tmp_path: Path) -> None:

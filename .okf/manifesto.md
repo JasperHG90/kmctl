@@ -1,7 +1,7 @@
 ---
 type: manifesto
 title: "Manifesto: kmctl"
-description: What kmctl is for, where each kind of knowledge lives, the parts (CLI, APM package installed by APM, CI action), the invariants, values, and what is out of scope for now.
+description: What kmctl is for, where each kind of knowledge lives, the parts (CLI and MCP server, APM package installed by APM, CI action), the invariants, values, and what is out of scope for now.
 generated:
   by: claude-opus/5.5
   at: 2026-10-15
@@ -49,25 +49,26 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
 ## Parts
 
 - **`kmctl`, a standalone CLI** (ADR 0001), a package in `packages/kmctl/`
-  of this repository beside kmaudit (ADR 0044). It serves the briefing that is
-  injected into context, adds what APM cannot install yet for its package
-  (`kmctl plugin patch`, ADR 0021) and checks the install (`kmctl doctor`,
-  which writes nothing), and does the bookkeeping a
-  script can do: scaffold `docs/` and `.okf/` with a `CLAUDE.md` block and a
-  first decision (ADR 0011), create a new decision or practice with the next
-  number and its index entry, accept a draft decision in the name of the
-  person who said yes (`kmctl decision accept`, ADR 0068), supersede a
-  decision, list what is due for review in `.okf/` and `docs/` (ADR 0067),
-  warn when the bundle summary runs over 500 words (it is otherwise
-  best-effort, and nothing checks that it is current, ADR 0069), check
-  indexes, docs front matter and links
-  (`kmctl check --fix` writes the generated `docs/` folder indexes and the
-  `.okf/` section indexes, `kmctl check --base` names the `kmctl mv` that
-  renumbers a branch's decision whose number the base took, and the
-  `kmctl-check` pre-commit hook runs the check, ADR 0022), and list live
-  and expired handoffs. Agents drive these verbs through `kmctl mcp`, a
-  stdio MCP server whose `accept` tool writes only when the person answers
-  its dialog (ADR 0074). kmctl holds no audit: that is kmaudit's (ADR 0043).
+  of this repository beside kmaudit (ADR 0044). Its CLI keeps what people
+  and scripts run (ADR 0075): `kmctl init` scaffolds `docs/` and `.okf/`
+  with a `CLAUDE.md` block and a first decision (ADR 0011); `kmctl update`
+  does the same after `apm install` and takes out APM's broken okf Stop
+  handler for Antigravity; `kmctl check` checks indexes, docs front matter,
+  decision numbers and lengths and links (`kmctl check --fix` writes the generated
+  `docs/` folder indexes and `.okf/` section indexes, and the `kmctl-check`
+  pre-commit hook runs it, ADR 0022), and warns when the bundle summary
+  runs over 500 words (it is otherwise best-effort, ADR 0069);
+  `kmctl briefing` serves the briefing injected into context; `kmctl accept`
+  accepts a draft decision in the name of the person who said yes
+  (ADR 0068); `kmctl doctor` checks the install and writes nothing; and
+  `kmctl mcp` serves the bookkeeping to agents. Its tools create a concept
+  or page with its index entry (`new`), supersede and rename decisions and
+  concepts (`supersede`, `mv`), list what is due for review (`review_due`,
+  ADR 0067), live handoffs (`handoffs`), decisions and open drafts
+  (`decisions`), unrecorded-decision candidates (`candidates`) and a kind's
+  schema (`schema`), run the checks (`check`), and accept a draft only when
+  the person answers a dialog (`accept`, ADR 0074). kmctl holds no audit:
+  that is kmaudit's (ADR 0043).
 - **kmaudit, a package of its own** in `packages/kmaudit/` of this
   repository, which installs and runs without kmctl (ADR 0043). Agents
   drive it through the tools of its stdio MCP server, `kmaudit mcp`; its
@@ -110,16 +111,12 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   Skills route; `kmctl` and `kmaudit` decide and write.
   The package also ships, per harness, the SessionStart hook that relays
   `kmctl`'s briefing (ADR 0070), okf's MCP server, kmctl's own MCP server at
-  the package's release tag (ADR 0074) and, for Antigravity, okf's
-  Stop check (ADR 0018), so APM (Agent Package Manager) installs all of it
-  (ADR 0020). The user adds the package to `apm.yml` at the CLI's own
-  version and runs `apm install --target claude` (or `--target
-  antigravity`, or `--target opencode`); `kmctl plugin patch` then adds
-  only what APM cannot install yet: the agents translated to Antigravity's
-  format, in `.agents/plugins/kmctl/` (ADR 0015, ADR 0021), and for
-  OpenCode the agents rewritten into its format, the rules and a plugin
-  that relays the briefing (ADR 0024). The harnesses are Claude Code,
-  Antigravity and OpenCode.
+  the package's release tag (ADR 0074), so APM (Agent Package Manager)
+  installs all of it (ADR 0020). The user adds the package to `apm.yml` at
+  the CLI's own version and runs `apm install --target claude` (or
+  `--target antigravity`), then `kmctl update` (ADR 0075). kmctl writes no
+  agents into Antigravity, whose audit skill does the review step itself.
+  The harnesses are Claude Code and Antigravity.
 - **A reusable GitHub Action** (ADR 0005). On every pull request it runs the
   deterministic checks for free. The LLM audit is opt-in and reports only.
 - **A copier template, kmctl-starter**, in `copier.yml` and `starter/`
@@ -133,16 +130,11 @@ Each is `planned` until the test named for it passes, then `enforced`.
 
 - **I1. One hook of its own, and it never breaks a session.** kmctl's own
   hook is SessionStart, and it exits 0 even when `kmctl` is missing or
-  fails. In Antigravity kmctl also relays okf's opt-in Stop check, which
-  APM's copy cannot run there (ADR 0018); it exits 0 and prints `{}` when
-  okf's script is missing or fails. Status: enforced by
+  fails. kmctl ships no Stop hook (ADR 0075). Status: enforced by
   `packages/kmctl/tests/test_plugin.py` (the package ships one SessionStart hook; it exits
   0 without `kmctl` and when it fails) and
   `packages/kmctl/tests/test_antigravity.py` (Antigravity's SessionStart hook prints `{}`
-  and exits 0 in both cases; the okf Stop relay prints `{}` and exits 0
-  without a working script) and `packages/kmctl/tests/test_opencode.py` (OpenCode's
-  briefing plugin adds nothing and throws nothing without a working
-  `kmctl`).
+  and exits 0 in both cases).
 - **I2. The audit agent and the CI audit never write knowledge.** The
   `kmctl-auditor` agent has no shell and no write tool, and nothing the CI
   action's audit changes is committed or pushed (the step that runs the
@@ -156,7 +148,7 @@ Each is `planned` until the test named for it passes, then `enforced`.
   defines (`stale_after`, `verified`, `sources`, `status`) plus the extension
   fields an ADR names. There are two: `handoff_key` (ADR 0009) and
   `checked` on the summary (ADR 0027), which kmctl wrote before ADR 0048
-  and now reads nowhere (the ack went with ADR 0069), though `kmctl mv`
+  and now reads nowhere (the ack went with ADR 0069), though the `mv` tool
   still rewrites a renamed id in it; a covers
   field is out of scope
   (ADR 0006, ADR 0067). `docs/` pages may carry four of those
@@ -177,7 +169,7 @@ Each is `planned` until the test named for it passes, then `enforced`.
 - **Every skill is made with the skill-creator skill** (ADR 0007).
 - **The claims and checks agents write only through `kmaudit`.** They
   have no shell: their tools are Read, Grep, Glob and kmaudit's MCP tools,
-  and they ship to Claude Code alone; in Antigravity and OpenCode the
+  and they ship to Claude Code alone; in Antigravity the
   skills do the same work with the same tools. They never write `.okf/`,
   `docs/` or a `verified` stamp (ADR 0037, ADR 0040, ADR 0043).
 

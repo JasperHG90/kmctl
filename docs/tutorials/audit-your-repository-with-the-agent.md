@@ -94,7 +94,7 @@ In CI, a push like this costs nothing.
 
 ### 4. Change a line three pages cover
 
-`kmctl decision candidates` lists the changes since the newest decision
+kmctl's `candidates` code lists the changes since the newest decision
 record. Make it start from the oldest one instead, and commit:
 
 ```

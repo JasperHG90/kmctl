@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -46,13 +47,13 @@ FOLDERS = {"claude": ".claude", "antigravity": ".agents"}
 AGENT = "---\nname: {name}\ndescription: d\ntools: Read, Bash\n---\n\nYou {name}.\n"
 AG_FIX = (
     "run apm install --target antigravity (kmctl's package must be in apm.yml), "
-    "then kmctl plugin patch"
+    "then kmctl update"
 )
 CLAUDE_FIX = (
     "run apm install --target claude (kmctl's package must be in apm.yml), "
-    "then kmctl plugin patch"
+    "then kmctl update"
 )
-PATCH_FIX = "run kmctl plugin patch"
+UPDATE_FIX = "run kmctl update"
 
 
 KMCTL_GIT = "https://github.com/JasperHG90/kmctl.git"
@@ -64,7 +65,7 @@ def _update_fix(harness: str, entry: dict[str, str] | None = None) -> str:
     """Doctor's update fix: the whole entry for this CLI (``entry``, by default ``new_entry()``)."""
     return (
         f"set kmctl's entry in apm.yml to {json.dumps(entry or plugin.new_entry())}, "
-        f"run apm install --target {harness}, then kmctl plugin patch"
+        f"run apm install --target {harness}, then kmctl update"
     )
 
 
@@ -85,11 +86,9 @@ ALL_IDS = [
     "claude.hook",
     "claude.okf-mcp",
     "claude.kmctl-mcp",
-    "claude.old-plugin",
     "antigravity.lock",
     "antigravity.files",
     "antigravity.okf-skills",
-    "antigravity.plugin",
     "antigravity.hook",
     "antigravity.apm-hooks",
     "antigravity.okf-mcp",
@@ -171,6 +170,11 @@ def _lock(harnesses: tuple[str, ...], ref: str = REF, path: str | None = None) -
     return yaml.safe_dump({"lockfile_version": "1", "dependencies": deps})
 
 
+def _handler(command: str) -> dict[str, object]:
+    """One hooks.json handler as APM writes it for Antigravity."""
+    return {"type": "command", "command": command, "timeout": 10}
+
+
 def _apm_writes(harnesses: tuple[str, ...], scope: str) -> dict[str, str]:
     """What the fake ``apm install`` writes, relative to where APM runs."""
     lock = ".apm/apm.lock.yaml" if scope == "user" else "apm.lock.yaml"
@@ -194,14 +198,11 @@ def _apm_writes(harnesses: tuple[str, ...], scope: str) -> dict[str, str]:
         mcp = ".claude/.claude.json" if scope == "user" else ".mcp.json"
         out[mcp] = json.dumps({"mcpServers": servers})
     if "antigravity" in harnesses:
-        hook = {
-            event: [{"type": "command", "command": command, "timeout": 10}]
-            for event, command in (
-                ("SessionStart", antigravity.HOOK_COMMAND),
-                ("Stop", antigravity.STOP_COMMAND),
-            )
-        }
-        out[".agents/hooks.json"] = json.dumps({"apm": hook})
+        # APM writes kmctl's SessionStart hook and okf's own Stop handler,
+        # whose path agy cannot run (spike:kmctl-thin-cli/2).
+        hook = {"SessionStart": [_handler(antigravity.HOOK_COMMAND)]}
+        okf_stop = {"Stop": [_handler(antigravity.APM_OKF_STOP)]}
+        out[".agents/hooks.json"] = json.dumps({"kmctl": hook, "okf": okf_stop})
         out[".agents/mcp_config.json"] = json.dumps({"mcpServers": servers})
     return out
 
@@ -250,8 +251,12 @@ def _kmctl(*args: str) -> Result:
 
 def _install(
     s: Setup, harnesses: tuple[str, ...] = ("claude", "antigravity"), *flags: str
-) -> Result:
-    """Write what ``apm install`` leaves for ``harnesses``, then run ``kmctl plugin patch``; fail unless it exits 0."""
+) -> None:
+    """Write what ``apm install`` leaves for ``harnesses``, then run kmctl update's tidy step (``plugin.tidy``).
+
+    ``kmctl update`` also runs ``kmctl init``; ``_complete`` does that, so a
+    test of an install without init files can use this alone.
+    """
     scope = "user" if "user" in flags else "project"
     root = s.home if scope == "user" else s.repo
     manifest = root / ".apm" / "apm.yml" if scope == "user" else root / "apm.yml"
@@ -270,9 +275,8 @@ def _install(
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    result = _kmctl("plugin", "patch", *flags)
-    assert result.exit_code == 0, result.output
-    return result
+    if scope == "project":
+        plugin.tidy(root)
 
 
 def _trust(s: Setup, *folders: Path) -> None:
@@ -418,7 +422,6 @@ def test_kmctl_mcp_passes_for_claude_and_antigravity(complete: Setup) -> None:
 
 
 SKILL = f".claude/skills/{SKILL_NAMES[0]}/SKILL.md"
-PLUGIN = ".agents/plugins/kmctl"
 BREAKS: dict[str, tuple[Callable[[Path], None], str, str, str]] = {
     # case: (how to break it, the check, what the line names, the fix)
     "skill": (
@@ -457,30 +460,6 @@ BREAKS: dict[str, tuple[Callable[[Path], None], str, str, str]] = {
         "is not the one kmctl's package ships",
         _update_fix("claude"),
     ),
-    "plugin-file-missing": (
-        lambda r: (r / PLUGIN / "plugin.json").unlink(),
-        "antigravity.plugin",
-        f"{PLUGIN}/plugin.json is missing",
-        PATCH_FIX,
-    ),
-    "plugin-file-extra": (
-        lambda r: (r / PLUGIN / "agents" / "extra.md").write_text("x\n"),
-        "antigravity.plugin",
-        f"{PLUGIN}/agents/extra.md is not one kmctl writes",
-        PATCH_FIX,
-    ),
-    "plugin-file-edited": (
-        lambda r: (r / PLUGIN / "agents" / "kmctl-auditor.md").write_text("x\n"),
-        "antigravity.plugin",
-        f"{PLUGIN}/agents/kmctl-auditor.md differs from what this kmctl writes",
-        PATCH_FIX,
-    ),
-    "plugin-folder": (
-        lambda r: shutil.rmtree(r / PLUGIN),
-        "antigravity.plugin",
-        f"{PLUGIN}/ is missing",
-        PATCH_FIX,
-    ),
     "antigravity-hook": (
         lambda r: (r / ".agents" / "hooks.json").write_text("{}\n"),
         "antigravity.hook",
@@ -492,12 +471,6 @@ BREAKS: dict[str, tuple[Callable[[Path], None], str, str, str]] = {
         "antigravity.okf-mcp",
         ".agents/mcp_config.json is missing okf's MCP server",
         antigravity.APM_FIX,
-    ),
-    "apm-modules": (
-        lambda r: shutil.rmtree(r / "apm_modules"),
-        "antigravity.plugin",
-        "apm_modules/ is missing",
-        AG_FIX,
     ),
     "mcp": (
         lambda r: (r / ".mcp.json").write_text("{}"),
@@ -796,7 +769,9 @@ def test_user_scope_broken_fails_with_scope_fix(
     result = _kmctl("doctor", "--scope", "user")
 
     assert result.exit_code == 1
-    assert _fail_line(result.stdout, cid).endswith("kmctl plugin patch --scope user")
+    line = _fail_line(result.stdout, cid)
+    assert "apm install -g --target claude" in line, line
+    assert "kmctl update" not in line, line
 
 
 def test_user_scope_seen_from_a_project_is_ok(setup: Setup) -> None:
@@ -818,8 +793,7 @@ def test_user_scope_none_fails_with_user_install(setup: Setup) -> None:
 
     assert result.exit_code == 1
     assert _fail_line(result.stdout, "kmctl.harness").endswith(
-        "; run apm install -g --target claude (kmctl's package must be in "
-        "apm.yml), then kmctl plugin patch --scope user"
+        "; run apm install -g --target claude (kmctl's package must be in apm.yml)"
     )
 
 
@@ -839,7 +813,7 @@ def test_json_shape_and_ids(complete: Setup) -> None:
     assert harness["dep.uv"] is None and harness["dep.claude"] == "claude"
     assert harness["dep.agy"] == "antigravity"
     assert harness["claude.hook"] == "claude"
-    assert harness["antigravity.plugin"] == "antigravity"
+    assert harness["antigravity.hook"] == "antigravity"
 
 
 def test_json_exit_code_and_fix_match_the_text(complete: Setup) -> None:
@@ -917,7 +891,7 @@ def test_readonly_writes_nothing_connects_nowhere_runs_one_command(
 
 
 def test_readonly_broken_install_writes_nothing(complete: Setup) -> None:
-    shutil.rmtree(complete.repo / PLUGIN)
+    (complete.repo / ".agents" / "hooks.json").write_text("{}\n")
     (complete.repo / "apm.lock.yaml").unlink()
     before = _snapshot(complete.repo, complete.home)
 
@@ -1005,25 +979,12 @@ def test_doctor_help_names_checks_exit_codes_and_flags() -> None:
         assert words in text, words
 
 
-def test_doctor_patch_ends_with_next_doctor(setup: Setup) -> None:
-    result = _install(setup)
-
-    last = result.stdout.strip().splitlines()[-1]
-    assert last.startswith("Next: ") and last.endswith(", then kmctl doctor")
-
-
-def test_doctor_user_install_next_names_the_scope(setup: Setup) -> None:
-    result = _install(setup, ("claude",), "--scope", "user")
-
-    assert result.stdout.strip().splitlines()[-1].endswith("kmctl doctor --scope user")
-
-
 def test_doctor_replaces_plugin_status() -> None:
     result = _kmctl("plugin", "status")
 
     assert result.exit_code == 2
     assert "No such command" in plain(result.output)
-    assert sorted(get_command(app).commands["plugin"].commands) == ["patch"]
+    assert "plugin" not in get_command(app).commands
 
 
 def test_docs_name_doctor_and_not_plugin_status() -> None:
@@ -1041,98 +1002,10 @@ def test_docs_install_how_to_ends_with_doctor() -> None:
     text = INSTALL_HOW_TO.read_text()
 
     assert "kmctl doctor" in text
-    assert "Next: start a new Claude Code session, then kmctl doctor" in text
+    assert "kmctl update" in text and "plugin patch" not in text
 
 
-# r6b: the old claude plugin and Antigravity trust ---------------------------------------
-
-
-@pytest.mark.parametrize(
-    ("enabled", "file", "fix"),
-    [
-        ([plugin.OLD_PLUGIN], "settings.json", PATCH_FIX),
-        ([plugin.OLD_PLUGIN], "settings.local.json", PATCH_FIX),
-        (
-            [plugin.OLD_PLUGIN, "okf@scaccogatto"],
-            "settings.json",
-            PATCH_FIX,
-        ),
-        (
-            ["okf@scaccogatto"],
-            "settings.json",
-            "run claude plugin uninstall okf@scaccogatto --scope project",
-        ),
-        (
-            ["okf@scaccogatto"],
-            "settings.local.json",
-            "run claude plugin uninstall okf@scaccogatto --scope local",
-        ),
-    ],
-)
-def test_old_plugin_enabled_fails_with_its_fix(
-    complete: Setup, enabled: list[str], file: str, fix: str
-) -> None:
-    """The install removes kmctl@kmctl; an okf plugin on its own needs its own uninstall."""
-    path = complete.repo / ".claude" / file
-    data = json.loads(path.read_text()) if path.is_file() else {}
-    path.write_text(
-        json.dumps({**data, "enabledPlugins": dict.fromkeys(enabled, True)})
-    )
-    calls = len(complete.fakes.calls())
-
-    result = _kmctl("doctor")
-
-    assert result.exit_code == 1
-    line = _fail_line(result.stdout, "claude.old-plugin")
-    assert all(f"{name} in .claude/{file}" in line for name in enabled)
-    assert line.endswith(f"; {fix}")
-    assert [c.tool for c in complete.fakes.calls()[calls:]] == ["uv"]
-
-
-def test_old_okf_plugin_alone_does_not_mark_the_claude_harness(setup: Setup) -> None:
-    """An okf plugin the user chose is not a kmctl install."""
-    assert _kmctl("init").exit_code == 0
-    (setup.repo / ".claude").mkdir()
-    (setup.repo / ".claude" / "settings.json").write_text(
-        json.dumps({"enabledPlugins": {"okf@scaccogatto": True}})
-    )
-
-    assert "fail claude.old-plugin" not in _kmctl("doctor").stdout
-
-
-def test_old_plugin_disabled_passes(complete: Setup) -> None:
-    path = complete.repo / ".claude" / "settings.json"
-    data = json.loads(path.read_text())
-    path.write_text(json.dumps({**data, "enabledPlugins": {plugin.OLD_PLUGIN: False}}))
-
-    assert _kmctl("doctor").exit_code == 0
-
-
-def test_old_plugin_at_user_scope_names_the_scope(setup: Setup) -> None:
-    _user_install(setup)
-    path = setup.home / ".claude" / "settings.json"
-    data = json.loads(path.read_text())
-    path.write_text(json.dumps({**data, "enabledPlugins": {"okf@scaccogatto": True}}))
-
-    result = _kmctl("doctor", "--scope", "user")
-
-    assert _fail_line(result.stdout, "claude.old-plugin").endswith(
-        "; run claude plugin uninstall okf@scaccogatto --scope user"
-    )
-
-
-def test_old_plugin_alone_marks_the_claude_harness(setup: Setup) -> None:
-    """A repository with only the old plugin is told to reinstall, not that kmctl is absent."""
-    assert _kmctl("init").exit_code == 0
-    (setup.repo / ".claude").mkdir()
-    (setup.repo / ".claude" / "settings.json").write_text(
-        json.dumps({"enabledPlugins": {plugin.OLD_PLUGIN: True}})
-    )
-
-    result = _kmctl("doctor")
-
-    _fail_line(result.stdout, "claude.old-plugin")
-    assert "fail kmctl.harness" not in result.stdout
+# r6b: Antigravity trust -------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -1193,22 +1066,19 @@ def test_doctor_after_a_real_install_exits_zero(
     assert init.exit_code == 0, init.output
     assert result.exit_code == 0, result.output
     assert re.findall(r"^\S+\s+([\w.-]+):", result.stdout, re.MULTILINE) == ALL_IDS
-    assert [c.tool for c in fakes.calls()] == ["claude"]
-    assert antigravity.plugin_problems(consumer) == []
+    assert [c.tool for c in fakes.calls()] == []
+    assert not (consumer / ".agents" / "plugins" / "kmctl").exists()
+    assert not antigravity.apm_okf_stop_present(consumer)
 
 
 @pytest.mark.integration
-def test_hands_back_real_install_over_an_old_one_then_uninstall(
+def test_hands_back_real_install_twice_then_uninstall(
     consumer: Path, served: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Over a consumer an older kmctl set up, APM delivers one recorded hook and okf's MCP server; uninstall leaves only kmctl's plugin folder."""
+    """Installed twice, APM delivers one recorded hook and okf's MCP server; uninstall leaves no kmctl hook or server."""
     fakes = FakeTools(tmp_path / "fakes", tools=("claude",))
     monkeypatch.setenv("PATH", f"{fakes.bin}:{os.environ['PATH']}")
     settings = consumer / ".claude" / "settings.json"
-    settings.parent.mkdir(parents=True)
-    settings.write_text(
-        json.dumps({"hooks": {"SessionStart": [{"hooks": [plugin.hook_entry()]}]}})
-    )
 
     apm_install(consumer, served, "claude,antigravity")
     apm_install(consumer, served, "claude,antigravity")
@@ -1228,7 +1098,8 @@ def test_hands_back_real_install_over_an_old_one_then_uninstall(
     assert antigravity.hook_present(consumer)
     assert antigravity.mcp_present(consumer)
 
-    entry = plugin.uninstall_name({"git": served, "path": plugin.PACKAGE_PATH})
+    url = urlsplit(served)
+    entry = f"{url.hostname}:{url.port}{url.path.removesuffix('.git')}/{plugin.PACKAGE_PATH}"
     proc = subprocess.run(
         ["uvx", "--from", plugin.APM_CLI, "apm", "uninstall", entry],
         cwd=consumer,
@@ -1244,7 +1115,7 @@ def test_hands_back_real_install_over_an_old_one_then_uninstall(
         for p in (consumer / top).rglob("*")
         if p.is_file()
     )
-    kept = [p for p in left if not p.startswith(".agents/plugins/kmctl/")]
+    kept = left
     assert plugin.kmctl_hooks(settings) == []
     hooks = (consumer / ".agents" / "hooks.json").read_text()
     assert "kmctl briefing" not in hooks and "executionNum" not in hooks
@@ -1274,19 +1145,27 @@ def test_antigravity_files_cover_kmctls_rules_again(complete: Setup) -> None:
 # antigravity-okf-stop-hook r3: APM's okf Stop handler and kmctl's hooks -----------
 
 
-def test_okf_stop_apm_handler_fails_its_check(complete: Setup) -> None:
+def test_okf_stop_handler_from_apm_is_reported_with_update_fix(
+    complete: Setup,
+) -> None:
+    """After a bare apm install, APM's okf Stop handler is back: doctor reports it, and kmctl update takes it out."""
     path = complete.repo / ".agents" / "hooks.json"
-    path.write_text(
-        json.dumps({"apm": {"Stop": [{"command": antigravity.APM_OKF_STOP}]}})
-    )
+    data = json.loads(path.read_text())
+    data["okf"] = {"Stop": [_handler(antigravity.APM_OKF_STOP)]}
+    path.write_text(json.dumps(data))
 
-    result, data = _doctor()
+    result, checks = _doctor()
 
-    check = _by_id(data)["antigravity.apm-hooks"]
+    check = _by_id(checks)["antigravity.apm-hooks"]
     assert not check["ok"]
-    assert ".agents/hooks.json" in check["detail"]
-    assert check["fix"] == PATCH_FIX
+    assert check["detail"] == (
+        ".agents/hooks.json holds APM's okf Stop handler, which fails at the end "
+        "of every turn in Antigravity"
+    )
+    assert check["fix"] == UPDATE_FIX
     assert result.exit_code == 1
+    assert _kmctl("update").exit_code == 0
+    assert _by_id(_doctor()[1])["antigravity.apm-hooks"]["ok"]
 
 
 def test_okf_stop_apm_hooks_without_okf_pass(complete: Setup) -> None:
@@ -1298,17 +1177,16 @@ def test_okf_stop_apm_hooks_without_okf_pass(complete: Setup) -> None:
     assert _by_id(data)["antigravity.apm-hooks"]["ok"]
 
 
-def test_okf_stop_missing_from_plugin_hooks_fails_antigravity_hook(
+def test_okf_stop_handler_gone_and_no_stop_hook_passes_antigravity_hook(
     complete: Setup,
 ) -> None:
-    path = complete.repo / ".agents" / "hooks.json"
-    data = json.loads(path.read_text())
-    del data["apm"]["Stop"]
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    """kmctl's package ships no Stop hook for Antigravity, so the hook check needs SessionStart alone."""
+    data = json.loads((complete.repo / ".agents" / "hooks.json").read_text())
 
     _, checks = _doctor()
 
-    assert not _by_id(checks)["antigravity.hook"]["ok"]
+    assert "Stop" not in json.dumps(data)
+    assert _by_id(checks)["antigravity.hook"]["ok"]
 
 
 # antigravity-okf-stop-hook-reviewer-f4: doctor reads .agents/hooks.json as install does
@@ -1327,7 +1205,7 @@ def test_apm_hooks_unparsable_names_the_file_and_the_repair(
     check = _by_id(data)["antigravity.apm-hooks"]
     assert not check["ok"]
     assert ".agents/hooks.json is not a JSON object" in check["detail"]
-    assert check["fix"] == f"repair .agents/hooks.json by hand, then {PATCH_FIX}"
+    assert check["fix"] == f"repair .agents/hooks.json by hand, then {UPDATE_FIX}"
     assert result.exit_code == 1
 
 
@@ -1352,16 +1230,11 @@ def test_apm_hooks_docs_show_the_check_and_the_note() -> None:
         "ok   antigravity.apm-hooks: .agents/hooks.json runs no okf Stop check"
         in how_to
     )
-    note = next(
-        line
-        for line in how_to.splitlines()
-        if line.startswith("note: wrote .agents/plugins/kmctl/")
-    )
-    assert "the agents" in note
+    assert "removed .agents/hooks.json (APM's okf Stop handler)" in how_to
     assert "not a JSON object" in COMMANDS.read_text()
 
 
-# plugin-patch r4: every fix names apm install, the apm.yml ref or kmctl plugin patch
+# plugin-patch r4: every fix names apm install, the apm.yml ref or kmctl update
 
 
 def test_fix_names_no_old_verb(setup: Setup) -> None:
@@ -1371,7 +1244,10 @@ def test_fix_names_no_old_verb(setup: Setup) -> None:
         _, data = _doctor()
         for check in data["checks"]:
             fix = check.get("fix") or ""
-            assert not re.search(r"plugin (install|update|remove)", fix), (name, fix)
+            assert not re.search(r"plugin (install|update|remove|patch)", fix), (
+                name,
+                fix,
+            )
 
 
 # drop-summary-nudge r2: no check for a PostToolUse hook --------------------------
@@ -1381,9 +1257,7 @@ def test_doctor_has_no_nudge_check(complete: Setup) -> None:
     ids = _by_id(_doctor()[1])
     assert "claude.hook" in ids
     assert not [cid for cid in ids if cid.endswith("nudge-hook")]
-    # The help lists every harness's checks, OpenCode's included.
     help_text = _kmctl("doctor", "--help").stdout
-    assert "opencode.hook" in help_text
     assert "nudge" not in help_text
 
 
@@ -1424,56 +1298,6 @@ def test_antigravity_trust_warns_and_names_the_ide(
     )
 
 
-def test_old_plugin_found_in_user_settings_at_project_scope(complete: Setup) -> None:
-    user = complete.home / ".claude" / "settings.json"
-    user.write_text(json.dumps({"enabledPlugins": {"okf@scaccogatto": True}}))
-
-    result = _kmctl("doctor")
-
-    assert result.exit_code == 1
-    line = _fail_line(result.stdout, "claude.old-plugin")
-    assert f"okf@scaccogatto in {user}" in line
-    assert line.endswith("; run claude plugin uninstall okf@scaccogatto --scope user")
-
-
-def test_old_kmctl_plugin_in_user_settings_at_project_scope_names_the_claude_steps(
-    complete: Setup,
-) -> None:
-    """kmctl plugin patch --scope user needs a user-scope lock, so the fix runs claude's own steps."""
-    user = complete.home / ".claude" / "settings.json"
-    user.write_text(json.dumps({"enabledPlugins": {plugin.OLD_PLUGIN: True}}))
-
-    result = _kmctl("doctor")
-
-    line = _fail_line(result.stdout, "claude.old-plugin")
-    assert f"{plugin.OLD_PLUGIN} in {user}" in line
-    assert line.endswith(
-        "; run claude plugin uninstall kmctl@kmctl --scope user, "
-        "claude plugin prune --scope user --yes, "
-        "claude plugin marketplace remove kmctl --scope user"
-    )
-
-
-def test_old_plugin_in_project_and_user_settings_names_both_fixes(
-    complete: Setup,
-) -> None:
-    project = complete.repo / ".claude" / "settings.json"
-    data = json.loads(project.read_text())
-    project.write_text(
-        json.dumps({**data, "enabledPlugins": {plugin.OLD_PLUGIN: True}})
-    )
-    user = complete.home / ".claude" / "settings.json"
-    user.write_text(json.dumps({"enabledPlugins": {"okf@scaccogatto": True}}))
-
-    line = _fail_line(_kmctl("doctor").stdout, "claude.old-plugin")
-
-    assert f"{plugin.OLD_PLUGIN} in .claude/settings.json" in line
-    assert f"okf@scaccogatto in {user}" in line
-    assert line.endswith(
-        f"; {PATCH_FIX}, then run claude plugin uninstall okf@scaccogatto --scope user"
-    )
-
-
 def test_json_status_field(complete: Setup) -> None:
     complete.remove("claude")
 
@@ -1505,15 +1329,3 @@ def test_status_is_on_the_check_for_calling_code(complete: Setup) -> None:
     assert result.ok
     assert checks["dep.agy"].status == "warn" and checks["dep.agy"].ok
     assert checks["dep.uv"].status == "ok"
-
-
-def test_user_scope_plugin_does_not_mark_project_harness(setup: Setup) -> None:
-    """A user-scope kmctl@kmctl is not an install in this repository."""
-    assert _kmctl("init").exit_code == 0
-    (setup.home / ".claude" / "settings.json").write_text(
-        json.dumps({"enabledPlugins": {plugin.OLD_PLUGIN: True}})
-    )
-
-    assert doctor.harnesses_found(setup.repo) == []
-    assert not doctor._kmctl_mark(setup.repo, "project", "claude")
-    assert "claude.old-plugin" not in _kmctl("doctor").stdout

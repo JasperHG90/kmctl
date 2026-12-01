@@ -1,8 +1,15 @@
-from pathlib import Path
+"""kmctl's new tool with kind doc: a docs/ page in its Diataxis folder, indexed."""
 
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fixtures.tools import tool
+from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
 from kmctl import app
+from kmctl.scaffold import scaffold
 
 TYPES = {
     "tutorial": (
@@ -23,12 +30,13 @@ def _invoke(*args: str) -> Result:
 
 
 def _repo(root: Path) -> Path:
-    assert _invoke("init", "--path", str(root)).exit_code == 0
+    scaffold(root)
     return root
 
 
-def _new_doc(root: Path, kind: str, title: str) -> Result:
-    return _invoke("new", "doc", kind, title, "--path", str(root))
+def _new_doc(root: Path, kind: str, title: str) -> Any:
+    """The JSON kmctl's new tool returns for a doc page."""
+    return tool("new", kind="doc", doc_type=kind, title=title, path=str(root))
 
 
 def test_new_doc_creates_page_per_type(tmp_path: Path) -> None:
@@ -38,7 +46,7 @@ def test_new_doc_creates_page_per_type(tmp_path: Path) -> None:
         result = _new_doc(root, kind, f"First {kind}")
         page = root / "docs" / folder / f"first-{kind}.md"
 
-        assert result.exit_code == 0, result.output
+        assert result["path"] == page.relative_to(root).as_posix()
         assert page.read_text().startswith("---\n"), kind
         assert f"\n# First {kind}\n" in page.read_text(), kind
         assert all(f"## {h}" in page.read_text() for h in headings), kind
@@ -55,10 +63,9 @@ def test_new_doc_indexes_page(tmp_path: Path) -> None:
 
 
 def test_new_doc_refuses_without_index(tmp_path: Path) -> None:
-    result = _new_doc(tmp_path, "how-to", "Install it")
+    with pytest.raises(ToolError, match="kmctl init"):
+        _new_doc(tmp_path, "how-to", "Install it")
 
-    assert result.exit_code == 1
-    assert "kmctl init" in result.stderr
     assert not (tmp_path / "docs").exists()
 
 
@@ -68,18 +75,17 @@ def test_new_doc_refuses_existing_page(tmp_path: Path) -> None:
     page = root / "docs/how-to/install-it.md"
     page.write_text("# Mine\n")
 
-    result = _new_doc(root, "how-to", "Install it")
+    with pytest.raises(ToolError, match="refused:"):
+        _new_doc(root, "how-to", "Install it")
 
-    assert result.exit_code == 1
     assert page.read_text() == "# Mine\n"
 
 
 def test_new_doc_title_with_a_line_break_stays_listed(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
-    result = _new_doc(root, "how-to", "Install\nit")
+    _new_doc(root, "how-to", "Install\nit")
 
-    assert result.exit_code == 0, result.output
     assert (
         "- [Install it](install-it.md)" in (root / "docs/how-to/README.md").read_text()
     )
@@ -89,18 +95,6 @@ def test_new_doc_title_with_a_line_break_stays_listed(tmp_path: Path) -> None:
 def test_new_concept_title_with_a_line_break_stays_listed(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
-    result = _invoke(
-        "new", "practice", "Two\nlines", "--description", "One.", "--path", str(root)
-    )
+    tool("new", kind="practice", title="Two\nlines", description="One.", path=str(root))
 
-    assert result.exit_code == 0, result.output
     assert _invoke("check", "--path", str(root)).exit_code == 0
-
-
-def test_next_line_names_a_kmctl_step(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
-
-    out = _new_doc(root, "how-to", "Install it").stdout
-
-    assert out.strip().splitlines()[-1].startswith("Next: ")
-    assert "kmctl check" in out.strip().splitlines()[-1]

@@ -155,3 +155,7 @@ live in `packages/kmctl/apm/`, `packages/kmctl/apm/claude/` and
 `packages/kmctl/apm/antigravity/`, with the shared package's `apm.yml` at
 `packages/kmctl/apm/apm.yml`. What each one holds is unchanged. Releases up
 to v0.12.2 still have them in `apm/`.
+
+## Corrections
+
+- 2026-11-30: the Antigravity agents and Stop wrapper kmctl writes is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

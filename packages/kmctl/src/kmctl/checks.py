@@ -27,8 +27,8 @@ The index format, which every kmctl verb that writes an index follows:
   ``#`` heading starts with ``ADR`` and a number must carry its file's
   number (check name ``decision``). The decisions index's entry for a record
   reads the record's title, or just ``ADR NNNN`` (check name ``index``).
-  Two records with one number fail, and the finding names the ``kmctl mv``
-  that renumbers one; with ``--base REF`` (``run_checks(base=REF)``) it is
+  Two records with one number fail, and the finding names the call to
+  kmctl's ``mv`` MCP tool that renumbers one; with ``--base REF`` (``run_checks(base=REF)``) it is
   the record REF lacks, also before REF is merged in, when the branch added
   the number since it split from REF.
 - Every folder directly under .okf/prototypes/ is a prototype and needs a
@@ -120,7 +120,7 @@ _SUPERSEDED = re.compile(
 )
 #: An inline link, its text in group 1, as a rewrite check reads it (``_comparable``).
 _LINK_PARTS = re.compile(r"!?\[([^\]]*)\]\(" + _TARGET + r"\)")
-#: ``ADR`` and a number in a link's text, which ``kmctl mv`` renumbers.
+#: ``ADR`` and a number in a link's text, which the ``mv`` tool renumbers.
 _ADR_NUMBER = re.compile(r"\bADR \d+\b")
 #: The first heading of a decision's later sections, which its length leaves out.
 _LATER = re.compile(rf"^## (?:{SUPERSEDES}|{CORRECTIONS}|{CORRECTION})\b", re.MULTILINE)
@@ -340,7 +340,7 @@ def section_index(section: Path) -> str:
     heading, without git's conflict lines, then lists one entry per concept
     in path order (see ``_concept_entry``). Anything below the first list
     item is rebuilt, so a merge conflict or a union merge's leftovers there
-    are gone. A missing or unreadable index gets the heading ``kmctl new``
+    are gone. A missing or unreadable index gets the heading the ``new`` tool
     writes.
     """
     header = [f"# {section.name.capitalize()}"]
@@ -668,9 +668,12 @@ def check_okf(root: Path, base: str | None = None) -> list[Finding]:
 
 
 def _move(record: Path, number: str, to: int) -> str:
-    """The ``kmctl mv`` that gives decision ``record`` the number ``to``."""
+    """The call to kmctl's ``mv`` MCP tool that gives decision ``record`` the number ``to``."""
     stem = record.stem
-    return f"kmctl mv decisions/{stem} decisions/{to:04d}{stem[len(number) :]}"
+    return (
+        f"kmctl's mv tool (old decisions/{stem}, "
+        f"new decisions/{to:04d}{stem[len(number) :]})"
+    )
 
 
 def _check_decisions(
@@ -684,9 +687,9 @@ def _check_decisions(
 
     A record's ``title`` or ``#`` heading that starts with ``ADR NNNN`` must
     carry the number its file name starts with. No two records may start
-    with the same number: two branches that both ran ``kmctl new decision``
+    with the same number: two branches that both wrote a decision with the ``new`` tool
     take the same one, and git merges them without a conflict because the
-    file names differ. Each such finding names the exact ``kmctl mv`` that
+    file names differ. Each such finding names the exact ``mv`` tool call that
     moves a record to the next free number. With ``base`` (its records in
     ``base_names``), the record to move is the one ``base`` lacks, and the
     number is the next one free in both the working tree and ``base``.
@@ -834,7 +837,7 @@ def _comparable(body: str) -> list[tuple[int, str]]:
     """The non-blank lines of a decision's ``body``, each from 1, as a rewrite check compares them.
 
     Whitespace runs read as one space, and a link's target and the ``ADR
-    NNNN`` in its text are left out, so the link rewrites ``kmctl mv`` makes
+    NNNN`` in its text are left out, so the link rewrites the ``mv`` tool makes
     compare equal.
     """
     lines = []
@@ -858,7 +861,7 @@ def check_rewrites(root: Path, base: str) -> list[Finding]:
     ``status: stable`` at ``git merge-base HEAD base``, and whose body has a
     line there that the working tree changed or removed, gets a warning at
     the first such line. Lines added anywhere, front matter, a record that
-    was a draft or is gone, and link targets (``kmctl mv``) are not compared.
+    was a draft or is gone, and link targets (the ``mv`` tool) are not compared.
     The finding is a warning, so ``kmctl check`` still passes.
     """
     section = root / ".okf" / "decisions"
@@ -909,8 +912,7 @@ def check_rewrites(root: Path, base: str) -> list[Finding]:
                 "as written: give each stale fact a dated line under "
                 "`## Corrections` (`- YYYY-MM-DD: <fact>.`), one line per stale "
                 "fact, and for a changed decision write a "
-                "superseding record (kmctl new decision, then kmctl decision "
-                "supersede)",
+                "superseding record (kmctl's new tool, then its supersede tool)",
                 "warning",
             )
         )
@@ -1158,7 +1160,7 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
 
     A draft is a choice written down but not yet accepted (ADR 0031). Before
     a pull request is reviewed, its author accepts each draft with
-    ``kmctl decision accept`` or deletes it (ADR 0050). A record whose front
+    ``kmctl accept`` or deletes it (ADR 0050). A record whose front
     matter does not parse is the okf validator's to report.
 
     With ``base``, only a draft the branch adds fails: one whose file is not
@@ -1201,7 +1203,7 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
                 DRAFT,
                 record.relative_to(root).as_posix(),
                 line,
-                "decision is still a draft; accept it with kmctl decision accept "
+                "decision is still a draft; accept it with kmctl accept "
                 f"{int(match.group(1))} once its author says yes, or delete it and "
                 "its index entry",
             )
@@ -1229,8 +1231,8 @@ def check_supersedes(root: Path) -> list[Finding]:
     if not section.is_dir():
         return []
     fix = (
-        "run kmctl decision supersede OLD --by NEW (the supersede tool), which "
-        "deprecates the old record and writes the bullet"
+        "call the supersede tool of kmctl's MCP server with old, new and a "
+        "reason, which deprecates the old record and writes the bullet"
     )
     findings = []
     for record in sorted(section.glob("*.md")):

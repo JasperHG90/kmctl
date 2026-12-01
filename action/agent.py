@@ -24,7 +24,7 @@ report as an artifact and nothing else from the agent's job, so nothing the
 agent changed runs with the token.
 
 ``suggest`` posts one review comment per draft decision a pull request adds,
-whose Commit suggestion accepts it with the bytes ``kmctl decision accept``
+whose Commit suggestion accepts it with the bytes ``kmctl accept``
 writes (ADR 0072).
 """
 
@@ -1713,7 +1713,7 @@ def suggestion_body(
         f"Read the whole record at the link. This suggestion is for {author}, the "
         "pull request's author: it records them as the person who accepted the "
         f"decision (`{by}`), so only {author} should click **Commit suggestion**. "
-        f"The commit runs CI. `kmctl decision accept {number}` does the same from "
+        f"The commit runs CI. `kmctl accept {number}` does the same from "
         "a checkout.\n\n"
         f"```suggestion\n{block}\n```\n"
     )
@@ -1725,7 +1725,7 @@ def file_comment_body(mark: str, link: str, name: str, number: int) -> str:
         f"{mark}\n**[{name}]({link})** is a draft decision this pull request adds, "
         "but the lines that accept it are not in the pull request's diff, so no "
         "suggestion can change them. Read it, and if you stand behind it, accept it "
-        f"from a checkout with `kmctl decision accept {number}` and push.\n"
+        f"from a checkout with `kmctl accept {number}` and push.\n"
     )
 
 
@@ -1736,11 +1736,11 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     ``git merge-base HEAD BASE``; a draft already there gets a suggestion
     only when the diff shows the lines that accept it, and otherwise
     nothing. An added draft whose lines the diff does not show gets a file
-    comment naming ``kmctl decision accept``. A record with a current
+    comment naming ``kmctl accept``. A record with a current
     comment of ours is skipped, so a push does not repost; an outdated one
     is posted again. A pull request from a fork or by a bot gets a notice
     and nothing. The suggested lines come from ``kmctl.accept.accepted_text``,
-    so committing one writes what ``kmctl decision accept`` writes.
+    so committing one writes what ``kmctl accept`` writes.
 
     Raises
     ------
@@ -1767,7 +1767,7 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
         )
         print(
             f"::notice::kmctl suggest: skipped pull request #{args.pr}, as {why}. "
-            "Accept each draft from a checkout with kmctl decision accept N."
+            "Accept each draft from a checkout with kmctl accept N."
         )
         return 0
     fork = git_text(repo, "merge-base", args.head, args.base)
@@ -2051,10 +2051,10 @@ def parser() -> argparse.ArgumentParser:
             "from --base (its file is not there at git merge-base), post one review "
             "comment whose suggestion accepts it as human:<author login>, quoting "
             "its Decision sentence and linking the record at --head; committing it "
-            "writes what kmctl decision accept writes. A draft already on the base "
+            "writes what kmctl accept writes. A draft already on the base "
             "gets one only when the diff shows its status line. An added draft "
             "whose lines the diff does not show gets a file comment naming kmctl "
-            "decision accept. A record with a current comment is skipped, so a "
+            "accept. A record with a current comment is skipped, so a "
             "push does not repost; an outdated one is posted again. A pull request "
             "from a fork or by a bot gets a notice and nothing. Needs gh, GH_TOKEN, "
             "pull-requests: write, full git history and kmctl importable. Exit "

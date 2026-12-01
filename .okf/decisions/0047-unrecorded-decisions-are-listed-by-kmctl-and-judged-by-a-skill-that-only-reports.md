@@ -70,3 +70,7 @@ Rejected:
 - `scripts/release_notes.py` keeps its own copy of the history walk, since
   the release script cannot import the installed package; the two can
   drift.
+
+## Corrections
+
+- 2026-11-30: the CLI verb is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

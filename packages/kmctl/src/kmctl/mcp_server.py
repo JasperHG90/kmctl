@@ -1,9 +1,9 @@
 """``kmctl mcp``: kmctl's verbs as the tools of a stdio MCP server (ADR 0074).
 
 Any harness that speaks MCP (Claude Code, Antigravity) starts ``kmctl mcp``
-and calls these tools. Each wraps the library function its CLI verb calls,
-so both write the same bytes, and returns the JSON the verb's ``--json``
-prints. Each takes ``path``, the repository: a relative path resolves from
+and calls these tools. Each wraps a library function (``accept`` and
+``check`` the same ones their CLI verbs call, so both write the same bytes)
+and returns that function's result as JSON. Each takes ``path``, the repository: a relative path resolves from
 the folder the harness starts the server in, walking up to the first folder
 with ``.git``. A refusal is a tool error, ``Error executing tool TOOL:
 refused: REASON``, naming the fix.
@@ -41,6 +41,7 @@ from pydantic import BaseModel, Field, create_model
 
 from kmctl.accept import accept as accept_decision
 from kmctl.accept import gh_person
+from kmctl.candidates import candidates as list_candidates
 from kmctl.checks import fix_okf_indexes, run_checks
 from kmctl.concepts import ConceptError, new_concept
 from kmctl.decisions import (
@@ -67,7 +68,7 @@ SESSION_ID = "CLAUDE_CODE_SESSION_ID"
 def no_dialog_routes(number: str) -> str:
     """The two ways a person accepts decision ``number`` without a dialog, as one sentence."""
     return (
-        f"run kmctl decision accept {number} in a terminal, or commit the "
+        f"run kmctl accept {number} in a terminal, or commit the "
         "suggestion kmctl's CI action posts on the pull request"
     )
 
@@ -82,8 +83,9 @@ absolute path is safest. To search and read knowledge, use okf's MCP server \
 Write with new (any concept kind, or a docs/ page), supersede, mv and check \
 (fix=true writes the indexes; never edit one by hand). decisions lists the \
 decision records, and with status=draft the open ones and how to accept \
-each. review_due lists pages due for review, handoffs the live handoffs, and \
-schema a document kind's shape.
+each. candidates lists the changes since the newest decision that may hold \
+one no record covers. review_due lists pages due for review, handoffs the \
+live handoffs, and schema a document kind's shape.
 
 Only a person accepts a decision. The accept tool asks them in a dialog and \
 writes only when they press Accept. A client that cannot show one gets a \
@@ -221,10 +223,10 @@ async def new(
         ),
     ] = None,
 ) -> CallToolResult:
-    """Create a .okf/ concept or a docs/ page with its front matter, skeleton and index entry, as kmctl new does.
+    """Create a .okf/ concept or a docs/ page with its front matter, skeleton and index entry.
 
-    Returns the JSON kmctl new --json prints: for a concept id, path,
-    created_section and updated; for a doc path, created_folder and warnings.
+    Returns JSON: for a concept id, path, created_section and updated; for a
+    doc path, created_folder and warnings.
     Then write the sections it made and run check.
     """
     root = repo_root(path)
@@ -348,8 +350,8 @@ async def accept(
 
     The person, not the agent, answers. Accept sets status stable and adds a
     verified entry naming them; decline or cancel writes nothing. A client
-    that cannot show a dialog is refused: then the person runs kmctl decision
-    accept N in a terminal, or commits the suggestion kmctl's CI action posts
+    that cannot show a dialog is refused: then the person runs kmctl accept N
+    in a terminal, or commits the suggestion kmctl's CI action posts
     on the pull request.
     """
     short = short_number(number)
@@ -461,7 +463,7 @@ async def mv(
     ],
     path: RepoPath = ".",
 ) -> CallToolResult:
-    """Rename a concept in .okf/ and rewrite the links to it in .okf/ and docs/, as kmctl mv does.
+    """Rename a concept in .okf/ and rewrite the links to it in .okf/ and docs/.
 
     Returns old, new, path, updated and mentions: lines that still name the
     old id, which you fix by hand.
@@ -524,7 +526,7 @@ async def review_due(
         ),
     ] = None,
 ) -> CallToolResult:
-    """List the .okf/ concepts and docs/ pages due for review, with the reasons, as kmctl review due --json does.
+    """List the .okf/ concepts and docs/ pages due for review, with the reasons.
 
     A page is due when a source changed after its own last commit or its
     stale_after passed. Treat each as a lead to check, not a fact.
@@ -570,7 +572,7 @@ async def decisions(
     """List the decision records: number, id, path, title, status and description.
 
     For each draft, accept names the ways a person accepts it: this server's
-    accept tool, kmctl decision accept N, or the suggestion on the pull request.
+    accept tool, kmctl accept N, or the suggestion on the pull request.
     """
     if status is not None and status not in STATUS_VALUES:
         raise ToolError(
@@ -578,6 +580,31 @@ async def decisions(
         )
     root = repo_root(path)
     return await _run(lambda: [asdict(d) for d in list_decisions(root, status)])
+
+
+@server.tool()
+async def candidates(
+    path: RepoPath = ".",
+    since: Annotated[
+        str | None,
+        Field(
+            description=(
+                "List the changes after this commit, tag or branch, such as v0.13.0. "
+                "Default: after the commit that added the newest committed decision "
+                "record, or the whole history when there is none."
+            )
+        ),
+    ] = None,
+) -> CallToolResult:
+    """List the changes since the newest decision record that may hold an unrecorded decision, highest score first.
+
+    One change per ticket merge, pull request or plain commit: sha, parent,
+    kind, subject, message, slug, plan, files, recorded (the decisions it
+    added or amended), signals and score. It calls no model and writes
+    nothing; the decision-gaps skill judges the list.
+    """
+    root = repo_root(path)
+    return await _run(lambda: [asdict(c) for c in list_candidates(root, since)])
 
 
 __all__ = ["INSTRUCTIONS", "no_dialog_routes", "server"]

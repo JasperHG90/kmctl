@@ -12,7 +12,7 @@ from typer.testing import CliRunner, Result
 
 from kmctl import app
 from kmctl.checks import run_checks
-from kmctl.docs import GENERATED
+from kmctl.docs import GENERATED, new_doc
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -143,9 +143,7 @@ def test_hand_written_folder_index_is_left_alone(tmp_path: Path) -> None:
     _write(tmp_path, "docs/how-to/README.md", hand)
 
     fixed = _check(tmp_path, "--fix")
-    CliRunner().invoke(
-        app, ["new", "doc", "how-to", "Remove it", "--path", str(tmp_path)]
-    )
+    new_doc(tmp_path, "how-to", "Remove it")
     CliRunner().invoke(app, ["update", "--path", str(tmp_path)])
 
     assert (tmp_path / "docs/how-to/README.md").read_text() == hand
@@ -161,21 +159,8 @@ def test_hand_written_folder_index_is_left_alone(tmp_path: Path) -> None:
 def test_new_doc_front_matter(tmp_path: Path) -> None:
     CliRunner().invoke(app, ["init", "--path", str(tmp_path)])
 
-    result = CliRunner().invoke(
-        app,
-        [
-            "new",
-            "doc",
-            "how-to",
-            "Install it",
-            "--description",
-            "Install kmctl.",
-            "--path",
-            str(tmp_path),
-        ],
-    )
+    new_doc(tmp_path, "how-to", "Install it", "Install kmctl.")
 
-    assert result.exit_code == 0, result.output
     text = (tmp_path / "docs/how-to/install-it.md").read_text()
     meta = yaml.safe_load(text.split("---\n")[1])
     assert meta["description"] == "Install kmctl."

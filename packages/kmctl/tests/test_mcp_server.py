@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Awaitable, Callable
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -27,9 +28,19 @@ from typer.testing import CliRunner
 
 from kmctl import app
 from kmctl.accept import accepted_text
+from kmctl.concepts import new_concept
 from kmctl.decisions import decision_sentence
+from kmctl.docs import new_doc
+from kmctl.handoffs import live_handoffs
+from kmctl.kinds import KINDS
+from kmctl.kinds import schema as kind_schema
 from kmctl.mcp_server import INSTRUCTIONS
-from kmctl.supersede import CLI_REASON
+from kmctl.mv import mv as move_concept
+from kmctl.review_due import review_due
+from kmctl.scaffold import scaffold
+from kmctl.supersede import supersede
+
+REASON = "the new record replaces it"
 
 KMCTL = str(Path(sys.executable).with_name("kmctl"))
 TOOLS = {
@@ -42,6 +53,7 @@ TOOLS = {
     "handoffs",
     "schema",
     "decisions",
+    "candidates",
 }
 GIT = ["git", "-c", "user.email=o@e.com", "-c", "user.name=O"]
 DRAFT = ".okf/decisions/0002-use-a-queue.md"
@@ -53,27 +65,18 @@ STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 SESSION = "0b5c3a8e-1111-2222-3333-444455556666"
 
 
-def _cli(*args: str) -> Any:
-    """Run ``kmctl ARGS --json`` in-process and return its JSON."""
-    result = CliRunner().invoke(app, [*args, "--json"])
-    assert result.exit_code == 0, result.output
-    return json.loads(result.stdout)
+def _lib(value: Any) -> Any:
+    """A library result as the JSON a tool returns: dataclasses as dicts, through JSON."""
+    if isinstance(value, list):
+        return json.loads(json.dumps([asdict(v) for v in value]))
+    return json.loads(json.dumps(asdict(value)))
 
 
 def _make_repo(root: Path) -> Path:
     """A committed git repository: init's bundle, a draft 0002 with a Decision sentence, a stable 0003 and a handoff."""
     subprocess.run(["git", "init", "-q", str(root)], check=True)
-    _cli("init", "--path", str(root))
-    _cli(
-        "new",
-        "decision",
-        "Use a queue",
-        "--description",
-        "Use a queue.",
-        "--draft",
-        "--path",
-        str(root),
-    )
+    scaffold(root)
+    new_concept(root, "decision", "Use a queue", "Use a queue.", draft=True)
     draft = root / DRAFT
     draft.write_text(
         draft.read_text().replace(
@@ -81,24 +84,8 @@ def _make_repo(root: Path) -> Path:
             f"## Decision\n\n{SENTENCE}\n\nAlso rejected: polling.\n\n",
         )
     )
-    _cli(
-        "new",
-        "decision",
-        "Use a stream",
-        "--description",
-        "Use a stream.",
-        "--path",
-        str(root),
-    )
-    _cli(
-        "new",
-        "handoff",
-        "Parser work",
-        "--description",
-        "Halfway.",
-        "--path",
-        str(root),
-    )
+    new_concept(root, "decision", "Use a stream", "Use a stream.")
+    new_concept(root, "handoff", "Parser work", "Halfway.")
     subprocess.run([*GIT, "-C", str(root), "add", "-A"], check=True)
     subprocess.run([*GIT, "-C", str(root), "commit", "-qm", "start"], check=True)
     return root
@@ -118,7 +105,7 @@ def repo(template: Path, tmp_path: Path) -> Path:
 
 @pytest.fixture
 def twin(template: Path, tmp_path: Path) -> Path:
-    """A second copy, for the CLI to write in while the tool writes in ``repo``."""
+    """A second copy, for the library to write in while the tool writes in ``repo``."""
     return Path(shutil.copytree(template, tmp_path / "twin", symlinks=True))
 
 
@@ -210,10 +197,10 @@ def _tree(root: Path) -> dict[str, str]:
     }
 
 
-# r1: the tools, each matching its CLI verb ---------------------------------------
+# r1: the tools, each matching its library function --------------------------------
 
 
-def test_tools_listed_are_exactly_the_nine(repo: Path) -> None:
+def test_tools_listed_are_exactly_the_ten(repo: Path) -> None:
     async def steps(client: Client) -> Any:
         return {t.name: t.input_schema for t in (await client.list_tools()).tools}
 
@@ -225,11 +212,13 @@ def test_tools_listed_are_exactly_the_nine(repo: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("kind", "cli", "tool"),
+    ("kind", "lib", "tool"),
     [
         (
             kind,
-            ["new", kind, "Parser speed", "--description", "One sentence."],
+            lambda root, kind=kind: new_concept(
+                root, kind, "Parser speed", "One sentence."
+            ),
             {"kind": kind, "title": "Parser speed", "description": "One sentence."},
         )
         for kind in ("decision", "practice", "proposal", "prototype", "handoff")
@@ -237,18 +226,15 @@ def test_tools_listed_are_exactly_the_nine(repo: Path) -> None:
     + [
         (
             "decision draft",
-            [
-                "new",
+            lambda root: new_concept(
+                root,
                 "decision",
                 "Use a cache",
-                "--description",
                 "Why.",
-                "--draft",
-                "--source",
-                "README.md",
-                "--stale-after",
-                "6m",
-            ],
+                draft=True,
+                sources=["README.md"],
+                stale_after="6m",
+            ),
             {
                 "kind": "decision",
                 "title": "Use a cache",
@@ -260,7 +246,7 @@ def test_tools_listed_are_exactly_the_nine(repo: Path) -> None:
         ),
         (
             "doc",
-            ["new", "doc", "how-to", "Install it", "--description", "One line."],
+            lambda root: new_doc(root, "how-to", "Install it", "One line."),
             {
                 "kind": "doc",
                 "doc_type": "how-to",
@@ -271,13 +257,17 @@ def test_tools_listed_are_exactly_the_nine(repo: Path) -> None:
     ],
     ids=lambda v: v if isinstance(v, str) else None,
 )
-def test_new_matches_cli(
-    repo: Path, twin: Path, kind: str, cli: list[str], tool: dict[str, Any]
+def test_new_matches_library(
+    repo: Path,
+    twin: Path,
+    kind: str,
+    lib: Callable[[Path], Any],
+    tool: dict[str, Any],
 ) -> None:
-    """new writes the bytes kmctl new writes, index line included, for every kind, and returns its JSON."""
+    """new writes the bytes new_concept and new_doc write, index line included, for every kind, and returns their result."""
     (twin / "README.md").write_text("x\n")
     (repo / "README.md").write_text("x\n")
-    expected = _cli(*cli, "--path", str(twin))
+    expected = _lib(lib(twin))
 
     got = _one(repo, "new", path=str(repo), **tool)
 
@@ -285,19 +275,19 @@ def test_new_matches_cli(
     assert _tree(repo) == _tree(twin)
 
 
-def test_supersede_matches_cli(repo: Path, twin: Path) -> None:
-    """With the reason the CLI writes, the supersede tool writes the CLI's bytes and JSON."""
-    expected = _cli("decision", "supersede", "3", "--by", "2", "--path", str(twin))
+def test_supersede_matches_library(repo: Path, twin: Path) -> None:
+    """The supersede tool writes the bytes the library's supersede writes, and returns its result."""
+    expected = _lib(supersede(twin, "3", "2", REASON))
 
-    got = _one(repo, "supersede", old="3", new="2", reason=CLI_REASON, path=str(repo))
+    got = _one(repo, "supersede", old="3", new="2", reason=REASON, path=str(repo))
 
     assert got == expected
     assert _tree(repo) == _tree(twin)
 
 
-def test_mv_matches_cli(repo: Path, twin: Path) -> None:
+def test_mv_matches_library(repo: Path, twin: Path) -> None:
     args = ("decisions/0003-use-a-stream", "decisions/0004-use-a-stream")
-    expected = _cli("mv", *args, "--path", str(twin))
+    expected = _lib(move_concept(twin, *args))
 
     got = _one(repo, "mv", old=args[0], new=args[1], path=str(repo))
 
@@ -322,8 +312,8 @@ def test_check_matches_cli(repo: Path, twin: Path) -> None:
     assert _tree(repo) == _tree(twin)
 
 
-def test_read_tools_matches_cli(repo: Path) -> None:
-    """review_due, handoffs, schema and decisions return what the CLI prints for the same repository."""
+def test_read_tools_matches_library(repo: Path) -> None:
+    """review_due, handoffs and schema return what the library gives for the same repository."""
 
     async def steps(client: Client) -> Any:
         return [
@@ -335,12 +325,10 @@ def test_read_tools_matches_cli(repo: Path) -> None:
 
     due, live, kinds, decision = drive(repo, steps)
 
-    assert due == _cli("review", "due", "--path", str(repo))
-    assert live == _cli("handoffs", "--path", str(repo)) and live
-    assert kinds == _cli("schema")
-    assert decision == json.loads(
-        CliRunner().invoke(app, ["schema", "decision"]).stdout
-    )
+    assert due == _lib(review_due(repo))
+    assert live == _lib(live_handoffs(repo)) and live
+    assert kinds == {name: f"{k.where}, {k.purpose}" for name, k in KINDS.items()}
+    assert decision == kind_schema("decision")
 
 
 def test_tools_relative_path_walks_up_to_the_repository(repo: Path) -> None:
@@ -658,10 +646,10 @@ def test_accept_no_elicitation_is_refused_with_both_routes(repo: Path) -> None:
     error, text = drive(repo, lambda c: call(c, "accept", number="2"))
 
     assert error and text.startswith("Error executing tool accept: refused: ")
-    assert "kmctl decision accept 2" in text
+    assert "kmctl accept 2" in text
     assert "suggestion" in text and "pull request" in text
     assert (repo / DRAFT).read_bytes() == before
-    assert ("decision", "accept") in _help_verbs()
+    assert ("accept",) in _help_verbs()
 
 
 def test_no_elicitation_client_gets_every_other_tool(repo: Path) -> None:
@@ -703,7 +691,7 @@ def test_accept_cancel_at_once_says_nothing_was_written_and_names_both_routes(
     message = got["message"]
     assert message.startswith("Nothing was written")
     assert "If no dialog showed" in message
-    assert "kmctl decision accept 2" in message
+    assert "kmctl accept 2" in message
     assert "suggestion" in message and "pull request" in message
 
 
@@ -728,9 +716,9 @@ def test_routes_in_the_accept_description_and_the_instructions(repo: Path) -> No
     assert instructions == INSTRUCTIONS
     for text in (description, instructions):
         flat = " ".join(text.split())
-        assert "kmctl decision accept N" in flat
+        assert "kmctl accept N" in flat
         assert "suggestion" in flat and "pull request" in flat
-    assert ("decision", "accept") in _help_verbs()
+    assert ("accept",) in _help_verbs()
 
 
 # r4: decisions ---------------------------------------------------------------------
@@ -762,7 +750,7 @@ def test_decisions_draft_names_every_accept_route(repo: Path) -> None:
 
     routes = " | ".join(draft["accept"])
     assert "accept tool" in routes
-    assert "kmctl decision accept 2" in routes
+    assert "kmctl accept 2" in routes
     assert "Commit suggestion" in routes and "pull request" in routes
 
 

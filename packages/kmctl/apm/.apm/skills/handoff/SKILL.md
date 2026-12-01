@@ -8,7 +8,7 @@ description: Write a technical handoff of the current work to .okf/handoffs/ so 
 A handoff is a short technical brief for someone picking the work up cold: what
 it is, what was decided and why, where it stands, and what comes next. It is a
 concept in `.okf/handoffs/`, so it travels with the repository and `/continue`
-can find it. It expires after two weeks (`kmctl review due` lists it then).
+can find it. It expires after two weeks (kmctl's `review_due` tool lists it then).
 
 ## 1. Reconstruct the work
 

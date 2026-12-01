@@ -243,11 +243,11 @@ def consumer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def apm_install(consumer: Path, served: str, targets: str) -> str:
-    """Install kmctl's package as a user does (ADR 0021): the apm.yml entry, apm install, kmctl plugin patch.
+    """Install kmctl's package as a user does: the apm.yml entry, apm install, kmctl update.
 
     The entry names ``served`` at this kmctl's tag, under the folder this tree
     keeps the package in (``plugin.PACKAGE_PATH``); APM 0.33.0 runs through
-    uvx. Returns kmctl plugin patch's output; fails the test when a step fails.
+    uvx. Returns kmctl update's output; fails the test when a step fails.
     """
     import yaml
     from typer.testing import CliRunner
@@ -275,6 +275,6 @@ def apm_install(consumer: Path, served: str, targets: str) -> str:
         check=False,
     )
     assert proc.returncode == 0, proc.stderr + proc.stdout
-    result = CliRunner().invoke(app, ["plugin", "patch"])
+    result = CliRunner().invoke(app, ["update"])
     assert result.exit_code == 0, result.output
     return result.stdout

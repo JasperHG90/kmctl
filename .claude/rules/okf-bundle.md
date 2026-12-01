@@ -70,12 +70,12 @@ fields the spec defines plus the extension fields an ADR names (ADR 0009).
 
 An agent records itself in `generated.by` as `<producer>/<version>` (for
 example `claude-opus/5.5`). A `verified` entry with `by: human:<id>` is
-written when a person accepts a decision with `kmctl decision accept`, not
+written when a person accepts a decision with `kmctl accept`, not
 by a check of each page.
 
-`kmctl review due` lists a page whose source changed after the page's own
-last commit, or whose `stale_after` passed. Before review,
-`kmctl review due --base origin/main` lists the pages the branch made due.
+kmctl's `review_due` tool lists a page whose source changed after the page's
+own last commit, or whose `stale_after` passed. Before review, the same tool
+with `base` set to `origin/main` lists the pages the branch made due.
 Bring each one up to date and commit the edit, which takes it off the list.
 
 ## Writing back
@@ -114,7 +114,7 @@ alternative) and Consequences, then, only when needed, `## Supersedes` and
 `## Corrections`, in that order. `status` is `draft`, `stable` or
 `deprecated`. A `draft` record holds a choice written down but not yet
 accepted; a proposal in `proposals/` weighs options before there is a
-choice. `kmctl decision accept` makes a draft `stable` and adds a
+choice. `kmctl accept` makes a draft `stable` and adds a
 `verified` entry naming the person.
 
 <constraint name="accepted-records-keep-their-text">
@@ -129,9 +129,8 @@ fact (a path, a count, a SHA) gets a dated line under `## Corrections`,
 `- YYYY-MM-DD: <fact>.`, one line per stale fact, naming the fact and its
 new value (the section is the record's last, and a record that has none
 gets one), and a changed decision gets a superseding record: write the new one with
-`kmctl new decision`, then call kmctl's `supersede` tool with the reason
-(or run `kmctl decision supersede OLD --by NEW`), which deprecates the old
-record and links the two. `kmctl check --base
+kmctl's `new` tool, then call its `supersede` tool with the reason, which
+deprecates the old record and links the two. `kmctl check --base
 origin/main` warns when a branch changes an accepted record's existing
 lines.
 </constraint>
@@ -158,15 +157,16 @@ WHY: in a repository that used kmctl, 29 of the 44 decision records that
 merged pull requests added were still drafts when they merged, so nobody had
 said yes to them.
 
-Write a decision you record for a person as a draft
-(`kmctl new decision --draft`). Before the pull request is marked ready for
+Write a decision you record for a person as a draft (kmctl's `new` tool
+with `draft` set). Before the pull request is marked ready for
 review, list the drafts it adds with
-`kmctl check --no-drafts --base origin/main`, or kmctl's `decisions` tool,
+kmctl's `decisions` tool with `status` set to `draft`, or
+`kmctl check --no-drafts --base origin/main`,
 and explain each one to its author in a sentence or two. The author says
 accept, change or drop. To accept, call kmctl's `accept` tool: it asks the
 author in a dialog and writes only when they press Accept. Never run
-`kmctl decision accept` for them. Where no dialog shows (Antigravity, or a
-cancelled dialog), the author runs `kmctl decision accept <number>` in a
+`kmctl accept` for them. Where no dialog shows (Antigravity, or a
+cancelled dialog), the author runs `kmctl accept <number>` in a
 terminal or clicks Commit suggestion on the comment kmctl's CI action posts.
 To drop one, delete its file and its line in `.okf/decisions/index.md`.
 Never accept a draft the author did not say yes to. kmctl's CI action fails a
@@ -187,8 +187,8 @@ Adding, renaming or removing a concept updates that section's `index.md` in
 the same change: `kmctl check --fix` writes it from the front matter of the
 concepts in its folder. After a merge, a conflict in a section index is fixed
 by running `kmctl check --fix` again, not by hand. A new section adds its link
-to the root index. Rename a concept with `kmctl mv OLD NEW`, which also
+to the root index. Rename a concept with kmctl's `mv` tool, which also
 rewrites the links to it. When `kmctl check` reports two decisions with one
 number, or `kmctl check --base origin/main` reports a number the base already
-took, run the `kmctl mv` it names.
+took, make the `mv` call it names.
 </constraint>

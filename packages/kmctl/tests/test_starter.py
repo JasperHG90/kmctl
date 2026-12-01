@@ -34,9 +34,7 @@ KMCTL_GIT = "https://github.com/JasperHG90/kmctl.git"
 HARNESS_SETS = (
     "[claude]",
     "[antigravity]",
-    "[opencode]",
     "[claude, antigravity]",
-    "[claude, antigravity, opencode]",
 )
 # What a generated project holds: the template's files, rendered.
 GENERATED = {
@@ -90,8 +88,6 @@ COMMITTED = (
     ".claude/agents/adversarial-reviewer.md",
     ".claude/settings.json",
     ".agents/skills/x/SKILL.md",
-    ".opencode/agents/x.md",
-    "opencode.json",
     ".okf/index.md",
     "docs/README.md",
     ".mcp.json",
@@ -181,16 +177,14 @@ def test_render_default_is_this_release() -> None:
     ("data", "refusal"),
     [
         (("kmctl_ref=main",), "not a branch"),
-        (
-            ("harnesses=[opencode]", "kmctl_ref=v0.5.0"),
-            "OpenCode needs kmctl v0.5.1 or later",
-        ),
+        (("harnesses=[opencode]",), "'opencode' is not in"),
     ],
+    ids=["branch", "dropped-harness"],
 )
 def test_render_validator_refuses(
     template: Path, tmp_path: Path, data: tuple[str, ...], refusal: str
 ) -> None:
-    """A branch, or OpenCode on a tag before v0.5.1, is refused with the reason."""
+    """A branch, or a harness kmctl no longer supports, is refused with the reason."""
     res = _copier(template, tmp_path / "demo", *data)
 
     assert res.returncode != 0
@@ -851,6 +845,23 @@ def test_render_writes_the_check_install_recipe(template: Path, tmp_path: Path) 
     assert "clean checkout" in comment
 
 
+@pytest.mark.parametrize("recipe", ["install", "install-frozen"])
+def test_render_install_recipe_runs_apm_install_then_kmctl_update(
+    template: Path, tmp_path: Path, recipe: str
+) -> None:
+    """just install and just install-frozen run apm install, then kmctl update; no recipe names plugin patch."""
+    out = tmp_path / "demo"
+    assert _copier(template, out).returncode == 0
+
+    text = (out / "justfile").read_text()
+    body = text[text.index(f"\n{recipe}:") :].split("\n\n")[0].splitlines()[2:]
+    steps = [line.strip() for line in body]
+
+    frozen = " --frozen" if recipe == "install-frozen" else ""
+    assert steps == [f"{{{{apm}}}} install{frozen}", "{{kmctl}} update"], steps
+    assert "plugin patch" not in text
+
+
 # The .gitignore -----------------------------------------------------------------
 
 
@@ -935,9 +946,7 @@ def test_bootstrap_installs_this_checkout(
     consumer: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """just bootstrap in a generated project installs this tree's kmctl and package, and its checks pass."""
-    commit = _bootstrap(
-        consumer, tmp_path, monkeypatch, "[claude, antigravity, opencode]"
-    )
+    commit = _bootstrap(consumer, tmp_path, monkeypatch, "[claude, antigravity]")
     _run(["git", "add", "-A"], consumer)
     _run(["uvx", "prek@0.5.5", "run", "--all-files"], consumer)
     _run(["kmctl", "check"], consumer)
@@ -1001,7 +1010,7 @@ def test_bootstrap_installs_this_checkout(
 def test_bootstrap_audit_passes_for_claude_and_antigravity(
     consumer: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """APM's audit passes on a claude and antigravity project but for drift, which Antigravity's patch causes by design (ADR 0018)."""
+    """APM's audit passes on a claude and antigravity project but for drift: kmctl update takes APM's broken okf Stop handler out (ADR 0075)."""
     _bootstrap(consumer, tmp_path, monkeypatch, "[claude, antigravity]")
 
     # There is no git remote for the policy check.

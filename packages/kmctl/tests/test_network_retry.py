@@ -102,7 +102,7 @@ def test_marked_every_test_that_runs_the_real_install() -> None:
 
 
 def test_installs_asserted_with_expected_exit_and_output() -> None:
-    """apm_install fails the test when APM or kmctl plugin patch fails, so a call needs no check of its own."""
+    """apm_install fails the test when APM or kmctl update fails, so a call needs no check of its own."""
     tree = ast.parse(CONFTEST.read_text())
     [helper] = [
         fn

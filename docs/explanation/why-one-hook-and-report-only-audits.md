@@ -27,8 +27,8 @@ are live and the skills, and gives the one rule for reading knowledge. It
 does not count what is due for review: you ask your agent for that when you
 want it
 ([ADR 0070](../../.okf/decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md)). The rules for writing knowledge reach the agent from
-its harness's rules folder (`.claude/rules/`, `.agents/rules/` or
-`.opencode/rules/`), where the install puts them.
+its harness's rules folder (`.claude/rules/` or `.agents/rules/`), where
+the install puts them.
 The hook always exits 0: if kmctl is missing or fails, it prints a one-line
 note and the session goes on.
 

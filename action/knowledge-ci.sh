@@ -42,8 +42,8 @@ esac
 # fetch-depth: 0 already has origin/BASE; fetch it only when it is missing,
 # since a fetch fails in a private repository checked out with
 # persist-credentials: false. kmctl check --base then fails a new decision
-# whose number the base gives to another file, naming the kmctl mv that fixes
-# it; holds to the length caps only the decision records the pull request
+# whose number the base gives to another file, naming the call to kmctl's mv
+# tool that fixes it; holds to the length caps only the decision records the pull request
 # adds; and with --no-drafts fails only on the drafts it adds: a draft already
 # on the base never fails it (ADR 0072). --base is passed on every pull
 # request, whatever the drafts input, even if the fetch failed, so kmctl

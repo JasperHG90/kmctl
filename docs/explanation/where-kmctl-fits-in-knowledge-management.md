@@ -83,7 +83,7 @@ session
 **People must trust what they don't review.** Agents write knowledge faster
 than anyone can read it. People cannot check every page, so they need to
 trust what the system holds and to know which parts may have drifted.
-`kmctl review due` lists a page whose sources changed after the page's own
+The `review_due` tool of kmctl's MCP server lists a page whose sources changed after the page's own
 last commit, or whose `stale_after` passed, so the pages worth a look come
 to them
 ([ADR 0067](../../.okf/decisions/0067-review-due-compares-each-page-with-its-own-last-commit.md)).

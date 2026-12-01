@@ -104,3 +104,54 @@ that made an unrecorded decision."), which these runs do not load; a user
 can also name it (`/decision-gaps`). The plan's test that the description
 triggers on asks to find unrecorded decisions is not met by the description
 alone.
+
+## 2026-12-01: MCP tools instead of removed CLI verbs (kmctl-thin-cli)
+
+The skill lists changes with the new `candidates` tool of kmctl's MCP server instead of `kmctl decision candidates`, and points at the `new` tool for writing a record. The case folders and graders name the tools, and each prompt's `allowed_tools` adds `mcp__kmctl__candidates`, `mcp__kmctl__new` and `mcp__kmctl__check`.
+
+### Rerun in Claude Code, 2026-12-01
+
+Run with the skill-creator method in Claude Code 2.1.333 (`claude -p`,
+Claude Opus 5.5), one session per case. Each scratch project served
+`kmctl mcp` from the kmctl-thin-cli checkout through a project `.mcp.json`
+(`uv run --project <checkout> kmctl mcp`), had the skill copied into
+`.claude/skills/` and kmctl's rules into `.claude/rules/`, and ran with
+`--strict-mcp-config`, `--setting-sources project`, only the tools the case
+needs allowed, and stdin from /dev/null. One run per case, with the skill
+only: the old skill calls CLI verbs this change removed, so an `old_skill`
+baseline would only show those verbs failing.
+
+Fixtures: a clone of kmctl's repository at `dd1158d3` for each case, as in
+round 3, with `apm.lock.yaml` removed so `kmctl mcp` ran from this checkout
+instead of the release the lock pins. Each case allowed the tools its
+`prompt.md` lists. Graded against each case's `graders/`.
+
+| Case | Assertions | Labelled gaps found | Labelled false alarms raised | .okf/ | Cost, seconds |
+|---|---|---|---|---|---|
+| known-range-finds-labelled-gaps | 8 of 8 (7 of 8 on the old grader 02) | 2 of 2, plus one unlabelled (the release rule, `64137973`); SHA pinning is no longer a gap under the bar | 0 of 1 | unchanged | $1.82, 95 s |
+| default-range-recent | 4 of 4 | n/a | n/a | unchanged | $0.15, 15 s |
+| write-named-record-no-scan | 2 of 2 | n/a | n/a | a new draft ADR 0048, as asked | $0.23, 37 s |
+
+- known-range: `candidates` with `since: 2cf55821c` returned the 59
+  changes, and six batch judges read `references/judging.md`. Found: the MIT
+  licence, CI's collecting `tests` job, and the release rule (`64137973`,
+  unlabelled). Failed grader 02: it put SHA pinning (`09af291c`) under weaker
+  leads because a test enforces it. That is the decision bar ADR 0071 added
+  to `references/judging.md` (a choice a lint or test enforces is not a
+  decision), not this change: grader 02 and the label predate that bar, and
+  the kmctl-decision-bar note above did not rerun the case. The grader
+  now follows the bar (`09af291c` adds the test that enforces the pins, so
+  the check is the record), and the same transcript regraded passes 8 of 8.
+  If the operator does not accept ADR 0071, the grader goes back with it.
+- default-range: `candidates` with no `since` returned one change, covered by
+  ADR 0047; it offered to widen the range.
+- write-named: it wrote the record with the `new` tool (`draft: true`) and
+  never called `candidates`.
+
+Triggering: `run_eval` on `trigger-queries.json`, 3 runs a query from an
+empty folder, on the new description. Same as before: all 8 near misses
+stayed silent, and 2 of the 8 should-trigger queries triggered, each in 1 of
+3 runs. `run_eval` stops each session at its first tool call, so its cost was
+not measured.
+
+Cases: 14 of 14 assertions after the grader 02 regrade (13 of 14 before), $2.20 in all.
