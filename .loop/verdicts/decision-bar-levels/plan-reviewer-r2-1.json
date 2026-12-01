@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "decision-log-review SKILL.md and docs/reference/commands.md are now in O1's touches, and the prose names both.",
+      "anchor": ".loop/plans/decision-bar-levels/README.md",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "The plan now changes every restatement of the old exemption (judging.md's \"not a decision\" answer, how-to step 3 plus a level step, decision-log-review step 6, commands.md, ADR 0071's description and the index), and r2's joined-lines test looks for 'code or lint' and 'code or a lint' instead of the one exact clause.",
+      "anchor": ".loop/plans/decision-bar-levels/README.md",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "0ed3a77410fc59355b811e5fca03a95cfe2ecdaf901036a24b1e9b603d49b0cd"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T11:42:28+00:00",
+  "checklist": null
+}
