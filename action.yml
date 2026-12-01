@@ -48,8 +48,10 @@ inputs:
       audit answers each earlier finding and raises new ones only on pages
       changed since that report. audit runs
       the agent in action/agent.py (PydanticAI) on a pull request: on a
-      workflow_dispatch with the base and head inputs (ADR 0061), or on a
-      pull_request from the same repository (ADR 0060). It lists every page under .okf/ and docs/
+      workflow_dispatch or an issue_comment with the base and head inputs
+      (ADR 0061), or on a pull_request from the same repository (ADR 0060).
+      On an issue_comment, check out the head input, since the run's own
+      commit is the default branch. It lists every page under .okf/ and docs/
       whose sources name a file the pull request changed, has the model
       reread each against the change with read-only tools, and uploads its
       report as the report_name artifact. With nothing in scope it calls no
@@ -112,24 +114,29 @@ inputs:
     default: Knowledge audit
   pr:
     description: >-
-      On a workflow_dispatch: the pull request to audit. Previous mode looks
-      it up, refuses one that is closed, a draft, from a fork, or whose head
-      is not the run's commit, and exposes its number, base branch and head
-      as the outputs pr, base and head; publish posts to it. Suggest mode
-      takes pr, base and head the same way. On a pull_request event it comes
-      from the event.
+      On a workflow_dispatch: the pull request to audit. On a pull_request or
+      an issue_comment on a pull request it comes from the event. Previous
+      mode looks it up, refuses one that is closed, a draft, from a fork, or
+      whose head is not the run's commit (a dispatch) or the event's head (a
+      pull_request), and exposes its number, base branch and head as the
+      outputs pr, base and head; publish posts to it. On a pull_request
+      event a draft or a fork gets a notice and no outputs, and the step
+      passes, so gate the audit job on the head output. An issue_comment run
+      sits on the default branch, so previous compares no head there. Suggest
+      mode takes pr, base and head the same way.
     required: false
     default: ""
   base:
     description: >-
-      On a workflow_dispatch: the base branch to compare with, from previous
-      mode's base output. Audit mode refuses a dispatch without it. On a
+      On a workflow_dispatch or an issue_comment: the base branch to compare
+      with, from previous mode's base output. Audit mode refuses either
+      without it. On a
       pull_request event it comes from the event.
     required: false
     default: ""
   head:
     description: >-
-      On a workflow_dispatch: the pull request's head commit, from previous
+      On a workflow_dispatch or an issue_comment: the pull request's head commit, from previous
       mode's head output, which the report records and publish sets the
       audit status on. On a pull_request event it comes from the event.
     required: false
@@ -151,13 +158,13 @@ inputs:
     default: agent-report
 outputs:
   pr:
-    description: Previous mode, on a dispatch - the pull request's number.
+    description: Previous mode - the pull request's number.
     value: ${{ steps.fetch.outputs.pr }}
   base:
-    description: Previous mode, on a dispatch - the pull request's base branch.
+    description: Previous mode - the pull request's base branch.
     value: ${{ steps.fetch.outputs.base }}
   head:
-    description: Previous mode, on a dispatch - the pull request's head commit.
+    description: Previous mode - the pull request's head commit.
     value: ${{ steps.fetch.outputs.head }}
 runs:
   using: composite
@@ -190,9 +197,9 @@ runs:
         KMCTL_PINNED: "1"
         KMCTL_DRAFTS: ${{ inputs.drafts }}
       run: bash "${{ github.action_path }}/action/knowledge-ci.sh"
-    # The API key reaches the model. A workflow_dispatch runs when the base
-    # input arrives from the previous job, which resolved the pull request
-    # (ADR 0061). On a pull_request, a fork's or Dependabot's, which gets no
+    # The API key reaches the model. A workflow_dispatch or an issue_comment
+    # runs when the base input arrives from the previous job, which resolved
+    # the pull request and refused a fork's (ADR 0061). On a pull_request, a fork's or Dependabot's, which gets no
     # secrets, is skipped. Every other event is refused. A skip passes: the
     # later steps check the run output, since exit 0 alone does not skip them.
     - name: Check the event
@@ -206,9 +213,9 @@ runs:
         BASE_INPUT: ${{ inputs.base }}
       run: |
         case "$GITHUB_EVENT_NAME" in
-          workflow_dispatch)
+          workflow_dispatch | issue_comment)
             if [ -z "$BASE_INPUT" ]; then
-              echo "kmctl audit: refused for workflow_dispatch without the base input; pass the previous job's base output." >&2
+              echo "kmctl audit: refused for $GITHUB_EVENT_NAME without the base input; pass the previous job's base output." >&2
               exit 1
             fi
             echo "run=true" >> "$GITHUB_OUTPUT" ;;
@@ -222,7 +229,7 @@ runs:
             else
               echo "run=true" >> "$GITHUB_OUTPUT"
             fi ;;
-          *) echo "kmctl audit: refused for event '$GITHUB_EVENT_NAME'; audit mode runs on a pull_request from the same repository or a workflow_dispatch." >&2; exit 1 ;;
+          *) echo "kmctl audit: refused for event '$GITHUB_EVENT_NAME'; audit mode runs on a pull_request from the same repository, a workflow_dispatch or an issue_comment." >&2; exit 1 ;;
         esac
     # --no-config: uv would otherwise read a uv.toml or pyproject.toml from the
     # checkout, which a pull request controls, and could install other code.
@@ -244,8 +251,12 @@ runs:
     - name: Run the agent
       if: inputs.mode == 'audit' && steps.event.outputs.run == 'true'
       shell: bash
-      working-directory: ${{ inputs.path }}
+      # uv runs in the action's folder, so no .python-version or config from
+      # the pull request reaches it; --repo points the agent at the checkout,
+      # whose files it only reads.
+      working-directory: ${{ github.action_path }}
       env:
+        REPO_PATH: ${{ inputs.path }}
         MODEL: ${{ inputs.model }}
         BASE_URL: ${{ inputs.base_url }}
         API_KEY_ENV: ${{ inputs.api_key_env }}
@@ -253,7 +264,8 @@ runs:
         HEAD_SHA: ${{ inputs.head || github.event.pull_request.head.sha }}
         BASE_BRANCH: ${{ inputs.base || github.base_ref }}
       run: |
-        args=(run --model "$MODEL" --base "origin/$BASE_BRANCH" --head "$HEAD_SHA" --out "$RUNNER_TEMP/agent-report" --timeout "$TIMEOUT")
+        case "$REPO_PATH" in /*) repo="$REPO_PATH" ;; *) repo="$GITHUB_WORKSPACE/$REPO_PATH" ;; esac
+        args=(run --model "$MODEL" --base "origin/$BASE_BRANCH" --head "$HEAD_SHA" --repo "$repo" --out "$RUNNER_TEMP/agent-report" --timeout "$TIMEOUT")
         [ -n "$BASE_URL" ] && args+=(--base-url "$BASE_URL")
         [ -n "$API_KEY_ENV" ] && args+=(--api-key-env "$API_KEY_ENV")
         previous="$RUNNER_TEMP/previous-report/report.json"
@@ -270,7 +282,8 @@ runs:
     # read, finds the audit comment, follows its run link and downloads that
     # run's report, then hands it to the audit job as previous-report. No
     # comment, link or artifact: it uploads nothing and passes. On a
-    # dispatch it first resolves the pull request, and a refusal fails it.
+    # dispatch, a pull_request or an issue_comment it first resolves the pull
+    # request, and a refusal fails it.
     - name: Fetch the previous report
       id: fetch
       if: inputs.mode == 'previous'
@@ -281,16 +294,25 @@ runs:
         GH_REPO: ${{ github.repository }}
         TITLE: ${{ inputs.title }}
         REPORT_NAME: ${{ inputs.report_name }}
-        PR_NUMBER: ${{ inputs.pr || github.event.pull_request.number }}
+        PR_NUMBER: ${{ inputs.pr || github.event.pull_request.number || github.event.issue.number }}
+        EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
       run: |
         if [ -z "$PR_NUMBER" ]; then
           echo "kmctl previous: refused for event '$GITHUB_EVENT_NAME'; give the pr input, or run on a pull_request." >&2
           exit 1
         fi
         args=(previous --pr "$PR_NUMBER" --title "$TITLE" --artifact "$REPORT_NAME" --out "$RUNNER_TEMP/previous-report")
-        # On a dispatch, look the pull request up first and refuse one that
-        # must not be audited; its outputs feed the later jobs.
-        [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && args+=(--resolve "$GITHUB_SHA")
+        # Look the pull request up first and refuse one that must not be
+        # audited; its outputs feed the later jobs. Its head must be the
+        # dispatch's commit or the pull_request event's head. A comment's run
+        # sits on the default branch, so it compares none: the audit job
+        # checks out the head output. On pull_request a draft or a fork gets a
+        # notice and no outputs, and the step passes.
+        case "$GITHUB_EVENT_NAME" in
+          workflow_dispatch) args+=(--resolve "$GITHUB_SHA") ;;
+          pull_request) args+=(--resolve "$EVENT_HEAD") ;;
+          issue_comment) args+=(--resolve "") ;;
+        esac
         uv run --no-config --script "${{ github.action_path }}/action/agent.py" "${args[@]}"
     - name: Hand the previous report on
       if: inputs.mode == 'previous'

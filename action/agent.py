@@ -1319,7 +1319,7 @@ def hide_outdated(comment: dict) -> None:
 
 
 class PullRequest(BaseModel):
-    """The fields of ``gh pr view --json`` that decide whether a dispatch may audit it.
+    """The fields of ``gh pr view --json`` that decide whether a run may audit it.
 
     The field names are gh's own.
     """
@@ -1332,14 +1332,23 @@ class PullRequest(BaseModel):
     baseRefName: str
 
 
+class NotAuditable(UsageError):
+    """A pull request that is a draft or from a fork, which the audit never runs on."""
+
+
 def resolve(pr: int, sha: str) -> PullRequest:
-    """Look pull request ``pr`` up and refuse one a dispatch at ``sha`` must not audit.
+    """Look pull request ``pr`` up and refuse one a run at ``sha`` must not audit.
+
+    An empty ``sha`` compares no head: an ``issue_comment`` run sits on the
+    default branch, and its audit job checks out the head this returns.
 
     Raises
     ------
     UsageError
-        If the pull request is closed or merged, a draft, from a fork, or its
-        head is not ``sha``, or gh cannot read it; the text says which.
+        If the pull request is closed or merged, or its head is not a given
+        ``sha``, or gh cannot read it; the text says which.
+    NotAuditable
+        If it is a draft or from a fork.
     """
     try:
         raw = gh(
@@ -1357,17 +1366,17 @@ def resolve(pr: int, sha: str) -> PullRequest:
             f"refused: pull request #{pr} is {found.state.lower()}, not open."
         )
     if found.isDraft:
-        raise UsageError(
-            f"refused: pull request #{pr} is a draft; mark it ready for review, then run the audit."
+        raise NotAuditable(
+            f"refused: pull request #{pr} is a draft; marking it ready for review runs the audit."
         )
     if found.isCrossRepository:
-        raise UsageError(
-            f"refused: pull request #{pr} comes from a fork, which a dispatch cannot audit."
+        raise NotAuditable(
+            f"refused: pull request #{pr} comes from a fork; the audit never runs a fork's code with its secrets."
         )
-    if found.headRefOid != sha:
+    if sha and found.headRefOid != sha:
         raise UsageError(
             f"refused: pull request #{pr}'s head is {found.headRefOid}, but this run is at "
-            f"{sha}; start it on the pull request's branch, after its latest push."
+            f"{sha}; comment /audit on the pull request to audit its latest push."
         )
     return found
 
@@ -1385,11 +1394,20 @@ def write_outputs(values: dict[str, str]) -> None:
 def previous(args: argparse.Namespace) -> int:
     """Run the ``previous`` command: download the report the audit comment's run link names.
 
-    With ``--resolve``, first look the pull request up, refuse one a dispatch
-    must not audit, and write its number, base branch and head as outputs.
+    With ``--resolve``, first look the pull request up, refuse one that must
+    not be audited, and write its number, base branch and head as outputs.
+    On a ``pull_request`` event, which nobody asked for by hand, a draft or a
+    fork gets a notice and no outputs, and the command passes, so the audit
+    job skips rather than fails.
     """
-    if args.resolve:
-        found = resolve(args.pr, args.resolve)
+    if args.resolve is not None:
+        try:
+            found = resolve(args.pr, args.resolve)
+        except NotAuditable as err:
+            if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+                raise
+            print(f"::notice::kmctl previous: no audit on this event; {err}")
+            return 0
         write_outputs(
             {
                 "pr": str(found.number),
@@ -1439,7 +1457,7 @@ def previous(args: argparse.Namespace) -> int:
 #: The commit status a repository can require, and what each state says.
 STATUS_CONTEXT = "audit"
 STATUS_TEXT = {
-    "pending": "Run the knowledge audit on this branch",
+    "pending": "Comment /audit to run the knowledge audit",
     "success": "The knowledge audit ran; its comment has the findings",
     "failure": "The knowledge audit failed or was refused; see the run",
 }
@@ -2115,10 +2133,14 @@ def parser() -> argparse.ArgumentParser:
         default=None,
         metavar="SHA",
         help=(
-            "On a dispatch: first look the pull request up, and exit 2 naming the "
-            "reason when it is closed, a draft, from a fork, or its head is not SHA "
-            "(the run's commit); otherwise write pr, base and head to "
-            "$GITHUB_OUTPUT. Default: none, so no lookup."
+            "First look the pull request up, and exit 2 naming the reason when it "
+            "is closed, a draft, from a fork, or its head is not SHA (a dispatch's "
+            "commit, or a pull_request event's head); otherwise write pr, base and "
+            "head to $GITHUB_OUTPUT. On a pull_request event a draft or a fork "
+            "gets a notice, no outputs and exit 0, so the audit job skips. An "
+            "empty SHA, for an issue_comment run on the "
+            "default branch, compares no head: check out the head it writes. "
+            "Default: none, so no lookup."
         ),
     )
     v.add_argument(

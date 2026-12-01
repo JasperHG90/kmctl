@@ -525,7 +525,7 @@ def test_event_check_skips_fork_pull_request(tmp_path: Path) -> None:
 def test_event_check_refuses_other_events(tmp_path: Path) -> None:
     check = _event_check(_action_steps())
 
-    for event in ("pull_request_target", "push", "issue_comment", "schedule"):
+    for event in ("pull_request_target", "push", "schedule"):
         proc, output = _run_check(check, event, tmp_path, **SAME_REPO)
         assert proc.returncode != 0, event
         assert f"refused for event '{event}'" in proc.stderr
@@ -888,17 +888,20 @@ def test_action_runs_the_agent_script_without_uv_config() -> None:
         assert "uv run --script" not in step["run"], step["name"]
 
 
-def test_event_check_runs_on_a_dispatch_with_a_base(tmp_path: Path) -> None:
-    """A dispatch runs the audit when the previous job's base reaches it, and is refused without."""
+@pytest.mark.parametrize("event", ["workflow_dispatch", "issue_comment"])
+def test_event_check_runs_on_a_dispatch_or_comment_with_a_base(
+    tmp_path: Path, event: str
+) -> None:
+    """A dispatch or a comment runs the audit when the previous job's base reaches it, and is refused without."""
     check = _event_check(_action_steps())
 
     assert check["env"]["BASE_INPUT"] == "${{ inputs.base }}"
-    proc, output = _run_check(check, "workflow_dispatch", tmp_path, BASE_INPUT="main")
+    proc, output = _run_check(check, event, tmp_path, BASE_INPUT="main")
     assert proc.returncode == 0, proc.stderr
     assert "run=true" in output
-    proc, output = _run_check(check, "workflow_dispatch", tmp_path, BASE_INPUT="")
+    proc, output = _run_check(check, event, tmp_path, BASE_INPUT="")
     assert proc.returncode != 0
-    assert "without the base input" in proc.stderr
+    assert f"refused for {event} without the base input" in proc.stderr
     assert "run=true" not in output
 
 
@@ -917,8 +920,30 @@ def test_agent_step_reads_base_and_head_from_inputs_or_event(tmp_path: Path) -> 
     assert args[args.index("--head") + 1] == "feed"
 
 
+def test_agent_step_runs_from_the_action_and_reads_the_checkout(
+    tmp_path: Path,
+) -> None:
+    """uv runs in the action's folder, never the pull request's, and --repo names the checkout."""
+    agent, _ = _agent_steps(_action_steps())
+
+    assert agent["working-directory"] == "${{ github.action_path }}"
+    assert agent["env"]["REPO_PATH"] == "${{ inputs.path }}"
+    assert (
+        'uv run --no-config --script "${{ github.action_path }}/action/agent.py"'
+        in (agent["run"])
+    )
+    args = _run_step(
+        agent, tmp_path / "rel", "pull_request", REPO_PATH="sub", GITHUB_WORKSPACE="/w"
+    )
+    assert args[args.index("--repo") + 1] == "/w/sub"
+    args = _run_step(
+        agent, tmp_path / "abs", "pull_request", REPO_PATH="/x/y", GITHUB_WORKSPACE="/w"
+    )
+    assert args[args.index("--repo") + 1] == "/x/y"
+
+
 def test_dispatch_inputs_reach_publish_and_previous(tmp_path: Path) -> None:
-    """Publish and previous take pr from the input; previous resolves on a dispatch and exposes outputs."""
+    """Publish and previous take pr from the input; previous resolves on each event and exposes outputs."""
     action = yaml.safe_load((ROOT / "action.yml").read_text())
     steps = action["runs"]["steps"]
     fetch = _previous_step(steps)
@@ -931,7 +956,11 @@ def test_dispatch_inputs_reach_publish_and_previous(tmp_path: Path) -> None:
         )
     assert fetch["id"] == "fetch"
     pr_expr = "${{ inputs.pr || github.event.pull_request.number }}"
-    assert fetch["env"]["PR_NUMBER"] == pr_expr
+    assert fetch["env"]["PR_NUMBER"] == (
+        "${{ inputs.pr || github.event.pull_request.number"
+        " || github.event.issue.number }}"
+    )
+    assert fetch["env"]["EVENT_HEAD"] == "${{ github.event.pull_request.head.sha }}"
     assert post["env"]["PR_NUMBER"] == pr_expr
     on_dispatch = _run_step(
         fetch,
@@ -950,9 +979,32 @@ def test_dispatch_inputs_reach_publish_and_previous(tmp_path: Path) -> None:
         PR_NUMBER="12",
         TITLE="Knowledge audit",
         REPORT_NAME="agent-report",
+        GITHUB_SHA="merge",
+        EVENT_HEAD="beef",
     )
-    assert "--resolve" not in on_pr
-    assert _agent_parser().parse_args(_script_args(on_dispatch)).resolve == "cafe"
+    assert on_pr[on_pr.index("--resolve") + 1] == "beef"
+    on_comment = _run_step(
+        fetch,
+        tmp_path / "comment",
+        "issue_comment",
+        PR_NUMBER="12",
+        TITLE="Knowledge audit",
+        REPORT_NAME="agent-report",
+        GITHUB_SHA="main-tip",
+    )
+    assert on_comment[on_comment.index("--resolve") + 1] == ""
+    on_schedule = _run_step(
+        fetch,
+        tmp_path / "schedule",
+        "schedule",
+        PR_NUMBER="12",
+        TITLE="Knowledge audit",
+        REPORT_NAME="agent-report",
+    )
+    assert "--resolve" not in on_schedule
+    parser = _agent_parser()
+    assert parser.parse_args(_script_args(on_dispatch)).resolve == "cafe"
+    assert parser.parse_args(_script_args(on_comment)).resolve == ""
 
 
 def _status_steps(steps: list[dict]) -> list[dict]:

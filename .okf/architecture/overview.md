@@ -368,8 +368,9 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
 - **audit** (opt-in) runs `action/agent.py run` with
   `uv run --no-config --script`: one standalone PydanticAI script that does
   not import kmctl (ADR 0017), with one job (ADR 0060). It runs on a
-  `workflow_dispatch` with the `base` and `head` inputs from the previous
-  job (ADR 0061), or on a `pull_request` from the same repository, where a
+  `workflow_dispatch` or an `issue_comment` with the `base` and `head`
+  inputs from the previous job (ADR 0061, ADR 0076), or on a `pull_request`
+  from the same repository, where a
   fork's or Dependabot's pull request is skipped with a notice; any other
   event is refused. With `--base origin/BASE`, it lists every page
   under `.okf/` and `docs/` whose `sources` name a file changed since the
@@ -399,15 +400,24 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   the artifact.
 - **pending** runs on each push to a pull request, in a workflow with only
   `statuses: write`: `action/agent.py status SHA pending` marks the commit
-  status `audit` pending on the pull request's head, with a Details link to
-  the knowledge-audit workflow's Run workflow button. A repository requires
-  `audit` in its branch rules; a dispatched run's own check run does not
-  count for a pull request, a commit status does.
+  status `audit` pending on the pull request's head, telling people to
+  comment `/audit`, with a Details link to the knowledge-audit workflow's Run
+  workflow button. A repository requires `audit` in its branch rules; a
+  dispatched or commented run's own check run does not count for a pull
+  request, a commit status does.
 - **previous** runs in a job of its own before the audit, with `GH_TOKEN`,
-  `pull-requests: read` and `actions: read`. On a dispatch it resolves the
-  pull request with `action/agent.py previous --resolve SHA`, refusing one
-  that is closed, a draft, from a fork or not at the run's commit, and sets
-  the `pr`, `base` and `head` outputs. Then it follows the audit comment's
+  `pull-requests: read` and `actions: read`. On a dispatch, a
+  `pull_request` or an `issue_comment` it resolves the pull request with
+  `action/agent.py previous --resolve SHA`, refusing one that is closed, a
+  draft, from a fork, or whose head is not SHA: the dispatch's commit or the
+  event's head. A comment's run sits on the default branch, so it passes an
+  empty SHA, compares no head, and the audit job checks out the `head`
+  output (ADR 0076). It sets the `pr`, `base` and `head` outputs. On a
+  `pull_request` event a draft or a fork gets a notice and no outputs, and
+  it passes, so the audit job, gated on `head`, skips. The audit runs
+  `agent.py` from the action's or the workflow's own commit, with `--repo`
+  on the pull request's checkout, so no code from the pull request runs in
+  a job that holds the key or can mint an OIDC token. Then it follows the audit comment's
   run link, downloads that run's report and hands it to the audit job as
   the `previous-report` artifact; on a gh failure it hands nothing and
   passes, so the audit starts fresh.

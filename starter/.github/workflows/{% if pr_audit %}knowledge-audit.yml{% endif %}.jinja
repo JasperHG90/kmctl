@@ -1,9 +1,10 @@
 name: knowledge audit
 
 # A model rereads each .okf/ and docs/ page whose sources a pull request
-# changed, and one comment says which still hold. It runs when someone
-# starts it on a ready pull request, on that pull request's branch, so it
-# audits the pull request's head commit:
+# changed, and one comment says which still hold. It runs when a pull
+# request is marked ready for review, and again when an owner, member or
+# collaborator comments /audit on it. It audits the pull request's head
+# commit. The Actions form, or this command, is the fallback:
 #
 #   gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
 #
@@ -14,6 +15,10 @@ name: knowledge audit
 # Add the model's API key as the AUDIT_API_KEY secret; until then the audit
 # fails and says so.
 on:
+  pull_request:
+    types: [ready_for_review]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       pr:
@@ -24,11 +29,56 @@ on:
 permissions:
   contents: read
 
+# One run per pull request at a time; a second waits rather than cancels the
+# first. A comment that does not start with /audit gets a group of its own,
+# so it never queues behind a real run.
+concurrency:
+  group: knowledge-audit-{% raw %}${{ (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/audit')) && (inputs.pr || github.event.pull_request.number || github.event.issue.number) || format('comment-{0}', github.event.comment.id) }}{% endraw %}
+  cancel-in-progress: false
+
 jobs:
+  # A comment starts the audit only when it is on a pull request, comes from
+  # an owner, member or collaborator, and its first line, trimmed, is /audit
+  # or starts with "/audit ". An eyes reaction tells its author the audit started.
+  comment:
+    if: >-
+      {% raw %}github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+      contains(github.event.comment.body, '/audit'){% endraw %}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    outputs:
+      run: {% raw %}${{ steps.read.outputs.run }}{% endraw %}
+    steps:
+      - name: Read the command
+        id: read
+        env:
+          BODY: {% raw %}${{ github.event.comment.body }}{% endraw %}
+        run: |
+          line="${BODY#"${BODY%%[![:space:]]*}"}"
+          line="${line%%$'\n'*}"
+          line="${line%"${line##*[![:space:]]}"}"
+          case "$line" in
+            /audit | "/audit "*) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "run=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - name: React to the comment
+        if: {% raw %}steps.read.outputs.run == 'true'{% endraw %}
+        continue-on-error: true
+        env:
+          GH_TOKEN: {% raw %}${{ github.token }}{% endraw %}
+          ID: {% raw %}${{ github.event.comment.id }}{% endraw %}
+        run: gh api -X POST "repos/{% raw %}${{ github.repository }}{% endraw %}/issues/comments/$ID/reactions" -f content=eyes
+
   # Looks the pull request up and refuses one that is closed, a draft, from a
-  # fork, or whose head is not this run's commit; then hands the report of
-  # the run the audit comment links to the audit job.
+  # fork, or whose head is not the commit the run expects (on pull_request,
+  # a draft or a fork gets a notice and no head, and the audit skips); then
+  # hands the report of the run the audit comment links to the audit job.
   previous:
+    needs: comment
+    if: {% raw %}${{ !cancelled() && (github.event_name != 'issue_comment' || needs.comment.outputs.run == 'true') }}{% endraw %}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,16 +92,22 @@ jobs:
       - id: kmctl
         with:
           mode: previous
-          pr: {% raw %}${{ inputs.pr }}{% endraw %}
+          pr: {% raw %}${{ inputs.pr || github.event.pull_request.number || github.event.issue.number }}{% endraw %}
         uses: JasperHG90/kmctl@{{ kmctl_ref }}
       # Add your own steps below this line. just upgrade rewrites the pin
       # above, and content added directly below it would conflict.
 
-  # Never skipped, so a refusal leaves a failed check rather than a skipped
-  # one, which a required check would count as passing.
+  # Runs when previous resolved a head, or failed: a refusal leaves a failed
+  # check rather than a skipped one, which a required check would count as
+  # passing. It skips with previous, for a comment that is not /audit, and
+  # when previous skipped a draft or a fork on pull_request. Not named audit:
+  # on pull_request its check run counts for the pull request, and only
+  # publish settles that check. The action runs its own agent.py and only
+  # reads the pull request's files.
   audit:
+    name: reread the pages
     needs: previous
-    if: {% raw %}${{ !cancelled() }}{% endraw %}
+    if: {% raw %}${{ !cancelled() && (needs.previous.result == 'failure' || needs.previous.outputs.head != '') }}{% endraw %}
     runs-on: ubuntu-latest
     steps:
       - name: Stop unless the pull request was resolved
@@ -62,10 +118,12 @@ jobs:
             echo "knowledge audit: the previous job did not resolve the pull request ($RESULT); see its log." >&2
             exit 1
           fi
-      # No token left in git config for the agent to read; full history to
-      # find where the branch split from the base branch.
+      # The pull request's head, which previous refused unless it is in this
+      # repository. No token left in git config for the agent to read; full
+      # history to find where the branch split from the base branch.
       - uses: actions/checkout@v4
         with:
+          ref: {% raw %}${{ needs.previous.outputs.head }}{% endraw %}
           fetch-depth: 0
           persist-credentials: false
       - name: Check for the API key
@@ -101,7 +159,7 @@ jobs:
   # posts nothing when the audit failed.
   publish:
     needs: [previous, audit]
-    if: {% raw %}${{ !cancelled() && needs.previous.result == 'success' }}{% endraw %}
+    if: {% raw %}${{ !cancelled() && needs.previous.outputs.head != '' }}{% endraw %}
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -1,12 +1,12 @@
 name: knowledge audit pending
 
 # Marks the required audit commit status pending on each push to a pull
-# request, until someone runs the knowledge audit on it. Its Details link
-# opens the knowledge-audit workflow's page, whose Run workflow button starts
-# the audit on the pull request's branch. Mark audit a required check in
-# your branch rules. The job is not named audit: a pull_request job's check
-# run counts for the pull request, and a green one named audit would pass
-# the rule without a reread.
+# request, until the knowledge audit runs on it: when the pull request is
+# marked ready, or someone comments /audit. Its Details link opens the
+# knowledge-audit workflow's page, whose Run workflow button is the
+# fallback. Mark audit a required check in your branch rules. The job is
+# not named audit: a pull_request job's check run counts for the pull
+# request, and a green one named audit would pass the rule without a reread.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
