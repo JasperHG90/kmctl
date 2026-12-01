@@ -22,42 +22,53 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "14d638f0cb9d4783e96d9f4921b263ddb38339b0a0a55d04b0745119cabc3936",
-    "at": "2026-12-01T08:51:35+00:00"
+    "hash": "4ab0fecc8a7e16416e57fe948e7b2529a6adce56ec2fb68b436fa6088d8123fa",
+    "at": "2026-12-01T08:56:29+00:00"
   },
   "delegation": null,
   "budget_base": null,
   "signed_rows": [
     {
       "id": "r1",
-      "behavior": "scripts/recall_split.py prints bar recall and precision per arm on the 9 gold 'yes' changes the bar covers and the 6 product-feature ones, reproducing covered 0.93 -> 0.52 and product features 1.0 -> 0.56 for baseline -> after.",
-      "fails_when": "the script is missing, errors, or prints other numbers for the baseline and after arms",
-      "command": "python3 .okf/prototypes/decision-quality/scripts/recall_split.py | tee /dev/stderr | grep -q '0.93' && python3 .okf/prototypes/decision-quality/scripts/recall_split.py | grep -q '0.52'",
+      "behavior": "scripts/recall_split.py prints bar recall per arm on the 9 covered and the 6 product-feature gold 'yes' changes, taking the product-feature set as label_stats.py does, and reproduces covered 0.93 -> 0.52 and product features 1.0 -> 0.56 for baseline -> after.",
+      "fails_when": "the script is missing, errors, uses another split, or prints other numbers",
+      "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'recall_split'",
       "judgment": false
     },
     {
       "id": "r2",
-      "behavior": "The CLAUDE.md block's duty 1, both okf-bundle rule copies' Decisions section and the briefing each lead with recording each team-level choice as a draft when it is made, then give the bar as what to skip; the briefing stays under 500 tokens; the Antigravity copies are in sync.",
-      "fails_when": "any of the three surfaces leads with the limit, omits 'draft', the briefing budget test fails, or the sync check fails",
-      "command": "uv run pytest -q packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_init.py packages/kmctl/tests/test_apm_package.py -k 'record_each_choice or token_budget' && uv run python scripts/sync_antigravity_rules.py --check",
+      "behavior": "The CLAUDE.md block's duty 1 and the Decisions section of every okf-bundle rule copy hold the bar sentence word for word followed by 'When you make such a choice, write its draft record in the same change, without being asked.'; the briefing says to write a draft decision when a choice meets the bar; the briefing stays under 500 tokens; the same-bar-sentence test passes; the Antigravity copies are in sync.",
+      "fails_when": "the bar sentence changed, the timing sentence is missing from any surface, the briefing lacks it or passes its budget, or the sync check fails",
+      "command": "uv run pytest -q packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_init.py packages/kmctl/tests/test_apm_package.py -k 'draft_unasked or token_budget or bar_sentence or decision_bar' && uv run python scripts/sync_antigravity_rules.py --check && uv run kmctl check",
       "judgment": false
-    },
-    {
-      "id": "r3",
-      "behavior": "A third arm, after2, on the new wording, ran with the baseline's samples, writer and judge, and the README reports it beside baseline and after; kmctl check passes.",
-      "fails_when": "results/after2/scores.json is missing, its samples differ from the baseline's, a number of it is missing from the README, or kmctl check fails",
-      "command": "test -s .okf/prototypes/decision-quality/results/after2/scores.json && uv run pytest -q tests/test_decision_quality_prototype.py -k 'readme' && uv run kmctl check",
-      "judgment": false
-    },
-    {
-      "id": "r4",
-      "behavior": "after2's bar recall is at least 0.85 and its bar precision at least 0.62, with no body over 400 words; or, if not, the README says the wording is not the cause and names the next lever for the operator.",
-      "fails_when": "recall or precision misses its bar and the README claims success, or the README hides the miss",
-      "command": null,
-      "judgment": true
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan round 1: the bar sentence stays word for word with a timing sentence after it, the measurement moves to decision-quality-after2",
+      "diff": {
+        "added": [],
+        "removed": [
+          "r3",
+          "r4"
+        ],
+        "changed": {
+          "r1": [
+            "behavior",
+            "fails_when",
+            "command"
+          ],
+          "r2": [
+            "behavior",
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-01T08:56:29+00:00"
+    }
+  ],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
@@ -98,5 +109,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:55:43+00:00"
+  "at": "2026-12-01T08:56:29+00:00"
 }
