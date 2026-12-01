@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import tree_repo
+from helpers import tree_repo
 from jsonschema import Draft202012Validator
 
 from kmctl import plugin

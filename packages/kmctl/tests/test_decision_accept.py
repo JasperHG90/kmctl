@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from conftest import HAND_LOG, okf_validate
+from helpers import HAND_LOG, okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app

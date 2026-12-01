@@ -1,10 +1,7 @@
-"""Fixtures for every test in the repository, tests/ and packages/ alike.
+"""Fixtures for the repository-level tests in tests/.
 
-kmctl's own tests keep their fixtures in packages/kmctl/tests/conftest.py and
-import them as ``conftest``; these tests share only the per-run uv cache with
-them. This file sits at the root, not in tests/, so pytest loads it before
-kmctl's conftest whatever the order of the paths it is given, and kmctl's stays
-the module that ``from conftest import`` finds.
+kmctl and kmaudit keep their own conftest.py beside their tests, each with its
+own copy of the per-run uv cache below.
 """
 
 import os

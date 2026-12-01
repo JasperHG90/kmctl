@@ -117,3 +117,7 @@ a pin to v0.12.2 or older keeps the root source above, because those tags
 build from the root. The not-installed notice names the same source. A
 kmctl at v0.12.2 or older cannot hand off to a later pin, so its user
 installs a newer CLI first. The rest of this decision holds.
+
+## Corrections
+
+- 2026-12-01: the suite sets `KMCTL_PINNED=1` in `packages/kmctl/tests/conftest.py`, not `tests/conftest.py`.

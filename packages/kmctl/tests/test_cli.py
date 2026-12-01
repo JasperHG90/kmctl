@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from conftest import plain
+from helpers import plain
 from typer.testing import CliRunner
 
 from kmctl import app

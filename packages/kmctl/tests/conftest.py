@@ -1,19 +1,16 @@
 import os
-import re
 import shutil
 import socket
 import subprocess
 import sys
 import time
 from collections.abc import Iterator
-from importlib.metadata import version
 from pathlib import Path
 
 import pytest
 from _pytest.runner import runtestprotocol
+from helpers import _free_port, _git, tree_repo
 
-ROOT = Path(__file__).resolve().parents[3]
-VALIDATOR = ROOT / "tests" / "vendor" / "okf" / "okf_validate.py"
 GITHTTP = Path(__file__).parent / "fixtures" / "githttp.py"
 
 # git's wording for a network failure, as kmctl passes on claude's fatal: and error: lines.
@@ -27,39 +24,6 @@ NETWORK_ERRORS = (
 )
 RUNS = 3
 RETRY_DELAY_SECONDS = 5
-
-
-# typer forces a colour terminal on GitHub Actions, so help carries ANSI codes.
-ANSI = re.compile(r"\x1b\[[0-9;]*m")
-#: A log people keep by hand, with no final newline, so any write kmctl makes to
-#: it shows. kmctl never writes to .okf/log.md (ADR 0066).
-HAND_LOG = b"# Log\n\n## 2026-01-01\n\n- Wrote this line by hand."
-#: The decision bar, word for word as the rules, the CLAUDE.md block and the
-#: how-to state it. The decision-quality gold set was labelled against it
-#: (.okf/prototypes/decision-quality/scripts/common.py).
-DECISION_BAR = (
-    "A decision record is written only when a choice changes how the team builds "
-    "software (process, architecture, conventions, the toolchain) and no code or "
-    "lint already enforces it. A product feature, or a detail of one, is not a "
-    "decision by itself."
-)
-#: The fix for a stale fact in an accepted record, as every surface words it.
-CORRECTION_FIX = "dated line under `## Corrections`"
-
-
-def plain(text: str) -> str:
-    """``text`` without ANSI colour codes: what a reader sees."""
-    return ANSI.sub("", text)
-
-
-def okf_validate(bundle: Path) -> subprocess.CompletedProcess[str]:
-    """Run the pinned okf validator in strict mode on ``bundle``."""
-    return subprocess.run(
-        [sys.executable, str(VALIDATOR), str(bundle), "--strict"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
 
 
 def _network_failure(reports: list[pytest.TestReport]) -> bool:
@@ -88,72 +52,6 @@ def pytest_runtest_protocol(
         item.ihook.pytest_runtest_logreport(report=report)
     item.ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
     return True
-
-
-# A real install: this tree on a local git server, and a scratch consumer ----
-
-
-def _free_port() -> int:
-    """A TCP port on 127.0.0.1 that nothing listens on now."""
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
-def _git(*args: str, cwd: Path) -> None:
-    """Run git in ``cwd``, failing the test with its stderr."""
-    res = subprocess.run(
-        ["git", *args], cwd=cwd, capture_output=True, text=True, check=False
-    )
-    assert res.returncode == 0, res.stderr
-
-
-def bumped_version() -> str:
-    """A test-only release one minor past this kmctl's version: newer than v0.12.2, and not the running CLI's."""
-    major, minor, *_ = version("kmctl").split(".")
-    return f"{major}.{int(minor) + 1}.0"
-
-
-def tree_repo(dest: Path, *, bump: bool = False) -> Path:
-    """Copy this tree's files (not git-ignored ones) into a new git repository at ``dest``, tagged v<version>.
-
-    With ``bump``, ``scripts/release.py set`` first moves the copy to
-    ``bumped_version()``, and the tag names that version. A copy installed
-    from git then builds from packages/kmctl, as releases after v0.12.2 do
-    (ADR 0044), and its tag, apm.yml files, copier default and CLI agree.
-    """
-    dest.mkdir(parents=True, exist_ok=True)
-    files = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-        cwd=ROOT,
-        capture_output=True,
-        check=True,
-    ).stdout.split(b"\0")
-    for name in filter(None, files):
-        src = ROOT / os.fsdecode(name)
-        if src.is_file():
-            (dest / os.fsdecode(name)).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dest / os.fsdecode(name))
-    release = version("kmctl")
-    if bump:
-        release = bumped_version()
-        subprocess.run(
-            [sys.executable, str(dest / "scripts" / "release.py"), "set", release],
-            cwd=dest,
-            capture_output=True,
-            check=True,
-        )
-    _git("init", "-q", "-b", "main", cwd=dest)
-    # No background gc: it repacks objects while a test clones the repository.
-    _git("config", "gc.auto", "0", cwd=dest)
-    _git("add", "-A", cwd=dest)
-    _git(
-        *("-c", "user.email=t@e.invalid", "-c", "user.name=t"),
-        *("commit", "-qm", "tree"),
-        cwd=dest,
-    )
-    _git("tag", f"v{release}", cwd=dest)
-    return dest
 
 
 @pytest.fixture
@@ -240,41 +138,3 @@ def consumer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     _git("init", "-q", cwd=repo)
     monkeypatch.chdir(repo)
     return repo
-
-
-def apm_install(consumer: Path, served: str, targets: str) -> str:
-    """Install kmctl's package as a user does: the apm.yml entry, apm install, kmctl update.
-
-    The entry names ``served`` at this kmctl's tag, under the folder this tree
-    keeps the package in (``plugin.PACKAGE_PATH``); APM 0.33.0 runs through
-    uvx. Returns kmctl update's output; fails the test when a step fails.
-    """
-    import yaml
-    from typer.testing import CliRunner
-
-    from kmctl import app, plugin
-
-    entry = {
-        "git": served,
-        "path": plugin.PACKAGE_PATH,
-        "ref": f"v{version('kmctl')}",
-        "allow_insecure": True,
-    }
-    manifest = {
-        "name": "consumer",
-        "version": "0.1.0",
-        "dependencies": {"apm": [entry]},
-        "targets": targets.split(","),
-    }
-    (consumer / "apm.yml").write_text(yaml.safe_dump(manifest))
-    proc = subprocess.run(
-        ["uvx", "--from", "apm-cli==0.33.0", "apm", "install", "--allow-insecure"],
-        cwd=consumer,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr + proc.stdout
-    result = CliRunner().invoke(app, ["update"])
-    assert result.exit_code == 0, result.output
-    return result.stdout
