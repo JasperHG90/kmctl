@@ -114,12 +114,7 @@ ticket lands, its records go here.
   operator to accept. The decision-gaps skill's eval grader 02 now follows
   the bar (a choice its own change enforces with a test needs no record);
   if you reject the bar, that grader goes back with it.
-- **The root `conftest.py`.** `kmctl-drop-log-writes` moved `tests/conftest.py`
-  to the repository root so kmctl's tests, which import helpers with
-  `from conftest import`, keep working when one pytest call collects both
-  test folders. The proper fix is a `helpers.py` module for those helpers,
-  `tests/conftest.py` back in place and the ruff `known-third-party` line gone:
-  ticket `kmctl-test-helpers`, after the epic's last ticket lands.
+
 - **Release before anyone installs from main.** kmctl's APM package pins the
   MCP server to the current release tag (v0.18.0), which has no `kmctl mcp`.
   The next release's `release.py set` moves the pin to a tag that has it;
