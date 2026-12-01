@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "docs-start-here",
-  "plan_hash": "1c177600b4def8c507fdd2dbe3dfe0c15a26fdf92eb6f5ac312b960d75e531e3",
+  "plan_hash": "c43c222cddc2f715e15a50a7b60033074bc26ee6f09213d4c1adafa1be2b9d5c",
   "problems": [
     {
       "id": "P1",
@@ -27,7 +27,8 @@
       "needs_index": [],
       "touches": [
         "new:docs/start-here.md",
-        "docs/README.md"
+        "docs/README.md",
+        "packages/kmctl/README.md"
       ],
       "checked_by": "kmctl check passes; a test that docs/README.md links start-here.md and that the page names only existing CLI verbs; a reviewer reads each claim against the code",
       "seen_by": "operator"
