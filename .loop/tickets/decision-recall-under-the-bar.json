@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "decision-recall-under-the-bar",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 3,
   "review_rounds": 1,
@@ -106,8 +106,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "ce7fda5a4c12d2f8d547f6f199eef2d6e459f0e7ef3cc2e2bc06853e08523126",
   "intent": {
@@ -141,8 +141,14 @@
       "to": "verifying",
       "at": "2026-12-01T09:15:53+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-01T09:24:33+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:15:55+00:00"
+  "at": "2026-12-01T09:24:33+00:00"
 }
