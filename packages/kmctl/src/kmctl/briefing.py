@@ -41,20 +41,19 @@ RULES = [
 
 ROUTING = """\
 Knowledge in this repository:
-- docs/: pages for people who use the project, one folder per Diataxis type,
-  each with a generated README.md.
+- docs/: pages for people who use the project, one folder per Diataxis type.
 - .okf/: an OKF v0.2 bundle for people and agents working on it. Start at
   .okf/summary.md. manifesto.md is the design; decisions/ records choices on how
   the team builds that no lint enforces; architecture/ the design as diagrams;
   practices/ lessons; proposals/ designs not yet built; prototypes/ spikes;
-  handoffs/ notes on where work stopped.
+  handoffs/ where work stopped.
 - Skills do repeatable tasks; the rules your tool loads cover writing knowledge.
 Verbs: read with okf's MCP tools search_concepts, read_concept, get_neighbors;
-find open drafts with kmctl's decisions tool; write with kmctl's tools new,
-check when done (fix writes indexes; never edit one), mv and supersede;
-accept asks the person; schema gives a kind's shape, candidates the changes
-no decision may cover, review_due and handoffs what is due and live. People
-run kmctl check --fix and kmctl accept N."""
+find open drafts with kmctl's decisions tool; write with kmctl's tools new (a
+draft decision unasked when a choice meets the bar), check when done (fix
+writes indexes; never edit one), mv, supersede; accept asks the person; schema
+gives a kind's shape, candidates changes no decision covers, review_due and
+handoffs what is due and live. People run kmctl check --fix and kmctl accept N."""
 
 #: ROUTING for a bundle with no .okf/summary.md yet (kmctl update writes one).
 ROUTING_NO_SUMMARY = ROUTING.replace(

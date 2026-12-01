@@ -74,6 +74,16 @@ def test_briefing_routes_decisions_by_the_decision_bar(tmp_path: Path) -> None:
     assert "records each choice" not in flat
 
 
+def test_briefing_new_tool_writes_a_draft_unasked(tmp_path: Path) -> None:
+    """The briefing's Verbs line says to write a draft decision with new, unasked, when a choice meets the bar."""
+    flat = " ".join(_briefing(_repo(tmp_path)).stdout.split())
+
+    assert (
+        "write with kmctl's tools new (a draft decision unasked when a choice"
+        " meets the bar)" in flat
+    )
+
+
 def test_briefing_state_counts(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     live = live_handoffs(root)

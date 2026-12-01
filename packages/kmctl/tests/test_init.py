@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from helpers import DECISION_BAR, HAND_LOG, okf_validate
+from helpers import DECISION_BAR, DECISION_LEAD, HAND_LOG, okf_validate
 from typer.testing import CliRunner
 
 from kmctl import app, plugin
@@ -351,6 +351,16 @@ def test_init_block_states_the_decision_bar(tmp_path: Path) -> None:
     assert "record each choice" not in out
     assert "Each choice gets a decision record" not in first
     assert "Each change that makes a choice also writes a decision record" not in first
+
+
+def test_init_block_duty_one_writes_the_draft_unasked(tmp_path: Path) -> None:
+    """Duty 1 of the CLAUDE.md block opens with the lead sentence, then the bar, and drops the old clause."""
+    _init(tmp_path)
+    block = " ".join(_block((tmp_path / "CLAUDE.md").read_text()).split())
+
+    assert f"1. {DECISION_LEAD} {DECISION_BAR} Write it with the `new` tool" in block
+    assert "Write one when you make such a choice" not in block
+    assert block.count("without being asked") == 1
 
 
 def test_init_next_line_installs_the_package_with_apm(tmp_path: Path) -> None:

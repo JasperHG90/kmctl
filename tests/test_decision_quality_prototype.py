@@ -840,6 +840,30 @@ def test_readme_holds_what_label_stats_prints() -> None:
     assert missing == [], f"label_stats.py printed {missing}, which the README lacks"
 
 
+def test_recall_split_reproduces_the_covered_and_product_feature_recall() -> None:
+    """recall_split.py prints each arm's bar recall on the 9 covered and the 6 product-feature "yes" changes."""
+    done = subprocess.run(
+        [sys.executable, str(SCRIPTS / "recall_split.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    lines = {
+        line.split(":", 1)[0]: line for line in done.stdout.splitlines() if ":" in line
+    }
+    assert (
+        lines["gold yes changes"] == "gold yes changes: 9 covered, 6 product features"
+    )
+    assert (
+        lines["baseline"]
+        == "baseline: covered 25/27 = 0.93, product features 18/18 = 1.0"
+    )
+    assert (
+        lines["after"] == "after: covered 14/27 = 0.52, product features 10/18 = 0.56"
+    )
+
+
 # --- O5: the README ---------------------------------------------------------
 
 

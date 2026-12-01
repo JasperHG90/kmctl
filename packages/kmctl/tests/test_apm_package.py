@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 import yaml
-from helpers import CORRECTION_FIX, DECISION_BAR, apm_install
+from helpers import CORRECTION_FIX, DECISION_BAR, DECISION_LEAD, apm_install
 from jsonschema import Draft202012Validator
 from typer.testing import CliRunner, Result
 
@@ -105,7 +105,10 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: okf-bundle: ADR 0073, records are short and plain, held to length caps, and
 #: a stale fact gets a dated line under one Corrections section;
 #: docs-layout and okf-bundle: ADR 0075, the bookkeeping verbs are MCP
-#: tools and a person accepts with kmctl accept).
+#: tools and a person accepts with kmctl accept; okf-bundle: ticket
+#: decision-recall-under-the-bar, the Decisions section opens by telling an
+#: agent to write a choice's draft record unasked, ahead of ADR 0071's
+#: unchanged bar).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -121,7 +124,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "db1920a45a3f397825f5ae6ef2bf40eef529e6f2cb71975b8e1b9b0ac720f77b",
+        "9dfc809b80bfe2ac7892fc2f4252222a80160540b6444bc5ed0a8060bf1ca900",
     ),
 }
 
@@ -315,6 +318,15 @@ def test_okf_bundle_rules_state_the_decision_bar() -> None:
         assert DECISION_BAR in _flat(path.read_text()), path
     _, body = _split((INSTRUCTIONS / "okf-bundle.instructions.md").read_text())
     assert hashlib.sha256(body.encode()).hexdigest() == OLD_RULES["okf-bundle"][1]
+
+
+def test_okf_bundle_decisions_section_writes_the_draft_unasked() -> None:
+    """Every okf-bundle copy's Decisions section opens with the lead sentence on its own line, then the bar."""
+    for path in OKF_BUNDLE_COPIES:
+        text = path.read_text()
+        section = text[text.index("## Decisions\n\n") + len("## Decisions\n\n") :]
+        assert section.splitlines()[0] == DECISION_LEAD, path
+        assert _flat(section).startswith(f"{DECISION_LEAD} {DECISION_BAR}"), path
 
 
 def test_okf_bundle_rules_give_the_correction_rule() -> None:
