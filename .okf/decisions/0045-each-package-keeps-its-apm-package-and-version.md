@@ -98,3 +98,7 @@ shipped its skills and agents, `packages/kmaudit/apm/apm.yml` also declares
 its `./claude` sub-package and the kmaudit MCP server, whose ref
 `scripts/release.py set --package kmaudit` pins to the release tag. The
 version still lives there alone, as decided.
+
+## Corrections
+
+- 2026-12-01: kmctl plugin patch is gone; doctor's update fix and the install how-tos are the fixes that give the whole entry ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).

@@ -241,3 +241,4 @@ own package in `packages/kmaudit/apm`.
 ## Corrections
 
 - 2026-11-30: the plugin patch install step is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).
+- 2026-12-01: kmctl plugin patch is gone, so the CLI has no plugin command ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
