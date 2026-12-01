@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.1",
+  "fingerprint": "b45b5f180169ca51b5d22b54a5a2fe8b666b63ffdb30293c8c7d7dd5fd760209",
+  "slug": "action-tests-ignore-the-runner",
+  "results": [
+    {
+      "name": "lint",
+      "kind": "gate",
+      "command": "uv run ruff check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "format",
+      "kind": "gate",
+      "command": "uv run ruff format --check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "tests",
+      "kind": "gate",
+      "command": "uv run pytest",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "integration",
+      "kind": "gate",
+      "command": "uv run pytest -m integration",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r1",
+      "kind": "eval-row",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py && printf '{\"pull_request\": {\"draft\": false, \"number\": 1}}' > /tmp/kmctl-runner-event.json && GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=e2e-base GITHUB_HEAD_REF=e2e-head GITHUB_EVENT_PATH=/tmp/kmctl-runner-event.json uv run pytest -q packages/kmctl/tests/test_action.py tests/test_agent.py",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": 167,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    }
+  ],
+  "green": true,
+  "at": "2026-12-01T09:50:43+00:00",
+  "commit": null,
+  "by": "process:loopctl/2.4.0"
+}
