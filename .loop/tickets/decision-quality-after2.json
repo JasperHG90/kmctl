@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "decision-quality-after2",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 3,
@@ -30,7 +30,7 @@
   "split": "j-20261201T085903+0000-c5e2d495",
   "split_plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "c04f6339495ded8b8826db5ffd0f2273e385bb56",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -184,8 +184,14 @@
       "to": "verifying",
       "at": "2026-12-01T10:56:03+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T11:12:12+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T11:12:03+00:00"
+  "at": "2026-12-01T11:12:12+00:00"
 }
