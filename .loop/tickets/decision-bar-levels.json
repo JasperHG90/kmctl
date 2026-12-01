@@ -3,7 +3,7 @@
   "slug": "decision-bar-levels",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -54,8 +54,27 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
-  "plan_hash": "ae84dce56e638a4b69b766c50930a94ecd5885edb78ad80c6a002651c85fbde4",
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "e54bfc9e1fba3f613ad2c7a6614e3d464dacd845926a7b4169ba940e6c9b3cd3",
+    "started_at": "2026-12-01T11:38:42+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
+  "plan_hash": "e54bfc9e1fba3f613ad2c7a6614e3d464dacd845926a7b4169ba940e6c9b3cd3",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [],
@@ -70,5 +89,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T11:38:37+00:00"
+  "at": "2026-12-01T11:38:42+00:00"
 }
