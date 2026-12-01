@@ -1,14 +1,30 @@
 {
   "schema_version": "1.0",
   "slug": "accept-only-filled-decisions",
-  "stage": "fixing",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 2,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 2,
+    "fingerprint": "ea5329c35978b68266a405f5e90bfeb2b366ee6464936342447260ffb4f11579",
+    "tree": "46a2b15e03f53157456fddea8dcc053bdedf315f",
+    "decisions": [
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          "docs/how-to/accept-or-drop-draft-decisions-before-review.md"
+        ]
+      }
+    ],
+    "at": "2026-12-01T10:44:38+00:00"
+  },
   "ask": null,
   "split": "j-20261201T085300+0000-2296bbac",
   "split_plan_hash": "71936f27be645206cc9ff7a8a0bf97d22f70b60bbcbf3a9199815c59b64b3e1f",
@@ -150,8 +166,14 @@
       "to": "fixing",
       "at": "2026-12-01T10:35:47+00:00",
       "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-01T10:44:38+00:00",
+      "by": "review fixed"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:44:35+00:00"
+  "at": "2026-12-01T10:44:38+00:00"
 }
