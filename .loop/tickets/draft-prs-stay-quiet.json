@@ -22,8 +22,8 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "8342d630f89b54898ec7a2df284c918cb5ebf93fb405d49451e93de655fbde1f",
-    "at": "2026-12-01T08:50:31+00:00"
+    "hash": "df18050e1618313b3f7d160479f4cbf0d48922ad5f10659786ad035a11632f62",
+    "at": "2026-12-01T08:52:22+00:00"
   },
   "delegation": null,
   "budget_base": null,
@@ -41,9 +41,29 @@
       "fails_when": "the checks mode skips a draft, or the how-to page does not say the two modes skip drafts",
       "command": "uv run pytest -q packages/kmctl/tests/test_action.py -k 'checks_run_on_a_draft' && grep -qiE 'draft pull request.*(pending|suggest)|(pending|suggest).*draft pull request' docs/how-to/install-the-plugin-and-the-ci-action.md",
       "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "This repository's knowledge-audit-pending workflow skips a draft pull request: its mark job's if requires the pull request not to be a draft.",
+      "fails_when": "the workflow's mark job runs on a draft pull request, or the workflow test does not pin the draft condition",
+      "command": "uv run pytest -q tests/scripts/test_workflows.py -k 'pending and draft'",
+      "judgment": false
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan round 1: this repository's pending workflow posts with gh api, not the action, so it gets its own draft check and row r3",
+      "diff": {
+        "added": [
+          "r3"
+        ],
+        "removed": [],
+        "changed": {}
+      },
+      "at": "2026-12-01T08:52:22+00:00"
+    }
+  ],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
@@ -82,5 +102,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:52:11+00:00"
+  "at": "2026-12-01T08:52:22+00:00"
 }
