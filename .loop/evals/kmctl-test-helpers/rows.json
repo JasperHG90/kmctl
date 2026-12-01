@@ -9,9 +9,15 @@
     },
     {
       "id": "r2",
-      "behavior": "One pytest call that collects both test folders passes, and so does each folder alone.",
+      "behavior": "One pytest call that collects every test folder passes, the integration tests pass, and so does each folder alone, kmaudit's included.",
       "fails_when": "any of the three pytest runs fails or errors on collection",
-      "command": "uv run pytest -q && uv run pytest -q packages/kmctl/tests && uv run pytest -q tests"
+      "command": "uv run pytest -q && uv run pytest -q -m integration && uv run pytest -q packages/kmctl/tests && uv run pytest -q tests && uv run pytest -q packages/kmaudit/tests"
+    },
+    {
+      "id": "r3",
+      "behavior": "Each test folder (tests/, packages/kmctl/tests/, packages/kmaudit/tests/) has a conftest with the autouse session _uv_cache fixture, and the network-retry test reads apm_install from helpers.py and passes.",
+      "fails_when": "a folder's conftest lacks _uv_cache, or test_network_retry fails",
+      "command": "for f in tests/conftest.py packages/kmctl/tests/conftest.py packages/kmaudit/tests/conftest.py; do grep -q 'def _uv_cache' $f || exit 1; done && uv run pytest -q packages/kmctl/tests/test_network_retry.py"
     }
   ]
 }
