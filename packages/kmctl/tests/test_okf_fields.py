@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate
+from helpers import okf_validate
 from typer.testing import CliRunner
 
 from kmctl import app
@@ -51,26 +51,18 @@ def _written_keys(root: Path) -> set[str]:
 
 def test_written_keys_are_allowed(tmp_path: Path) -> None:
     root = str(tmp_path)
+    from kmctl.concepts import new_concept
+    from kmctl.docs import new_doc
+    from kmctl.supersede import supersede
+
     _invoke("init", "--path", root)
     for kind in ("decision", "practice", "proposal", "prototype", "handoff"):
-        _invoke("new", kind, f"One {kind}", "--description", "One.", "--path", root)
-    _invoke(
-        "new", "handoff", "Keyed", "--description", "K.", "--key", "k-1", "--path", root
-    )
-    _invoke(
-        "new",
-        "handoff",
-        "Keyed again",
-        "--description",
-        "K2.",
-        "--key",
-        "k-1",
-        "--path",
-        root,
-    )
-    _invoke("new", "decision", "Two", "--description", "Two.", "--path", root)
-    _invoke("decision", "supersede", "1", "--by", "2", "--path", root)
-    _invoke("new", "doc", "how-to", "Install", "--path", root)
+        new_concept(tmp_path, kind, f"One {kind}", "One.")
+    new_concept(tmp_path, "handoff", "Keyed", "K.", key="k-1")
+    new_concept(tmp_path, "handoff", "Keyed again", "K2.", key="k-1")
+    new_concept(tmp_path, "decision", "Two", "Two.")
+    supersede(tmp_path, "1", "2", "the new record replaces it")
+    new_doc(tmp_path, "how-to", "Install")
 
     written = _written_keys(tmp_path)
 
@@ -97,7 +89,9 @@ def test_checked_keys_an_older_ack_wrote_are_allowed(tmp_path: Path) -> None:
     _invoke("init", "--path", root)
     git("add", "-A")
     git("commit", "-q", "-m", "init")
-    _invoke("new", "decision", "Use a queue", "--description", "One.", "--path", root)
+    from kmctl.concepts import new_concept
+
+    new_concept(tmp_path, "decision", "Use a queue", "One.")
     path = tmp_path / ".okf" / "summary.md"
     block = (
         "checked:\n  at: 2026-10-19T10:00:00Z\n  against:\n"

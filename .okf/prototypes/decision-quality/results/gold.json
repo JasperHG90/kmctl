@@ -1,0 +1,636 @@
+{
+  "bar": "A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself.",
+  "record": {
+    "ab22215142d3db725fa7fecf3dc5640394c8c51c": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:09:51Z"
+    },
+    "5e44bcdc0a802ea045170dc829b0607f2c775657": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:10:19Z"
+    },
+    "0738228c963014ece92a79cfdc162b9746d74e8a": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:10:25Z"
+    },
+    "20b8a780629f1bab8f70012c6e163e7c1492a6f0": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:10:46Z"
+    },
+    "323f293309cdb6b2523c6a37c61245af2da67392": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:11:15Z"
+    },
+    "d38c9bf236cdcdcf8ebde1c9fceddae45065ecff": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:11:21Z"
+    },
+    "76d22599bf2403aa1bb06c8e351533698d15dddc": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:11:58Z"
+    },
+    "56587c0d34a4a588d0830254f2138624250fbf8c": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:12:05Z"
+    },
+    "41a113b359be174f2652d51f581ea630c7198cab": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:12:15Z"
+    },
+    "1c668bcf502bb69be499e71a822a156b61f4d218": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:13:26Z"
+    },
+    "5a2124ba2b5db014c995983dfeb64ccaa9ab3f2c": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:14:01Z"
+    },
+    "b904fa796448e7088f79afa089a9f72bb415eea9": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:14:23Z"
+    },
+    "006ac85000f4ea1870a9974f8de31dc1993047fc": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:15:07Z"
+    },
+    "30a78c56741eb8e3e08ede8dfee6f6a098e7459c": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:15:23Z"
+    },
+    "d868a87c0c26f741335477ecf244c8347232ca81": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:15:28Z"
+    },
+    "36d0e273ad58ba53d9a2c9da896e9ce98d4a79c0": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:15:57Z"
+    },
+    "3b1acae3c3e049477d52f6751c47a870cbbaced9": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:16:11Z"
+    },
+    "f83d4ed6c258b0f316a4d8b9ce082c0596ea07a9": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:16:27Z"
+    },
+    "b49e8332bf22f7121a7c4ccc03e37e489f4da4fb": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:16:31Z"
+    },
+    "c92c6e0d021fa97bb8f21de8c8c20e74c154af2a": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:16:43Z"
+    },
+    "8f70b4b83766e17680eeb072f493bc04abbbaef0": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:17:02Z"
+    },
+    "bb2a4b6ab0e8a1b1199f942e9750ffc950f68927": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:17:08Z"
+    },
+    "811bd4781bf03fbfa9d4e7f58d8769b8ffe34ec9": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:17:20Z"
+    },
+    "642d7236aa10dae9d5ed857562de9c10160a9151": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:17:46Z"
+    },
+    "72684f1befba9e6db1672c3e79e4345e4c27ad85": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:18:02Z"
+    },
+    "9ec98cc3c9d03d65426c929357c91357fb692343": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:18:09Z"
+    },
+    "f6aa549f2e99c5826dae34ecbd23f619d1f09a46": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:21:17Z"
+    },
+    "876344b0ca1d903fa65d57fa5a64e38cd289e662": {
+      "value": false,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:21:25Z"
+    },
+    "83c28299c81f6131f55776990c245cd29d2474f5": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:21:32Z"
+    },
+    "24e14f85ef4caeed75c983db7c211e638185626a": {
+      "value": true,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:21:46Z"
+    }
+  },
+  "decision": {
+    "0738228c963014ece92a79cfdc162b9746d74e8a": {
+      "value": "We chose the APM package in `apm/` as the only route, installed by `kmctl plugin install` writing the repository's `apm.yml` and running APM, over keeping the Claude Code plugin beside it, because two routes deliver different pieces and only APM can serve a second harness.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:10:29Z"
+    },
+    "20b8a780629f1bab8f70012c6e163e7c1492a6f0": {
+      "value": "We chose a standalone PydanticAI agent script over keeping Hermes because Hermes needs a fence of environment tricks, takes the prompt as one argument, returns free text, and cannot take a user's own task.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:10:49Z"
+    },
+    "323f293309cdb6b2523c6a37c61245af2da67392": {
+      "value": "We chose borrowing only OKF's optional front-matter fields and per-folder generated indexes over making `docs/` an OKF bundle because Diataxis and OKF classify differently, user pages would show unwanted YAML, and a bundle would blur the reader-based split from `.okf/`.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:11:17Z"
+    },
+    "76d22599bf2403aa1bb06c8e351533698d15dddc": {
+      "value": "We chose to run the toiminnot Hermes actions as workflows in kmctl's repository over porting both jobs to `action/agent.py` because the operator wanted the workflows as they run in the workspace repository.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:11:59Z"
+    },
+    "56587c0d34a4a588d0830254f2138624250fbf8c": {
+      "value": "We chose a separate package, kmaudit, in `packages/kmaudit/` of this repository and driven mainly through an MCP server, over keeping the audit in kmctl, because that tied the audit to kmctl's install and layout.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:12:06Z"
+    },
+    "41a113b359be174f2652d51f581ea630c7198cab": {
+      "value": "We chose to give each package its own `apm/` folder and version in `apm.yml` over leaving kmctl's package at the root and adding one for kmaudit because the latter would keep the two packages' APM packages in different places.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:12:16Z"
+    },
+    "1c668bcf502bb69be499e71a822a156b61f4d218": {
+      "value": "We chose having kmctl write its own Antigravity rules into `.agents/plugins/kmctl/rules/` and delete APM's copies over rewriting APM's files in `.agents/rules/` in place because rewritten files would no longer match the lock's hashes.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:13:27Z"
+    },
+    "b904fa796448e7088f79afa089a9f72bb415eea9": {
+      "value": "We chose a `kmctl verify ID --by human:<id>` command that appends `{by, at}` to a page's `verified` list over leaving it a hand edit, because a command can check the `human:` prefix and write the time, while YAML typed by hand checks nothing.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:14:26Z"
+    },
+    "006ac85000f4ea1870a9974f8de31dc1993047fc": {
+      "value": "We chose to have the PATH copy of kmctl run the lock-pinned release through uvx over having hooks and skills call `uvx ...@vX.Y.Z` by tag because tag calls take 2.3 s, fail offline, and miss typed `kmctl` commands.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:15:09Z"
+    },
+    "30a78c56741eb8e3e08ede8dfee6f6a098e7459c": {
+      "value": "We chose to keep the SessionStart briefing as kmctl's only hook over adding a PostToolUse summary nudge because the briefing, the AGENTS.md duty and `kmctl review due` already say when the summary is behind.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:15:24Z"
+    },
+    "c92c6e0d021fa97bb8f21de8c8c20e74c154af2a": {
+      "value": "We chose a `tests` collector job over changing main's ruleset to require the new per-package jobs because it keeps main's required `tests` check reporting after the test job is split per package.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:16:49Z"
+    },
+    "bb2a4b6ab0e8a1b1199f942e9750ffc950f68927": {
+      "value": "We chose a read-only, offline `kmctl doctor` verb that verifies this CLI's installed artifacts over keeping `kmctl plugin status` or running `claude plugin list` and network checks by default because `plugin status` checks the old claude plugin route.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:17:15Z"
+    },
+    "811bd4781bf03fbfa9d4e7f58d8769b8ffe34ec9": {
+      "value": "We chose a local pre-commit hook that syncs the Antigravity rules with the Claude rules and blocks commits when copies change over a manual or CI-only sync because the sync should be enforced at commit time.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:17:21Z"
+    },
+    "83c28299c81f6131f55776990c245cd29d2474f5": {
+      "value": "We chose to have `kmctl init` seed knowledge rules, a CLAUDE.md/AGENTS.md block and a first decision over relying on the briefing alone because the spike's unseeded arm wrote no architecture page in any run.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:21:34Z"
+    },
+    "24e14f85ef4caeed75c983db7c211e638185626a": {
+      "value": "We chose to let decision records carry draft status until accepted over refusing `draft` and sending unaccepted choices to `proposals/` because the latter would reject an OKF v0.2-allowed value and force teams to move files between sections.",
+      "by": "human:jasper",
+      "at": "2026-11-30T14:21:51Z"
+    }
+  },
+  "rating": {
+    "original/0043": {
+      "value": 2,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:18:43Z"
+    },
+    "rewrite/0057": {
+      "value": 4,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:18:54Z"
+    },
+    "original/0051": {
+      "value": 2,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:19:04Z"
+    },
+    "rewrite/0023": {
+      "value": 4,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:19:09Z"
+    },
+    "rewrite/0051": {
+      "value": 4,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:19:22Z"
+    },
+    "rewrite/0059": {
+      "value": 4,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:19:33Z"
+    },
+    "rewrite/0042": {
+      "value": 4,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:19:38Z"
+    },
+    "rewrite/0043": {
+      "value": 4,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:19:44Z"
+    },
+    "original/0042": {
+      "value": 2,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:19:53Z"
+    },
+    "rewrite/0014": {
+      "value": 4,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:00Z"
+    },
+    "original/0009": {
+      "value": 3,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:10Z"
+    },
+    "rewrite/0005": {
+      "value": 5,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:18Z"
+    },
+    "original/0059": {
+      "value": 1,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:25Z"
+    },
+    "original/0014": {
+      "value": 1,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:32Z"
+    },
+    "original/0023": {
+      "value": 2,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:38Z"
+    },
+    "original/0007": {
+      "value": 4,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:41Z"
+    },
+    "original/0057": {
+      "value": 1,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:46Z"
+    },
+    "original/0005": {
+      "value": 3,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:53Z"
+    },
+    "rewrite/0009": {
+      "value": 5,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:20:58Z"
+    },
+    "rewrite/0007": {
+      "value": 5,
+      "by": "human:jasper",
+      "at": "2026-11-30T14:21:00Z"
+    }
+  },
+  "match": {
+    "baseline/0738228c963014ece92a79cfdc162b9746d74e8a/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/0738228c963014ece92a79cfdc162b9746d74e8a/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/0738228c963014ece92a79cfdc162b9746d74e8a/0/0/reason": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/20b8a780629f1bab8f70012c6e163e7c1492a6f0/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/20b8a780629f1bab8f70012c6e163e7c1492a6f0/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/20b8a780629f1bab8f70012c6e163e7c1492a6f0/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/323f293309cdb6b2523c6a37c61245af2da67392/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/323f293309cdb6b2523c6a37c61245af2da67392/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/323f293309cdb6b2523c6a37c61245af2da67392/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/76d22599bf2403aa1bb06c8e351533698d15dddc/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/76d22599bf2403aa1bb06c8e351533698d15dddc/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/76d22599bf2403aa1bb06c8e351533698d15dddc/0/0/reason": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/56587c0d34a4a588d0830254f2138624250fbf8c/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/56587c0d34a4a588d0830254f2138624250fbf8c/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/56587c0d34a4a588d0830254f2138624250fbf8c/0/0/reason": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/41a113b359be174f2652d51f581ea630c7198cab/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/41a113b359be174f2652d51f581ea630c7198cab/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/41a113b359be174f2652d51f581ea630c7198cab/0/0/reason": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/83c28299c81f6131f55776990c245cd29d2474f5/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/83c28299c81f6131f55776990c245cd29d2474f5/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/83c28299c81f6131f55776990c245cd29d2474f5/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/1c668bcf502bb69be499e71a822a156b61f4d218/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/1c668bcf502bb69be499e71a822a156b61f4d218/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/1c668bcf502bb69be499e71a822a156b61f4d218/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/b904fa796448e7088f79afa089a9f72bb415eea9/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/b904fa796448e7088f79afa089a9f72bb415eea9/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/b904fa796448e7088f79afa089a9f72bb415eea9/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/006ac85000f4ea1870a9974f8de31dc1993047fc/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/006ac85000f4ea1870a9974f8de31dc1993047fc/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/006ac85000f4ea1870a9974f8de31dc1993047fc/0/0/reason": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/ab22215142d3db725fa7fecf3dc5640394c8c51c/0/0/choice": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/ab22215142d3db725fa7fecf3dc5640394c8c51c/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/ab22215142d3db725fa7fecf3dc5640394c8c51c/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/5e44bcdc0a802ea045170dc829b0607f2c775657/0/0/choice": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/5e44bcdc0a802ea045170dc829b0607f2c775657/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/5e44bcdc0a802ea045170dc829b0607f2c775657/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/d38c9bf236cdcdcf8ebde1c9fceddae45065ecff/0/0/choice": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/d38c9bf236cdcdcf8ebde1c9fceddae45065ecff/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/d38c9bf236cdcdcf8ebde1c9fceddae45065ecff/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/5a2124ba2b5db014c995983dfeb64ccaa9ab3f2c/0/0/choice": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/5a2124ba2b5db014c995983dfeb64ccaa9ab3f2c/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/5a2124ba2b5db014c995983dfeb64ccaa9ab3f2c/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/30a78c56741eb8e3e08ede8dfee6f6a098e7459c/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/30a78c56741eb8e3e08ede8dfee6f6a098e7459c/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/30a78c56741eb8e3e08ede8dfee6f6a098e7459c/0/0/reason": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/d868a87c0c26f741335477ecf244c8347232ca81/0/0/choice": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/d868a87c0c26f741335477ecf244c8347232ca81/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/d868a87c0c26f741335477ecf244c8347232ca81/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/3b1acae3c3e049477d52f6751c47a870cbbaced9/0/0/choice": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/3b1acae3c3e049477d52f6751c47a870cbbaced9/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/3b1acae3c3e049477d52f6751c47a870cbbaced9/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/f83d4ed6c258b0f316a4d8b9ce082c0596ea07a9/0/0/choice": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/f83d4ed6c258b0f316a4d8b9ce082c0596ea07a9/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/f83d4ed6c258b0f316a4d8b9ce082c0596ea07a9/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/b49e8332bf22f7121a7c4ccc03e37e489f4da4fb/0/0/choice": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/b49e8332bf22f7121a7c4ccc03e37e489f4da4fb/0/0/rejected": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/b49e8332bf22f7121a7c4ccc03e37e489f4da4fb/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/c92c6e0d021fa97bb8f21de8c8c20e74c154af2a/0/0/choice": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/c92c6e0d021fa97bb8f21de8c8c20e74c154af2a/0/0/rejected": {
+      "value": true,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    },
+    "baseline/c92c6e0d021fa97bb8f21de8c8c20e74c154af2a/0/0/reason": {
+      "value": false,
+      "by": "delegated:claude-opus/5.5 for human:jasper",
+      "at": "2026-11-30T16:32:58Z"
+    }
+  }
+}

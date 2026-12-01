@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "Every pinned copy (both rule copies and .claude/rules/okf-bundle.md, the CLAUDE.md block, decision-gaps SKILL.md and judging.md, the how-to, DECISION_BAR) holds the new bar sentence, which names 'unless a check (a test or a lint that fails when someone breaks the choice)' and the prek example; the lead sentence still comes first; the Antigravity copies are in sync.",
+      "fails_when": "a surface lacks the new sentence, the lead sentence no longer opens duty 1 or the Decisions section, a test fails, or the sync check fails",
+      "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py packages/kmctl/tests/test_init.py packages/kmctl/tests/test_decision_gaps_skill.py packages/kmctl/tests/test_briefing.py -k 'bar or draft_unasked or decision' && uv run python scripts/sync_antigravity_rules.py --check && grep -q 'we use prek' packages/kmctl/tests/helpers.py"
+    },
+    {
+      "id": "r2",
+      "behavior": "No live surface still states or paraphrases the old exemption: a search that joins lines finds 'code or lint' or 'code or a lint' in no .md or .py file under packages/, docs/, .claude/, .okf/decisions/ or tests/ other than the frozen prototype test.",
+      "fails_when": "the search finds the old exemption on a live surface, split across lines or not",
+      "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py -k no_old_bar_exemption"
+    },
+    {
+      "id": "r3",
+      "behavior": "ADR 0071 states the new bar (a check, not any file, is what exempts a choice; a detail inside an already recorded choice needs no record), stays a draft and in the short shape, and kmctl check passes.",
+      "fails_when": "ADR 0071 still states the old bar, is no longer a draft, breaks the shape or caps, or kmctl check fails",
+      "judgment": true
+    }
+  ]
+}

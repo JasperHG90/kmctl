@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "The bar sentence stays word for word, ADR 0071 stays, and no ban list is tripped.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "The measurement lives in decision-quality-after2.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "fixes and touches match the prose.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "The plan now names the lead as the cause and changes it. Duty 1 and each rule copy's Decisions section open with an instruction (\"When a choice meets this bar, write its draft record in the same change, without being asked:\") ahead of the unchanged bar sentence, and the old \"Write one when you make such a choice\" clause becomes \"Write it with the `new` tool\", so the block does not say it twice.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "ce7fda5a4c12d2f8d547f6f199eef2d6e459f0e7ef3cc2e2bc06853e08523126"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T09:00:17+00:00",
+  "checklist": null
+}

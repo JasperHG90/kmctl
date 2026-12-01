@@ -51,14 +51,6 @@ def split_front_matter(text: str) -> tuple[dict[str, Any], str]:
     return (data if isinstance(data, dict) else {}), text[end:]
 
 
-def without(meta: dict[str, Any], keys: set[str]) -> dict[str, Any]:
-    """``meta`` less the top-level ``keys``, to compare two versions of a front matter whole.
-
-    It reads no field by name, so it is no way around ``field``.
-    """
-    return {k: v for k, v in meta.items() if k not in keys}
-
-
 #: The front matter keys kmctl writes or reads (invariant I4), with where each comes
 #: from. Nested keys are paths: ``a.b`` for a mapping, ``a[].b`` for a list of them.
 ALLOWED_FIELDS: dict[str, str] = {

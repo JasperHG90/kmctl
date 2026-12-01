@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0",
+  "slug": "decision-quality-after2",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 3,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 2,
+    "fingerprint": "1fabd9e041df33ed8184d0d9171c95f514f8d37182d8569f82a14ea2282a1895",
+    "tree": "858622277fc191b033c1f918c082197a84276b91",
+    "decisions": [
+      {
+        "finding": "reviewer:f4",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          ".okf/prototypes/decision-quality/README.md",
+          ".okf/prototypes/index.md"
+        ]
+      }
+    ],
+    "at": "2026-12-01T10:56:03+00:00"
+  },
+  "ask": null,
+  "split": "j-20261201T085903+0000-c5e2d495",
+  "split_plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
+  "split_hold": false,
+  "commit_sha": "c04f6339495ded8b8826db5ffd0f2273e385bb56",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/decision-quality-after2",
+  "branch": "loop/decision-quality-after2",
+  "stamps": [
+    "cf76656c20410475fbd46e4e80c090973a38ec28fb16c96ca994b786b8f895e0",
+    "ab49b864c82e55e048d69443e137b4a0201d74f08270a378ab503aa69eb08af4",
+    "1fabd9e041df33ed8184d0d9171c95f514f8d37182d8569f82a14ea2282a1895"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "25bc56403827b0a7dace37b0e6a3a5257a336c6bc5549e3b9c7d28c6d1eb11ad",
+    "at": "2026-12-01T09:00:41+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "Arm after2 ran at a commit that holds the lead sentence: results/after2/ holds context.md.txt, records.jsonl, matches.jsonl, scores.json and arm.json; its samples equal the baseline's; its context holds 'without being asked' and differs from the after arm's.",
+      "fails_when": "a file is missing, the samples differ, the context lacks the lead sentence, or it equals the after arm's context",
+      "command": "for f in context.md.txt records.jsonl matches.jsonl scores.json arm.json; do test -s .okf/prototypes/decision-quality/results/after2/$f || exit 1; done && grep -q 'without being asked' .okf/prototypes/decision-quality/results/after2/context.md.txt && ! cmp -s .okf/prototypes/decision-quality/results/after2/context.md.txt .okf/prototypes/decision-quality/results/after/context.md.txt && python3 -c \"import json; a=json.load(open('.okf/prototypes/decision-quality/results/after2/arm.json')); b=json.load(open('.okf/prototypes/decision-quality/results/baseline/arm.json')); assert a['samples']==b['samples']\"",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "The README reports every after2 number beside the baseline and after arms; scripts, gold and sample files are unchanged; kmctl check passes.",
+      "fails_when": "an after2 number is missing from the README, a script or gold/sample/drafts file changed, or kmctl check fails",
+      "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'readme' && git diff --quiet main -- .okf/prototypes/decision-quality/scripts .okf/prototypes/decision-quality/results/gold.json .okf/prototypes/decision-quality/results/sample.json .okf/prototypes/decision-quality/results/drafts.json && uv run kmctl check",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "The README reads after2 honestly: whether recall reached 0.85 with precision at least 0.62 and no body over 400 words, and if not, only that leading with the instruction is not enough, listing what is left untested for the operator; cost recorded; the unvalidated judge kept out of the comparison.",
+      "fails_when": "the README claims a recovery the numbers do not show, hides a miss, concludes more than a flat result shows, omits the cost, or uses the unvalidated match rate to compare",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan round 1: follows the lead-sentence wording and narrows what a flat result shows",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior"
+          ],
+          "r3": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-01T08:59:13+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "wording: r1 fails_when names the lead sentence, as its command checks",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-01T09:00:41+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 3,
+    "binds": "1fabd9e041df33ed8184d0d9171c95f514f8d37182d8569f82a14ea2282a1895",
+    "started_at": "2026-12-01T10:56:05+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "858622277fc191b033c1f918c082197a84276b91",
+    "plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
+    "eval_hash": "25bc56403827b0a7dace37b0e6a3a5257a336c6bc5549e3b9c7d28c6d1eb11ad",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
+  "intent": {
+    "epic": "kmctl-structure-only",
+    "depends_on": [
+      "decision-recall-under-the-bar"
+    ],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-01T08:55:59+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-01T09:00:43+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-01T09:55:43+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-01T10:22:46+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-01T10:30:53+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-01T10:38:05+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-01T10:47:51+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-01T10:56:03+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T11:12:12+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T11:12:12+00:00"
+}

@@ -33,3 +33,4 @@
 {"at": "2026-11-26T22:12:32+00:00", "dispatched_at": "2026-11-26T22:02:51+00:00", "kind": "round-close", "n": 3, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-11-26T22:12:03+00:00"}}
 {"at": "2026-11-26T22:12:47+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "dd6b5184aaaf87c64944dff39877fa0fc81c8f57"}
 {"at": "2026-11-26T22:16:52+00:00", "branch": "loop/okf-vs-change-audit", "kind": "land", "schema_version": "1.0", "sha": "6c744b62e9c1d8f08c58a710f4a8d2ec5c3d7017"}
+{"at": "2026-11-30T13:16:17+00:00", "by": "reconcile", "kind": "state-write", "schema_version": "1.0", "stage": "done"}

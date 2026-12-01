@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.15.0
   at: 2026-11-23T08:18:19Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md"
   - resource: "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md"
@@ -93,3 +93,7 @@ Rejected:
   edits before this decision stay where they are.
 - **The decision index still conflicts** when two pull requests each add a
   decision. This decision does not change that.
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).

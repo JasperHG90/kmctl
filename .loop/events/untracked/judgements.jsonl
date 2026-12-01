@@ -293,3 +293,4 @@
 {"at": "2026-11-27T09:48:56+00:00", "evidence": "the operator said so", "judgement": "j-20261127T094856+0000-1fe6b9aa", "kind": "judgement-label", "label": "loop", "schema_version": "1.0", "source": "relayed"}
 {"at": "2026-11-27T09:49:58+00:00", "judgement": "j-20261127T094856+0000-1fe6b9aa", "kind": "judgement-link", "schema_version": "1.0", "ticket": "verify-folder-and-path-ids"}
 {"at": "2026-11-27T10:32:54+00:00", "evidence": "3 review round(s), 0 block(s), 466 changed line(s)", "judgement": "j-20261127T094856+0000-1fe6b9aa", "kind": "judgement-label", "label": "loop", "schema_version": "1.0", "source": "outcome"}
+{"at": "2026-11-30T13:15:56+00:00", "evidence": "no fix or revert of 9db8ce2dbf6a within 3 days", "judgement": "j-20261116T070909+0000-0908fe31", "kind": "judgement-label", "label": "inline", "schema_version": "1.0", "source": "outcome"}

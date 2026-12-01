@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.14.0
   at: 2026-11-19T09:07:20Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/summary.py"
   - resource: ".okf/prototypes/bookkeeping-merge-conflicts/"
@@ -137,3 +137,7 @@ Rejected:
 - **The log and the indexes still conflict.** Every change adds a line at the
   end of `.okf/log.md` and at the end of an index. This decision does not
   cover them.
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md).

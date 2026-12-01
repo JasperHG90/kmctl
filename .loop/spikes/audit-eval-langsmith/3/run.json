@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-eval-langsmith",
+  "n": 3,
+  "command": "uv run --quiet --no-config --script /tmp/claude-1000/-home-vscode-workspace/55c11e59-8512-407e-a916-04be246551c4/scratchpad/spike-eval-r1/spike_eval_nesting.py",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/55c11e59-8512-407e-a916-04be246551c4/scratchpad/spike-eval-r1/spike_eval_nesting.py",
+      "copy": "files/spike_eval_nesting.py"
+    }
+  ],
+  "where": "worktree",
+  "head": "7db9160526baad3f7f4cb91af9749cf86d4f9e73",
+  "fingerprint": "01395bc05298dc81356b96d0393f34d09310f1b9555d47b6814acf9db82d64f1",
+  "started_at": "2026-11-29T19:12:19+00:00",
+  "finished_at": "2026-11-29T19:12:24+00:00",
+  "duration_seconds": 4.591,
+  "timeout_seconds": 400.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.4.0",
+  "moved_from": null
+}

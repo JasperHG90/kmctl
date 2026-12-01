@@ -1,0 +1,186 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-severity-threshold",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 3,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "0e78976ea5d47658c43b3d2c31fa2918648610fa5568603df3f46f68a9b8f201",
+    "tree": "3bf065eac799e674ee5c26dcf3b667dcef0e7591",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261127T151851+0000-e31275d8",
+        "paths": [
+          ".okf/decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md",
+          "action/agent.py",
+          "docs/tutorials/audit-your-repository-with-the-agent.md",
+          "tests/test_agent.py"
+        ]
+      }
+    ],
+    "at": "2026-11-27T15:18:51+00:00"
+  },
+  "ask": null,
+  "split": "j-20261127T150439+0000-0857b80b",
+  "split_plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
+  "split_hold": false,
+  "commit_sha": "d94cd5ecee7e349aff1810e43e38548f2b796737",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/audit-severity-threshold",
+  "branch": "loop/audit-severity-threshold",
+  "stamps": [
+    "36ad71587a86b790749569d099fe4bee028b8184f31546cee667eefaf3a310c9",
+    "0e78976ea5d47658c43b3d2c31fa2918648610fa5568603df3f46f68a9b8f201"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude",
+    "hash": "552456cece6b71890302cefa22407b698842ef0530a0c83c861ba9b73a8fd511",
+    "at": "2026-11-27T15:06:09+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "publish with a report of only low findings and no --min-severity posts one comment listing them",
+      "fails_when": "no comment is posted, or a finding is missing from it",
+      "command": "uv run pytest -q tests/test_agent.py::test_publish_default_threshold_posts_low_findings",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "the action's min_severity input defaults to low, and the publish step passes it",
+      "fails_when": "the default is another severity, or the step drops it",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py::test_action_publish_mode_posts_from_the_artifact",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "this repository's knowledge-audit workflow does not pass --min-severity high",
+      "fails_when": "the publish command still sets high",
+      "command": "uv run pytest -q tests/scripts/test_workflows.py::test_knowledge_audit_commands_parse_with_the_agent",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "the system prompt rates a claim the code contradicts high and keeps medium for probably wrong or not checkable",
+      "fails_when": "the rubric lacks either",
+      "command": "uv run pytest -q tests/test_agent.py::test_system_prompt_rates_a_contradicted_claim_high",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "ADR 0057 and ADR 0060 each end with a new Correction: 0057's last Correction names okf-vs-change, AUDITS and action/prompts/ as gone; 0060's last Correction states the comment's min_severity threshold",
+      "fails_when": "either Correction is missing or does not name what it fixes",
+      "command": "L57=$(awk '/^## Correction, /{s=\"\"} {s=s $0 \"\\n\"} END{printf \"%s\", s}' .okf/decisions/0057-*.md); for w in okf-vs-change AUDITS action/prompts/; do printf '%s' \"$L57\" | grep -q \"$w\" || exit 1; done; awk '/^## Correction, /{s=\"\"; c=1} c{s=s $0 \"\\n\"} END{printf \"%s\", s}' .okf/decisions/0060-*.md | grep -q 'min_severity'",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "the tutorial says ADR 0046 comes into scope through its packages/kmctl/ folder source, not by naming candidates.py",
+      "fails_when": "the tutorial still says three pages name candidates.py",
+      "command": "grep -q 'folder source' docs/tutorials/audit-your-repository-with-the-agent.md && ! grep -q 'Three pages$' docs/tutorials/audit-your-repository-with-the-agent.md && ! grep -qi 'change a line three pages name' docs/tutorials/audit-your-repository-with-the-agent.md",
+      "judgment": false
+    },
+    {
+      "id": "r8",
+      "behavior": "no live page states min_severity's default as high or says the comment posts only when a finding is high, and the tutorial's rubric sentence reads \"`high` for a claim the code contradicts\" instead of the old \"for something wrong that someone must fix\"",
+      "fails_when": "the install how-to, the architecture overview or the tutorial still says so, or the tutorial keeps the old rubric",
+      "command": "! grep -nE 'default .?high|\\(default high\\)|when a finding is high|for something wrong that someone must fix' docs/how-to/install-the-plugin-and-the-ci-action.md .okf/architecture/overview.md docs/tutorials/audit-your-repository-with-the-agent.md && grep -q 'high` for a claim the code contradicts' docs/tutorials/audit-your-repository-with-the-agent.md",
+      "judgment": false
+    },
+    {
+      "id": "r7",
+      "behavior": "the repository's hooks pass on every file",
+      "fails_when": "prek run --all-files exits nonzero",
+      "command": "prek run --all-files",
+      "judgment": false
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "0e78976ea5d47658c43b3d2c31fa2918648610fa5568603df3f46f68a9b8f201",
+    "started_at": "2026-11-27T15:18:54+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "3bf065eac799e674ee5c26dcf3b667dcef0e7591",
+    "plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
+    "eval_hash": "552456cece6b71890302cefa22407b698842ef0530a0c83c861ba9b73a8fd511",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-11-27T15:01:24+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-27T15:06:08+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-27T15:06:13+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-27T15:12:21+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-27T15:14:23+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-27T15:18:51+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-27T15:19:33+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T15:19:33+00:00"
+}

@@ -1,5 +1,5 @@
 ---
-description: "Add kmctl's APM package to apm.yml, what APM leaves to kmctl plugin patch, and moving off an older entry."
+description: "Add kmctl's APM package to apm.yml, install it with APM, then run kmctl update."
 verified:
   - by: human:jasper
     at: 2026-11-27T20:44:03Z
@@ -11,10 +11,11 @@ This page adds kmctl's APM package to a repository's `apm.yml`, for a
 repository that already manages its agent files with
 [APM](https://microsoft.github.io/apm), the Agent Package Manager, or one
 that will. The package holds kmctl's skills, its audit agent, its four
-knowledge rules, the SessionStart hook that prints the kmctl briefing and
-okf's MCP server, `bundle`, and brings the okf skills they use. APM
-installs, upgrades and removes it; `kmctl plugin patch` then adds what APM
-cannot install yet.
+knowledge rules, the SessionStart hook that prints the kmctl briefing,
+okf's MCP server, `bundle`, and kmctl's own MCP server, `kmctl`, and brings
+the okf skills they use. APM installs, upgrades and removes it;
+`kmctl update`, run after each `apm install`, takes out the one piece APM
+writes broken for Antigravity. kmctl supports Claude Code and Antigravity.
 
 [Install the plugin and the CI action](install-the-plugin-and-the-ci-action.md)
 walks through the same install with sample output and the CI action. Keep
@@ -26,21 +27,17 @@ in mind:
   limits which packages may run them (an `executables:` block, or the older
   `allowExecutables:`). If it does, `apm approve --pending` lists kmctl's
   package; approve it with `apm approve`.
-- **Antigravity.** APM does not install the agents for Antigravity yet, and
-  writes okf's Antigravity Stop hook with a path that fails.
-  `kmctl plugin patch` adds the agents and removes that hook.
-- **OpenCode.** APM copies the agents in Claude Code's format, which
-  OpenCode skips, and writes no rules or hooks for it.
-  `kmctl plugin patch` rewrites the agents, adds the rules and a plugin
-  that adds the briefing to the system prompt. kmctl supports OpenCode 2.x
-  only. OpenCode has no rules scoped to paths, so it
-  loads all four rules in every session.
+- **Antigravity.** APM writes no agents for Antigravity, so the audit skill
+  does its review step itself there instead of handing it to the
+  `kmctl-auditor` agent. APM also writes okf's Stop hook into
+  `.agents/hooks.json` with a path that fails at every turn end;
+  `kmctl update` takes it out.
 
 How the APM install below was run: with APM 0.33.0 in a scratch
 repository, installing the package from a local git server that held this
 repository's files, and with okf-skills from GitHub.
-`packages/kmctl/tests/test_plugin_patch.py` runs the same install, then
-`kmctl plugin patch`.
+`packages/kmctl/tests/test_doctor.py` runs the same install, then
+`kmctl update`.
 
 ## Before you start
 
@@ -97,47 +94,45 @@ dependencies:
 Releases after v0.12.2 keep the package in `packages/kmctl/apm`; for
 v0.12.2 and older, write `path: apm`.
 
-and then, from the repository root, install it for your harnesses and patch:
+and then, from the repository root, install it for your harnesses and run
+`kmctl update`:
 
 ```
 apm install --target claude
-kmctl plugin patch
+kmctl update
 ```
 
-Use `--target antigravity` for Antigravity, `apm install --target opencode`
-for OpenCode, or a list such as `--target claude,antigravity,opencode` for
-more than one. APM writes the SessionStart hook into `.claude/settings.json`
-and okf's MCP server, `bundle`, into `.mcp.json`, along with the skills,
-agent and rules. For Antigravity it writes the skills, rules, hooks and
-`bundle` into `.agents/`, but not the agents: patch writes those into
-`.agents/plugins/kmctl/`. For
-OpenCode it writes the skills into `.agents/skills/`, the agents into
-`.opencode/agents/` and `bundle` into `opencode.json`; patch then
-rewrites the agents, writes the rules to `.opencode/rules/`, adds them to
-the `instructions` list in `opencode.json`, and writes the briefing plugin
-`.opencode/plugins/kmctl.js`. `apm install` puts APM's agents back, so run
-`kmctl plugin patch` after every `apm install`. `kmctl plugin patch` reads
-`apm.lock.yaml` to see which harnesses APM installed kmctl for, and never
-runs APM itself.
+Use `--target antigravity` for Antigravity, or `--target claude,antigravity`
+for both. APM writes the SessionStart hook into `.claude/settings.json`
+and okf's MCP server, `bundle`, and kmctl's, `kmctl`, into `.mcp.json`,
+along with the skills, agent and rules. kmctl's server runs `kmctl mcp`
+through `uvx` at the package's release tag, so it matches the skills
+([MCP tools](../reference/mcp-tools.md)). For Antigravity it writes the
+skills, rules, SessionStart hook, `bundle` and `kmctl` into `.agents/`, and
+no agents. `kmctl update` refreshes the kmctl block in `CLAUDE.md` and
+`AGENTS.md`, then takes APM's okf Stop handler out of `.agents/hooks.json`;
+every `apm install` puts it back, so run `kmctl update` after each one. It
+never runs APM itself.
 
 For Claude Code at user scope, for every repository, put the entry in
-`~/.apm/apm.yml` and run `apm install -g --target claude`, then
-`kmctl plugin patch --scope user`. Antigravity and OpenCode install per
+`~/.apm/apm.yml` and run `apm install -g --target claude`; there is nothing
+for `kmctl update` to tidy at user scope. Antigravity installs per
 repository only.
 
 ### 3. Start a new session
 
 Start a new Claude Code session in the repository. Claude Code asks once
-whether to use the `bundle` server from `.mcp.json`. The SessionStart
+whether to use the `bundle` and `kmctl` servers from `.mcp.json`. The SessionStart
 hook prints the kmctl briefing at the start of each session.
 
 For Antigravity, trust the repository root: open it in the IDE and accept
 the trust prompt, or run `agy` there and choose "Yes, I trust this folder".
 Antigravity loads `.agents/` only from a trusted folder.
 
-For OpenCode, start a new session in the repository. The plugin adds the
-briefing to the system prompt. okf's MCP server runs through `uv`, so `uv`
-must be on the PATH OpenCode starts with.
+> [!WARNING]
+> Antigravity shows no dialog, so kmctl's `accept` tool cannot ask you to
+> accept a decision there. Accept with `kmctl accept N` in a
+> terminal, or commit the suggestion on the pull request.
 
 ## Check it worked
 
@@ -161,18 +156,17 @@ v0.7.0", and the agent tells you. kmctl reads the newest release from
 `~/.cache`), which a background `git ls-remote` refreshes once a day, so no
 session start waits on the network. Set `KMCTL_NO_UPDATE_CHECK=1` to turn
 it off. If the briefing says the pinned kmctl is not installed yet, run
-`apm install` and `kmctl plugin patch` again, or the `uvx` command it
-names: a session hook never waits for uv to build a release. `kmctl doctor` checks the hook (`claude.hook`)
-and okf's MCP server (`claude.okf-mcp`) along with the rest; when one is
+`apm install` and `kmctl update` again, or the `uvx` command it
+names: a session hook never waits for uv to build a release. `kmctl doctor` checks the hook (`claude.hook`),
+okf's MCP server (`claude.okf-mcp`) and kmctl's (`claude.kmctl-mcp`, and
+`antigravity.kmctl-mcp` for Antigravity) along with the rest; when one is
 missing, check whether `apm approve --pending` lists kmctl's package.
 
 To upgrade a repository, set `ref` to the new tag and run `apm install`
-and `kmctl plugin patch` again. Moving from v0.12.2 or older to a later
+and `kmctl update` again. Moving from v0.12.2 or older to a later
 release, also change `path: apm` to `path: packages/kmctl/apm`; the kmctl
-on PATH then runs the new pinned release. To remove the package, run `kmctl plugin patch --undo`, then
-`apm uninstall` on kmctl's entry. For OpenCode the order matters:
-`apm uninstall` stops on the agents patch rewrote, and `--undo` deletes
-them first. The steps, with the name `apm uninstall` takes, are in
+on PATH then runs the new pinned release. To remove the package, run
+`apm uninstall` on kmctl's entry. The steps, with the name `apm uninstall` takes, are in
 [Install the plugin and the CI action](install-the-plugin-and-the-ci-action.md#7-to-remove-kmctl).
 After `apm uninstall -g`, APM leaves `bundle` in your user
 `.claude.json`; remove it with:
@@ -192,7 +186,7 @@ order; a project made from the starter does it with `just upgrade vX.Y.Z`.
    `uv tool install --force 'git+https://github.com/JasperHG90/kmctl@vX.Y.Z#subdirectory=packages/kmctl'`.
 2. In `apm.yml`, change kmctl's entry from `path: apm` to
    `path: packages/kmctl/apm` with `ref: vX.Y.Z`.
-3. Run your `apm install` line, then `kmctl plugin patch`.
+3. Run your `apm install` line, then `kmctl update`.
 4. Run `kmctl doctor` last. It runs the release `apm.lock.yaml` names, so
    before `apm install` it would still check the old release.
 
@@ -200,22 +194,6 @@ The GitHub Action and the pre-commit hook change only their tag.
 
 ## Older installs
 
-kmctl 0.3.0 and older named the package with a string entry, such as:
-
-```yaml
-dependencies:
-  apm:
-    - JasperHG90/Knowledge-management/apm#v0.3.0
-```
-
-That package's SessionStart hook goes only with `apm uninstall`, so
-`kmctl plugin patch` refuses while such an entry is there, or while
-`apm.lock.yaml` shows kmctl installed in that old layout. The refusal names
-the `apm uninstall` to run, the `git:` entry to add in its place and the
-`apm install` to run after it; then run `kmctl plugin patch` again. The
-version in the old entry does not matter.
-
-A repository installed with `kmctl plugin install`, which kmctl 0.3.0 had,
-needs no extra step: after `apm install`, `kmctl plugin patch` removes the
-SessionStart hook that older kmctl wrote itself and the old claude plugin
-`kmctl@kmctl`.
+An install an older kmctl patched holds `.agents/plugins/kmctl/`, and
+files for a harness kmctl no longer supports. `kmctl update` removes them
+and nothing else.

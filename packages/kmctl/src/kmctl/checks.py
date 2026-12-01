@@ -9,8 +9,9 @@ The index format, which every kmctl verb that writes an index follows:
   is left alone with a warning and checked like any index.
   docs/README.md links each of those folders (a warning when it does not)
   and indexes every other page under docs/. Each .okf/ section's index.md
-  indexes the concepts in that section; .okf/index.md indexes the sections
-  and any concept at the bundle root.
+  indexes the concepts in that section, and ``kmctl check --fix`` writes it
+  from their front matter (``section_index``); .okf/index.md indexes the
+  sections and any concept at the bundle root.
 - A docs/ page may carry front matter: ``description``, ``stale_after``,
   ``verified`` and ``sources``, the OKF v0.2 fields of those names (check
   name ``front-matter``). Each one present must have its OKF shape.
@@ -26,6 +27,10 @@ The index format, which every kmctl verb that writes an index follows:
   ``#`` heading starts with ``ADR`` and a number must carry its file's
   number (check name ``decision``). The decisions index's entry for a record
   reads the record's title, or just ``ADR NNNN`` (check name ``index``).
+  Two records with one number fail, and the finding names the call to
+  kmctl's ``mv`` MCP tool that renumbers one; with ``--base REF`` (``run_checks(base=REF)``) it is
+  the record REF lacks, also before REF is merged in, when the branch added
+  the number since it split from REF.
 - Every folder directly under .okf/prototypes/ is a prototype and needs a
   README.md (check name ``prototype``).
 - Every link in docs/ and .okf/ must resolve (check name ``link``), links
@@ -34,22 +39,46 @@ The index format, which every kmctl verb that writes an index follows:
   there to a concept renamed later could never be fixed.
 - The body of .okf/summary.md, outside its front matter, holds at most
   ``WORD_LIMIT`` words (check name ``summary``); a longer one is a warning.
-  So is a summary behind the concepts that changed after it, and an id in
-  its ``checked.against`` that is not a concept in the bundle.
+  Nothing checks that it is current: it is best-effort (ADR 0069).
 - With ``--no-drafts`` (``run_checks(no_drafts=True)``), a decision record
-  whose ``status`` is draft fails (check name ``draft``).
-- With ``--summary-current`` (``run_checks(summary_current=True)``), a
-  summary behind its concepts fails instead of warning (ADR 0056).
+  whose ``status`` is draft fails (check name ``draft``). With ``--base REF``
+  too, only a draft the branch adds fails: one whose file was not in
+  .okf/decisions/ where the branch split from REF.
+- With ``--base REF``, a decision that was stable where the branch split
+  from REF and whose existing lines the branch changed is a warning (check
+  name ``rewrite``, ``check_rewrites``): an accepted record keeps its text.
+- A decision record a change adds holds at most ``BODY_CAPS`` words in its
+  body and ``DESCRIPTION_CAPS`` in its ``description`` (check name
+  ``decision-length``): over either number is a warning, never an error,
+  and the message names the cap passed. The body counts outside the front matter, up to the first
+  ``## Supersedes``, ``## Corrections`` or old-form ``## Correction``
+  heading, without HTML comments. A record is new when its file was added
+  since the branch split from ``--base``; without ``--base``, when it is
+  untracked or added since HEAD; outside git, always. An edit to a record
+  that already existed never brings it in.
+- A decision record that is a draft, or that a change adds (new as for
+  ``decision-length``), must be filled in (check name
+  ``decision-unfilled``): ``kmctl.accept.unfilled`` names each empty
+  ``## Context``, ``## Decision`` or ``## Consequences`` section and each
+  line with an uppercase ``TODO``, ``TBD`` or ``FIXME`` outside code, and
+  each is an error. An accepted record a change does not add is never
+  checked.
+- Each bullet under a decision's ``## Supersedes`` links the record it
+  replaces, which exists and, unless the bullet names only a part of it
+  (``- The <part> of [ADR N](file): ...``), has status deprecated (check
+  name ``supersedes``); otherwise it fails.
 - No concept counts are written or checked.
 """
 
 import re
+import subprocess
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Literal
 from urllib.parse import unquote
 
-from kmctl.concepts import link_text
+from kmctl.concepts import index_entry, link_text
 from kmctl.docs_index import (
     FOLDER_TITLES,
     diataxis_folders,
@@ -57,7 +86,16 @@ from kmctl.docs_index import (
     folder_pages,
     is_generated,
 )
-from kmctl.kinds import DRAFT
+from kmctl.kinds import (
+    BODY_CAPS,
+    CORRECTION,
+    CORRECTIONS,
+    DEPRECATED,
+    DESCRIPTION_CAPS,
+    DRAFT,
+    STABLE,
+    SUPERSEDES,
+)
 from kmctl.okf import (
     BadFrontMatter,
     as_datetime,
@@ -65,8 +103,8 @@ from kmctl.okf import (
     front_matter,
     split_front_matter,
 )
-from kmctl.summary import SUMMARY, WORD_LIMIT, body_words, changed_concepts, in_bundle
-from kmctl.summary import reason as summary_reason
+from kmctl.review_due import added_files
+from kmctl.summary import SUMMARY, WORD_LIMIT, body_words
 
 RESERVED = {"index.md", "log.md"}
 _TARGET = r"(<[^<>\n]*>|[^<)\s][^)\s]*)(?:\s+(?:\"[^\"]*\"|'[^']*'))?"
@@ -78,6 +116,28 @@ _REF_DEF = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:\s*(<[^<>\n]*>(?=\s|$)|[^<\s]\S*
 _CODE_SPAN = re.compile(r"`[^`]*`")
 _RECORD = re.compile(r"(\d{4,})-.+\.md")
 _ADR = re.compile(r"ADR (\d+)\b")
+#: A line git writes around a merge conflict.
+_CONFLICT = re.compile(r"^(<{7}|={7}|>{7}|\|{7})(\s|$)")
+_ITEM = re.compile(r"^\s*[-*+]\s")
+#: The line supersede writes into the record it deprecates: the dated line
+#: under ## Corrections, or the "Superseded by" line older records carry.
+_SUPERSEDED = re.compile(
+    r"^(?:Superseded by|- \d{4}-\d{2}-\d{2}: superseded by) \[ADR (\d+)\]\(",
+    re.MULTILINE,
+)
+#: An inline link, its text in group 1, as a rewrite check reads it (``_comparable``).
+_LINK_PARTS = re.compile(r"!?\[([^\]]*)\]\(" + _TARGET + r"\)")
+#: ``ADR`` and a number in a link's text, which the ``mv`` tool renumbers.
+_ADR_NUMBER = re.compile(r"\bADR \d+\b")
+#: The first heading of a decision's later sections, which its length leaves out.
+_LATER = re.compile(rf"^## (?:{SUPERSEDES}|{CORRECTIONS}|{CORRECTION})\b", re.MULTILINE)
+_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+#: How to cut a decision that is too long, as each length finding says it.
+_CUT = (
+    "cut it to the shape: Context in three sentences, one 'We chose X over Y "
+    "because Z' sentence and an optional 'Also rejected' line, three "
+    "Consequences; move detail to a prototype or the pull request"
+)
 
 
 @dataclass(frozen=True)
@@ -248,6 +308,169 @@ def _section_concepts(section: Path) -> list[Path]:
     )
 
 
+def _concept_entry(section: Path, page: Path) -> str:
+    """``page``'s entry in its section index: title and description from its front matter.
+
+    A page without a ``title`` is named by its file (a prototype by its
+    folder). A deprecated decision whose body holds the
+    "- YYYY-MM-DD: superseded by [ADR N](...)." line supersede writes under
+    ## Corrections, or an older record's "Superseded by [ADR N](...)" line,
+    gets " (superseded by ADR N)" after its description.
+    """
+    rel = page.relative_to(section).as_posix()
+    try:
+        meta, body = split_front_matter(_read(page))
+    except (_Unreadable, BadFrontMatter):
+        meta, body = (
+            {},
+            "",
+        )  # the okf validator reports front matter that does not parse
+    title = field(meta, "title")
+    if not isinstance(title, str) or not title.strip():
+        title = page.parent.name if page.name == "README.md" else page.stem
+    description = field(meta, "description")
+    entry = index_entry(title, rel, description if isinstance(description, str) else "")
+    superseded = _SUPERSEDED.findall(body)
+    if (
+        section.name == "decisions"
+        and field(meta, "status") == DEPRECATED
+        and superseded
+    ):
+        entry += f" (superseded by ADR {superseded[-1]})"
+    return entry
+
+
+def section_index(section: Path) -> str:
+    """The text ``kmctl check --fix`` writes to ``section``'s index.md.
+
+    It keeps the index's lines above its first list item, such as the
+    heading, without git's conflict lines, then lists one entry per concept
+    in path order (see ``_concept_entry``). Anything below the first list
+    item is rebuilt, so a merge conflict or a union merge's leftovers there
+    are gone. A missing or unreadable index gets the heading the ``new`` tool
+    writes.
+    """
+    header = [f"# {section.name.capitalize()}"]
+    index = section / "index.md"
+    try:
+        text = _read(index) if index.is_file() else ""
+    except _Unreadable:
+        text = ""
+    if text.strip():
+        prose = dict(_prose_lines(text))
+        kept = []
+        for number, line in enumerate(text.splitlines(), start=1):
+            if number in prose and _ITEM.match(line):
+                break
+            if not _CONFLICT.match(line):
+                kept.append(line)
+        if any(line.strip() for line in kept):
+            header = kept
+    entries = [_concept_entry(section, page) for page in _section_concepts(section)]
+    return "\n".join(header + entries) + "\n"
+
+
+def fix_okf_indexes(root: Path) -> tuple[list[str], list[str]]:
+    """Write each .okf/ section's index.md that is missing or differs from ``section_index``.
+
+    The bundle's own .okf/index.md is left alone.
+
+    Returns
+    -------
+    tuple[list[str], list[str]]
+        The indexes created and the indexes rewritten, relative to ``root``.
+    """
+    okf = root / ".okf"
+    created: list[str] = []
+    updated: list[str] = []
+    if not okf.is_dir():
+        return created, updated
+    for section in sorted(okf.iterdir()):
+        if not section.is_dir() or section.name.startswith("."):
+            continue
+        index = section / "index.md"
+        text = section_index(section)
+        if not index.is_file():
+            created.append(_rel(root, index))
+        elif index.read_bytes() != text.encode("utf-8"):
+            updated.append(_rel(root, index))
+        else:
+            continue
+        index.write_text(text, encoding="utf-8")
+    return created, updated
+
+
+def _decision_names(root: Path, commit: str) -> list[str]:
+    """The file names in .okf/decisions/ at ``commit``; none when it has no such folder."""
+    listed = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "ls-tree",
+            "--name-only",
+            f"{commit}:./.okf/decisions",
+        ],
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    return listed.stdout.splitlines() if listed.returncode == 0 else []
+
+
+def base_records(root: Path, base: str) -> tuple[list[str], list[str] | None]:
+    """The decision file names at ``base`` and where HEAD split from it, for ``kmctl check --base``.
+
+    Returns
+    -------
+    tuple[list[str], list[str] | None]
+        The file names in .okf/decisions/ at ``base``, and at
+        ``git merge-base HEAD base``; the second is None when the two share
+        no history.
+
+    Raises
+    ------
+    ValueError
+        When git finds no commit ``base`` in the repository at ``root``.
+    """
+    found = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            f"{base}^{{commit}}",
+        ],
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    if found.returncode != 0:
+        raise ValueError(
+            f"git finds no branch or commit {base!r} in {root}; fetch it (for "
+            "origin/main, git fetch origin main) or pass one that exists"
+        )
+    fork = _fork(root, base)
+    at_fork = _decision_names(root, fork) if fork is not None else None
+    return _decision_names(root, base), at_fork
+
+
+def _fork(root: Path, base: str) -> str | None:
+    """``git merge-base HEAD base``: where this branch split from ``base``; None when they share no history."""
+    found = subprocess.run(
+        ["git", "-C", str(root), "merge-base", "HEAD", base],
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    return found.stdout.strip() if found.returncode == 0 else None
+
+
 def entry_targets(index: Path) -> list[str]:
     """The target of each entry in ``index``, or none when it is not UTF-8 text."""
     try:
@@ -394,8 +617,21 @@ def check_docs(root: Path) -> list[Finding]:
     return findings
 
 
-def check_okf(root: Path) -> list[Finding]:
-    """Check the root index lists every section and root concept, each section its concepts, and decision numbers."""
+def check_okf(root: Path, base: str | None = None) -> list[Finding]:
+    """Check the root index lists every section and root concept, each section its concepts, and decision numbers.
+
+    With ``base``, a decision whose number the branch added since it split
+    from that commit also fails when the commit gives the number to another
+    file (see ``_check_decisions``).
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no such commit.
+    """
+    base_names, fork_names = (
+        base_records(root, base) if base is not None else (None, None)
+    )
     okf = root / ".okf"
     if not okf.is_dir():
         return [
@@ -434,18 +670,40 @@ def check_okf(root: Path) -> list[Finding]:
             continue
         findings += _check_index(root, index, _section_concepts(section))
         if section.name == "decisions":
-            findings += _check_decisions(root, section)
+            findings += _check_decisions(root, section, base, base_names, fork_names)
     return findings
 
 
-def _check_decisions(root: Path, section: Path) -> list[Finding]:
+def _move(record: Path, number: str, to: int) -> str:
+    """The call to kmctl's ``mv`` MCP tool that gives decision ``record`` the number ``to``."""
+    stem = record.stem
+    return (
+        f"kmctl's mv tool (old decisions/{stem}, "
+        f"new decisions/{to:04d}{stem[len(number) :]})"
+    )
+
+
+def _check_decisions(
+    root: Path,
+    section: Path,
+    base: str | None = None,
+    base_names: list[str] | None = None,
+    fork_names: list[str] | None = None,
+) -> list[Finding]:
     """Findings for decision records whose ADR number is not their file's or is another record's, and index entries that misname them.
 
     A record's ``title`` or ``#`` heading that starts with ``ADR NNNN`` must
     carry the number its file name starts with. No two records may start
-    with the same number: two branches that both ran ``kmctl new decision``
+    with the same number: two branches that both wrote a decision with the ``new`` tool
     take the same one, and git merges them without a conflict because the
-    file names differ. The section index's entry
+    file names differ. Each such finding names the exact ``mv`` tool call that
+    moves a record to the next free number. With ``base`` (its records in
+    ``base_names``), the record to move is the one ``base`` lacks, and the
+    number is the next one free in both the working tree and ``base``.
+    Before the merge, a record fails when the branch added its number (no
+    record held it in ``fork_names``, at ``git merge-base HEAD base``) and
+    ``base`` gives that number to a file; a rename that keeps the number,
+    on either side, is no clash. The section index's entry
     for a record must read the record's title, or just ``ADR NNNN``; a title
     that starts with the wrong ``ADR NNNN`` counts, and is suggested, with
     the file's number in its place. A record
@@ -491,19 +749,68 @@ def _check_decisions(root: Path, section: Path) -> list[Finding]:
                         f"{number}; make it ADR {number}",
                     )
                 )
-    free = max((int(number) for number in numbered), default=0) + 1
-    for number, same in numbered.items():
-        for record in same if len(same) > 1 else []:
+    on_base: dict[str, list[str]] = {}
+    for name in base_names or []:
+        if match := _RECORD.fullmatch(name):
+            on_base.setdefault(match.group(1), []).append(name)
+    free = max((int(number) for number in [*numbered, *on_base]), default=0) + 1
+    moves: dict[Path, str] = {}
+    on_base_names = set(base_names or [])
+    at_fork = {
+        match.group(1)
+        for name in fork_names or []
+        if (match := _RECORD.fullmatch(name))
+    }
+    for number, same in sorted(numbered.items()):
+        for record in same:
+            taken = [n for n in on_base.get(number, []) if n != record.name]
+            if len(same) == 1:
+                # Before the merge: the branch added this number and the base took it.
+                added = fork_names is not None and number not in at_fork
+            else:
+                # After the merge: the record the base lacks is the branch's.
+                added = base_names is not None and record.name not in base_names
+            if added and taken:
+                moves[record] = _move(record, number, free)
+                free += 1
+    for number, same in sorted(numbered.items()):
+        for record in same:
             others = ", ".join(r.name for r in same if r != record)
-            findings.append(
-                Finding(
-                    "decision",
-                    _rel(root, record),
-                    None,
-                    f"number {number} is also the number of {others}; give one "
-                    f"of them the next free number, {free:04d}, with kmctl mv",
+            movers = [r for r in same if r in moves]
+            if len(same) == 1 and record in moves:
+                message = (
+                    f"number {number} is taken on {base} by "
+                    f"{', '.join(on_base[number])}; move this branch's record to the "
+                    f"next number free on both sides with {moves[record]}"
                 )
-            )
+            elif len(same) == 1:
+                continue
+            elif record in moves:
+                message = (
+                    f"number {number} is also the number of {others}; {base} lacks "
+                    "this record, so move it to the next number free on both sides "
+                    f"with {moves[record]}"
+                )
+            elif movers:
+                message = (
+                    f"number {number} is also the number of {others}; {base} lacks "
+                    f"{movers[0].name}, so move that one to the next number free on "
+                    f"both sides with {moves[movers[0]]}"
+                )
+            elif base is not None and not any(r.name in on_base_names for r in same):
+                message = (
+                    f"number {number} is also the number of {others}; both records "
+                    "are new on this branch, so either one may move to the next "
+                    f"number free on both sides, this one with {_move(record, number, free)}"
+                )
+            else:
+                message = (
+                    f"number {number} is also the number of {others}; if this branch "
+                    "added this record, move it to the next free number with "
+                    f"{_move(record, number, free)}; kmctl check --base origin/main "
+                    "says which record the branch added"
+                )
+            findings.append(Finding("decision", _rel(root, record), None, message))
     index = section / "index.md"
     try:
         entries = _entries(index)
@@ -528,6 +835,92 @@ def _check_decisions(root: Path, section: Path) -> list[Finding]:
                 _rel(root, index),
                 line,
                 f"entry for {target} reads '{text}'; make it {fix}",
+            )
+        )
+    return findings
+
+
+def _comparable(body: str) -> list[tuple[int, str]]:
+    """The non-blank lines of a decision's ``body``, each from 1, as a rewrite check compares them.
+
+    Whitespace runs read as one space, and a link's target and the ``ADR
+    NNNN`` in its text are left out, so the link rewrites the ``mv`` tool makes
+    compare equal.
+    """
+    lines = []
+    for number, line in enumerate(body.split("\n"), start=1):
+        flat = " ".join(line.split())
+        if not flat:
+            continue
+        flat = _LINK_PARTS.sub(lambda m: f"[{_ADR_NUMBER.sub('ADR', m[1])}]()", flat)
+        lines.append(
+            (number, _REF_DEF.sub(lambda m: m[0][: m.start(1) - m.start()], flat))
+        )
+    return lines
+
+
+def check_rewrites(root: Path, base: str) -> list[Finding]:
+    """One warning for each accepted decision whose existing text this branch changed since it split from ``base``.
+
+    An accepted record keeps its text as written (ADR 0071): a stale fact
+    gets a dated line under ``## Corrections``, one line per fact, and a
+    changed decision gets a superseding record. So a record that was
+    ``status: stable`` at ``git merge-base HEAD base``, and whose body has a
+    line there that the working tree changed or removed, gets a warning at
+    the first such line. Lines added anywhere, front matter, a record that
+    was a draft or is gone, and link targets (the ``mv`` tool) are not compared.
+    The finding is a warning, so ``kmctl check`` still passes.
+    """
+    section = root / ".okf" / "decisions"
+    fork = _fork(root, base)
+    if fork is None or not section.is_dir():
+        return []
+    findings = []
+    for name in _decision_names(root, fork):
+        record = section / name
+        if not _RECORD.fullmatch(name) or not record.is_file():
+            continue
+        old = subprocess.run(
+            ["git", "-C", str(root), "show", f"{fork}:./.okf/decisions/{name}"],
+            capture_output=True,
+            stdin=subprocess.DEVNULL,
+            text=True,
+            check=False,
+        )
+        try:
+            old_meta, old_body = split_front_matter(old.stdout)
+            text = _read(record)
+            _, body = split_front_matter(text)
+        except (_Unreadable, BadFrontMatter):
+            continue
+        if old.returncode != 0 or field(old_meta, "status") != STABLE:
+            continue
+        before, after = _comparable(old_body), _comparable(body)
+        matcher = SequenceMatcher(
+            None, [t for _, t in before], [t for _, t in after], autojunk=False
+        )
+        changed = [
+            (j1, i2 - i1)
+            for op, i1, i2, j1, _ in matcher.get_opcodes()
+            if op in ("replace", "delete")
+        ]
+        if not changed:
+            continue
+        offset = text[: len(text) - len(body)].count("\n")
+        first = after[min(changed[0][0], len(after) - 1)][0] if after else 1
+        count = sum(n for _, n in changed)
+        findings.append(
+            Finding(
+                "rewrite",
+                _rel(root, record),
+                offset + first,
+                f"changes {count} line{'s' if count > 1 else ''} this accepted "
+                f"decision had where this branch split from {base}; keep its text "
+                "as written: give each stale fact a dated line under "
+                "`## Corrections` (`- YYYY-MM-DD: <fact>.`), one line per stale "
+                "fact, and for a changed decision write a "
+                "superseding record (kmctl's new tool, then its supersede tool)",
+                "warning",
             )
         )
     return findings
@@ -624,16 +1017,12 @@ def check_links(root: Path) -> list[Finding]:
     return findings
 
 
-def check_summary(root: Path, current: bool = False) -> list[Finding]:
-    """Check the bundle summary: its body fits ``WORD_LIMIT``, whether it is behind, and its ``checked``.
+def check_summary(root: Path) -> list[Finding]:
+    """Check that the bundle summary's body fits ``WORD_LIMIT``.
 
     A body over the limit is a warning: a summary a few words long is a
-    reason to cut, not to fail CI. A summary behind its concepts is a
-    warning too: it is a report, as in kmctl review due (ADR 0027). With
-    ``current``, as kmctl's CI action runs it, it is an error (ADR 0056). Each
-    id in ``checked.against`` that is not a concept in the bundle is a
-    warning too: ``checked`` records the ack and decides nothing, so a stale
-    id is drift, like a summary behind its concepts.
+    reason to cut, not to fail CI. Nothing checks that the summary is
+    current: the agent updates it when a change makes it wrong (ADR 0069).
     """
     path = root / SUMMARY
     if not path.is_file():
@@ -642,62 +1031,216 @@ def check_summary(root: Path, current: bool = False) -> list[Finding]:
         words = body_words(_read(path))
     except _Unreadable:
         return [Finding("summary", SUMMARY, None, "summary is not UTF-8 text")]
+    if words <= WORD_LIMIT:
+        return []
+    return [
+        Finding(
+            "summary",
+            SUMMARY,
+            None,
+            f"body has {words} words, over the limit of {WORD_LIMIT}; "
+            "cut it, and link down to the concepts for the detail",
+            "warning",
+        )
+    ]
+
+
+def _fork_of(root: Path, base: str, why: str) -> str:
+    """``git merge-base HEAD base``, refusing when there is none.
+
+    Raises
+    ------
+    ValueError
+        When git finds no commit where HEAD split from ``base``, as in a
+        shallow clone; ``why`` says what kmctl then cannot tell.
+    """
+    fork = _fork(root, base)
+    if fork is None:
+        raise ValueError(
+            f"git finds no commit where HEAD split from {base!r}, so it cannot "
+            f"tell {why}; fetch the base and full history "
+            "(git fetch --unshallow origin, or git fetch origin main for "
+            "origin/main) or pass a base HEAD shares history with"
+        )
+    return fork
+
+
+def decision_words(text: str) -> int:
+    """How many words count toward a decision's length in ``text``, the record.
+
+    Words outside the front matter count, up to the first ``## Supersedes``,
+    ``## Corrections`` or ``## Correction`` heading, without HTML comments.
+
+    Raises
+    ------
+    BadFrontMatter
+        When the front matter does not parse.
+    """
+    _, body = split_front_matter(text.replace("\r\n", "\n"))
+    body = body.removeprefix("\n---")
+    later = _LATER.search(body)
+    if later is not None:
+        body = body[: later.start()]
+    return len(_COMMENT.sub(" ", body).split())
+
+
+def _length_finding(
+    rel: str, line: int | None, what: str, count: int, caps: tuple[int, int], fix: str
+) -> list[Finding]:
+    """A ``decision-length`` warning for ``count`` words of ``what``, or none within the caps."""
+    if count <= caps[0]:
+        return []
+    # Over either cap is a warning, never an error: length alone must not
+    # fail a pull request (the operator, 2026-12-01: "that just creates
+    # additional drag").
+    level: Literal["error", "warning"] = "warning"
+    cap = caps[1] if count > caps[1] else caps[0]
+    return [
+        Finding(
+            "decision-length",
+            rel,
+            line,
+            f"{what} has {count} words, over the {cap}-word cap for a new "
+            f"decision record; {fix}",
+            level,
+        )
+    ]
+
+
+def check_decision_lengths(root: Path, base: str | None = None) -> list[Finding]:
+    """A warning for each decision record a change adds whose body or ``description`` is too long.
+
+    The body may hold ``BODY_CAPS[0]`` words before a warning, and one over
+    ``BODY_CAPS[1]`` names that cap instead; the ``description`` likewise
+    ``DESCRIPTION_CAPS`` (see ``decision_words``). Length is never an error. Only a new record is
+    checked, so an existing one never fails, however it is edited: with
+    ``base``, one whose file was added since ``git merge-base HEAD base``;
+    without, one untracked or added since HEAD; outside git, every record.
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no commit where HEAD split from it.
+    """
+    section = root / ".okf" / "decisions"
+    if not section.is_dir():
+        return []
+    since = (
+        _fork_of(root, base, "which decision records this branch adds")
+        if base is not None
+        else None
+    )
+    added = added_files(root, since)
     findings = []
-    if words > WORD_LIMIT:
-        findings.append(
-            Finding(
-                "summary",
-                SUMMARY,
-                None,
-                f"body has {words} words, over the limit of {WORD_LIMIT}; "
-                "cut it, and link down to the concepts for the detail",
-                "warning",
-            )
+    for record in sorted(section.glob("*.md")):
+        rel = _rel(root, record)
+        if not _RECORD.fullmatch(record.name) or (
+            added is not None and rel not in added
+        ):
+            continue
+        try:
+            text = _read(record)
+            meta, _ = split_front_matter(text)
+            words = decision_words(text)
+        except (_Unreadable, BadFrontMatter):
+            continue  # the index check and the okf validator report these
+        findings += _length_finding(rel, None, "body", words, BODY_CAPS, _CUT)
+        description = field(meta, "description")
+        line = next(
+            (
+                i
+                for i, row in enumerate(text.splitlines(), 1)
+                if row.startswith("description:")
+            ),
+            None,
         )
-    changed = changed_concepts(root)
-    if changed:
-        findings.append(
-            Finding(
-                "summary",
-                SUMMARY,
-                None,
-                f"summary is behind: {summary_reason(changed)}; update it, or run "
-                "kmctl summary ack when it is still right",
-                "error" if current else "warning",
-            )
+        findings += _length_finding(
+            rel,
+            line,
+            "description",
+            len(str(description or "").split()),
+            DESCRIPTION_CAPS,
+            "cut it to one short sentence that states the decision",
         )
-    try:
-        against = field(front_matter(path), "checked.against")
-    except BadFrontMatter:
-        against = None  # the okf validator reports front matter that does not parse
-    for cid in against if isinstance(against, list) else []:
-        if not in_bundle(root, str(cid)):
-            findings.append(
-                Finding(
-                    "summary",
-                    SUMMARY,
-                    None,
-                    f"checked.against names {cid}, which is not a concept in the "
-                    "bundle; remove it from the list",
-                    "warning",
-                )
-            )
     return findings
 
 
-def check_drafts(root: Path) -> list[Finding]:
+def check_unfilled_decisions(root: Path, base: str | None = None) -> list[Finding]:
+    """One error for each decision record, a draft or one a change adds, that is not filled in.
+
+    ``kmctl.accept.unfilled`` says what is missing: an empty section or a
+    ``TODO``, ``TBD`` or ``FIXME`` line. A record is new as for
+    ``check_decision_lengths``; an accepted record that is not new is never
+    checked, so its old text never fails.
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no commit where HEAD split from it.
+    """
+    # Imported here: kmctl.accept imports kmctl.supersede, which imports this module.
+    from kmctl.accept import unfilled
+
+    section = root / ".okf" / "decisions"
+    if not section.is_dir():
+        return []
+    since = (
+        _fork_of(root, base, "which decision records this branch adds")
+        if base is not None
+        else None
+    )
+    added = added_files(root, since)
+    findings = []
+    for record in sorted(section.glob("*.md")):
+        rel = _rel(root, record)
+        if not _RECORD.fullmatch(record.name):
+            continue
+        try:
+            text = _read(record)
+            meta, _ = split_front_matter(text)
+        except (_Unreadable, BadFrontMatter):
+            continue  # the index check and the okf validator report these
+        if field(meta, "status") != DRAFT and added is not None and rel not in added:
+            continue
+        findings += [
+            Finding(
+                "decision-unfilled",
+                rel,
+                None,
+                f"{missing}; fill the record in before it is accepted",
+            )
+            for missing in unfilled(text)
+        ]
+    return findings
+
+
+def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     """One error for each decision record whose ``status`` is draft.
 
     A draft is a choice written down but not yet accepted (ADR 0031). Before
     a pull request is reviewed, its author accepts each draft with
-    ``kmctl decision accept`` or deletes it (ADR 0050). A record whose front
+    ``kmctl accept`` or deletes it (ADR 0050). A record whose front
     matter does not parse is the okf validator's to report.
+
+    With ``base``, only a draft the branch adds fails: one whose file is not
+    in .okf/decisions/ at ``git merge-base HEAD base``. A draft already
+    there never fails, even when the branch edits it (ADR 0072).
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no commit where HEAD split from
+        it, as in a shallow clone; it never falls back to every draft.
     """
+    on_base: set[str] = set()
+    if base is not None:
+        fork = _fork_of(root, base, "which drafts this branch adds")
+        on_base = set(_decision_names(root, fork))
     section = root / ".okf" / "decisions"
     findings = []
     for record in sorted(section.glob("*.md")) if section.is_dir() else []:
         match = _RECORD.fullmatch(record.name)
-        if not match:
+        if not match or record.name in on_base:
             continue
         try:
             text = _read(record)
@@ -719,7 +1262,7 @@ def check_drafts(root: Path) -> list[Finding]:
                 DRAFT,
                 record.relative_to(root).as_posix(),
                 line,
-                "decision is still a draft; accept it with kmctl decision accept "
+                "decision is still a draft; accept it with kmctl accept "
                 f"{int(match.group(1))} once its author says yes, or delete it and "
                 "its index entry",
             )
@@ -727,8 +1270,97 @@ def check_drafts(root: Path) -> list[Finding]:
     return findings
 
 
+#: A link to a decision record in a ``## Supersedes`` bullet: its target in group 1.
+_ADR_LINK = re.compile(r"\[ADR \d+\]\(([^)\s]+)\)")
+#: A ``## Supersedes`` bullet that replaces only a part of a record.
+_PART = re.compile(r"^\s*[-*+]\s+The .+? of \[ADR \d+\]\(")
+
+
+def check_supersedes(root: Path) -> list[Finding]:
+    """An error for each ``## Supersedes`` bullet whose link does not resolve, or whose whole record is not deprecated.
+
+    supersede writes one bullet per record a decision replaces,
+    ``- [ADR N](file): <reason>.``, and sets that record's status to
+    deprecated; a bullet written by hand, or a record restored by hand,
+    can break either half. A part bullet, ``- The <part> of [ADR N](file):
+    <reason>.``, needs only a link that resolves, since the rest of that
+    record may still hold.
+    """
+    section = root / ".okf" / "decisions"
+    if not section.is_dir():
+        return []
+    fix = (
+        "call the supersede tool of kmctl's MCP server with old, new and a "
+        "reason, which deprecates the old record and writes the bullet"
+    )
+    findings = []
+    for record in sorted(section.glob("*.md")):
+        if not _RECORD.fullmatch(record.name):
+            continue
+        try:
+            lines = _read(record).splitlines()
+        except _Unreadable:
+            continue
+        inside, fence = False, False
+        for number, line in enumerate(lines, start=1):
+            if _FENCE.match(line):
+                fence = not fence
+            if fence:
+                continue
+            if line.startswith("## "):
+                inside = line.rstrip() == f"## {SUPERSEDES}"
+                continue
+            if not inside or not _ITEM.match(line):
+                continue
+            rel = _rel(root, record)
+            links = _ADR_LINK.findall(line)
+            if not links:
+                findings.append(
+                    Finding(
+                        "supersedes",
+                        rel,
+                        number,
+                        "this ## Supersedes bullet links no record; write it as "
+                        "- [ADR N](file): <reason>., or " + fix,
+                    )
+                )
+                continue
+            # The first link is the record replaced; the reason may link others.
+            for href in links[:1]:
+                target = (record.parent / unquote(href.split("#")[0])).resolve()
+                if not target.is_file():
+                    findings.append(
+                        Finding(
+                            "supersedes",
+                            rel,
+                            number,
+                            f"this ## Supersedes bullet links {href}, which does "
+                            "not exist; link the record this one replaces",
+                        )
+                    )
+                    continue
+                try:
+                    status = field(front_matter(target), "status")
+                except BadFrontMatter:
+                    continue  # the okf validator reports front matter that does not parse
+                # A part bullet replaces only part of the record, which may still hold.
+                if status != DEPRECATED and not _PART.match(line):
+                    findings.append(
+                        Finding(
+                            "supersedes",
+                            rel,
+                            number,
+                            f"this ## Supersedes bullet links {href}, whose status "
+                            f"is {status or 'none'}, not {DEPRECATED}; {fix}",
+                        )
+                    )
+    return findings
+
+
 def run_checks(
-    root: Path, no_drafts: bool = False, summary_current: bool = False
+    root: Path,
+    no_drafts: bool = False,
+    base: str | None = None,
 ) -> list[Finding]:
     """Run every knowledge check on the repository at ``root``.
 
@@ -737,20 +1369,34 @@ def run_checks(
     root : Path
         The repository root, holding docs/ and .okf/.
     no_drafts : bool
-        Also fail on each decision record that is still a draft.
-    summary_current : bool
-        Fail, not warn, when the summary is behind its concepts.
+        Also fail on each decision record that is still a draft; with
+        ``base``, only on each draft the branch adds (see ``check_drafts``).
+    base : str | None
+        A branch or commit, such as ``origin/main``, whose decision numbers a
+        record it lacks may not take (see ``_check_decisions``), and since
+        whose fork a decision record is new (see ``check_decision_lengths``
+        and ``check_unfilled_decisions``).
 
     Returns
     -------
     list[Finding]
         Every finding, errors, warnings and skipped parts alike, in check order.
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no such commit, or no commit
+        where HEAD split from it.
     """
     return (
         check_docs(root)
-        + check_okf(root)
+        + check_okf(root, base)
         + check_prototypes(root)
-        + check_summary(root, current=summary_current)
+        + check_summary(root)
+        + check_decision_lengths(root, base)
+        + check_unfilled_decisions(root, base)
+        + check_supersedes(root)
         + check_links(root)
-        + (check_drafts(root) if no_drafts else [])
+        + (check_drafts(root, base) if no_drafts else [])
+        + (check_rewrites(root, base) if base is not None else [])
     )

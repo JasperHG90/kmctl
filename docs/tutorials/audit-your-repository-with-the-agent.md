@@ -94,7 +94,7 @@ In CI, a push like this costs nothing.
 
 ### 4. Change a line three pages cover
 
-`kmctl decision candidates` lists the changes since the newest decision
+kmctl's `candidates` code lists the changes since the newest decision
 record. Make it start from the oldest one instead, and commit:
 
 ```
@@ -149,15 +149,15 @@ the pages that still hold, such as ADR 0046.
 
 Everything else sits in the folded **Fixes and evidence** block below: each
 finding's full text, its fix, the claim's `path:line` and the lines that
-contradict it, the `kmctl verify ... --by human:<your id>` command for the
-pages that still hold, and each page the agent compared with the lines it
-read. The agent never runs `kmctl verify` itself. The fix depends on the
-page:
+contradict it, and each page the agent compared with the lines it read. The
+fix depends on the page:
 
 - For the how-to, an edit to the page.
-- For ADR 0047, a stable decision, never an edit to its body: a dated
-  Correction section, a new draft decision that supersedes it, or a change
-  to the code. Here the right fix is to undo the code change.
+- For ADR 0047, a stable decision, never a rewrite of its text: a dated
+  line under `## Corrections`, one line per stale fact, a
+  superseding record (a new draft decision) when the decision itself
+  changed, or a change to the code. Here the right fix is to undo the code
+  change.
 
 ### 7. Check a finding yourself
 

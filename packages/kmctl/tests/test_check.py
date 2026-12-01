@@ -1,11 +1,19 @@
 import json
+import re
+import subprocess
 from pathlib import Path
 
 import pytest
+from fixtures.tools import tool
+from helpers import fill
 from typer.testing import CliRunner, Result
 
 from kmctl import app
+from kmctl.concepts import new_concept
 from kmctl.docs_index import folder_index
+from kmctl.mv import mv as move_concept
+from kmctl.scaffold import scaffold
+from kmctl.supersede import supersede
 
 CONCEPT = (
     '---\ntype: note\ntitle: "{title}"\ndescription: "A note."\n---\n\n# {title}\n'
@@ -483,8 +491,11 @@ def test_decision_check_two_records_with_one_number_fail(tmp_path: Path) -> None
             ".okf/decisions/0001-first.md",
             None,
             (
-                "number 0001 is also the number of 0001-other.md; give one of them "
-                "the next free number, 0003, with kmctl mv"
+                "number 0001 is also the number of 0001-other.md; if this branch "
+                "added this record, move it to the next free number with kmctl's mv "
+                "tool (old decisions/0001-first, new decisions/0003-first); kmctl "
+                "check --base "
+                "origin/main says which record the branch added"
             ),
         ),
         (
@@ -492,8 +503,11 @@ def test_decision_check_two_records_with_one_number_fail(tmp_path: Path) -> None
             ".okf/decisions/0001-other.md",
             None,
             (
-                "number 0001 is also the number of 0001-first.md; give one of them "
-                "the next free number, 0003, with kmctl mv"
+                "number 0001 is also the number of 0001-first.md; if this branch "
+                "added this record, move it to the next free number with kmctl's mv "
+                "tool (old decisions/0001-other, new decisions/0003-other); kmctl "
+                "check --base "
+                "origin/main says which record the branch added"
             ),
         ),
     ]
@@ -640,3 +654,1249 @@ def test_link_check_skips_the_append_only_log(tmp_path: Path) -> None:
     _write(tmp_path, ".okf/decisions/log.md", "# Log\n\n- See [Gone](0099-gone.md).\n")
 
     assert [f for f in _findings(tmp_path) if f["check"] == "link"] == []
+
+
+def _okf_index_repo(root: Path) -> str:
+    """A bundle from kmctl init and the new tool's writer; returns the decisions index it wrote."""
+    scaffold(root)
+    for kind, title in (("decision", "Use a queue"), ("practice", "Measure first")):
+        new_concept(root, kind, title, f"{title}.")
+    fill(root / ".okf/decisions/0002-use-a-queue.md")
+    return (root / ".okf/decisions/index.md").read_text()
+
+
+def test_okf_index_fix_writes_one_entry_per_concept_as_the_new_tool_does(
+    tmp_path: Path,
+) -> None:
+    """--fix rebuilds a wrong section index into what the new tool wrote, and fills an empty one."""
+    written = _okf_index_repo(tmp_path)
+    practices = (tmp_path / ".okf/practices/index.md").read_text()
+    index = tmp_path / ".okf/decisions/index.md"
+    index.write_text("# Decisions\n- [Old wording](0002-use-a-queue.md): stale.\n")
+    (tmp_path / ".okf/practices/index.md").write_text("# Practices\n")
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert index.read_text() == written
+    assert (tmp_path / ".okf/practices/index.md").read_text() == practices
+    assert "fixed .okf/decisions/index.md" in result.stdout
+    assert "fixed .okf/practices/index.md" in result.stdout
+
+
+def test_okf_index_fix_resolves_conflict_markers_in_one_run(tmp_path: Path) -> None:
+    """One --fix turns an index holding git conflict lines back into the generated one."""
+    written = _okf_index_repo(tmp_path)
+    index = tmp_path / ".okf/decisions/index.md"
+    head, entries = written.split("\n", 1)
+    index.write_text(
+        f"{head}\n<<<<<<< HEAD\n{entries}=======\n"
+        "- [ADR 0002: Use a stream](0002-use-a-stream.md): Use a stream.\n"
+        ">>>>>>> main\n"
+    )
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert index.read_text() == written
+
+
+def test_okf_index_second_fix_run_changes_nothing(tmp_path: Path) -> None:
+    """A second --fix writes nothing and prints no fixed line."""
+    _okf_index_repo(tmp_path)
+    index = tmp_path / ".okf/decisions/index.md"
+    index.write_text(index.read_text() + "<<<<<<< HEAD\n=======\n>>>>>>> main\n")
+    assert _check(tmp_path, "--fix").exit_code == 0
+    before = {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")}
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert "fixed" not in result.stdout
+    assert {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")} == before
+
+
+def test_okf_index_check_without_fix_fails_on_a_stale_index(tmp_path: Path) -> None:
+    """Without --fix, an index missing a concept or linking a gone file fails and is left alone."""
+    _okf_index_repo(tmp_path)
+    index = tmp_path / ".okf/decisions/index.md"
+    stale = "# Decisions\n- [ADR 0001](0001-gone.md): removed.\n"
+    index.write_text(stale)
+
+    result = _check(tmp_path)
+
+    assert result.exit_code == 1
+    assert {(f["file"], f["message"]) for f in _findings(tmp_path)} >= {
+        (".okf/decisions/index.md", "entry links 0001-gone.md, which does not exist"),
+        (".okf/decisions/0002-use-a-queue.md", "not listed in .okf/decisions/index.md"),
+    }
+    assert index.read_text() == stale
+
+
+def _deprecated(title: str, body: str, status: str = "deprecated") -> str:
+    """A decision record with ``status`` and ``body`` below its heading."""
+    return (
+        f'---\ntype: decision\ntitle: "{title}"\ndescription: "A choice."\n'
+        f"status: {status}\n---\n\n# {title}\n\n{body}\n"
+    )
+
+
+def _superseded_repo(root: Path) -> Path:
+    """_good_repo with decision 0002 superseded by 0003, 0004 deprecated without the line, and 0005 stable with it."""
+    _good_repo(root)
+    _write(
+        root,
+        ".okf/decisions/0002-old.md",
+        _deprecated(
+            "ADR 0002: Old",
+            "Chose it.\n\n## Correction, 2026-11-30\n\n"
+            "Superseded by [ADR 0003](0003-new.md).",
+        ),
+    )
+    _write(
+        root,
+        ".okf/decisions/0003-new.md",
+        _deprecated("ADR 0003: New", "Supersedes [ADR 0002](0002-old.md).", "stable"),
+    )
+    _write(
+        root,
+        ".okf/decisions/0004-dropped.md",
+        _deprecated("ADR 0004: Dropped", "Nobody uses it."),
+    )
+    _write(
+        root,
+        ".okf/decisions/0005-quoted.md",
+        _deprecated(
+            "ADR 0005: Quoted",
+            "Superseded by [ADR 0003](0003-new.md).",
+            "stable",
+        ),
+    )
+    return root / ".okf/decisions/index.md"
+
+
+def _entry(index: Path, rel: str) -> str:
+    """The one line of ``index`` that links ``rel``."""
+    [line] = [line for line in index.read_text().splitlines() if f"]({rel})" in line]
+    return line
+
+
+def test_superseded_marker_kept_for_a_deprecated_record_with_the_line(
+    tmp_path: Path,
+) -> None:
+    """A deprecated record with the Superseded-by line keeps its marker in the generated entry."""
+    index = _superseded_repo(tmp_path)
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    assert _entry(index, "0002-old.md") == (
+        "- [ADR 0002: Old](0002-old.md): A choice. (superseded by ADR 0003)"
+    )
+
+
+def test_superseded_marker_absent_without_the_line_or_deprecation(
+    tmp_path: Path,
+) -> None:
+    """No marker for a stable record, or a deprecated one without the Superseded-by line."""
+    index = _superseded_repo(tmp_path)
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    for rel in ("0003-new.md", "0004-dropped.md", "0005-quoted.md"):
+        assert "superseded" not in _entry(index, rel), rel
+
+
+def _git(root: Path, *args: str) -> None:
+    """Run git in ``root`` as a fixed author."""
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+
+
+def _record(root: Path, name: str) -> None:
+    """Write decision record ``name`` (such as ``0002-main``) with its title's number."""
+    number, word = name.split("-", 1)
+    title = f"ADR {number}: {word.capitalize()}"
+    _write(root, f".okf/decisions/{name}.md", _decision(title, title))
+
+
+def _clash_repo(root: Path) -> None:
+    """main holds 0001, 0002-main and 0003-main-too; branch topic split at 0001 and adds 0002-branch."""
+    _good_repo(root)
+    _write(root, ".gitattributes", ".okf/*/index.md merge=union\n")
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    _git(root, "branch", "topic")
+    _record(root, "0002-main")
+    _record(root, "0003-main-too")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "main")
+    _git(root, "checkout", "-q", "topic")
+    _record(root, "0002-branch")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "branch")
+
+
+def test_number_clash_with_base_is_reported_before_the_merge(tmp_path: Path) -> None:
+    """--base reports a branch record whose number the base took, naming the exact mv tool call and no kmctl mv."""
+    _clash_repo(tmp_path)
+    assert _check(tmp_path).exit_code == 0  # alone, the branch has no clash
+
+    result = _check(tmp_path, "--base", "main")
+    findings = [
+        (f["check"], f["file"], f["message"])
+        for f in json.loads(_check(tmp_path, "--base", "main", "--json").stdout)
+        if f["level"] == "error"
+    ]
+
+    assert result.exit_code == 1
+    assert findings == [
+        (
+            "decision",
+            ".okf/decisions/0002-branch.md",
+            (
+                "number 0002 is taken on main by 0002-main.md; move this branch's record "
+                "to the next number free on both sides with kmctl's mv tool "
+                "(old decisions/0002-branch, new decisions/0004-branch)"
+            ),
+        )
+    ]
+    assert "kmctl mv" not in json.dumps(findings)
+
+
+def test_number_clash_command_from_base_fixes_the_clash(tmp_path: Path) -> None:
+    """Calling the mv tool the clash finding names makes check --base pass."""
+    _clash_repo(tmp_path)
+
+    moved = tool(
+        "mv",
+        old="decisions/0002-branch",
+        new="decisions/0004-branch",
+        path=str(tmp_path),
+    )
+
+    assert moved["new"] == "decisions/0004-branch"
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_number_clash_after_merge_names_mv_for_the_record_base_lacks(
+    tmp_path: Path,
+) -> None:
+    """After the merge, both same-number findings name the mv for the record the base lacks."""
+    _clash_repo(tmp_path)
+    _git(tmp_path, "merge", "-q", "main", "-m", "merge main")
+    assert _check(tmp_path, "--fix").exit_code == 1
+
+    findings = [
+        (f["file"], f["message"])
+        for f in json.loads(_check(tmp_path, "--base", "main", "--json").stdout)
+        if f["level"] == "error"
+    ]
+
+    command = "kmctl's mv tool (old decisions/0002-branch, new decisions/0004-branch)"
+    assert findings == [
+        (
+            ".okf/decisions/0002-branch.md",
+            (
+                "number 0002 is also the number of 0002-main.md; main lacks this record, "
+                f"so move it to the next number free on both sides with {command}"
+            ),
+        ),
+        (
+            ".okf/decisions/0002-main.md",
+            (
+                "number 0002 is also the number of 0002-branch.md; main lacks "
+                "0002-branch.md, so move that one to the next number free on both sides "
+                f"with {command}"
+            ),
+        ),
+    ]
+
+
+def test_check_base_refuses_a_ref_git_cannot_find(tmp_path: Path) -> None:
+    """--base naming no commit exits 2 with the git fetch that fixes it on stderr."""
+    _clash_repo(tmp_path)
+
+    result = _check(tmp_path, "--base", "origin/nope")
+
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert "origin/nope" in result.stderr
+    assert "git fetch" in result.stderr
+
+
+def _rename_repo(root: Path) -> None:
+    """main holds 0001 and 0002-use-a-queue, then 0003-later; branch topic split before 0003."""
+    _good_repo(root)
+    _record(root, "0002-use-a-queue")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    _git(root, "branch", "topic")
+    _record(root, "0003-later")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "main")
+
+
+def _rename(root: Path, old: str, new: str) -> None:
+    """Rename decision ``old`` to ``new`` with the mv tool's writer and commit it."""
+    move_concept(root, f"decisions/{old}", f"decisions/{new}")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", f"rename {old}")
+
+
+def test_number_clash_not_reported_for_a_slug_rename_with_base(
+    tmp_path: Path,
+) -> None:
+    """A branch that renames a decision but keeps its number does not clash with the base."""
+    _rename_repo(tmp_path)
+    _git(tmp_path, "checkout", "-q", "topic")
+    _rename(tmp_path, "0002-use-a-queue", "0002-use-a-job-queue")
+
+    result = _check(tmp_path, "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _decision_findings(tmp_path) == []
+
+
+def test_number_clash_not_reported_when_base_renamed_a_slug_the_branch_keeps(
+    tmp_path: Path,
+) -> None:
+    """The base renamed a decision the branch still holds under its old name: no clash."""
+    _rename_repo(tmp_path)
+    _rename(tmp_path, "0002-use-a-queue", "0002-use-a-job-queue")
+    _git(tmp_path, "checkout", "-q", "topic")
+
+    result = _check(tmp_path, "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _decision_findings(tmp_path) == []
+
+
+def test_number_clash_with_base_when_both_records_are_new_on_the_branch(
+    tmp_path: Path,
+) -> None:
+    """Two records the base lacks share a number: either one may move, and --base is not suggested again."""
+    _rename_repo(tmp_path)
+    _git(tmp_path, "checkout", "-q", "topic")
+    _record(tmp_path, "0004-one")
+    _record(tmp_path, "0004-two")
+    assert _check(tmp_path, "--fix").exit_code == 1
+
+    findings = [
+        (f["file"], f["message"])
+        for f in json.loads(_check(tmp_path, "--base", "main", "--json").stdout)
+        if f["level"] == "error"
+    ]
+
+    assert findings == [
+        (
+            ".okf/decisions/0004-one.md",
+            (
+                "number 0004 is also the number of 0004-two.md; both records are new "
+                "on this branch, so either one may move to the next number free on "
+                "both sides, this one with kmctl's mv tool (old decisions/0004-one, "
+                "new decisions/0005-one)"
+            ),
+        ),
+        (
+            ".okf/decisions/0004-two.md",
+            (
+                "number 0004 is also the number of 0004-one.md; both records are new "
+                "on this branch, so either one may move to the next number free on "
+                "both sides, this one with kmctl's mv tool (old decisions/0004-two, "
+                "new decisions/0005-two)"
+            ),
+        ),
+    ]
+
+
+# The summary is best-effort: no check says it is behind (ADR 0069) -------------
+
+
+def _summary_repo(root: Path) -> Path:
+    """A git repository set up by kmctl init, committed, then a decision added and committed."""
+    _git(root, "init", "-q", "-b", "main")
+    scaffold(root)
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "init")
+    new_concept(root, "decision", "Use a queue", "One.")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "a concept the summary does not name")
+    return root
+
+
+def _summary_findings(root: Path, *args: str) -> list[dict]:
+    """Every finding of check ``summary`` that ``kmctl check --json`` reports."""
+    result = _check(root, "--json", *args)
+    return [f for f in json.loads(result.stdout) if f["check"] == "summary"]
+
+
+def test_summary_is_not_behind_after_a_committed_concept_change(tmp_path: Path) -> None:
+    root = _summary_repo(tmp_path)
+
+    assert _summary_findings(root) == []
+    assert _check(root, "--strict").exit_code == 0
+
+
+def test_summary_is_not_behind_after_a_working_tree_concept_change(
+    tmp_path: Path,
+) -> None:
+    root = _summary_repo(tmp_path)
+    (decision,) = (root / ".okf/decisions").glob("0002-*.md")
+    decision.write_text(decision.read_text() + "\nAn edit the summary does not see.\n")
+
+    result = _check(root, "--strict")
+
+    assert _summary_findings(root) == []
+    assert result.exit_code == 0, result.stdout
+    assert "behind" not in result.stdout
+
+
+def test_summary_over_500_words_still_warns(tmp_path: Path) -> None:
+    root = _summary_repo(tmp_path)
+    path = root / ".okf/summary.md"
+    text = path.read_text()
+    end = text.index("\n---", 4) + len("\n---\n")
+    path.write_text(text[:end] + "\n# Summary\n\n" + " ".join(["word"] * 499) + "\n")
+
+    findings = _summary_findings(root)
+
+    assert [(f["level"], f["file"]) for f in findings] == [
+        ("warning", ".okf/summary.md")
+    ]
+    assert "501 words" in findings[0]["message"]
+    assert _check(root).exit_code == 0
+    assert _check(root, "--strict").exit_code == 1
+
+
+# A rewritten accepted decision: a warning with --base, never a failure -------
+
+QUEUE = """---
+type: decision
+title: "ADR 0002: Use a queue"
+description: "Jobs go through a queue."
+tags: [decision]
+status: {status}
+---
+
+# ADR 0002: Use a queue
+
+## Context
+
+Jobs pile up at night; [ADR 0001](0001-first.md) keeps the knowledge.
+
+## Decision
+
+We chose a queue over a cron job because jobs arrive at random.
+
+## Consequences
+
+- Workers poll the queue every 5 seconds.
+"""
+QUEUE_FILE = ".okf/decisions/0002-use-a-queue.md"
+
+
+def _accepted_repo(root: Path, status: str = "stable") -> Path:
+    """main holds 0001 and decision 0002 with ``status``; the checkout is branch topic, split from main."""
+    _good_repo(root)
+    _write(root, QUEUE_FILE, QUEUE.format(status=status))
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    _git(root, "checkout", "-q", "-b", "topic")
+    return root / QUEUE_FILE
+
+
+def _rewrite_findings(root: Path) -> list[dict]:
+    """The rewrite findings ``kmctl check --base main --json`` reports for ``root``."""
+    return [
+        f
+        for f in json.loads(_check(root, "--base", "main", "--json").stdout)
+        if f["check"] == "rewrite"
+    ]
+
+
+def test_rewritten_decision_line_warns_names_the_fix_and_passes(
+    tmp_path: Path,
+) -> None:
+    """A changed line of a stable decision is one warning at that line, naming the fix; check still exits 0."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
+
+    result = _check(tmp_path, "--base", "main")
+    [finding] = _rewrite_findings(tmp_path)
+
+    assert result.exit_code == 0, result.output
+    assert finding["level"] == "warning"
+    assert finding["file"] == QUEUE_FILE
+    assert (
+        finding["line"]
+        == record.read_text()
+        .splitlines()
+        .index("- Workers poll the queue every 10 seconds.")
+        + 1
+    )
+    assert "a dated line under `## Corrections`" in finding["message"]
+    assert "one line per stale fact" in finding["message"]
+    assert "superseding record" in finding["message"]
+    assert "supersede tool" in finding["message"]
+    assert "warning  rewrite  .okf/decisions/0002-use-a-queue.md:" in result.stdout
+    assert "all checks passed, 1 warning" in result.stdout
+
+
+def test_rewritten_decision_needs_base(tmp_path: Path) -> None:
+    """Without --base there is nothing to compare with, so no rewrite finding."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
+
+    found = json.loads(_check(tmp_path, "--json").stdout)
+
+    assert [f for f in found if f["check"] == "rewrite"] == []
+
+
+def test_rewritten_decision_silent_for_an_appended_correction(tmp_path: Path) -> None:
+    """A dated Correction section appended to a stable decision is no rewrite."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(
+        record.read_text()
+        + "\n## Correction, 2026-11-30\n\n- Workers poll every 10 seconds, not 5.\n"
+    )
+
+    assert _rewrite_findings(tmp_path) == []
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_rewritten_decision_silent_for_mv_link_rewrites(tmp_path: Path) -> None:
+    """The mv tool rewrites a stable decision's link to the moved concept: no rewrite."""
+    record = _accepted_repo(tmp_path)
+
+    move_concept(tmp_path, "decisions/0001-first", "decisions/0001-keep")
+
+    assert "(0001-keep.md)" in record.read_text()
+    assert _rewrite_findings(tmp_path) == []
+
+
+def test_rewritten_decision_silent_for_supersede(tmp_path: Path) -> None:
+    """The supersede tool deprecates a stable decision and appends its Correction: no rewrite."""
+    record = _accepted_repo(tmp_path)
+    new_concept(tmp_path, "decision", "Use a stream", "Why.")
+
+    supersede(tmp_path, "2", "3", "the new record replaces it")
+
+    assert "status: deprecated" in record.read_text()
+    assert _rewrite_findings(tmp_path) == []
+
+
+def test_rewritten_decision_silent_for_a_draft(tmp_path: Path) -> None:
+    """A draft decision can still change before it is accepted: no rewrite."""
+    record = _accepted_repo(tmp_path, status="draft")
+    record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
+
+    assert _rewrite_findings(tmp_path) == []
+
+
+# The draft check with --base: only the drafts the branch adds fail ----------
+
+STREAM_FILE = ".okf/decisions/0003-use-a-stream.md"
+
+
+def _draft_findings(root: Path, *args: str) -> list[str]:
+    """The files of the draft findings ``kmctl check --no-drafts --json ARGS`` reports."""
+    result = _check(root, "--no-drafts", "--json", *args)
+    return [f["file"] for f in json.loads(result.stdout) if f["check"] == "draft"]
+
+
+def _add_stream_draft(root: Path) -> None:
+    """On the checked-out branch, add draft decision 0003 and commit it."""
+    new_concept(
+        root, "decision", "Use a stream", "Jobs go through a stream.", draft=True
+    )
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "add a draft")
+
+
+def test_added_drafts_fail_and_base_drafts_pass_with_base(tmp_path: Path) -> None:
+    """With --base, the draft the branch adds fails and the base's draft does not."""
+    _accepted_repo(tmp_path, status="draft")
+    _add_stream_draft(tmp_path)
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 1
+    assert _draft_findings(tmp_path, "--base", "main") == [STREAM_FILE]
+
+
+def test_added_drafts_all_fail_without_base(tmp_path: Path) -> None:
+    """Without --base every draft fails, as before."""
+    _accepted_repo(tmp_path, status="draft")
+    _add_stream_draft(tmp_path)
+
+    assert _draft_findings(tmp_path) == [QUEUE_FILE, STREAM_FILE]
+
+
+def test_added_drafts_count_an_uncommitted_new_draft(tmp_path: Path) -> None:
+    """A draft written but not yet committed is the branch's too."""
+    _accepted_repo(tmp_path, status="draft")
+    _add_stream_draft(tmp_path)
+    _git(tmp_path, "reset", "-q", "--soft", "HEAD~1")
+
+    assert _draft_findings(tmp_path, "--base", "main") == [STREAM_FILE]
+
+
+def test_draft_base_body_edit_does_not_fail(tmp_path: Path) -> None:
+    """A branch that edits the body of a draft already on the base does not fail on it."""
+    record = _accepted_repo(tmp_path, status="draft")
+    record.write_text(record.read_text().replace("5 seconds", "10 seconds"))
+    _git(tmp_path, "commit", "-qam", "edit the base draft")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _draft_findings(tmp_path, "--base", "main") == []
+
+
+def test_draft_base_refuses_when_git_cannot_compare(tmp_path: Path) -> None:
+    """A base that shares no history with HEAD is refused with the fix, never checked as every draft."""
+    _accepted_repo(tmp_path, status="draft")
+    _git(tmp_path, "checkout", "-q", "--orphan", "lone")
+    _git(tmp_path, "commit", "-q", "-m", "no shared history")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert "where HEAD split from 'main'" in result.stderr
+    assert "git fetch" in result.stderr
+
+
+def _origin_main(root: Path) -> None:
+    """Point origin/main at main, as a pull request's checkout has it."""
+    _git(root, "update-ref", "refs/remotes/origin/main", "main")
+
+
+def test_base_draft_never_blocks_an_unrelated_branch(tmp_path: Path) -> None:
+    """main holds a draft; a branch that changes only other files passes the draft check."""
+    _accepted_repo(tmp_path, status="draft")
+    _origin_main(tmp_path)
+    _write(tmp_path, "docs/how-to/install.md", "# Install\n\nRun it.\n")
+    _git(tmp_path, "commit", "-qam", "unrelated")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "origin/main")
+
+    assert result.exit_code == 0, result.output
+    assert _draft_findings(tmp_path, "--base", "origin/main") == []
+
+
+def test_base_draft_never_blocks_an_mv_link_rewrite(tmp_path: Path) -> None:
+    """The mv tool on a concept the base draft links to rewrites that link; the draft still passes."""
+    record = _accepted_repo(tmp_path, status="draft")
+    _origin_main(tmp_path)
+    move_concept(tmp_path, "decisions/0001-first", "decisions/0001-keep")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "mv")
+    assert "(0001-keep.md)" in record.read_text()
+
+    result = _check(tmp_path, "--no-drafts", "--base", "origin/main")
+
+    assert result.exit_code == 0, result.output
+    assert _draft_findings(tmp_path, "--base", "origin/main") == []
+
+
+# Decision length: caps on the records a change adds -------------------------
+
+LONG_FILE = ".okf/decisions/0002-use-a-queue.md"
+NEW_FILE = ".okf/decisions/0003-use-a-stream.md"
+CUT = (
+    "cut it to the shape: Context in three sentences, one 'We chose X over Y "
+    "because Z' sentence and an optional 'Also rejected' line, three "
+    "Consequences; move detail to a prototype or the pull request"
+)
+
+
+def _words(n: int, word: str = "word") -> str:
+    """``n`` words, ten to a line."""
+    return "\n".join(" ".join([word] * 10) for _ in range(n // 10)) + (
+        "\n" + " ".join([word] * (n % 10)) if n % 10 else ""
+    )
+
+
+def _sized(
+    title: str, body_words: int, description_words: int = 5, extra: str = ""
+) -> str:
+    """A stable decision whose body, from its heading on, holds ``body_words`` words, then ``extra``."""
+    heading = f"# {title}"
+    # The three "## Name" headings and the one word in Decision and Consequences.
+    padding = body_words - len(heading.split()) - 8
+    return (
+        f'---\ntype: decision\ntitle: "{title}"\n'
+        f'description: "{_words(description_words, "why").replace(chr(10), " ")}"\n'
+        "status: stable\n---\n\n"
+        f"{heading}\n\n## Context\n\n{_words(padding)}\n\n## Decision\n\nchosen\n\n"
+        f"## Consequences\n\nsome\n{extra}"
+    )
+
+
+def _length_repo(root: Path) -> Path:
+    """main holds 0001 and a 900-word accepted decision 0002; the checkout is branch topic, split from main."""
+    _good_repo(root)
+    _write(root, LONG_FILE, _sized("ADR 0002: Use a queue", 900))
+    fixed = _check(root, "--fix")
+    # Outside git every record is new, so 0002 warns; length never fails.
+    assert fixed.exit_code == 0, fixed.output
+    assert f"warning  decision-length  {LONG_FILE}" in fixed.output
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    _git(root, "checkout", "-q", "-b", "topic")
+    return root / LONG_FILE
+
+
+def _add_record(
+    root: Path, body_words: int, description_words: int = 5, extra: str = ""
+) -> Path:
+    """Write decision 0003 with the given sizes and index it; nothing is committed."""
+    _write(
+        root,
+        NEW_FILE,
+        _sized("ADR 0003: Use a stream", body_words, description_words, extra),
+    )
+    assert _check(root, "--fix").exit_code in (0, 1)
+    return root / NEW_FILE
+
+
+def _length_findings(root: Path, *args: str) -> list[dict]:
+    """The decision-length findings ``kmctl check --json ARGS`` reports for ``root``."""
+    result = _check(root, "--json", *args)
+    assert result.exit_code in (0, 1), result.output
+    return [f for f in json.loads(result.stdout) if f["check"] == "decision-length"]
+
+
+def _commit(root: Path, message: str = "change") -> None:
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", message)
+
+
+def test_decision_length_new_record_over_400_body_words_warns(tmp_path: Path) -> None:
+    """A new 450-word record warns without failing, and the message names the count, the 400-word cap and the fix."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+    _commit(tmp_path)
+
+    result = _check(tmp_path, "--base", "main")
+    [finding] = _length_findings(tmp_path, "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _check(tmp_path, "--base", "main", "--strict").exit_code == 1
+    assert finding["level"] == "warning"
+    assert finding["file"] == NEW_FILE
+    assert finding["message"] == (
+        f"body has 450 words, over the 400-word cap for a new decision record; {CUT}"
+    )
+
+
+def test_decision_length_new_record_over_200_body_words_warns(tmp_path: Path) -> None:
+    """A new 250-word record is a warning, and check still passes."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 250)
+    _commit(tmp_path)
+
+    result = _check(tmp_path, "--base", "main")
+    [finding] = _length_findings(tmp_path, "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert finding["level"] == "warning"
+    assert finding["message"] == (
+        f"body has 250 words, over the 200-word cap for a new decision record; {CUT}"
+    )
+
+
+def test_decision_length_new_record_within_the_caps_passes(tmp_path: Path) -> None:
+    """200 body words and a 25-word description are within the caps."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 200, description_words=25)
+    _commit(tmp_path)
+
+    assert _length_findings(tmp_path, "--base", "main") == []
+
+
+@pytest.mark.parametrize(("words", "cap"), [(45, 40), (30, 25)])
+def test_decision_length_new_record_long_description(
+    tmp_path: Path, words: int, cap: int
+) -> None:
+    """A new record's 45-word and 30-word descriptions both warn, at the description's line, naming the cap they pass."""
+    _length_repo(tmp_path)
+    record = _add_record(tmp_path, 100, description_words=words)
+    _commit(tmp_path)
+
+    [finding] = _length_findings(tmp_path, "--base", "main")
+
+    assert finding["level"] == "warning"
+    assert (
+        finding["line"]
+        == record.read_text()
+        .splitlines()
+        .index(
+            next(
+                r
+                for r in record.read_text().splitlines()
+                if r.startswith("description:")
+            )
+        )
+        + 1
+    )
+    assert finding["message"] == (
+        f"description has {words} words, over the {cap}-word cap for a new "
+        "decision record; cut it to one short sentence that states the decision"
+    )
+
+
+def _supersede(root: Path) -> None:
+    """Supersede 0002 with a short new decision 0003, through kmctl's library."""
+    new_concept(root, "decision", "Use a stream", "Why.")
+    supersede(root, "2", "3", "the new record replaces it")
+
+
+@pytest.mark.parametrize(
+    "edit",
+    ["accept", "supersede", "correction", "body", "description"],
+)
+def test_decision_length_existing_record_edits_never_count(
+    tmp_path: Path, edit: str
+) -> None:
+    """A 900-word record already on the base gets no length finding, whatever the branch does to it."""
+    record = _length_repo(tmp_path)
+    if edit == "accept":
+        record.write_text(record.read_text().replace("status: stable", "status: draft"))
+        _git(tmp_path, "commit", "-qam", "draft on base")
+        _git(tmp_path, "branch", "-f", "main")
+        accepted = CliRunner().invoke(
+            app, ["accept", "2", "--by", "human:ada", "--path", str(tmp_path)]
+        )
+        assert accepted.exit_code == 0, accepted.output
+    elif edit == "supersede":
+        _supersede(tmp_path)
+    elif edit == "correction":
+        record.write_text(
+            record.read_text() + "\n## Corrections\n\n- 2026-11-30: a fact.\n"
+        )
+    elif edit == "body":
+        record.write_text(record.read_text() + "\n" + _words(300) + "\n")
+    else:
+        record.write_text(
+            record.read_text().replace(
+                'description: "', f'description: "{_words(50, "more")} '
+            )
+        )
+    _commit(tmp_path, edit)
+
+    assert [f["file"] for f in _length_findings(tmp_path, "--base", "main")] == []
+    assert [f["file"] for f in _length_findings(tmp_path)] == []
+
+
+def test_decision_length_existing_record_beside_a_new_long_one(tmp_path: Path) -> None:
+    """The plan's outcome: a branch adds a 450-word record and accepts, supersedes and edits the old one; one warning, on the new record."""
+    record = _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+    record.write_text(
+        record.read_text()
+        + "\n"
+        + _words(100)
+        + "\n\n## Corrections\n\n- 2026-11-30: a fact.\n"
+    )
+    _commit(tmp_path)
+
+    findings = _length_findings(tmp_path, "--base", "main")
+
+    assert [(f["level"], f["file"]) for f in findings] == [("warning", NEW_FILE)]
+    _git(tmp_path, "checkout", "-q", "main")
+    assert _length_findings(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("extra", "words"),
+    [
+        ("\n## Corrections\n\n" + "- 2026-11-30: " + _words(300) + "\n", 150),
+        ("\n## Correction, 2026-11-30\n\n" + _words(300) + "\n", 150),
+        ("\n## Supersedes\n\n- [ADR 0001](0001-first.md): " + _words(300) + "\n", 150),
+        ("\n<!-- " + _words(300) + " -->\n", 150),
+        ("\nAlso rejected: " + _words(98) + "\n", 250),
+        ("\n## Amended\n\n" + _words(98) + "\n", 250),
+    ],
+    ids=[
+        "corrections",
+        "old-correction",
+        "supersedes",
+        "comment",
+        "also-rejected",
+        "amended",
+    ],
+)
+def test_decision_length_counting(tmp_path: Path, extra: str, words: int) -> None:
+    """Corrections, Supersedes and HTML comments do not count; an Also rejected line and an Amended section do."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 150, extra=extra)
+    _commit(tmp_path)
+
+    findings = _length_findings(tmp_path, "--base", "main")
+
+    if words <= 200:
+        assert findings == []
+    else:
+        [finding] = findings
+        assert finding["message"].startswith(f"body has {words} words"), finding
+
+
+def test_decision_length_without_base_untracked_record_warns(tmp_path: Path) -> None:
+    """Without --base, an untracked long record is new: it warns, and fails only with --strict."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+
+    [finding] = _length_findings(tmp_path)
+
+    assert (finding["level"], finding["file"]) == ("warning", NEW_FILE)
+    assert _check(tmp_path).exit_code == 0
+    assert _check(tmp_path, "--strict").exit_code == 1
+
+
+def test_decision_length_without_base_staged_record_warns(tmp_path: Path) -> None:
+    """Without --base, a long record staged but not committed is new."""
+    _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+    _git(tmp_path, "add", "-A")
+
+    assert [(f["level"], f["file"]) for f in _length_findings(tmp_path)] == [
+        ("warning", NEW_FILE)
+    ]
+
+
+def test_decision_length_without_base_committed_record_is_existing(
+    tmp_path: Path,
+) -> None:
+    """Without --base, a committed long record gives nothing, edited or not."""
+    record = _length_repo(tmp_path)
+    _add_record(tmp_path, 450)
+    _commit(tmp_path)
+
+    assert _length_findings(tmp_path) == []
+    record.write_text(record.read_text() + "\n" + _words(100) + "\n")
+    (tmp_path / NEW_FILE).write_text(
+        (tmp_path / NEW_FILE).read_text() + "\n" + _words(100) + "\n"
+    )
+    assert _length_findings(tmp_path) == []
+
+
+def test_decision_length_without_base_a_rename_is_not_new(tmp_path: Path) -> None:
+    """The mv tool on a committed long record, staged, does not make it new."""
+    _length_repo(tmp_path)
+    move_concept(tmp_path, "decisions/0002-use-a-queue", "decisions/0002-keep")
+    _git(tmp_path, "add", "-A")
+
+    assert _length_findings(tmp_path) == []
+    assert _length_findings(tmp_path, "--base", "main") == []
+
+
+def test_decision_length_without_base_outside_git_every_record_counts(
+    tmp_path: Path,
+) -> None:
+    """Outside a git repository every record is new."""
+    _good_repo(tmp_path)
+    _write(tmp_path, LONG_FILE, _sized("ADR 0002: Use a queue", 450))
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    assert [(f["level"], f["file"]) for f in _length_findings(tmp_path)] == [
+        ("warning", LONG_FILE)
+    ]
+
+
+def test_decision_length_base_refuses_when_git_cannot_compare(tmp_path: Path) -> None:
+    """A base HEAD shares no history with is refused with the fix, never read as every record new."""
+    _length_repo(tmp_path)
+    _git(tmp_path, "checkout", "-q", "--orphan", "lone")
+    _git(tmp_path, "commit", "-q", "-m", "no shared history")
+
+    result = _check(tmp_path, "--base", "main")
+
+    assert result.exit_code == 2
+    assert "which decision records this branch adds" in result.stderr
+    assert "git fetch" in result.stderr
+
+
+# Corrections: one section of dated lines; old dated headings still pass ----
+
+
+def test_corrections_section_old_dated_headings_pass_check(tmp_path: Path) -> None:
+    """A record that ends in old dated Correction headings, and a new one with Supersedes and Corrections, pass kmctl check."""
+    _length_repo(tmp_path)
+    _add_record(
+        tmp_path,
+        100,
+        extra="\n## Supersedes\n\n- [ADR 0001](0001-first.md): why.\n\n"
+        "## Corrections\n\n- 2026-11-30: a fact.\n",
+    )
+    record = tmp_path / LONG_FILE
+    record.write_text(
+        record.read_text()
+        + "\n## Correction, 2026-10-16\n\nA fact.\n\n## Correction, 2026-11-01\n\nAnother.\n"
+    )
+    # check supersedes holds the replaced record to status deprecated.
+    first = tmp_path / ".okf/decisions/0001-first.md"
+    first.write_text(
+        first.read_text().replace(
+            'description: "A note."', 'description: "A note."\nstatus: deprecated'
+        )
+    )
+    _commit(tmp_path)
+
+    result = _check(tmp_path, "--base", "main", "--strict")
+
+    assert result.exit_code == 0, result.output
+
+
+def test_corrections_section_words_never_count_toward_a_cap(tmp_path: Path) -> None:
+    """A new record of 190 words keeps no finding with 400 more words under Supersedes and Corrections."""
+    _length_repo(tmp_path)
+    _add_record(
+        tmp_path,
+        190,
+        extra="\n## Supersedes\n\n- [ADR 0001](0001-first.md): "
+        + _words(200)
+        + "\n\n## Corrections\n\n- 2026-11-30: "
+        + _words(200)
+        + "\n",
+    )
+    _commit(tmp_path)
+
+    assert _length_findings(tmp_path, "--base", "main") == []
+
+
+# check supersedes: each ## Supersedes bullet links a deprecated record ------------
+
+
+def _supersedes_repo(root: Path, status: str, bullet: str) -> None:
+    """A good repository whose decision 0002 lists ``bullet`` under ## Supersedes and 0001 has ``status``."""
+    _good_repo(root)
+    _write(
+        root,
+        ".okf/decisions/0001-first.md",
+        CONCEPT.format(title="ADR 0001").replace(
+            'description: "A note."', f'description: "A note."\nstatus: {status}'
+        ),
+    )
+    _write(
+        root,
+        ".okf/decisions/0002-second.md",
+        CONCEPT.format(title="ADR 0002") + f"\n## Supersedes\n\n{bullet}\n",
+    )
+    _write(
+        root,
+        ".okf/decisions/index.md",
+        "# Decisions\n\n- [ADR 0001](0001-first.md): the first.\n"
+        "- [ADR 0002](0002-second.md): the second.\n",
+    )
+
+
+def _supersedes_findings(root: Path) -> list[tuple[str, int, str]]:
+    return [
+        (f["file"], f["line"], f["message"])
+        for f in _findings(root)
+        if f["check"] == "supersedes"
+    ]
+
+
+def test_supersedes_section_passes_a_deprecated_record(tmp_path: Path) -> None:
+    """A deprecated record passes; a second link, in the reason, is not the record replaced."""
+    _supersedes_repo(
+        tmp_path,
+        "deprecated",
+        "- The draft check of [ADR 0001](0001-first.md): [ADR 0002](0002-second.md) says why.",
+    )
+
+    assert _supersedes_findings(tmp_path) == []
+
+
+def test_supersedes_section_fails_a_record_that_is_not_deprecated(
+    tmp_path: Path,
+) -> None:
+    _supersedes_repo(tmp_path, "stable", "- [ADR 0001](0001-first.md): why.")
+
+    [(file, line, message)] = _supersedes_findings(tmp_path)
+    result = _check(tmp_path)
+
+    assert result.exit_code == 1
+    assert file == ".okf/decisions/0002-second.md" and line == 11
+    assert "not deprecated" in message and "supersede tool" in message
+
+
+def test_supersedes_section_fails_a_link_that_does_not_resolve(tmp_path: Path) -> None:
+    _supersedes_repo(tmp_path, "deprecated", "- [ADR 0009](0009-gone.md): why.")
+
+    [(_, _, message)] = _supersedes_findings(tmp_path)
+
+    assert "0009-gone.md, which does not exist" in message
+    assert _check(tmp_path).exit_code == 1
+
+
+def test_supersedes_section_fails_a_bullet_with_no_record(tmp_path: Path) -> None:
+    _supersedes_repo(tmp_path, "deprecated", "- ADR 0001, because why.")
+
+    [(_, _, message)] = _supersedes_findings(tmp_path)
+
+    assert "links no record" in message
+
+
+#: The epic's records, which list what they supersede only in ## Supersedes.
+NORMALIZED = range(66, 73)
+DECISIONS = Path(__file__).resolve().parents[3] / ".okf" / "decisions"
+
+
+#: One ## Supersedes bullet: a record, or a part of one, then the reason.
+BULLET = re.compile(r"- (?:The .+ of )?\[ADR \d{4}\]\(\d{4}-[a-z0-9-]+\.md\): \S.*\.")
+_SECTION = re.compile(r"^## Supersedes\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+
+
+@pytest.mark.parametrize("number", NORMALIZED, ids=lambda n: f"{n:04d}")
+def test_supersedes_section_only_in_adrs_0066_to_0072(number: int) -> None:
+    """Outside its ## Supersedes section the record never says supersedes; each bullet in it has the one form."""
+    [path] = DECISIONS.glob(f"{number:04d}-*.md")
+    body = path.read_text().split("\n---\n", 1)[1]
+
+    assert "supersedes" not in _SECTION.sub("", body).lower(), path.name
+    for section in _SECTION.findall(body):
+        bullets = [x for x in section.splitlines() if x.strip()]
+        assert bullets, path.name
+        for bullet in bullets:
+            assert BULLET.fullmatch(bullet), bullet
+
+
+def test_supersedes_section_part_bullet_needs_only_a_resolving_link(
+    tmp_path: Path,
+) -> None:
+    """A part bullet's record may stay stable; a broken part link still fails."""
+    _supersedes_repo(
+        tmp_path, "stable", "- The draft check of [ADR 0001](0001-first.md): why."
+    )
+    assert _supersedes_findings(tmp_path) == []
+
+    _supersedes_repo(
+        tmp_path, "stable", "- The draft check of [ADR 0009](0009-gone.md): why."
+    )
+    [(_, _, message)] = _supersedes_findings(tmp_path)
+    assert "does not exist" in message
+
+
+def test_supersedes_section_adr_0072_part_line_in_adr_0050() -> None:
+    """ADR 0072 replaces only ADR 0050's draft check: 0050, deprecated by 0068, names that once, as the dated part line."""
+    [old] = DECISIONS.glob("0050-*.md")
+    [new] = DECISIONS.glob("0072-*.md")
+    text = old.read_text()
+
+    assert "status: deprecated" in text
+    assert (
+        f"- 2026-11-30: the draft check is superseded by [ADR 0072]({new.name})."
+        in text
+    )
+    assert text.count(f"]({new.name})") == 1
+    assert f"- The draft check of [ADR 0050]({old.name}): " in new.read_text()
+
+
+# decision-unfilled: a draft or a record a change adds must be filled in --------
+
+STREAM = QUEUE.replace("0002", "0003").replace("queue", "stream")
+
+
+def _unfilled_findings(root: Path, *args: str) -> list[tuple[str, str]]:
+    """The file and message of each decision-unfilled finding ``kmctl check --json ARGS`` reports."""
+    result = _check(root, "--json", *args)
+    assert result.exit_code in (0, 1), result.output
+    return [
+        (f["file"], f["message"])
+        for f in json.loads(result.stdout)
+        if f["check"] == "decision-unfilled" and f["level"] == "error"
+    ]
+
+
+def test_unfilled_draft_fails_check_with_and_without_base(tmp_path: Path) -> None:
+    """A draft on the base with a TODO and an empty section fails, whether or not the branch adds it."""
+    record = _accepted_repo(tmp_path, status="draft")
+    text = record.read_text().replace("every 5 seconds.", "every TODO seconds.")
+    record.write_text(re.sub(r"(## Decision\n)\n.*?\n", r"\1", text, flags=re.DOTALL))
+    _commit(tmp_path, "unfill the draft")
+    line = (
+        record.read_text()
+        .split("\n")
+        .index("- Workers poll the queue every TODO seconds.")
+        + 1
+    )
+
+    for args in ((), ("--base", "main")):
+        assert _check(tmp_path, *args).exit_code == 1
+        assert _unfilled_findings(tmp_path, *args) == [
+            (
+                QUEUE_FILE,
+                "## Decision is empty; fill the record in before it is accepted",
+            ),
+            (
+                QUEUE_FILE,
+                (
+                    f"line {line} holds TODO: - Workers poll the queue every TODO "
+                    "seconds.; fill the record in before it is accepted"
+                ),
+            ),
+        ]
+
+
+def test_unfilled_record_a_change_adds_fails_with_base(tmp_path: Path) -> None:
+    """A stable record the branch adds with an empty Consequences fails; one that is filled passes."""
+    _accepted_repo(tmp_path)
+    _write(
+        tmp_path,
+        NEW_FILE,
+        re.sub(
+            r"(## Consequences\n)\n.*",
+            r"\1",
+            STREAM.format(status="stable"),
+            flags=re.DOTALL,
+        ),
+    )
+    assert _check(tmp_path, "--fix").exit_code == 1
+    _commit(tmp_path, "add a record")
+
+    assert _unfilled_findings(tmp_path, "--base", "main") == [
+        (NEW_FILE, "## Consequences is empty; fill the record in before it is accepted")
+    ]
+    (tmp_path / NEW_FILE).write_text(STREAM.format(status="stable"))
+    _commit(tmp_path, "fill it in")
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_unfilled_accepted_record_a_change_does_not_add_passes(tmp_path: Path) -> None:
+    """An accepted record already on the base never fails on its text, even with a TODO."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(record.read_text().replace("every 5 seconds.", "TODO."))
+    _commit(tmp_path, "edit an accepted record")
+
+    assert _unfilled_findings(tmp_path, "--base", "main") == []
+    assert _unfilled_findings(tmp_path) == []
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_unfilled_every_record_in_this_repository_is_filled() -> None:
+    """Each decision record on main passes, so the check never fails an upgrade here."""
+    from kmctl.accept import unfilled
+
+    records = sorted(DECISIONS.glob("[0-9]*.md"))
+
+    assert len(records) >= 75
+    assert {
+        r.name: unfilled(r.read_text()) for r in records if unfilled(r.read_text())
+    } == {}

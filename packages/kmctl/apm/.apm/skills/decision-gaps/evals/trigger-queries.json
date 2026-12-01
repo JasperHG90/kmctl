@@ -12,7 +12,7 @@
  {"query": "mark decision 0016 superseded by 0020 and link them both ways", "should_trigger": false},
  {"query": "does ADR 0043 still match what the code does? the kmaudit CLI was slimmed down last week", "should_trigger": false},
  {"query": "generate release notes for v0.14.0 from the merges since v0.13.0", "should_trigger": false},
- {"query": "what does kmctl decision candidates print with --json? I want to pipe it into a script", "should_trigger": false},
+ {"query": "what does the candidates tool of kmctl's MCP server return? I want to feed its JSON into a script", "should_trigger": false},
  {"query": "summarise what changed in the repo this week for the standup, one line per merged PR", "should_trigger": false},
  {"query": "audit the .okf bundle for drift: architecture pages that no longer match the code and decisions that a later decision overtook", "should_trigger": false}
 ]

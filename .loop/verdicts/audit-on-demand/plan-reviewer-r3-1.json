@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "A refusal left the required audit check skipped, which counts as passing. The plan now has the audit job run on !cancelled() with a first step that fails unless needs.previous.result is success. It drops the pull_request same-repository job condition, makes the starter fail when AUDIT_API_KEY is missing, and runs publish only after a successful previous job. O3 and row r11 test this.",
+      "anchor": ".loop/plans/audit-on-demand/README.md (Intent, \"A refusal turns the check red\"; O3)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r11"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "c386b3739107c0a857359df8fa91933537a3af857eac2919603e5dcc1e396fe5"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T19:28:18+00:00",
+  "checklist": null
+}

@@ -2,7 +2,7 @@ name: CI
 
 on:
   # ready_for_review: marking a pull request ready reruns the knowledge job,
-  # which then fails on a draft decision (ADR 0050).
+  # which then fails on a draft decision the pull request adds (ADR 0072).
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
@@ -41,6 +41,29 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./
+
+  # A Commit suggestion on each draft decision a pull request adds, so its
+  # author accepts it from the pull request page (ADR 0072). It runs beside
+  # the other jobs, not after them, so the suggestion is up before a ready
+  # pull request's knowledge check fails on the draft. A fork's pull request
+  # gets a read-only token: the action prints a notice and posts nothing.
+  # uses: ./ runs this pull request's own action, as the knowledge job does;
+  # a repository that uses the published action runs none of its pull
+  # request's code here.
+  suggest:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./
+        with:
+          mode: suggest
 
   # The default tier of each test directory, one job each, so a red run says
   # which broke and one can be rerun alone. The integration tier reaches

@@ -32,7 +32,6 @@ harnesses:
   choices:
     Claude Code: claude
     Antigravity: antigravity
-    OpenCode (2.x): opencode
   default: [claude]
   validator: "{% if not harnesses %}Pick at least one harness.{% endif %}"
 
@@ -42,8 +41,8 @@ adversarial_review:
     Add the adversarial-reviews rule to AGENTS.md, which has the agent hand
     each finished task to a separate reviewer before calling it done, and,
     for Claude Code, the adversarial-reviewer agent from jasperhg90/skills
-    in apm.yml. Antigravity and OpenCode have no agent APM can install, so
-    there the rule uses a general sub-agent.
+    in apm.yml. Antigravity has no agent APM can install, so there the rule
+    uses a general sub-agent.
   default: true
 
 pr_audit:
@@ -79,14 +78,13 @@ audit_base_url:
 kmctl_ref:
   type: str
   help: >-
-    The kmctl release to pin, a tag such as v0.4.0 (v0.4.0 or later: the first
-    release with `kmctl plugin patch`; v0.5.1 or later with OpenCode, the
-    first release that supports it). It is the ref of kmctl's package in
+    The kmctl release to pin, a tag such as v0.4.0 (v0.4.0 or later: the
+    first release kmctl's package installs from with APM). It is the ref of kmctl's package in
     apm.yml, the kmctl CLI the justfile runs, and the knowledge checks in CI,
     so the three always match. The default is the release this template
     comes from.
   default: v0.18.0
-  validator: "{% if not (kmctl_ref | regex_search('^v[0-9]+[.][0-9]+[.][0-9]+((a|b|rc)[0-9]+)?$')) %}Pin a release tag such as v0.4.0 or v0.6.0rc1, not a branch: a branch lets the CLI, the package and CI drift apart.{% elif 'opencode' in harnesses and (kmctl_ref[1:].split('.') | map('int') | list) < [0, 5, 1] %}OpenCode needs kmctl v0.5.1 or later, the first release that supports it; pin v0.5.1 or a later tag, not {{ kmctl_ref }}.{% endif %}"
+  validator: "{% if not (kmctl_ref | regex_search('^v[0-9]+[.][0-9]+[.][0-9]+((a|b|rc)[0-9]+)?$')) %}Pin a release tag such as v0.4.0 or v0.6.0rc1, not a branch: a branch lets the CLI, the package and CI drift apart.{% endif %}"
 
 apm_version:
   type: str

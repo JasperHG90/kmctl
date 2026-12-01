@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -338,12 +339,14 @@ def test_system_prompt_names_the_repo_and_no_shell(repo: Path, tmp_path: Path) -
     assert "Report only" in rec.instructions
 
 
-def test_prompt_names_draft_verify_and_summary_ack() -> None:
+def test_prompt_names_draft_and_no_kmctl_verify_or_summary_ack() -> None:
+    """The summary is best-effort (ADR 0069), so no fix ends with an ack."""
     text = agent.PROMPT.read_text()
 
-    assert "kmctl new decision --draft" in text
-    assert re.search(r"kmctl verify ID .*--by human:", text, re.DOTALL)
-    assert "kmctl summary ack" in text
+    assert "the `new` tool of kmctl's MCP server, with `draft` set" in text
+    assert "kmctl new" not in text
+    assert "kmctl verify" not in text
+    assert "summary ack" not in text
 
 
 def test_script_declares_the_tracing_dependencies() -> None:
@@ -841,8 +844,7 @@ def test_render_is_compact_on_a_live_report() -> None:
         assert finding.fix not in visible
         for cite in finding.contradicted_by:
             assert f"`{cite}`" in folded and cite not in visible
-    assert "kmctl verify .okf/decisions/0025-" in folded
-    assert "kmctl verify" not in visible.replace("see `kmctl verify` below", "")
+    assert "kmctl verify" not in markdown
 
 
 def test_render_names_pages_short() -> None:
@@ -916,7 +918,7 @@ def test_render_short_names_keep_abbreviations_and_folders() -> None:
 
 
 def test_render_empty_and_all_hold_reports() -> None:
-    """An empty report has no holds line or verify command; an all-hold one names them all."""
+    """An empty report has no holds line; an all-hold one names them all and offers no kmctl verify."""
     empty = agent.render(
         agent.Report(summary="Nothing in scope.", checked=[], findings=[])
     )
@@ -934,10 +936,7 @@ def test_render_empty_and_all_hold_reports() -> None:
     )
     assert held.startswith("**All 2 pages hold**\n")
     assert "Still hold: ADR 0001, b." in held
-    assert (
-        "kmctl verify .okf/decisions/0001-a.md docs/how-to/b.md --by human:<you>"
-        in held
-    )
+    assert "kmctl verify" not in held
     assert "\n\n\n" not in held
 
 
@@ -1659,6 +1658,124 @@ def test_previous_refuses_what_it_must_not_audit(
     assert all(c[:2] == ["pr", "view"] for c in made), "nothing fetched after a refusal"
 
 
+def test_previous_with_an_empty_resolve_takes_the_pull_request_s_head(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An issue_comment run sits on the default branch, so it compares no head and hands on the pull request's own."""
+    _pr_view_gh(tmp_path, monkeypatch, {**READY, "headRefOid": "feed42"})
+    output = tmp_path / "github-output"
+    output.write_text("")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 0
+    assert output.read_text() == "pr=12\nbase=main\nhead=feed42\n"
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"state": "CLOSED"}, "is closed, not open"),
+        ({"isDraft": True}, "is a draft"),
+        ({"isCrossRepository": True}, "comes from a fork"),
+    ],
+)
+def test_previous_with_an_empty_resolve_still_refuses(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    change: dict,
+    reason: str,
+) -> None:
+    """Without a head to compare, a closed, draft or fork pull request is still refused."""
+    _pr_view_gh(tmp_path, monkeypatch, {**READY, **change})
+    output = tmp_path / "github-output"
+    output.write_text("")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 2
+    assert reason in capsys.readouterr().err
+    assert output.read_text() == ""
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [({"isDraft": True}, "is a draft"), ({"isCrossRepository": True}, "from a fork")],
+)
+def test_previous_skips_a_draft_or_fork_on_a_pull_request_event(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    change: dict,
+    reason: str,
+) -> None:
+    """On a pull_request event a draft or a fork gets a notice and no outputs, and the job passes."""
+    calls = _pr_view_gh(tmp_path, monkeypatch, {**READY, **change})
+    output = tmp_path / "github-output"
+    output.write_text("")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "abc123", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 0
+    out = capsys.readouterr().out
+    assert out.startswith("::notice::") and reason in out
+    assert output.read_text() == "", "no head output, so the audit job skips"
+    made = [json.loads(line) for line in calls.read_text().splitlines()]
+    assert all(c[:2] == ["pr", "view"] for c in made), "nothing fetched after a skip"
+
+
+@pytest.mark.parametrize("event", ["workflow_dispatch", "issue_comment"])
+@pytest.mark.parametrize("change", [{"isDraft": True}, {"isCrossRepository": True}])
+def test_previous_refuses_a_draft_or_fork_someone_asked_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, event: str, change: dict
+) -> None:
+    """A dispatch or a /audit comment was asked for, so a draft or a fork still fails it."""
+    _pr_view_gh(tmp_path, monkeypatch, {**READY, **change})
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "github-output"))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 2
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [({"state": "CLOSED"}, "is closed"), ({"headRefOid": "zzz999"}, "head is zzz999")],
+)
+def test_previous_still_refuses_a_closed_or_moved_pull_request_on_its_event(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    change: dict,
+    reason: str,
+) -> None:
+    """Only a draft or a fork is skipped on a pull_request event; anything else still fails."""
+    _pr_view_gh(tmp_path, monkeypatch, {**READY, **change})
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "github-output"))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "abc123", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 2
+    assert reason in capsys.readouterr().err
+
+
 # the audit commit status ---------------------------------------------------
 
 
@@ -1680,6 +1797,71 @@ def test_status_posts_the_audit_status(
         "description": agent.STATUS_TEXT[state],
         "target_url": "https://x/run",
     }
+
+
+@pytest.fixture(autouse=True)
+def _no_event(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run each test outside a GitHub event, so CI's own event cannot make it a draft."""
+    monkeypatch.delenv("GITHUB_EVENT_NAME", raising=False)
+    monkeypatch.delenv("GITHUB_EVENT_PATH", raising=False)
+
+
+def _event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, payload: dict
+) -> None:
+    """Make this run's GitHub event ``name``, with ``payload`` at GITHUB_EVENT_PATH."""
+    path = tmp_path / "event.json"
+    path.write_text(json.dumps(payload))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", name)
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(path))
+
+
+@pytest.mark.parametrize("draft", [True, False])
+def test_status_pending_skips_a_draft_pull_request(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    draft: bool,
+) -> None:
+    """On a draft, pending posts no status and says why; on a ready one it posts."""
+    calls = _gh(tmp_path, monkeypatch)
+    _event(tmp_path, monkeypatch, "pull_request", {"pull_request": {"draft": draft}})
+
+    code = agent.main(["status", "abc123", "pending", "--url", "https://x/wf"])
+
+    assert code == 0
+    out = capsys.readouterr().out
+    if draft:
+        assert _calls(calls) == []
+        assert "is a draft" in out and "ready for review" in out
+    else:
+        assert len(_calls(calls)) == 1
+        assert "is a draft" not in out
+
+
+@pytest.mark.parametrize("state", ["success", "failure"])
+def test_status_settles_on_a_draft_pull_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, state: str
+) -> None:
+    """Only pending waits for ready: settling a status after an audit still posts."""
+    calls = _gh(tmp_path, monkeypatch)
+    _event(tmp_path, monkeypatch, "pull_request", {"pull_request": {"draft": True}})
+
+    assert agent.main(["status", "abc123", state, "--url", "https://x/run"]) == 0
+
+    assert len(_calls(calls)) == 1
+
+
+def test_a_dispatch_is_never_a_draft_pull_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A workflow_dispatch with explicit inputs has no draft field and keeps acting."""
+    calls = _gh(tmp_path, monkeypatch)
+    _event(tmp_path, monkeypatch, "workflow_dispatch", {"inputs": {"pr": "12"}})
+
+    assert agent.main(["status", "abc123", "pending", "--url", "https://x/wf"]) == 0
+
+    assert len(_calls(calls)) == 1
 
 
 def test_status_refuses_an_unknown_state(
@@ -2156,3 +2338,480 @@ def test_a_page_in_scope_needs_no_reason(repo: Path, tmp_path: Path) -> None:
     assert _main(repo, tmp_path, FunctionModel(rec)) == 0
 
     assert rec.retries == []
+
+
+def test_render_offers_no_kmctl_verify() -> None:
+    """The PR comment lists the pages that hold and offers no kmctl verify command (ADR 0067)."""
+    live = agent.render(agent.Report.model_validate_json(FIXTURE.read_text()))
+    held = agent.render(
+        agent.Report(
+            summary="It holds.",
+            checked=[
+                agent.Checked(
+                    subject=".okf/decisions/0001-a.md",
+                    against="src/app.py",
+                    evidence=[],
+                )
+            ],
+            findings=[],
+        )
+    )
+
+    assert "Still hold: ADR 0001." in held
+    for markdown in (live, held):
+        assert "kmctl verify" not in markdown
+        assert "--by human:" not in markdown
+
+
+# suggest: one Commit suggestion per draft decision a pull request adds --------
+
+#: The time a suggestion is posted at in these tests.
+SUGGEST_TIME = datetime(2026, 11, 30, 12, 0, 0, tzinfo=UTC)
+
+
+def _kmctl(repo: Path, *words: str) -> None:
+    """Run kmctl ``words`` on ``repo`` in process."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    done = CliRunner().invoke(app, [*words, "--path", str(repo)])
+    assert done.exit_code == 0, done.output
+
+
+def _draft(repo: Path, title: str, decision: str = "", filled: bool = True) -> Path:
+    """Write draft decision ``title`` with kmctl's library and return its path.
+
+    Its Decision section holds ``decision``; when ``filled``, each section
+    still empty gets a line, so the record can be accepted.
+    """
+    from kmctl.concepts import new_concept
+
+    new_concept(repo, "decision", title, f"{title}.", draft=True)
+    [path] = sorted((repo / ".okf" / "decisions").glob("0*.md"))[-1:]
+    text = path.read_text()
+    if decision:
+        text = text.replace("## Decision\n", f"## Decision\n\n{decision}\n")
+    if filled:
+        for name, line in (
+            ("Context", "Jobs pile up."),
+            ("Decision", "We chose a queue."),
+            ("Consequences", "- Workers poll."),
+        ):
+            if f"## {name}\n\n<!--" in text:
+                text = text.replace(f"## {name}\n", f"## {name}\n\n{line}\n")
+    path.write_text(text)
+    return path
+
+
+@pytest.fixture
+def pr_repo(tmp_path: Path) -> Path:
+    """main holds draft 0002 and is origin/main; the checkout is branch feature."""
+    path = tmp_path / "pr-repo"
+    path.mkdir()
+    _git(path, "init", "-q", "-b", "main")
+    _kmctl(path, "init")
+    _draft(path, "Use a queue")
+    _git(path, "add", "-A")
+    _git(path, "commit", "-q", "-m", "main")
+    _git(path, "update-ref", "refs/remotes/origin/main", "main")
+    _git(path, "switch", "-q", "-c", "feature")
+    return path
+
+
+def _commit_all(repo: Path, message: str) -> str:
+    """Commit everything in ``repo``; return the new head."""
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", message)
+    return _git(repo, "rev-parse", "HEAD").strip()
+
+
+def _review_gh(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    login: str = "ada",
+    fork: bool = False,
+    bot: bool = False,
+) -> Path:
+    """Put a gh on PATH that serves pull request 12 and keeps its review comments in review.json."""
+    bin_dir = tmp_path / "review-gh-bin"
+    bin_dir.mkdir()
+    store = tmp_path / "review.json"
+    store.write_text("[]")
+    view = {
+        "url": "https://github.com/o/r/pull/12",
+        "isCrossRepository": fork,
+        "author": {"login": login, "is_bot": bot},
+    }
+    (bin_dir / "gh").write_text(
+        f"#!{sys.executable}\n"
+        "import json, sys\n"
+        "args = sys.argv[1:]\n"
+        f"store = {str(store)!r}\n"
+        "comments = json.load(open(store))\n"
+        "method = args[args.index('-X') + 1] if '-X' in args else 'GET'\n"
+        "url = next((a for a in args if a.startswith('repos/')), '')\n"
+        "if method == 'DELETE':\n"
+        "    n = int(url.rsplit('/', 1)[1])\n"
+        "    comments = [c for c in comments if c['id'] != n]\n"
+        "elif method == 'PATCH':\n"
+        "    payload = json.load(open(args[args.index('--input') + 1]))\n"
+        "    n = int(url.rsplit('/', 1)[1])\n"
+        "    [c.update(payload) for c in comments if c['id'] == n]\n"
+        "elif args[:2] == ['pr', 'view']:\n"
+        f"    print(json.dumps({view!r}))\n"
+        "elif args[0] == 'api' and '--input' in args:\n"
+        "    payload = json.load(open(args[args.index('--input') + 1]))\n"
+        "    n = max([c['id'] for c in comments], default=0) + 1\n"
+        "    comments.append({**payload, 'id': n, 'line': payload.get('line'),\n"
+        "                     'subject_type': payload.get('subject_type', 'line'),\n"
+        "                     'user': {'login': 'github-actions[bot]', 'type': 'Bot'}})\n"
+        "    print(json.dumps(comments[-1]))\n"
+        "elif args[0] == 'api':\n"
+        "    print(json.dumps([comments]))\n"
+        "json.dump(comments, open(store, 'w'))\n"
+    )
+    (bin_dir / "gh").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
+    return store
+
+
+def _suggest(repo: Path, head: str) -> int:
+    """Run ``agent.py suggest`` on pull request 12 of ``repo`` at ``head``, at a fixed time."""
+    args = agent.parser().parse_args(
+        [
+            "suggest",
+            "--pr",
+            "12",
+            "--base",
+            "origin/main",
+            "--head",
+            head,
+            "--repo",
+            str(repo),
+        ]
+    )
+    return agent.suggest(args, now=SUGGEST_TIME)
+
+
+def _apply(text: str, comment: dict) -> str:
+    """``text`` with ``comment``'s suggestion applied, as Commit suggestion does."""
+    block = re.search(r"```suggestion\n(.*?)```", comment["body"], re.DOTALL)
+    assert block is not None, comment["body"]
+    lines = text.split("\n")
+    start = comment.get("start_line") or comment["line"]
+    new = block.group(1).removesuffix("\n").split("\n")
+    return "\n".join(lines[: start - 1] + new + lines[comment["line"] :])
+
+
+def test_suggest_posts_one_suggestion_per_added_draft_that_accepts_it(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The added draft gets one suggestion whose bytes are the accept function's; the base draft gets none."""
+    from kmctl.accept import accepted_text
+
+    sentence = "We chose a stream over a queue because jobs arrive in bursts."
+    path = _draft(pr_repo, "Use a stream", f"{sentence} Also rejected: a cron job.")
+    head = _commit_all(pr_repo, "add a draft")
+    store = _review_gh(tmp_path, monkeypatch)
+    rel = path.relative_to(pr_repo).as_posix()
+
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    text = path.read_text()
+    assert comment["path"] == rel and comment["commit_id"] == head
+    assert comment["side"] == "RIGHT"
+    assert comment["body"].startswith(agent.SUGGEST_MARK.format(path=rel))
+    assert f"> {sentence}\n" in comment["body"]
+    assert "Also rejected" not in comment["body"]
+    assert "`human:ada`" in comment["body"]
+    assert f"https://github.com/o/r/blob/{head}/{rel}" in comment["body"]
+    assert _apply(text, comment) == accepted_text(text, "human:ada", SUGGEST_TIME)
+
+
+def test_suggest_quotes_the_description_of_an_old_record(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A record whose Decision section does not open with We chose is quoted by its description."""
+    _draft(pr_repo, "Use a log", "Logs are kept for a year.")
+    head = _commit_all(pr_repo, "add a draft")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert "> Use a log.\n" in comment["body"]
+    assert "Logs are kept" not in comment["body"]
+
+
+def test_suggest_second_run_posts_nothing_and_an_outdated_comment_is_reposted(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _draft(pr_repo, "Use a stream")
+    head = _commit_all(pr_repo, "add a draft")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+    assert _suggest(pr_repo, head) == 0
+    assert len(json.loads(store.read_text())) == 1
+
+    comments = json.loads(store.read_text())
+    comments[0]["line"] = None  # GitHub's REST API: an outdated comment has no line
+    store.write_text(json.dumps(comments))
+    assert _suggest(pr_repo, head) == 0
+    assert len(json.loads(store.read_text())) == 2
+
+
+def test_suggest_ignores_a_person_s_comment_that_carries_the_mark(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _draft(pr_repo, "Use a stream")
+    head = _commit_all(pr_repo, "add a draft")
+    store = _review_gh(tmp_path, monkeypatch)
+    rel = path.relative_to(pr_repo).as_posix()
+    forged = {
+        "id": 1,
+        "path": rel,
+        "line": 9,
+        "subject_type": "line",
+        "body": agent.SUGGEST_MARK.format(path=rel),
+        "user": {"login": "mallory", "type": "User"},
+    }
+    store.write_text(json.dumps([forged]))
+
+    assert _suggest(pr_repo, head) == 0
+
+    assert len(json.loads(store.read_text())) == 2
+
+
+@pytest.mark.parametrize(
+    ("kind", "said"),
+    [("fork", "from a fork"), ("bot", "is a bot")],
+)
+def test_suggest_skips_a_fork_or_a_bot_with_a_notice(
+    pr_repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    kind: str,
+    said: str,
+) -> None:
+    _draft(pr_repo, "Use a stream")
+    head = _commit_all(pr_repo, "add a draft")
+    store = _review_gh(
+        tmp_path,
+        monkeypatch,
+        login="app/dependabot" if kind == "bot" else "ada",
+        fork=kind == "fork",
+        bot=kind == "bot",
+    )
+
+    assert _suggest(pr_repo, head) == 0
+
+    out = capsys.readouterr().out
+    assert out.startswith("::notice::") and said in out
+    assert "kmctl accept N" in out
+    assert json.loads(store.read_text()) == []
+
+
+@pytest.mark.parametrize("draft", [True, False])
+def test_suggest_skips_a_draft_pull_request(
+    pr_repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    draft: bool,
+) -> None:
+    """On a draft, suggest posts no comment and says why; on a ready one it posts."""
+    _draft(pr_repo, "Use a stream")
+    head = _commit_all(pr_repo, "add a draft")
+    store = _review_gh(tmp_path, monkeypatch)
+    _event(tmp_path, monkeypatch, "pull_request", {"pull_request": {"draft": draft}})
+
+    assert _suggest(pr_repo, head) == 0
+
+    out = capsys.readouterr().out
+    if draft:
+        assert json.loads(store.read_text()) == []
+        assert "is a draft" in out and "ready for review" in out
+    else:
+        assert len(json.loads(store.read_text())) == 1
+
+
+def test_suggest_comments_on_the_file_when_an_added_draft_s_lines_are_outside_the_diff(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A base draft renamed under a new slug is added by file, but its diff shows no lines: a file comment names the CLI."""
+    from kmctl.mv import mv
+
+    mv(pr_repo, "decisions/0002-use-a-queue", "decisions/0002-use-a-bus")
+    head = _commit_all(pr_repo, "rename")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["subject_type"] == "file"
+    assert comment["path"] == ".okf/decisions/0002-use-a-bus.md"
+    assert "kmctl accept 2" in comment["body"]
+    assert "```suggestion" not in comment["body"]
+
+
+def test_suggest_base_draft_gets_a_suggestion_only_when_its_status_line_is_in_the_diff(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from kmctl.accept import accepted_text
+
+    path = pr_repo / ".okf" / "decisions" / "0002-use-a-queue.md"
+    path.write_text(path.read_text() + "\n- Workers poll every 5 seconds.\n")
+    far = _commit_all(pr_repo, "edit the body")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, far) == 0
+    assert json.loads(store.read_text()) == []
+
+    path.write_text(
+        re.sub(r"(?m)^  at: .*$", "  at: 2026-11-30T00:00:00Z", path.read_text())
+    )
+    near = _commit_all(pr_repo, "edit next to the status line")
+    assert _suggest(pr_repo, near) == 0
+
+    [comment] = json.loads(store.read_text())
+    text = path.read_text()
+    assert _apply(text, comment) == accepted_text(text, "human:ada", SUGGEST_TIME)
+
+
+def test_suggest_refuses_when_git_cannot_compare_with_the_base(
+    pr_repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A head that shares no history with the base is refused, and nothing is posted."""
+    _git(pr_repo, "checkout", "-q", "--orphan", "lone")
+    head = _commit_all(pr_repo, "no shared history")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    code = agent.main(
+        ["suggest", "--pr", "12", "--base", "origin/main", "--head", head]
+        + ["--repo", str(pr_repo)]
+    )
+
+    assert code == 2
+    assert "fetch the base and full history" in capsys.readouterr().err
+    assert json.loads(store.read_text()) == []
+
+
+def test_suggest_comment_is_addressed_to_the_author_alone() -> None:
+    """The suggestion says only the author named in ``by`` should commit it, so no reviewer accepts in their name."""
+    body = agent.suggestion_body(
+        "<!-- m -->",
+        "https://x/l",
+        "0002-x.md",
+        "We chose A.",
+        "human:ada",
+        2,
+        ["status: stable"],
+    )
+    assert "for ada, the pull request's author" in body
+    assert "only ada should click **Commit suggestion**" in body
+    assert "If you stand behind it" not in body
+
+
+# suggest on an unfilled draft: one comment that says what is missing ----------
+
+
+def _unfilled_mark(path: Path, repo: Path) -> str:
+    return agent.UNFILLED_MARK.format(path=path.relative_to(repo).as_posix())
+
+
+def test_suggest_unfilled_draft_gets_one_comment_and_no_suggestion(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unfilled draft gets one comment, marked as unfilled, naming each gap; a second run posts nothing."""
+    path = _draft(pr_repo, "Use a stream", "We chose TODO.", filled=False)
+    head = _commit_all(pr_repo, "add an unfilled draft")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    body = comment["body"]
+    assert body.startswith(_unfilled_mark(path, pr_repo))
+    assert not body.startswith(agent.SUGGEST_MARK.split("{")[0])
+    assert "```suggestion" not in body
+    assert "## Context is empty" in body and "## Consequences is empty" in body
+    assert "holds TODO: We chose TODO." in body
+    assert comment["subject_type"] == "file"
+
+
+def test_suggest_unfilled_comment_is_edited_when_what_is_missing_changes(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _draft(pr_repo, "Use a stream", "We chose a stream.", filled=False)
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+    [first] = json.loads(store.read_text())
+    path.write_text(
+        path.read_text().replace("We chose a stream.", "We chose a stream. Also: logs.")
+    )
+    assert _suggest(pr_repo, _commit_all(pr_repo, "same gaps")) == 0
+    assert json.loads(store.read_text()) == [first]
+
+    path.write_text(path.read_text().replace("## Context\n", "## Context\n\nJobs.\n"))
+    assert _suggest(pr_repo, _commit_all(pr_repo, "fill the context")) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["id"] == first["id"]
+    assert "## Context is empty" in first["body"]
+    assert "## Context is empty" not in comment["body"]
+    assert "## Consequences is empty" in comment["body"]
+
+
+@pytest.mark.parametrize("outdated", [False, True])
+def test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_filled(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outdated: bool
+) -> None:
+    """A filled record loses its unfilled comment, current or outdated, and gets the Commit suggestion."""
+    from kmctl.accept import accepted_text
+
+    path = _draft(pr_repo, "Use a stream", "We chose a stream.", filled=False)
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+    if outdated:
+        comments = json.loads(store.read_text())
+        comments[0] |= {"subject_type": "line", "line": None}
+        store.write_text(json.dumps(comments))
+
+    text = path.read_text()
+    for name in ("Context", "Consequences"):
+        text = text.replace(f"## {name}\n", f"## {name}\n\nFilled.\n")
+    path.write_text(text)
+    head = _commit_all(pr_repo, "fill it in")
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["body"].startswith(
+        agent.SUGGEST_MARK.format(path=path.relative_to(pr_repo).as_posix())
+    )
+    assert _apply(text, comment) == accepted_text(text, "human:ada", SUGGEST_TIME)
+
+
+def test_suggest_unfilled_after_a_suggestion_removes_the_stale_suggestion(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A draft that got a suggestion and then a TODO loses the suggestion and gets the unfilled comment."""
+    path = _draft(pr_repo, "Use a stream")
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+    assert "```suggestion" in json.loads(store.read_text())[0]["body"]
+
+    path.write_text(path.read_text() + "\nFIXME: name the owner.\n")
+    assert _suggest(pr_repo, _commit_all(pr_repo, "add a FIXME")) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["body"].startswith(_unfilled_mark(path, pr_repo))
+    assert "holds FIXME: FIXME: name the owner." in comment["body"]

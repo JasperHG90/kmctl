@@ -6,7 +6,7 @@ skills and the audit agent sit under its .apm/, the rules and hooks under
 its claude/ and antigravity/. The tests without a marker read files
 only. The ``integration`` test serves this tree from a local git server and,
 in a scratch consumer, adds kmctl's entry to apm.yml, runs the real APM
-0.33.0 (which fetches okf-skills from GitHub) and kmctl plugin patch.
+0.33.0 (which fetches okf-skills from GitHub) and kmctl update.
 HOME, CLAUDE_CONFIG_DIR and XDG_DATA_HOME point at scratch folders, and the
 claude CLI is left off PATH, so nothing reaches the real Claude Code config.
 """
@@ -27,14 +27,15 @@ from typing import Any
 
 import pytest
 import yaml
-from conftest import apm_install
+from helpers import CORRECTION_FIX, DECISION_BAR, DECISION_LEAD, apm_install
 from jsonschema import Draft202012Validator
 from typer.testing import CliRunner, Result
 
 from kmctl import antigravity, app, plugin
 from kmctl.doctor import run_doctor
-from kmctl.kinds import schema, skeleton
+from kmctl.kinds import PLAIN_RULE, schema, skeleton
 from kmctl.okf import front_matter
+from kmctl.scaffold import BLOCK
 from scripts.release import (
     APM_DOC,
     APM_FILES,
@@ -92,7 +93,22 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: settled before review; okf-bundle: ADR 0055 and ADR 0056, one verify for
 #: the pages a branch made due, and CI fails on a summary behind; okf-bundle:
 #: ADR 0058, a draft decision does not put the summary behind; okf-bundle:
-#: ADR 0059, kmctl verify takes a folder the person read in full).
+#: ADR 0059, kmctl verify takes a folder the person read in full; okf-bundle:
+#: ADR 0066, kmctl writes no log; ticket kmctl-okf-indexes, kmctl check --fix
+#: writes the section indexes and the clash check names its kmctl mv;
+#: docs-layout and okf-bundle: ADR 0067, no kmctl verify and review due
+#: compares a page with its own last commit, and ADR 0068, accept writes a
+#: verified entry; okf-bundle: ADR 0069, the summary is best-effort, with no
+#: ack and no freshness check; okf-bundle: ADR 0071, the decision bar and
+#: accepted records keep their text; okf-bundle: ADR 0072, list the drafts a
+#: pull request adds with --base, and accept one by Commit suggestion;
+#: okf-bundle: ADR 0073, records are short and plain, held to length caps, and
+#: a stale fact gets a dated line under one Corrections section;
+#: docs-layout and okf-bundle: ADR 0075, the bookkeeping verbs are MCP
+#: tools and a person accepts with kmctl accept; okf-bundle: ticket
+#: decision-recall-under-the-bar, the Decisions section opens by telling an
+#: agent to write a choice's draft record unasked, ahead of ADR 0071's
+#: unchanged bar).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -100,7 +116,7 @@ OLD_RULES = {
     ),
     "docs-layout": (
         ["docs/**", ".okf/**", "README.md"],
-        "e9cd2563e261f451a395a7ed25a737ee5aee5e509aef331886baf3525e63d2d8",
+        "a2a215902a5ce1ea5a022b26e32b3e9ad17ac00506bc9943a6a1dadf60667d5b",
     ),
     "manifesto-invariants": (
         [".okf/manifesto.md", "tests/**", "test/**"],
@@ -108,7 +124,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "be45b3b27e2bdb1c0aaa61d25ce5571d1f883ecd897b16f589290d8e14b64a2e",
+        "0a64cd7df535679462771dab12a5126e13834dcdca6b26c11d91d4558c6e91cf",
     ),
 }
 
@@ -191,6 +207,191 @@ def test_okf_bundle_rule_allows_draft_status() -> None:
         assert "`status` is `draft`, `stable` or `deprecated`" in text, path
 
 
+def test_okf_bundle_rule_says_kmctl_writes_no_log() -> None:
+    """Every okf-bundle rule copy drops the lifecycle-log constraint for one saying kmctl writes no log (ADR 0066)."""
+    copies = (
+        INSTRUCTIONS / "okf-bundle.instructions.md",
+        AG_INSTRUCTIONS / "okf-bundle.instructions.md",
+        ROOT / ".claude" / "rules" / "okf-bundle.md",
+    )
+    for path in copies:
+        text = path.read_text()
+        flat = " ".join(text.split())
+        assert "the-log-records-lifecycle-events-only" not in text, path
+        assert "records lifecycle events" not in flat, path
+        assert '<constraint name="kmctl-writes-no-log">' in text, path
+        assert "No kmctl verb adds a line to `log.md`" in flat, path
+        assert "Git history is the record" in flat, path
+        assert "an existing `log.md` is left alone" in flat, path
+
+
+#: The surfaces kmctl ships to agents and CI: the rules (Claude Code and
+#: Antigravity copies), the skills and agent, the briefing, the CI script, the
+#: agent's prompt and the PR comment it renders.
+SHIPPED = (
+    *sorted(INSTRUCTIONS.glob("*.md")),
+    *sorted(AG_INSTRUCTIONS.glob("*.md")),
+    *sorted(p for p in DOT_APM.rglob("*.md") if "evals" not in p.parts),
+    PACKAGE.parent / "src" / "kmctl" / "briefing.py",
+    ROOT / "action" / "knowledge-ci.sh",
+    ROOT / "action" / "prompt.md",
+    ROOT / "action" / "agent.py",
+)
+
+
+@pytest.mark.parametrize("path", SHIPPED, ids=lambda p: p.relative_to(ROOT).as_posix())
+def test_no_shipped_surface_names_kmctl_verify(path: Path) -> None:
+    """kmctl verify is gone (ADR 0067), so nothing kmctl ships tells anyone to run it."""
+    assert "kmctl verify" not in " ".join(path.read_text().split()), path
+
+
+#: What named the summary ack, gone with it (ADR 0069).
+SUMMARY_ACK = re.compile(r"summary ack|\.okf/\.acks|summary-current|summary behind")
+
+
+@pytest.mark.parametrize("path", SHIPPED, ids=lambda p: p.relative_to(ROOT).as_posix())
+def test_no_shipped_surface_names_the_summary_ack(path: Path) -> None:
+    """The summary is best-effort (ADR 0069), so nothing kmctl ships names its ack."""
+    flat = " ".join(path.read_text().split())
+
+    assert not SUMMARY_ACK.search(flat), SUMMARY_ACK.search(flat)
+
+
+def test_claude_md_block_names_no_summary_ack() -> None:
+    """The block kmctl init writes still asks for the summary to be kept right, with no ack."""
+    flat = " ".join(BLOCK.split())
+
+    assert not SUMMARY_ACK.search(flat), SUMMARY_ACK.search(flat)
+    assert "update `.okf/summary.md` when a change makes it wrong" in flat.lower()
+
+
+def test_okf_bundle_rules_say_the_summary_is_best_effort() -> None:
+    """Every okf-bundle copy says to update the summary when a change makes it wrong, and nothing checks it (ADR 0069)."""
+    for path in (
+        INSTRUCTIONS / "okf-bundle.instructions.md",
+        AG_INSTRUCTIONS / "okf-bundle.instructions.md",
+        ROOT / ".claude" / "rules" / "okf-bundle.md",
+    ):
+        flat = " ".join(path.read_text().split())
+        assert "When a change makes `.okf/summary.md` wrong, update it" in flat, path
+        assert "nothing checks that it is current" in flat, path
+        assert "puts the summary behind" not in flat, path
+        assert "put the summary behind" not in flat, path
+        assert not SUMMARY_ACK.search(flat), path
+
+
+def test_okf_bundle_rules_say_accept_writes_verified() -> None:
+    """Every okf-bundle copy says accept writes verified; every okf-bundle and docs-layout copy compares a page with its own last commit."""
+    for folder in (INSTRUCTIONS, AG_INSTRUCTIONS):
+        bundle = " ".join((folder / "okf-bundle.instructions.md").read_text().split())
+        docs = " ".join((folder / "docs-layout.instructions.md").read_text().split())
+        assert "leaves the concept unverified" not in bundle, folder
+        assert "is written when a person accepts a decision" in bundle, folder
+        assert "makes a draft `stable` and adds a `verified` entry" in bundle, folder
+        assert "after the page's own last commit" in bundle, folder
+        assert "after the page's own last commit changes a source" in docs, folder
+        assert "newest `verified` entry" not in docs, folder
+
+
+#: Every copy of the okf-bundle rule: Claude Code's, Antigravity's and this repository's.
+OKF_BUNDLE_COPIES = (
+    INSTRUCTIONS / "okf-bundle.instructions.md",
+    AG_INSTRUCTIONS / "okf-bundle.instructions.md",
+    ROOT / ".claude" / "rules" / "okf-bundle.md",
+)
+#: The how-to that states the decision bar for people.
+BAR_HOW_TO = (
+    ROOT / "docs" / "how-to" / "decide-whether-a-choice-needs-a-decision-record.md"
+)
+#: The decision-gaps skill and the reference its judge reads, which state the bar.
+BAR_JUDGE = (
+    SKILLS / "decision-gaps" / "SKILL.md",
+    SKILLS / "decision-gaps" / "references" / "judging.md",
+)
+#: Where test_no_old_bar_exemption looks for the old exemption.
+LIVE_SURFACES = ("packages", "docs", ".claude", ".okf/decisions", "tests")
+#: Files that keep the old bar on purpose: the frozen decision-quality
+#: prototype's test, and this file, which spells the pattern.
+OLD_BAR_FROZEN = (ROOT / "tests" / "test_decision_quality_prototype.py",)
+#: The surfaces outside the rules that say how to fix a drifted stable decision.
+DRIFT_FIXES = (
+    ROOT / "action" / "prompt.md",
+    ROOT / "docs" / "tutorials" / "audit-your-repository-with-the-agent.md",
+    INSTALL_HOW_TO,
+    COMMANDS,
+)
+
+
+def test_okf_bundle_rules_state_the_decision_bar() -> None:
+    """Every okf-bundle copy states the decision bar word for word, and OLD_RULES pins the shipped body."""
+    for path in OKF_BUNDLE_COPIES:
+        assert DECISION_BAR in _flat(path.read_text()), path
+    _, body = _split((INSTRUCTIONS / "okf-bundle.instructions.md").read_text())
+    assert hashlib.sha256(body.encode()).hexdigest() == OLD_RULES["okf-bundle"][1]
+
+
+def test_okf_bundle_decisions_section_writes_the_draft_unasked() -> None:
+    """Every okf-bundle copy's Decisions section opens with the lead sentence on its own line, then the bar."""
+    for path in OKF_BUNDLE_COPIES:
+        text = path.read_text()
+        section = text[text.index("## Decisions\n\n") + len("## Decisions\n\n") :]
+        assert section.splitlines()[0] == DECISION_LEAD, path
+        assert _flat(section).startswith(f"{DECISION_LEAD} {DECISION_BAR}"), path
+
+
+def test_okf_bundle_rules_give_the_correction_rule() -> None:
+    """Every okf-bundle copy limits a Correction to one dated line per stale fact, sends a changed decision to a superseding record, and forbids rewriting."""
+    for path in OKF_BUNDLE_COPIES:
+        flat = _flat(path.read_text())
+        assert CORRECTION_FIX in flat, path
+        assert "a changed decision gets a superseding record" in flat, path
+        assert "existing text is never rewritten" in flat, path
+
+
+@pytest.mark.parametrize(
+    "path", DRIFT_FIXES, ids=lambda p: p.relative_to(ROOT).as_posix()
+)
+def test_drift_fix_is_a_one_line_correction_or_a_superseding_record(
+    path: Path,
+) -> None:
+    """The audit prompt and the docs give the rules' fix for a drifted stable decision."""
+    flat = _flat(path.read_text())
+
+    assert CORRECTION_FIX in flat, path
+    assert "superseding record" in flat, path
+    assert "a dated Correction section appended to it" not in flat, path
+    assert "is a dated Correction section, a new draft" not in flat, path
+
+
+def test_same_bar_sentence_in_the_rules_the_init_block_and_the_how_to() -> None:
+    """The rules, the CLAUDE.md block kmctl init writes, the decision-gaps skill and its judge, and the how-to state one bar; none says to record each choice."""
+    texts = {
+        str(p): p.read_text() for p in (*OKF_BUNDLE_COPIES, *BAR_JUDGE, BAR_HOW_TO)
+    }
+    texts["BLOCK"] = BLOCK
+
+    for name, text in texts.items():
+        flat = _flat(text)
+        assert DECISION_BAR in flat, name
+        assert "record each choice" not in flat.lower(), name
+
+
+def test_no_old_bar_exemption() -> None:
+    """No live surface exempts a choice that "code or (a) lint" enforces, split across lines or not; only a check does."""
+    old = re.compile(r"code\s+or\s+(a\s+)?lint", re.IGNORECASE)
+    hits = [
+        path.relative_to(ROOT).as_posix()
+        for top in LIVE_SURFACES
+        for path in sorted((ROOT / top).rglob("*"))
+        if path.suffix in {".md", ".py"}
+        and path.is_file()
+        and path.resolve() not in OLD_BAR_FROZEN
+        and old.search(" ".join(path.read_text().split()))
+    ]
+
+    assert hits == [], hits
+
+
 def test_package_old_layout_is_gone() -> None:
     """plugin/, the marketplace file and src/kmctl/repo_rules/ no longer exist."""
     for rel in ("plugin", ".claude-plugin/marketplace.json", "src/kmctl/repo_rules"):
@@ -268,7 +469,7 @@ def test_wheel_reports_the_set_version_and_carries_the_skills(tmp_path: Path) ->
         or any(n.endswith(a) for a in KMAUDIT_AGENTS)
         or "kmaudit-" in n
     ]
-    # The rules, which kmctl plugin patch writes for OpenCode (ADR 0024).
+    # The rules travel in the wheel beside the skills and the agent.
     rules = sorted(INSTRUCTIONS.glob("*.md"))
     assert len(rules) == 4
     for path in rules:
@@ -348,7 +549,10 @@ def test_docs_decision_matches_the_decision_schema() -> None:
     assert errors == []
     sections = list(_sections(DECISION.read_text()))
     assert sections[:3] == skeleton("decision")
-    assert all(re.fullmatch(r"Correction, \d{4}-\d{2}-\d{2}", s) for s in sections[3:])
+    assert all(
+        re.fullmatch(r"Correction, \d{4}-\d{2}-\d{2}", s) or s == "Corrections"
+        for s in sections[3:]
+    )
     assert front_matter(DECISION)["status"] == "stable"
 
 
@@ -416,11 +620,12 @@ def test_docs_changed_records_name_what_changed(record: str, words: str) -> None
 
 
 def test_docs_manifesto_parts_name_the_apm_route() -> None:
-    """The manifesto's Parts describe the APM package APM installs and kmctl plugin patch completes."""
+    """The manifesto's Parts describe the APM package APM installs, then kmctl update."""
     sections = _sections(MANIFESTO.read_text())
     parts = _flat(sections["Parts"])
 
-    assert "apm install --target" in parts and "kmctl plugin patch" in parts
+    assert "apm install --target" in parts and "kmctl update" in parts
+    assert "plugin patch" not in parts
     assert "APM" in parts and "ADR 0014" in parts
     assert "tests/test_plugin.py" in sections["Invariants"]
 
@@ -456,21 +661,25 @@ def test_docs_overview_names_the_package_and_the_hook_writer() -> None:
 
 
 def test_docs_commands_reference_names_the_install_options() -> None:
-    """The commands reference documents every kmctl plugin patch option and kmctl doctor."""
+    """The commands reference documents kmctl update after apm install, and kmctl doctor."""
     text = _flat(COMMANDS.read_text())
 
-    for option in ("--undo", "--json", "--scope"):
-        assert option in text, option
+    for words in ("### `kmctl update`", "apm install", "--json", "--scope"):
+        assert words in COMMANDS.read_text() or words in text, words
     assert "kmctl doctor" in text
+    assert "plugin patch" not in text and "--undo" not in text
 
 
 def test_docs_install_how_to_uses_the_harness_option() -> None:
-    """The install how-to installs with apm install --target claude, then kmctl plugin patch, and links the APM page."""
+    """The install how-to installs with apm install --target claude, then kmctl update, and links the APM page."""
     text = INSTALL_HOW_TO.read_text()
     commands = "\n".join(FENCE.findall(text))
 
     assert "apm install --target claude" in commands
-    assert "kmctl plugin patch" in commands
+    assert "kmctl update" in commands
+    assert commands.index("apm install --target claude") < commands.index(
+        "kmctl update"
+    )
     assert "(install-kmctl-with-apm.md" in text
 
 
@@ -481,8 +690,7 @@ def test_docs_apm_page_says_what_a_hand_added_entry_gets() -> None:
 
     assert "`bundle`" in text
     assert "SessionStart" in text
-    assert "kmctl plugin patch" in text
-    assert "- JasperHG90/Knowledge-management/apm#v" in commands
+    assert "kmctl update" in text and "plugin patch" not in text
     assert "scaccogatto/okf-skills" not in commands
     assert "--trust-transitive-mcp" not in commands
     cli = commands.index("uv tool install git+https://github.com/JasperHG90/kmctl")
@@ -490,7 +698,7 @@ def test_docs_apm_page_says_what_a_hand_added_entry_gets() -> None:
 
 
 def test_docs_release_set_moves_the_page_cli_pin(tmp_path: Path) -> None:
-    """``scripts/release.py set`` points the page's CLI line at the new tag; the old-install example keeps its own."""
+    """``scripts/release.py set`` points the page's CLI line at the new tag."""
     for rel in (*APM_FILES, APM_DOC, *DOC_FILES, COPIER, HOOKS):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, tmp_path / rel)
@@ -499,7 +707,6 @@ def test_docs_release_set_moves_the_page_cli_pin(tmp_path: Path) -> None:
 
     text = (tmp_path / APM_DOC).read_text()
     assert "JasperHG90/kmctl@v9.8.7#subdirectory=packages/kmctl\n" in text
-    assert "JasperHG90/Knowledge-management/apm#v0.3.0" in text
 
 
 # r9: a real consumer ----------------------------------------------------------
@@ -523,7 +730,7 @@ def _same_tree(want: Path, got: Path) -> None:
 def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
     consumer: Path, served: str, tmp_path: Path
 ) -> None:
-    """apm install of kmctl's entry for claude, then kmctl plugin patch, against the served tree installs everything once."""
+    """apm install of kmctl's entry for claude, then kmctl update, against the served tree installs everything once."""
     before = {rel: (REAL_CLAUDE / rel).exists() for rel in WATCHED}
 
     apm_install(consumer, served, "claude")
@@ -548,7 +755,8 @@ def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
     ]
     assert len([c for c in commands if "kmctl briefing" in c]) == 1
     servers = json.loads((consumer / ".mcp.json").read_text())["mcpServers"]
-    assert list(servers) == ["bundle"]
+    assert list(servers) == ["bundle", "kmctl"]
+    assert plugin.kmctl_server_current(servers["kmctl"])
     dev = set(_dev_items())
     assert len(dev) == 14  # 13 rules and the frontend-design skill
     written = [p.relative_to(consumer).parts for p in consumer.rglob("*")]
@@ -560,7 +768,14 @@ def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
     ] == []
     assert "jasperhg90/skills" not in (consumer / "apm.lock.yaml").read_text().lower()
     checks = {c.id: c for c in run_doctor(consumer).checks}
-    for cid in ("lock", "files", "okf-skills", "hook", "okf-mcp", "old-plugin"):
+    for cid in (
+        "lock",
+        "files",
+        "okf-skills",
+        "hook",
+        "okf-mcp",
+        "kmctl-mcp",
+    ):
         assert checks[f"claude.{cid}"].ok, checks[f"claude.{cid}"]
     after = {rel: (REAL_CLAUDE / rel).exists() for rel in WATCHED}
     assert after == before, f"the install wrote into {REAL_CLAUDE}"
@@ -574,7 +789,11 @@ def _hooks(harness: str) -> dict:
 
 
 def test_split_package_declares_okf_mcp_at_the_pin() -> None:
-    [server] = _load(PACKAGE / "apm.yml")["dependencies"]["mcp"]
+    [server] = [
+        s
+        for s in _load(PACKAGE / "apm.yml")["dependencies"]["mcp"]
+        if s["name"] == plugin.MCP_NAME
+    ]
 
     # okf-skills declares its own server as bundle; one direct server of that
     # name keeps apm audit's config-consistency check passing (issue #28).
@@ -589,6 +808,38 @@ def test_split_package_declares_okf_mcp_at_the_pin() -> None:
     okf = _load(PACKAGE / "apm.yml")["dependencies"]["apm"][0]
     assert plugin.OKF_COMMIT in okf
     assert plugin.OKF_COMMIT in server["args"][1]
+
+
+def test_shared_package_declares_the_kmctl_mcp_server_at_its_release() -> None:
+    """The shared package, not a harness sub-package, runs kmctl mcp by uvx at the tag of its own version."""
+    data = _load(PACKAGE / "apm.yml")
+    [server] = [s for s in data["dependencies"]["mcp"] if s["name"] == "kmctl"]
+
+    assert server == {
+        "name": plugin.KMCTL_MCP_NAME,
+        "registry": False,
+        "transport": "stdio",
+        **plugin.kmctl_mcp_server(f"v{data['version']}"),
+    }
+    assert server["args"][1].endswith(
+        f"@v{data['version']}#subdirectory=packages/kmctl"
+    )
+    assert server["args"][2:] == ["kmctl", "mcp"]
+    for harness in ("claude", "antigravity"):
+        assert "mcp" not in _load(PACKAGE / harness / "apm.yml").get("dependencies", {})
+
+
+def test_package_ships_one_hook_beside_the_mcp_server() -> None:
+    """Invariant I1: with the MCP server added, kmctl's own hook is still one SessionStart entry per harness."""
+    for harness in ("claude", "antigravity"):
+        hooks = _hooks(harness)["hooks"]
+        [group] = hooks["SessionStart"]
+        [start] = group["hooks"]
+        assert "kmctl briefing" in start["command"], harness
+        assert "kmctl mcp" not in json.dumps(hooks), harness
+    # Neither harness gets a Stop hook from kmctl (ADR 0075).
+    assert set(_hooks("claude")["hooks"]) == {"SessionStart"}
+    assert set(_hooks("antigravity")["hooks"]) == {"SessionStart"}
 
 
 def test_split_package_shared_part_has_no_rules_and_claude_rules_keep_their_globs() -> (
@@ -623,10 +874,8 @@ def test_split_package_hooks_ship_kmctls_commands() -> None:
     assert start == plugin.hook_entry()
     assert ag == antigravity.package_hooks("antigravity")
     [[ag_start]] = [g["hooks"] for g in ag["hooks"]["SessionStart"]]
-    [[ag_stop]] = [g["hooks"] for g in ag["hooks"]["Stop"]]
     assert ag_start["command"] == antigravity.HOOK_COMMAND
-    assert ag_stop["command"] == antigravity.STOP_COMMAND
-    assert "cd .. " in antigravity.STOP_COMMAND
+    assert "Stop" not in ag["hooks"]
 
 
 # apm-hands-back r2: the Antigravity rules are generated ---------------------------
@@ -762,3 +1011,104 @@ def test_package_ships_no_post_tool_use_hook(harness: str) -> None:
     )["hooks"]
     assert "PostToolUse" not in hooks
     assert "SessionStart" in hooks
+
+
+# Short decisions: one plain-language rule, one Corrections section -----------
+
+
+def _new_decision_text(tmp_path: Path) -> str:
+    """The text of a decision the new tool's writer puts into a fresh bundle."""
+    from kmctl.concepts import new_concept
+
+    assert CliRunner().invoke(app, ["init", "--path", str(tmp_path)]).exit_code == 0
+    made = new_concept(tmp_path, "decision", "Use a queue", "Why.")
+    return (tmp_path / made.path).read_text()
+
+
+def test_plain_language_rule_in_every_okf_bundle_copy_and_the_template(
+    tmp_path: Path,
+) -> None:
+    """Every okf-bundle copy and the decision template carry the same plain-language rule sentences and the shape."""
+    template = _flat(_new_decision_text(tmp_path))
+
+    assert PLAIN_RULE in template
+    for path in OKF_BUNDLE_COPIES:
+        flat = _flat(path.read_text())
+        assert '<constraint name="records-are-short-and-plain">' in path.read_text()
+        assert PLAIN_RULE in flat, path
+        assert "The title is the decision as a sentence." in flat, path
+        assert "Context holds at most three sentences." in flat, path
+        assert '"We chose X over Y because Z"' in flat, path
+        assert '"Also rejected: A, because ...; B, because ..."' in flat, path
+        assert "Consequences holds at most three bullets." in flat, path
+        assert "body over 200 words or a `description` over 25" in flat, path
+        assert "and again over 400 or 40, failing only with `--strict`" in flat, path
+        assert "an edit to an existing record is never checked" in flat, path
+
+
+#: The surfaces that tell a reader how to fix a stale fact in an accepted record.
+CORRECTION_SURFACES = (*OKF_BUNDLE_COPIES, *DRIFT_FIXES, BAR_HOW_TO)
+
+
+@pytest.mark.parametrize(
+    "path", CORRECTION_SURFACES, ids=lambda p: p.relative_to(ROOT).as_posix()
+)
+def test_corrections_section_is_a_dated_line_on_every_surface(path: Path) -> None:
+    """The rules, the audit prompt and the docs give a stale fact a dated line under ## Corrections, never a new dated heading."""
+    flat = _flat(path.read_text())
+
+    assert CORRECTION_FIX in flat, path
+    assert "`## Correction, YYYY-MM-DD` section" not in flat, path
+    assert "dated Correction section" not in flat, path
+
+
+def test_corrections_section_order_in_the_rules() -> None:
+    """Every okf-bundle copy puts Supersedes, then Corrections, after the three sections, with the dated line form."""
+    for path in OKF_BUNDLE_COPIES:
+        flat = _flat(path.read_text())
+        assert (
+            "Context, Decision (with the rejected alternative) and Consequences, "
+            "then, only when needed, `## Supersedes` and `## Corrections`, in that "
+            "order" in flat
+        ), path
+        assert "`- YYYY-MM-DD: <fact>.`" in flat, path
+
+
+def test_corrections_section_in_the_init_block_and_the_template(tmp_path: Path) -> None:
+    """The CLAUDE.md block and the decision template name ## Corrections, not a dated Correction heading."""
+    block, template = _flat(BLOCK), _flat(_new_decision_text(tmp_path))
+
+    assert "a dated line under `## Corrections`" in block
+    assert "Correction, YYYY-MM-DD" not in block
+    assert "a dated line under ## Corrections: - YYYY-MM-DD: <fact>." in template
+
+
+# kmctl-mcp-server: the rules route agents to the MCP tools -------------------------
+
+#: okf's tools that search and read knowledge, and kmctl's that write it.
+OKF_READ_TOOLS = ("search_concepts", "read_concept", "get_neighbors")
+KMCTL_WRITE_TOOLS = ("new", "check", "mv", "supersede")
+
+
+@pytest.mark.parametrize(
+    "path", OKF_BUNDLE_COPIES, ids=lambda p: p.relative_to(ROOT).as_posix()
+)
+def test_okf_bundle_routing_names_the_read_and_write_tools(path: Path) -> None:
+    """Every okf-bundle copy sends reads to okf's tools, open drafts to decisions, writes and accepts to kmctl's tools."""
+    flat = _flat(path.read_text())
+
+    for tool in (*OKF_READ_TOOLS, "decisions", *KMCTL_WRITE_TOOLS, "accept"):
+        assert f"`{tool}`" in flat, (path, tool)
+    assert "okf's MCP tools" in flat and "kmctl's MCP tools" in flat
+    assert "call kmctl's `accept` tool" in flat
+    assert "Never run `kmctl accept` for them" in flat
+    assert "commit suggestion" in flat.lower()
+
+
+def test_okf_bundle_routing_is_the_same_in_both_shipped_copies() -> None:
+    """The Antigravity copy carries the Claude copy's routing word for word, since sync writes it."""
+    claude = _split((INSTRUCTIONS / "okf-bundle.instructions.md").read_text())[1]
+    ag = _split((AG_INSTRUCTIONS / "okf-bundle.instructions.md").read_text())[1]
+
+    assert claude == ag
+    assert "## Tools" in claude

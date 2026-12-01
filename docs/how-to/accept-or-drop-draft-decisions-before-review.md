@@ -5,6 +5,8 @@ sources:
   - resource: "packages/kmctl/src/kmctl/accept.py"
   - resource: "packages/kmctl/src/kmctl/checks.py"
   - resource: "action/knowledge-ci.sh"
+  - resource: "action/agent.py"
+  - resource: "packages/kmctl/src/kmctl/mcp_server.py"
 verified:
   - by: human:jasper
     at: 2026-11-27T20:44:03Z
@@ -12,11 +14,13 @@ verified:
 
 # Accept or drop draft decisions before review
 
-Your coding agent writes a decision record as a draft
-(`kmctl new decision --draft`) when it records a choice for you. A draft is
+Your coding agent writes a decision record as a draft (the `new` tool of
+kmctl's MCP server, with `draft` set) when it records a choice for you. A draft is
 fine while the pull request is a draft too. Before review, you say yes or
-no to each one, and the agent runs the command. kmctl's CI action fails a
-pull request that is ready for review while a draft is left.
+no to each one, and the agent asks you to accept it in a dialog, or you
+accept it on the pull request with **Commit suggestion**. kmctl's CI action fails a pull request
+that is ready for review while a draft it adds is left. A draft already on
+the base branch never fails it (ADR 0072).
 
 ## Before you start
 
@@ -34,14 +38,18 @@ pull request that is ready for review while a draft is left.
 
    > Which draft decisions are on this branch?
 
-   It runs `kmctl check --no-drafts` and explains each draft in a sentence
-   or two: the choice and the option it turned down.
+   It lists them with kmctl's `decisions` tool (or
+   `kmctl check --no-drafts`) and explains each draft in a sentence or two:
+   the choice and the option it turned down.
 
 2. Answer for each draft: accept, change or drop.
 
-   - **Accept.** The agent runs
-     `kmctl decision accept 12 --by human:<your id>`. The record's `status`
-     becomes `stable`, and `.okf/log.md` gets a line with your id.
+   - **Accept.** The agent calls kmctl's `accept` tool, and Claude Code
+     shows you a dialog with the decision and your name, filled in from
+     your `gh api user` login. Press **Accept**. The record's `status`
+     becomes `stable`, and a `verified` entry names you and the time. The
+     agent cannot answer the dialog for you. In a terminal,
+     `kmctl accept 12` does the same.
    - **Change.** Tell the agent what to change. It edits the record, and
      you answer again.
    - **Drop.** The agent deletes the record's file and its line in
@@ -49,7 +57,44 @@ pull request that is ready for review while a draft is left.
 
    The agent never accepts a draft you did not say yes to.
 
+   > [!WARNING]
+   > Antigravity shows no dialog, so the `accept` tool writes nothing
+   > there. Run `kmctl accept 12` in a terminal, or commit the
+   > suggestion on the pull request, below.
+
 3. Push, then mark the pull request ready for review.
+
+## Accept from the pull request instead
+
+When the repository's CI runs the action's `suggest` job
+([Install the plugin and the CI action](install-the-plugin-and-the-ci-action.md)),
+each draft decision your pull request adds gets a review comment from
+`github-actions`. You need no checkout.
+
+1. Read the comment. It quotes the record's Decision sentence, the choice
+   and the option it turned down, and links the whole record at the pull
+   request's latest commit. Open the link and read the record.
+2. If you stand behind it, click **Commit suggestion**. Only the pull
+   request's author should: the suggestion names them as the person who
+   accepted it, so a reviewer who commits it puts the author's name on a yes
+   they never gave. GitHub commits the
+   accepted record under your name: `status: stable` and a `verified` entry
+   that names you as `human:<your GitHub login>`. CI runs again on that
+   commit.
+3. If you do not, leave the suggestion and tell your agent to change or drop
+   the record. A change that touches the suggested lines makes GitHub mark
+   the comment outdated, and the next push posts a new one.
+
+When the comment is a file comment with no suggestion, the diff does not show
+the lines that accept the draft. Accept it with the command the comment
+names, as in step 2 above.
+
+When the comment says the draft is not filled in, it lists each empty
+section and each line with a `TODO`, `TBD` or `FIXME`. Fill those in and
+push: the next run deletes that comment. For a draft your pull request
+adds, it also posts the Commit suggestion. A draft that was already on
+`main` gets one only when the diff shows its status line; otherwise accept
+it with `kmctl accept N`.
 
 ## Check it worked
 
@@ -58,6 +103,8 @@ pull request that is ready for review while a draft is left.
   `Draft decisions fail (drafts: fail-when-ready).`, which means it checked
   for drafts.
 
-If the job fails with `error  draft`, a draft is left: go back to step 1.
-If your repository has drafts from before it used this check, the first
-ready pull request lists them all; accept or drop each once.
+If the job fails with `error  draft`, a draft the pull request adds is left:
+go back to step 1, or commit the suggestion on the pull request. Drafts that
+were on the base branch before do not fail a pull request; list them with
+`kmctl check --no-drafts` on `main`, and accept or drop each once with the
+commands above.

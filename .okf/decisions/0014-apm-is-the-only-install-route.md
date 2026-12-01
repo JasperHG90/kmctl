@@ -237,3 +237,7 @@ package lives in `packages/kmctl/apm`, its `version:` in
 `packages/kmctl/apm/apm.yml` is kmctl's version, and an `apm.yml` entry for
 a release after v0.12.2 names `path: packages/kmctl/apm`. kmaudit has its
 own package in `packages/kmaudit/apm`.
+
+## Corrections
+
+- 2026-11-30: the plugin patch install step is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

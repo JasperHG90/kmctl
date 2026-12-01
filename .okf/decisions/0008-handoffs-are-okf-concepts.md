@@ -64,3 +64,7 @@ The record had no Consequences section; this adds it.
   someone removes them.
 - Matching a second /handoff in one session to the first needed a key,
   which ADR 0009 adds.
+
+## Corrections
+
+- 2026-11-30: the handoffs CLI verb is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

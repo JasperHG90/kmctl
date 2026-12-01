@@ -129,7 +129,9 @@
   "plan_hash": "c8a94e7cb127a6c683448ff2282f5a326a2112aa37cdfcbba6725b88be04ef2e",
   "intent": {
     "epic": null,
-    "depends_on": [],
+    "depends_on": [
+      "package-direction"
+    ],
     "priority": null
   },
   "history": [
@@ -188,6 +190,6 @@
       "by": "done"
     }
   ],
-  "by": "process:loopctl/2.3.1.dev65+g93b143856",
-  "at": "2026-11-16T15:05:18+00:00"
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:16:03+00:00"
 }

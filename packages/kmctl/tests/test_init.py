@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate
+from helpers import DECISION_BAR, DECISION_LEAD, HAND_LOG, okf_validate
 from typer.testing import CliRunner
 
 from kmctl import app, plugin
@@ -21,7 +21,6 @@ ROOT = Path(__file__).resolve().parents[3]
 BASE_FILES = (
     "docs/README.md",
     ".okf/index.md",
-    ".okf/log.md",
     ".okf/manifesto.md",
     ".okf/summary.md",
 )
@@ -154,7 +153,7 @@ def _partial_bundle(root: Path) -> str:
     (root / ".okf").mkdir()
     index = '---\nokf_version: "0.2"\n---\n\n# Bundle\n'
     (root / ".okf" / "index.md").write_text(index)
-    (root / ".okf" / "log.md").write_text("# Log\n")
+    (root / ".okf" / "log.md").write_bytes(HAND_LOG)
     return index
 
 
@@ -174,9 +173,6 @@ def test_init_links_new_pages_from_a_kept_index(tmp_path: Path) -> None:
         + MANIFESTO_ENTRY
         + "- [Decisions](decisions/index.md): the decisions.\n"
     )
-    log = (tmp_path / ".okf" / "log.md").read_text()
-    assert "- Added `manifesto` with `kmctl init`." in log
-    assert "- Added `summary` with `kmctl init`." in log
     assert "warning" not in result.stderr
     assert "linked   .okf/manifesto.md from .okf/index.md" in result.stdout
     assert "linked   .okf/summary.md from .okf/index.md" in result.stdout
@@ -191,7 +187,7 @@ def test_init_json_lists_linked_pages_and_no_warnings(tmp_path: Path) -> None:
 
     assert data["warnings"] == []
     assert data["linked"] == [".okf/manifesto.md", ".okf/summary.md"]
-    assert ".okf/index.md" in data["updated"] and ".okf/log.md" in data["updated"]
+    assert ".okf/index.md" in data["updated"]
 
 
 def test_init_update_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
@@ -201,17 +197,12 @@ def test_init_update_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
     fresh_index = (okf / "index.md").read_text()
     (okf / "summary.md").unlink()
     (okf / "index.md").write_text(fresh_index.replace(SUMMARY_ENTRY, ""))
-    log = (okf / "log.md").read_text().replace("`manifesto`, `summary`", "`manifesto`")
-    (okf / "log.md").write_text(log)
 
     result = CliRunner().invoke(app, ["update", "--path", str(tmp_path)])
 
     assert result.exit_code == 0, result.output
     assert "warning" not in result.stderr
     assert (okf / "index.md").read_text() == fresh_index
-    assert (okf / "log.md").read_text() == (
-        log.rstrip("\n") + "\n- Added `summary` with `kmctl init`.\n"
-    )
     check = CliRunner().invoke(app, ["check", "--path", str(tmp_path)])
     assert check.exit_code == 0, check.output
     before = _snapshot(tmp_path)
@@ -220,10 +211,34 @@ def test_init_update_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
     assert _snapshot(tmp_path) == before
 
 
-def test_init_update_says_no_log_line_when_the_kept_log_is_not_utf8(
-    tmp_path: Path,
-) -> None:
-    """With a kept log.md that is not UTF-8, the linked line does not claim a log line was written."""
+@pytest.mark.parametrize(
+    "setup",
+    ["partial-bundle", "no-decisions", "old-bundle-no-summary", "set-up"],
+)
+def test_init_no_log_write(tmp_path: Path, setup: str) -> None:
+    """init leaves a kept log as it was, whether it links new pages, writes the first decision, or has nothing to do."""
+    okf = tmp_path / ".okf"
+    if setup == "partial-bundle":
+        _partial_bundle(tmp_path)
+    elif setup == "no-decisions":
+        _copy_bundle_without_decisions(tmp_path)
+    else:
+        _init(tmp_path)
+        if setup == "old-bundle-no-summary":
+            (okf / "summary.md").unlink()
+            index = (okf / "index.md").read_text()
+            (okf / "index.md").write_text(index.replace(SUMMARY_ENTRY, ""))
+    (okf / "log.md").write_bytes(HAND_LOG)
+
+    result = _init(tmp_path, "--json")
+
+    assert result.exit_code == 0, result.output
+    assert (okf / "log.md").read_bytes() == HAND_LOG
+    assert "log.md" not in result.stdout
+
+
+def test_init_leaves_a_kept_log_that_is_not_utf8_alone(tmp_path: Path) -> None:
+    """A kept log.md that is not UTF-8 gets no warning: init never reads or writes it."""
     _init(tmp_path)
     okf = tmp_path / ".okf"
     fresh_index = (okf / "index.md").read_text()
@@ -235,8 +250,8 @@ def test_init_update_says_no_log_line_when_the_kept_log_is_not_utf8(
 
     assert result.exit_code == 0, result.output
     assert "linked   .okf/summary.md from .okf/index.md\n" in result.stdout
-    assert "with a line in .okf/log.md" not in result.stdout
-    assert "log.md is not UTF-8" in result.stderr
+    assert "log.md" not in result.output
+    assert (okf / "log.md").read_bytes() == b"\xff\xfe not utf-8\n"
 
 
 def test_init_update_links_the_manifesto_after_a_wrapped_entry(tmp_path: Path) -> None:
@@ -324,12 +339,37 @@ def test_init_leaves_existing_rules(tmp_path: Path) -> None:
     assert _snapshot(rules) == before
 
 
+def test_init_block_states_the_decision_bar(tmp_path: Path) -> None:
+    """The CLAUDE.md block's decision duty and table row carry the bar, and the old duty and next step are gone."""
+    out = _init(tmp_path).stdout
+    block = " ".join(_block((tmp_path / "CLAUDE.md").read_text()).split())
+    first = " ".join((tmp_path / DECISION).read_text().split())
+
+    assert DECISION_BAR in block
+    assert "Record each choice as a decision" not in block
+    assert "one record per choice" not in block
+    assert "record each choice" not in out
+    assert "Each choice gets a decision record" not in first
+    assert "Each change that makes a choice also writes a decision record" not in first
+
+
+def test_init_block_duty_one_writes_the_draft_unasked(tmp_path: Path) -> None:
+    """Duty 1 of the CLAUDE.md block opens with the lead sentence, then the bar, and drops the old clause."""
+    _init(tmp_path)
+    block = " ".join(_block((tmp_path / "CLAUDE.md").read_text()).split())
+
+    assert f"1. {DECISION_LEAD} {DECISION_BAR} Write it with the `new` tool" in block
+    assert "Write one when you make such a choice" not in block
+    assert block.count("without being asked") == 1
+
+
 def test_init_next_line_installs_the_package_with_apm(tmp_path: Path) -> None:
     """init's Next: line starts with installing kmctl's package with APM, which brings the rules."""
     last = _init(tmp_path).stdout.strip().splitlines()[-1]
 
     assert last.startswith("Next: install kmctl's package with APM")
-    assert "apm install" in last and "kmctl plugin patch" in last
+    assert "apm install" in last and "kmctl update" in last
+    assert "plugin patch" not in last
     assert "knowledge rules" in last
     assert "plugin install" not in last
 
@@ -339,7 +379,8 @@ def test_init_help_says_rules_come_from_plugin_install() -> None:
     flat = " ".join(help_text.split())
 
     assert "It writes no rules" in flat
-    assert "apm install" in flat and "kmctl plugin patch" in flat
+    assert "apm install" in flat and "kmctl update" in flat
+    assert "plugin patch" not in flat
 
 
 # The agent-file block (r2)
@@ -361,7 +402,8 @@ def test_init_claude_md_written_when_missing(tmp_path: Path) -> None:
         ".okf/architecture/",
     ):
         assert where in block, where
-    assert "kmctl new decision" in block
+    assert "the `new` tool of kmctl's MCP server (kind `decision`" in block
+    assert "kmctl new" not in block
     assert "Keep `.okf/architecture/` matching the code" in block
     assert "Run `kmctl check` before you finish" in block
     assert not (tmp_path / "AGENTS.md").exists()
@@ -619,16 +661,62 @@ def test_init_first_decision_in_a_fresh_repo(tmp_path: Path) -> None:
     assert f'title: "ADR 0001: {FIRST_DECISION}"' in text
     assert _sections(text) == ["Context", "Decision", "Consequences"]
     decision = text.split("## Decision", 1)[1].split("## Consequences", 1)[0]
-    for alternative in ("wiki", "README", "Nothing"):
+    for alternative in ("wiki", "README", "nothing"):
         assert alternative in decision, alternative
     index = (tmp_path / ".okf" / "decisions" / "index.md").read_text()
     assert "(0001-keep-project-knowledge-in-an-okf-bundle.md)" in index
-    log = (tmp_path / ".okf" / "log.md").read_text()
-    assert "`decisions/0001-keep-project-knowledge-in-an-okf-bundle`" in log
     assert DECISION in result.stdout
     assert _invoke_check(tmp_path).exit_code == 0
     validate = okf_validate(tmp_path / ".okf")
     assert validate.returncode == 0, validate.stdout + validate.stderr
+
+
+#: One "We chose X over Y because Z." sentence: no sentence ends inside it.
+ONE_CHOICE = (
+    r"We chose (?:(?![.?!]\s).)+ over (?:(?![.?!]\s).)+ because (?:(?![.?!]\s).)+\."
+)
+
+
+def test_init_first_decision_short_shape_passes_the_caps_in_a_fresh_git_repo(
+    tmp_path: Path,
+) -> None:
+    """kmctl init in a fresh git repository writes a first decision that kmctl check passes with no decision-length finding."""
+    _git(tmp_path, "init", "-q")
+    assert _init(tmp_path).exit_code == 0
+
+    result = CliRunner().invoke(app, ["check", "--path", str(tmp_path), "--json"])
+    text = (tmp_path / DECISION).read_text()
+    decision = text.split("## Decision", 1)[1].split("## Consequences", 1)[0]
+    sentence, also = (" ".join(p.split()) for p in decision.strip().split("\n\n"))
+
+    assert result.exit_code == 0, result.output
+    assert [
+        f for f in json.loads(result.stdout) if f["check"] == "decision-length"
+    ] == []
+    assert re.fullmatch(ONE_CHOICE, sentence), sentence
+    assert also.startswith("Also rejected: ")
+    assert "<!--" not in text
+
+
+def test_init_first_decision_short_shape_in_the_tutorial() -> None:
+    """The get-started tutorial's sample decision follows the shape: one We chose sentence, three sentences of context at most."""
+    page = (ROOT / "docs" / "tutorials" / "get-started-with-kmctl.md").read_text()
+    sample = page.split("### 5. Write the decision", 1)[1].split("### 6.", 1)[0]
+    sections = dict(
+        re.findall(
+            r"^## (\w+)\n\n(.*?)(?=\n## |\n```)", sample, re.MULTILINE | re.DOTALL
+        )
+    )
+
+    assert list(sections) == ["Context", "Decision", "Consequences"]
+    assert len(re.findall(r"[.!?](?:\s|$)", sections["Context"])) <= 3
+    first, *rest = sections["Decision"].strip().split("\n\n")
+    assert re.fullmatch(ONE_CHOICE, " ".join(first.split())), first
+    assert all(r.startswith("Also rejected: ") for r in rest)
+    bullets = [
+        line for line in sections["Consequences"].splitlines() if line.startswith("- ")
+    ]
+    assert 1 <= len(bullets) <= 3
 
 
 def _invoke_check(root: Path):
@@ -748,8 +836,7 @@ def test_init_next_steps_in_order(tmp_path: Path) -> None:
     last = out.strip().splitlines()[-1]
     assert last.startswith("Next: ")
     steps = [
-        last.find(s)
-        for s in (".okf/manifesto.md", ".okf/architecture/", "kmctl new decision")
+        last.find(s) for s in (".okf/manifesto.md", ".okf/architecture/", "new tool")
     ]
     assert -1 not in steps and steps == sorted(steps), last
     assert "operator" in last
@@ -804,15 +891,16 @@ def test_decision_record_for_seeding(tmp_path: Path) -> None:
     assert "kmctl block" in doc and "first decision" in doc
 
 
-def test_init_first_decision_logged_as_init(tmp_path: Path) -> None:
-    _init(tmp_path)
+def test_init_writes_no_log_on_an_empty_repository(tmp_path: Path) -> None:
+    """A fresh init writes no .okf/log.md, still writes the first decision, and keeps the union merge lines."""
+    result = _init(tmp_path)
 
-    log = (tmp_path / ".okf" / "log.md").read_text()
-    assert (
-        "`decisions/0001-keep-project-knowledge-in-an-okf-bundle` with `kmctl init`"
-        in log
-    )
-    assert "with `kmctl new decision`" not in log
+    assert result.exit_code == 0, result.output
+    assert not (tmp_path / ".okf" / "log.md").exists()
+    assert "log.md" not in result.stdout
+    assert (tmp_path / DECISION).is_file()
+    assert "warning" not in result.stderr
+    assert (tmp_path / ".gitattributes").read_text().endswith(UNION)
 
 
 def test_init_reports_kept_files_it_changed_as_updated(tmp_path: Path) -> None:
@@ -821,9 +909,8 @@ def test_init_reports_kept_files_it_changed_as_updated(tmp_path: Path) -> None:
     result = _init(tmp_path, "--json")
     data = json.loads(result.stdout)
 
-    for rel in (".okf/log.md", ".okf/decisions/index.md"):
-        assert rel in data["updated"], rel
-        assert rel not in data["skipped"], rel
+    assert ".okf/decisions/index.md" in data["updated"]
+    assert ".okf/decisions/index.md" not in data["skipped"]
 
 
 def test_init_broken_marker_warning_says_what_is_wrong(tmp_path: Path) -> None:
@@ -850,9 +937,9 @@ def test_init_human_output_names_why_each_file_was_updated(tmp_path: Path) -> No
     out = _init(tmp_path).stdout
 
     assert "updated CLAUDE.md (kmctl block)" in out
-    for rel in (".okf/log.md", ".okf/decisions/index.md"):
-        assert f"updated {rel} (first decision's entry)" in out, rel
-        assert f"updated {rel} (kmctl block)" not in out, rel
+    assert "updated .okf/decisions/index.md (first decision's entry)" in out
+    assert "updated .okf/decisions/index.md (kmctl block)" not in out
+    assert "updated .okf/log.md" not in out
 
 
 def test_init_agents_only_folder_is_not_a_file(tmp_path: Path) -> None:
@@ -877,8 +964,11 @@ def test_init_block_names_freshness(tmp_path: Path) -> None:
 
     block = _block((tmp_path / "CLAUDE.md").read_text())
 
-    assert "--source" in block
-    assert "--stale-after" in block
+    assert "name that code in `sources`" in block
+    assert "the `review_due` tool lists the concept" in block
+    assert "`stale_after`" in block
+    assert "the `new` tool (kind `doc`) writes them" in block
+    assert "--source" not in block and "kmctl review due" not in block
 
 
 # consumer-surfaces r4: the block names each installed harness's rules folder (#23)
@@ -886,7 +976,6 @@ def test_init_block_names_freshness(tmp_path: Path) -> None:
 RULES_FOLDERS = {
     "claude": ".claude/rules/",
     "antigravity": ".agents/rules/",
-    "opencode": ".opencode/rules/",
 }
 
 
@@ -906,7 +995,7 @@ def _installed_for(root: Path, *harnesses: str) -> None:
 
 @pytest.mark.parametrize(
     "harnesses",
-    [("antigravity",), ("claude",), ("opencode",), ("claude", "antigravity")],
+    [("antigravity",), ("claude",), ("claude", "antigravity")],
 )
 def test_update_block_names_the_rules_folder_of_each_installed_harness(
     tmp_path: Path, harnesses: tuple[str, ...]
@@ -930,9 +1019,10 @@ def test_init_block_names_every_rules_folder_with_its_tool_when_none_is_found(
     block = _block((tmp_path / "CLAUDE.md").read_text())
 
     for folder, tool in zip(
-        RULES_FOLDERS.values(), ("Claude Code", "Antigravity", "OpenCode"), strict=True
+        RULES_FOLDERS.values(), ("Claude Code", "Antigravity"), strict=True
     ):
         assert f"`{folder}` ({tool})" in block, block
+    assert "rules/` (" in block and block.count("/rules/` (") == 2, block
 
 
 @pytest.mark.parametrize("name", ["apm.yml", "apm.lock.yaml"])
@@ -980,12 +1070,13 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 def test_two_branches_that_add_log_lines_merge_without_a_conflict(
     tmp_path: Path,
 ) -> None:
-    """The point of the lines: a local merge keeps both branches' log lines (ADR 0051)."""
+    """The point of the lines: a local merge keeps both branches' hand-written log lines (ADR 0051)."""
     _git(tmp_path, "init", "-q", "-b", "main")
     _init(tmp_path)
+    log = tmp_path / ".okf/log.md"
+    log.write_bytes(HAND_LOG + b"\n")
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-qm", "init")
-    log = tmp_path / ".okf/log.md"
     for branch in ("a", "b"):
         _git(tmp_path, "checkout", "-qb", branch, "main")
         log.write_text(log.read_text() + f"- Added `practices/{branch}`.\n")
@@ -1045,3 +1136,176 @@ def test_init_leaves_a_gitattributes_that_is_not_utf8_alone(tmp_path: Path) -> N
     assert (tmp_path / ".gitattributes").read_bytes() == b"\xff\xfe"
     assert ".gitattributes is not a UTF-8 file" in result.stderr
     assert ".okf/log.md merge=union" in result.stderr
+
+
+# kmctl-thin-cli: kmctl update tidies the install after apm install ------------------
+
+APM_HOOKS = ".agents/hooks.json"
+SESSION = {"type": "command", "command": "echo start", "timeout": 10}
+OKF_STOP = {
+    "type": "command",
+    "command": 'bash ".agents/hooks/okf-skills/hooks/okf-stop-check.sh"',
+    "timeout": 10,
+}
+OTHER_STOP = {"type": "command", "command": "echo stop", "timeout": 10}
+#: An agent in the format the patch verb wrote for that harness, and APM's copy.
+PATCHED_AGENT = (
+    "---\nname: kmctl-auditor\ndescription: d\nmode: subagent\n---\n\nBody.\n"
+)
+APM_AGENT = "---\nname: kmctl-auditor\ndescription: d\ntools: Read\n---\n\nBody.\n"
+#: The harness folder the patch verb wrote into before kmctl dropped that harness.
+OC = ".opencode"
+
+
+def _update(root: Path, *args: str):
+    return CliRunner().invoke(app, ["update", "--path", str(root), *args])
+
+
+def _write(root: Path, files: dict[str, str]) -> None:
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text)
+
+
+def _tree(root: Path) -> dict[str, str]:
+    return {
+        p.relative_to(root).as_posix(): p.read_text()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+def test_update_removes_apms_okf_stop_handler_and_nothing_else(tmp_path: Path) -> None:
+    hooks = {
+        "kmctl": {"SessionStart": [SESSION]},
+        "okf": {"Stop": [OKF_STOP]},
+        "theirs": {"Stop": [OTHER_STOP, OKF_STOP]},
+    }
+    _write(tmp_path, {APM_HOOKS: json.dumps(hooks)})
+    assert _init(tmp_path).exit_code == 0
+    before = _tree(tmp_path)
+
+    result = _update(tmp_path)
+
+    assert result.exit_code == 0, result.output
+    assert f"removed {APM_HOOKS} (APM's okf Stop handler)" in result.stdout
+    assert json.loads((tmp_path / APM_HOOKS).read_text()) == {
+        "kmctl": {"SessionStart": [SESSION]},
+        "theirs": {"Stop": [OTHER_STOP]},
+    }
+    after = _tree(tmp_path)
+    assert {k for k in after if after[k] != before.get(k)} == {APM_HOOKS}
+    assert _update(tmp_path).stdout.count("removed") == 0
+
+
+def test_update_removes_what_the_patch_verb_left_and_nothing_else(
+    tmp_path: Path,
+) -> None:
+    """.agents/plugins/kmctl/ and the files the patch verb wrote for the dropped harness go; APM's agents and other keys stay."""
+    left = {
+        ".agents/plugins/kmctl/plugin.json": "{}\n",
+        ".agents/plugins/kmctl/agents/kmctl-auditor.md": PATCHED_AGENT,
+        f"{OC}/plugins/kmctl.js": "export default {}\n",
+        f"{OC}/rules/okf-bundle.md": "a rule\n",
+        f"{OC}/rules/docs-layout.md": "a rule\n",
+        f"{OC}/agents/kmctl-auditor.md": PATCHED_AGENT,
+        f"{OC}/agents/bundle-weaver.md": APM_AGENT.replace(
+            "kmctl-auditor", "bundle-weaver"
+        ),
+        f"{OC[1:]}.json": json.dumps(
+            {"mcp": {"bundle": {}}, "instructions": [f"{OC}/rules/*.md", "mine.md"]}
+        ),
+    }
+    kept = {
+        ".agents/plugins/other/plugin.json": "{}\n",
+        f"{OC}/rules/mine.md": "my rule\n",
+        f"{OC}/plugins/mine.js": "export default {}\n",
+    }
+    _write(tmp_path, {**left, **kept})
+    assert _init(tmp_path).exit_code == 0
+    before = _tree(tmp_path)
+
+    result = _update(tmp_path, "--json")
+
+    assert result.exit_code == 0, result.output
+    removed = json.loads(result.stdout)["removed"]
+    assert removed == [
+        ".agents/plugins/kmctl/",
+        f"{OC}/plugins/kmctl.js",
+        f"{OC}/rules/docs-layout.md",
+        f"{OC}/rules/okf-bundle.md",
+        f"{OC}/agents/kmctl-auditor.md",
+        f"{OC[1:]}.json ({OC}/rules/*.md entry)",
+    ]
+    after = _tree(tmp_path)
+    gone = {k for k in before if k not in after}
+    assert gone == set(left) - {f"{OC}/agents/bundle-weaver.md", f"{OC[1:]}.json"}
+    assert all(after[k] == v for k, v in kept.items())
+    assert (
+        after[f"{OC}/agents/bundle-weaver.md"] == left[f"{OC}/agents/bundle-weaver.md"]
+    )
+    assert json.loads(after[f"{OC[1:]}.json"]) == {
+        "mcp": {"bundle": {}},
+        "instructions": ["mine.md"],
+    }
+    assert {k for k in after if after[k] != before.get(k) and k in before} == {
+        f"{OC[1:]}.json"
+    }
+
+
+def test_update_removes_an_empty_config_and_folders_the_patch_verb_left(
+    tmp_path: Path,
+) -> None:
+    _write(
+        tmp_path,
+        {
+            f"{OC}/plugins/kmctl.js": "x\n",
+            f"{OC[1:]}.json": json.dumps({"instructions": [f"{OC}/rules/*.md"]}),
+        },
+    )
+
+    assert _update(tmp_path).exit_code == 0
+
+    assert not (tmp_path / OC).exists()
+    assert not (tmp_path / f"{OC[1:]}.json").exists()
+
+
+def test_update_json_is_inits_plus_removed(tmp_path: Path) -> None:
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    by_init = json.loads(_init(tmp_path / "a", "--json").stdout)
+    by_update = json.loads(_update(tmp_path / "b", "--json").stdout)
+
+    assert by_update.pop("removed") == []
+    assert by_update == by_init
+
+
+def test_update_help_names_the_tidy_step_and_when_it_goes() -> None:
+    result = CliRunner().invoke(app, ["update", "--help"], terminal_width=200)
+    flat = " ".join(result.stdout.replace("│", " ").split())
+
+    assert result.exit_code == 0
+    for words in (
+        "Run it after apm install",
+        "APM's okf Stop handler in .agents/hooks.json",
+        "kmctl doctor reports it when it is back",
+        (
+            "This step goes when APM writes agy hook paths relative to .agents/, "
+            "or okf ships hooks in agy's format"
+        ),
+        ".agents/plugins/kmctl/",
+        "An agent APM wrote is kept",
+    ):
+        assert words in flat, words
+
+
+def test_update_next_line_says_start_a_session_then_doctor(tmp_path: Path) -> None:
+    """update runs after apm install, so its Next: line does not say to install the package again."""
+    (tmp_path / "AGENTS.md").write_text("# Agents\n")
+
+    last = _update(tmp_path).stdout.strip().splitlines()[-1]
+
+    assert last == "Next: start a new agent session, then kmctl doctor"
+    assert _update(tmp_path).stdout.strip().splitlines()[-1] == (
+        "Nothing to do: every file already exists."
+    )

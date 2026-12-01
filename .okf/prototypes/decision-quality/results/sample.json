@@ -1,0 +1,228 @@
+{
+  "source": ".okf/prototypes/decision-gaps/results",
+  "counts": {
+    "decision": 10,
+    "feature": 8,
+    "gap": 4,
+    "false_alarm": 4,
+    "plain": 4
+  },
+  "units": [
+    {
+      "sha": "ab22215142d3db725fa7fecf3dc5640394c8c51c",
+      "category": "decision",
+      "adrs": [
+        "0010"
+      ],
+      "subject": "Merge loop/audit-any-provider: The CI audit runs Hermes Agent against any OpenAI-compatible provider (OpenAI, Ollama, Bifrost, OpenRouter and others) instead of Claude Code with an Anthropic key, and the shipped workflow spells out every command it runs."
+    },
+    {
+      "sha": "5e44bcdc0a802ea045170dc829b0607f2c775657",
+      "category": "decision",
+      "adrs": [
+        "0013"
+      ],
+      "subject": "Merge loop/apm-distribution: A consumer repository can install kmctl's skills and agent with APM from a release tag, without getting this repository's own dev rules and skills, with the plugin manifest still the one version source and the docs saying the CLI is installed separately."
+    },
+    {
+      "sha": "0738228c963014ece92a79cfdc162b9746d74e8a",
+      "category": "decision",
+      "adrs": [
+        "0014"
+      ],
+      "subject": "Merge loop/apm-only-install: kmctl's skills, agent and four knowledge rules move into one APM package, and kmctl plugin install --harness claude wraps apm install and writes the SessionStart hook itself, so one command gives a Claude Code repository everything and plugin/ goes."
+    },
+    {
+      "sha": "20b8a780629f1bab8f70012c6e163e7c1492a6f0",
+      "category": "decision",
+      "adrs": [
+        "0017"
+      ],
+      "subject": "Merge loop/standalone-agent: Replace the Hermes CI audit with one standalone PydanticAI script that takes a user prompt, an optional system prompt, any provider, context folders and skill folders, and writes a typed report kept as an artifact."
+    },
+    {
+      "sha": "323f293309cdb6b2523c6a37c61245af2da67392",
+      "category": "decision",
+      "adrs": [
+        "0022"
+      ],
+      "subject": "Merge loop/docs-frontmatter-indexes: Give docs/ per-folder indexes that kmctl check enforces and optional OKF staleness fields that review due reads, without making docs/ an OKF bundle."
+    },
+    {
+      "sha": "d38c9bf236cdcdcf8ebde1c9fceddae45065ecff",
+      "category": "decision",
+      "adrs": [
+        "0025"
+      ],
+      "subject": "Merge loop/starter-in-repo: The kmctl-starter copier template moves into the kmctl repository, versioned and tested with kmctl itself."
+    },
+    {
+      "sha": "24e14f85ef4caeed75c983db7c211e638185626a",
+      "category": "decision",
+      "adrs": [
+        "0031"
+      ],
+      "subject": "Merge loop/decision-draft-status: The okf-bundle rule allows a draft decision status, as the schema and OKF v0.2 do, and says how a draft becomes stable."
+    },
+    {
+      "sha": "76d22599bf2403aa1bb06c8e351533698d15dddc",
+      "category": "decision",
+      "adrs": [
+        "0035"
+      ],
+      "subject": "Merge loop/hermes-workflows: kmctl's own repository answers /hermes comments and triages new issues with Hermes, with a triage comment under 200 tokens."
+    },
+    {
+      "sha": "56587c0d34a4a588d0830254f2138624250fbf8c",
+      "category": "decision",
+      "adrs": [
+        "0043"
+      ],
+      "subject": "Merge loop/kmaudit-package: Move the audit out of kmctl into its own package, kmaudit, that runs without kmctl."
+    },
+    {
+      "sha": "41a113b359be174f2652d51f581ea630c7198cab",
+      "category": "decision",
+      "adrs": [
+        "0045"
+      ],
+      "subject": "Merge loop/apm-per-package: Each package keeps its APM package and its version in its own folder, packages/kmctl/apm and packages/kmaudit/apm, so kmaudit's version stops living in a VERSION file."
+    },
+    {
+      "sha": "83c28299c81f6131f55776990c245cd29d2474f5",
+      "category": "feature",
+      "adrs": [
+        "0011"
+      ],
+      "subject": "Merge loop/init-seeds-the-habit: kmctl init sets a repository up so an agent keeps its knowledge: it writes the knowledge rules as files, adds a kmctl block to CLAUDE.md, records the first decision (keep knowledge in OKF), and tells the agent what to write next."
+    },
+    {
+      "sha": "1c668bcf502bb69be499e71a822a156b61f4d218",
+      "category": "feature",
+      "adrs": [
+        "0016"
+      ],
+      "subject": "Merge loop/antigravity-rules: Antigravity gets kmctl's four knowledge rules from kmctl's plugin folder, in a form agy parses and matches, instead of APM's broken copies."
+    },
+    {
+      "sha": "5a2124ba2b5db014c995983dfeb64ccaa9ab3f2c",
+      "category": "feature",
+      "adrs": [
+        "0019"
+      ],
+      "subject": "Merge loop/plugin-remove: kmctl plugin remove takes out what kmctl plugin install put in, per harness, and leaves everything else."
+    },
+    {
+      "sha": "b904fa796448e7088f79afa089a9f72bb415eea9",
+      "category": "feature",
+      "adrs": [
+        "0023"
+      ],
+      "subject": "Merge loop/verify-verb: A kmctl verify verb writes a person's verified entry into a concept or docs page, and the briefing, the audit skill and the okf-bundle rule tell an agent how a concept leaves kmctl review due."
+    },
+    {
+      "sha": "006ac85000f4ea1870a9974f8de31dc1993047fc",
+      "category": "feature",
+      "adrs": [
+        "0026"
+      ],
+      "subject": "Merge loop/kmctl-follows-the-pin: The kmctl on PATH runs the project's pinned kmctl through uv, just kmctl stops replacing it, and the briefing says when a newer release is out."
+    },
+    {
+      "sha": "30a78c56741eb8e3e08ede8dfee6f6a098e7459c",
+      "category": "feature",
+      "adrs": [
+        "0029"
+      ],
+      "subject": "Merge loop/drop-summary-nudge: kmctl stops shipping the PostToolUse summary nudge for all three harnesses and goes back to one hook, the session briefing."
+    },
+    {
+      "sha": "d868a87c0c26f741335477ecf244c8347232ca81",
+      "category": "feature",
+      "adrs": [
+        "0034"
+      ],
+      "subject": "Merge pull request #41 from JasperHG90/pr/mv-verb"
+    },
+    {
+      "sha": "36d0e273ad58ba53d9a2c9da896e9ce98d4a79c0",
+      "category": "feature",
+      "adrs": [
+        "0042"
+      ],
+      "subject": "audit: code view, code coverage, clearer check results, measured costs"
+    },
+    {
+      "sha": "3b1acae3c3e049477d52f6751c47a870cbbaced9",
+      "category": "gap",
+      "adrs": [],
+      "subject": "Merge loop/scaffold-init: kmctl init sets up docs/ and .okf/ in a repository, without touching anything that already exists."
+    },
+    {
+      "sha": "f83d4ed6c258b0f316a4d8b9ce082c0596ea07a9",
+      "category": "gap",
+      "adrs": [],
+      "subject": "Merge loop/schema-verbs: A kmctl schema command group prints the expected shape of each kind of document kmctl knows (concepts, bundle files, architecture pages, docs pages): its front matter as JSON Schema and its body sections, built from kmctl's own code so it cannot drift."
+    },
+    {
+      "sha": "b49e8332bf22f7121a7c4ccc03e37e489f4da4fb",
+      "category": "gap",
+      "adrs": [],
+      "subject": "Merge loop/ci-toiminnot: Run ci.yml's prek and tests jobs through the operator's toiminnot actions instead of inline commands."
+    },
+    {
+      "sha": "c92c6e0d021fa97bb8f21de8c8c20e74c154af2a",
+      "category": "gap",
+      "adrs": [],
+      "subject": "Merge loop/ci-per-package: Split the CI workflow into one test job per package, named CI, while main's required checks and the loop's gates keep covering both packages."
+    },
+    {
+      "sha": "8f70b4b83766e17680eeb072f493bc04abbbaef0",
+      "category": "false_alarm",
+      "adrs": [],
+      "subject": "Merge loop/plugin-install-verb: kmctl plugin install installs the plugin and its okf dependency through the claude CLI at project or user scope (ADR 0001, 0003)."
+    },
+    {
+      "sha": "bb2a4b6ab0e8a1b1199f942e9750ffc950f68927",
+      "category": "false_alarm",
+      "adrs": [],
+      "subject": "Merge loop/kmctl-doctor: kmctl doctor checks, per harness and without writing or using the network, that kmctl's dependencies, APM-installed files, hook, okf skills and MCP server and the kmctl init files are in place, printing one ok or fail line with its fix per check and exiting nonzero on any failure."
+    },
+    {
+      "sha": "811bd4781bf03fbfa9d4e7f58d8769b8ffe34ec9",
+      "category": "false_alarm",
+      "adrs": [],
+      "subject": "Add a pre-commit hook that regenerates the Antigravity rules"
+    },
+    {
+      "sha": "642d7236aa10dae9d5ed857562de9c10160a9151",
+      "category": "false_alarm",
+      "adrs": [],
+      "subject": "Merge loop/doctor-correct-setups: kmctl doctor warns instead of failing for a harness CLI this person may not use and for Antigravity trust it cannot see, and its project-scope run finds an old claude plugin enabled in the user settings file."
+    },
+    {
+      "sha": "72684f1befba9e6db1672c3e79e4345e4c27ad85",
+      "category": "plain",
+      "adrs": [],
+      "subject": "Merge loop/review-hardening: Four small robustness fixes the implementation reviews deferred: non-UTF-8 kept files in kmctl init, out-of-range timestamps, link forms kmctl check misreads, and the write-docs grader's hard-coded run names."
+    },
+    {
+      "sha": "9ec98cc3c9d03d65426c929357c91357fb692343",
+      "category": "plain",
+      "adrs": [],
+      "subject": "Merge loop/consumer-surfaces: Fix four things kmctl ships into consumer repositories (issues 20 to 23), the hook's install hint, the diagrams rule, the Antigravity rule comment and the block's rules folder."
+    },
+    {
+      "sha": "f6aa549f2e99c5826dae34ecbd23f619d1f09a46",
+      "category": "plain",
+      "adrs": [],
+      "subject": "docs: say what you need and how to trust the folder for Antigravity"
+    },
+    {
+      "sha": "876344b0ca1d903fa65d57fa5a64e38cd289e662",
+      "category": "plain",
+      "adrs": [],
+      "subject": "docs: name the summary nudge hook in the package descriptions and README"
+    }
+  ]
+}

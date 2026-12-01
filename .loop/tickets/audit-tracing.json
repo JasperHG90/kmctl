@@ -1,0 +1,218 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-tracing",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "9f4867c3211361152d04492458faeb776e821fb7fe85045d27b5bf79a2caaa75",
+    "tree": "f7e9d994e4b981688511cd96a36ee997acdd27b0",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          ".okf/decisions/0063-the-agent-traces-to-langsmith-over-otlp-when-asked.md",
+          "docs/how-to/install-the-plugin-and-the-ci-action.md"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261129T083212+0000-0af613d8",
+        "paths": [
+          "action/agent.py",
+          "tests/test_agent.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f3",
+        "outcome": "cleared-unreviewed",
+        "by": "fallback",
+        "judgement": "j-20261129T083212+0000-36093a49",
+        "paths": [
+          "packages/kmctl/tests/test_starter.py"
+        ]
+      }
+    ],
+    "at": "2026-11-29T08:32:12+00:00"
+  },
+  "ask": null,
+  "split": "j-20261128T174953+0000-0aeeff79",
+  "split_plan_hash": "2214f3302e3c860cd7f25d082b81a493e3b192c276f8f84c3027db4d946bda6b",
+  "split_hold": false,
+  "commit_sha": "fe6b31c70d3e65f958caaacac7804712ff952dec",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/audit-tracing",
+  "branch": "loop/audit-tracing",
+  "stamps": [
+    "3ec89f51967ad401ca7ce9227e7c6b096bf75629d650793405fa63347acf9ae0",
+    "9f4867c3211361152d04492458faeb776e821fb7fe85045d27b5bf79a2caaa75"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude",
+    "hash": "37dbd382a046815e253bbb39c6223e553e932f0e6328fbe53f5eca0814eecc7b",
+    "at": "2026-11-29T08:04:26+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "with LANGSMITH_TRACING=true, a key and the agent variables, run posts OTLP spans for the agent run, a model request and a tool call to a local receiver set as LANGSMITH_ENDPOINT, addressed to the agent id and environment, not a project; LANGSMITH_PROJECT beside them is left out with a note",
+      "fails_when": "no spans arrive, one of the three is missing, the export names a project, or a set LANGSMITH_PROJECT stops tracing",
+      "command": "uv run pytest -q tests/test_agent.py::test_run_traces_to_langsmith_when_asked",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "spans are flushed when the run times out",
+      "fails_when": "a timed-out run sends nothing",
+      "command": "uv run pytest -q tests/test_agent.py::test_tracing_flushes_on_timeout",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "without the LANGSMITH_ environment nothing is sent and no tracer is configured",
+      "fails_when": "a span is sent or configure is called",
+      "command": "uv run pytest -q tests/test_agent.py::test_no_tracing_without_the_environment",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "the script header lists langsmith[otel]==0.16.2 and opentelemetry-exporter-otlp",
+      "fails_when": "either is missing",
+      "command": "uv run pytest -q tests/test_agent.py::test_script_declares_the_tracing_dependencies",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "the audit step's env takes LANGSMITH_API_KEY from a secret, LANGSMITH_TRACING, LANGSMITH_ENDPOINT and LANGSMITH_AGENT_ID from repository variables, LANGSMITH_AGENT_ENVIRONMENT from one defaulting to production, no LANGSMITH_PROJECT, and no other job gets them",
+      "fails_when": "a value comes from the wrong place, the default is missing, or another job gets them",
+      "command": "uv run pytest -q tests/scripts/test_workflows.py::test_knowledge_audit_passes_the_langsmith_environment",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "the starter's audit step passes the same LANGSMITH_ environment",
+      "fails_when": "the rendered workflow lacks it",
+      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_passes_the_langsmith_environment",
+      "judgment": false
+    },
+    {
+      "id": "r7",
+      "behavior": "the how-to names each LANGSMITH_ variable and the secret; ADR 0063 is a draft and ADR 0060's last Correction links it",
+      "fails_when": "a page or record lacks it",
+      "command": "for v in LANGSMITH_TRACING LANGSMITH_ENDPOINT LANGSMITH_API_KEY LANGSMITH_AGENT_ID LANGSMITH_AGENT_ENVIRONMENT; do grep -q \"$v\" docs/how-to/install-the-plugin-and-the-ci-action.md || exit 1; done; grep -q '^status: draft' .okf/decisions/0063-*.md && awk '/^## Correction, /{s=\"\"; c=1} c{s=s $0 \"\\n\"} END{if(!c) exit 1; printf \"%s\", s}' .okf/decisions/0060-*.md | grep -q '0063-'",
+      "judgment": false
+    },
+    {
+      "id": "r8",
+      "behavior": "the repository's hooks pass on every file",
+      "fails_when": "prek run --all-files exits nonzero",
+      "command": "prek run --all-files",
+      "judgment": false
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude",
+      "reason": "LangSmith accepts only local/development/staging/production as the agent environment; CI defaults to production instead of ci",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r5": [
+            "behavior"
+          ]
+        }
+      },
+      "at": "2026-11-29T08:04:26+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "9f4867c3211361152d04492458faeb776e821fb7fe85045d27b5bf79a2caaa75",
+    "started_at": "2026-11-29T08:32:20+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "f7e9d994e4b981688511cd96a36ee997acdd27b0",
+    "plan_hash": "df3ae7d337739a41e71f99c0f79a8bc0cfc1f9c9790e6323bf1fa42973e976dd",
+    "eval_hash": "37dbd382a046815e253bbb39c6223e553e932f0e6328fbe53f5eca0814eecc7b",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "2214f3302e3c860cd7f25d082b81a493e3b192c276f8f84c3027db4d946bda6b",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-11-28T17:44:29+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-28T17:50:39+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-29T07:56:08+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-29T08:22:54+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-29T08:26:38+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-29T08:32:12+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-29T08:33:24+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-29T08:33:24+00:00"
+}

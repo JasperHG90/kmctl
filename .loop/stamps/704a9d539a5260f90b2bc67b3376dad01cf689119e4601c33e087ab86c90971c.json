@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.1",
+  "fingerprint": "704a9d539a5260f90b2bc67b3376dad01cf689119e4601c33e087ab86c90971c",
+  "slug": "docs-start-here",
+  "results": [
+    {
+      "name": "lint",
+      "kind": "gate",
+      "command": "uv run ruff check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "format",
+      "kind": "gate",
+      "command": "uv run ruff format --check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "tests",
+      "kind": "gate",
+      "command": "uv run pytest",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "integration",
+      "kind": "gate",
+      "command": "uv run pytest -m integration",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r1",
+      "kind": "eval-row",
+      "command": "test -f docs/start-here.md && grep -q '](start-here.md)' docs/README.md && grep -q '^stale_after:' docs/start-here.md && grep -q '^sources:' docs/start-here.md && ! grep -nE '`kmctl (new|mv|decision|review|schema|handoffs|summary|verify|plugin)\\b' docs/start-here.md && grep -q 'start-here.md' packages/kmctl/README.md && uv run pytest -q packages/kmctl/tests/test_docs.py && uv run kmctl check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": 21,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    }
+  ],
+  "green": true,
+  "at": "2026-12-01T11:42:24+00:00",
+  "commit": null,
+  "by": "process:loopctl/2.4.0"
+}

@@ -1,0 +1,8 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.12.16
+Creating virtual environment at: .venv
+   Building kmaudit @ file:///tmp/loopctl-spike-4nug7anz/tree/packages/kmaudit
+   Building kmctl @ file:///tmp/loopctl-spike-4nug7anz/tree/packages/kmctl
+      Built kmaudit @ file:///tmp/loopctl-spike-4nug7anz/tree/packages/kmaudit
+      Built kmctl @ file:///tmp/loopctl-spike-4nug7anz/tree/packages/kmctl
+Installed 116 packages in 8.08s

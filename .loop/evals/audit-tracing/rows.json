@@ -1,0 +1,53 @@
+{
+ "schema_version": "1.0",
+ "rows": [
+  {
+   "id": "r1",
+   "behavior": "with LANGSMITH_TRACING=true, a key and the agent variables, run posts OTLP spans for the agent run, a model request and a tool call to a local receiver set as LANGSMITH_ENDPOINT, addressed to the agent id and environment, not a project; LANGSMITH_PROJECT beside them is left out with a note",
+   "fails_when": "no spans arrive, one of the three is missing, the export names a project, or a set LANGSMITH_PROJECT stops tracing",
+   "command": "uv run pytest -q tests/test_agent.py::test_run_traces_to_langsmith_when_asked"
+  },
+  {
+   "id": "r2",
+   "behavior": "spans are flushed when the run times out",
+   "fails_when": "a timed-out run sends nothing",
+   "command": "uv run pytest -q tests/test_agent.py::test_tracing_flushes_on_timeout"
+  },
+  {
+   "id": "r3",
+   "behavior": "without the LANGSMITH_ environment nothing is sent and no tracer is configured",
+   "fails_when": "a span is sent or configure is called",
+   "command": "uv run pytest -q tests/test_agent.py::test_no_tracing_without_the_environment"
+  },
+  {
+   "id": "r4",
+   "behavior": "the script header lists langsmith[otel]==0.16.2 and opentelemetry-exporter-otlp",
+   "fails_when": "either is missing",
+   "command": "uv run pytest -q tests/test_agent.py::test_script_declares_the_tracing_dependencies"
+  },
+  {
+   "id": "r5",
+   "behavior": "the audit step's env takes LANGSMITH_API_KEY from a secret, LANGSMITH_TRACING, LANGSMITH_ENDPOINT and LANGSMITH_AGENT_ID from repository variables, LANGSMITH_AGENT_ENVIRONMENT from one defaulting to production, no LANGSMITH_PROJECT, and no other job gets them",
+   "fails_when": "a value comes from the wrong place, the default is missing, or another job gets them",
+   "command": "uv run pytest -q tests/scripts/test_workflows.py::test_knowledge_audit_passes_the_langsmith_environment"
+  },
+  {
+   "id": "r6",
+   "behavior": "the starter's audit step passes the same LANGSMITH_ environment",
+   "fails_when": "the rendered workflow lacks it",
+   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_passes_the_langsmith_environment"
+  },
+  {
+   "id": "r7",
+   "behavior": "the how-to names each LANGSMITH_ variable and the secret; ADR 0063 is a draft and ADR 0060's last Correction links it",
+   "fails_when": "a page or record lacks it",
+   "command": "for v in LANGSMITH_TRACING LANGSMITH_ENDPOINT LANGSMITH_API_KEY LANGSMITH_AGENT_ID LANGSMITH_AGENT_ENVIRONMENT; do grep -q \"$v\" docs/how-to/install-the-plugin-and-the-ci-action.md || exit 1; done; grep -q '^status: draft' .okf/decisions/0063-*.md && awk '/^## Correction, /{s=\"\"; c=1} c{s=s $0 \"\\n\"} END{if(!c) exit 1; printf \"%s\", s}' .okf/decisions/0060-*.md | grep -q '0063-'"
+  },
+  {
+   "id": "r8",
+   "behavior": "the repository's hooks pass on every file",
+   "fails_when": "prek run --all-files exits nonzero",
+   "command": "prek run --all-files"
+  }
+ ]
+}

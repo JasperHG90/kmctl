@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "r7 is not met. None of the five changed skills with evals (audit, continue, decision-gaps, handoff, write-docs) had its evals rerun, and the by-hand agy /audit run is recorded as not done. The results.md notes say kmctl mcp needs a release, but it does not: a project .mcp.json or `claude mcp add kmctl -- uv run --project <checkout> kmctl mcp` serves this tree, and the integration test already installs the package from a local git server. The real cost is a paid agent session. Deferring the reruns to the release is the operator's call, made by amending r7, not the builder's.",
+      "anchor": "packages/kmctl/apm/.apm/skills/audit/evals/results.md:67",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "Library refusals that now reach only MCP callers still name CLI flags that no longer exist: --key, --draft and --source in concepts.py, --since in candidates.py, and --by in supersede.py. The new candidates tool test even pins 'refused: --since ...'. An agent calling the new, candidates or supersede tool is told to change a flag it never passed. Name the tool arguments (key, draft, sources, since, new) instead. This change made these messages false, so fix them here rather than in a follow-up.",
+      "anchor": "packages/kmctl/src/kmctl/concepts.py:357",
+      "category": "design",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "This repository's AGENTS.md, which CLAUDE.md links to, gains a full kmctl block. main never had one, and AGENTS.md says it only routes. The plan's AGENTS.md touch reads as the block that kmctl init writes (scaffold.py). Nothing tests the new block, and every agent session here now loads six extra duties. Drop it, or say in the change why this repository now carries the block.",
+      "anchor": "AGENTS.md:94",
+      "category": "design",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "Small text errors. ADR 0075's Supersedes line and ADR 0008's new Corrections line both read 'The the handoffs CLI verb' / 'the the handoffs CLI verb'. .devcontainer/devcontainer.json:42 says Node backs the OpenCode briefing plugin tests, but this change deletes those tests.",
+      "anchor": ".okf/decisions/0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md:39",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "68627a7600ddfb21fae12bd1d4b0588646c19874ab435f0da6f5ec23f3d983cf",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T23:49:21+00:00",
+  "checklist": null
+}

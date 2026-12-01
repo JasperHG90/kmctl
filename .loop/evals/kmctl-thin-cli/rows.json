@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "kmctl --help lists exactly init, update, check, briefing, accept, mcp and doctor; every removed verb (new, mv, decision, review, handoffs, schema, summary, verify, plugin) exits 2 with No such command; kmctl accept NUMBER writes what kmctl decision accept wrote.",
+      "fails_when": "kmctl --help lists any other command or misses one, a removed verb runs, or kmctl accept writes different bytes",
+      "command": "uv run pytest -q packages/kmctl/tests/test_help.py packages/kmctl/tests/test_cli.py packages/kmctl/tests/test_decision_accept.py -k 'kept_verbs or removed_verb or accept'"
+    },
+    {
+      "id": "r2",
+      "behavior": "A candidates MCP tool returns what candidates.py returns, with and without since.",
+      "fails_when": "the tool is missing from the server or its result differs from the library's",
+      "command": "uv run pytest -q packages/kmctl/tests/test_candidates.py -k 'mcp'"
+    },
+    {
+      "id": "r3",
+      "behavior": "No shipped surface (kmctl's src, its APM package except dated evals/results.md, action/, action.yml, starter/, docs/, packages/kmctl/README.md, .claude/rules/) names a removed verb as a command, plugin patch included; the briefing stays under its token budget and names the MCP tools; check's clash message names the mv tool.",
+      "fails_when": "the grep test finds any removed verb named as a command, the briefing budget test fails, or the clash message names kmctl mv",
+      "command": "uv run pytest -q packages/kmctl/tests/test_help.py packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_check.py -k 'no_removed_verb or token_budget or clash'"
+    },
+    {
+      "id": "r4",
+      "behavior": "kmctl plugin patch is gone: no .agents/plugins/kmctl/ is written and the package ships no agy Stop wrapper; kmctl update removes APM's broken okf Stop handler from .agents/hooks.json and nothing else, and removes what patch left (.agents/plugins/kmctl/, the OpenCode files) and nothing else; its help names the drop condition; doctor reports the handler when present; the starter's install and install-frozen recipes run apm install then kmctl update.",
+      "fails_when": "any of those tests fails, or the starter still names plugin patch",
+      "command": "uv run pytest -q packages/kmctl/tests/test_plugin.py packages/kmctl/tests/test_antigravity.py packages/kmctl/tests/test_doctor.py packages/kmctl/tests/test_init.py packages/kmctl/tests/test_starter.py -k 'patch or stop_handler or update or install_recipe'"
+    },
+    {
+      "id": "r5",
+      "behavior": "OpenCode is no longer a target: opencode.py and its test are gone, HARNESSES is claude and antigravity, and kmctl's docs, starter and README name no OpenCode; in kmctl's src only the update tidy step (plugin.py) and the kmctl update help that describes it name OpenCode, because r4 requires update to remove the OpenCode files an older plugin patch left",
+      "fails_when": "packages/kmctl/src/kmctl/opencode.py exists, HARNESSES holds opencode, a grep finds OpenCode in docs/, starter/ or packages/kmctl/README.md, or a src file other than plugin.py and __init__.py names it",
+      "command": "test ! -f packages/kmctl/src/kmctl/opencode.py && ! grep -rniI 'opencode' docs/ starter/ packages/kmctl/README.md --exclude='kmaudit-*' && ! grep -rliI 'opencode' packages/kmctl/src/kmctl/ | grep -vE '/(plugin|__init__)\\.py$' && uv run pytest -q packages/kmctl/tests/test_plugin.py -k 'harnesses'"
+    },
+    {
+      "id": "r6",
+      "behavior": "The shipped skills call the MCP tools; in Antigravity, which has no kmctl-auditor agent, the audit skill does its review step itself; the knowledge rules name the MCP tools, kmctl accept and the decisions tool; the Antigravity rule copy is in sync.",
+      "fails_when": "a skill test fails, the audit skill does not name both paths, or the sync check fails",
+      "command": "uv run pytest -q tests/test_skills.py tests/test_audit.py && uv run python scripts/sync_antigravity_rules.py --check"
+    },
+    {
+      "id": "r7",
+      "behavior": "Each changed skill's evals are rerun in Claude Code through skill-creator against this tree (kmctl mcp served from the checkout by a project .mcp.json), with results recorded beside the old ones; the by-hand agy run of the audit skill is listed as an operator check on the acceptance page, since agy cannot run headless without widened permissions; a decision record, the manifesto and the overview diagram describe the thin CLI and the MCP tools, and every verb in the diagram's Depicts list resolves to a kept CLI verb or an MCP tool.",
+      "fails_when": "a changed skill with evals has no new Claude Code results, the agy audit run is neither recorded nor listed on the acceptance page, the record is missing, or a Depicts verb does not resolve",
+      "judgment": true
+    }
+  ]
+}

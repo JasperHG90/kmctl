@@ -48,6 +48,14 @@ nor checks concept counts.
 
 `index.md` and `log.md` are reserved names. Never use either for a concept.
 
+## Tools
+
+Search and read knowledge with okf's MCP tools: `search_concepts`,
+`read_concept` and `get_neighbors`. Find the open decisions with kmctl's
+`decisions` tool and `status: draft`; it names how to accept each one.
+Write with kmctl's MCP tools: `new`, `check`, `mv` and `supersede`. Where
+kmctl's MCP server is not running, the same verbs run as `kmctl` commands.
+
 ## One concept is one file
 
 A concept's path minus `.md` is its id. Filenames are kebab-case and name an
@@ -61,62 +69,113 @@ fields the spec defines plus the extension fields an ADR names (ADR 0009).
 ## Trust
 
 An agent records itself in `generated.by` as `<producer>/<version>` (for
-example `claude-opus/5.5`) and leaves the concept unverified. Only a person
-who checked the content adds a `verified` entry with `by: human:<id>`.
+example `claude-opus/5.5`). A `verified` entry with `by: human:<id>` is
+written when a person accepts a decision with `kmctl accept`, not
+by a check of each page.
+
+kmctl's `review_due` tool lists a page whose source changed after the page's
+own last commit, or whose `stale_after` passed. Before review, the same tool
+with `base` set to `origin/main` lists the pages the branch made due.
+Bring each one up to date and commit the edit, which takes it off the list.
 
 ## Writing back
 
-Touching a concept means updating its body. `log.md` records lifecycle
-events only, and it is append-only.
+Touching a concept means updating its body. A change needs no line in
+`log.md`.
 
-When you add or change a concept, update `.okf/summary.md` in the same
-change, or run `kmctl summary ack` when it still holds. `kmctl review due`
-lists the summary until you do, and kmctl's CI action fails the pull request.
-A `kmctl verify` alone does not put the summary behind, and neither does
-a draft decision you add, edit or delete. Accepting the draft does.
+When a change makes `.okf/summary.md` wrong, update it in the same change.
+The summary is best-effort: nothing checks that it is current, so no check
+warns or fails when a concept changes and the summary does not.
 
-<constraint name="the-log-records-lifecycle-events-only">
+<constraint name="kmctl-writes-no-log">
 WHY: every line appended to the end of `log.md` lands in the same place, so
-two open pull requests that both append one conflict there on GitHub. In a
-repository that used kmctl, 52 of 81 merged pull requests wrote to the log,
-and 18 of those wrote only lines about edits. Git history already records an
-edit, and a page's `verified` front matter records a check.
+two open pull requests that both append one conflict there. In a repository
+that used kmctl, a third of the commits touched the log, and git history
+already records each of those changes.
 
-A change appends a line to `log.md` only for a lifecycle event: a concept
-created, renamed, superseded, deprecated, removed, or regenerated after its
-source changed, a decision accepted (`draft` to `stable`), or a concept
-verified. The line names each concept by
-its id, in backticks. An edit to a concept gets no line. A change never
-removes or rewrites an earlier line. kmctl's own verbs write their line; a
-hand change that is a lifecycle event writes its own.
+No kmctl verb adds a line to `log.md`, and `kmctl init` creates no log.
+Git history is the record of what changed and when, and a decision's
+`verified` front matter records who accepted it. A repository may still keep
+a log by hand, so an existing `log.md` is left alone: never rewrite or delete
+it, and never use the name for a concept.
 </constraint>
 
 ## Decisions
 
-A decision gets a record at the moment it is made, in the same change that
+When a choice meets this bar, write its draft record in the same change, without being asked:
+A decision record is written when a choice changes how the team builds
+software (process, architecture, conventions, the toolchain), even when a
+file in the change holds it, unless a check (a test or a lint that fails
+when someone breaks the choice) already enforces it. A product feature is
+not a decision by itself, and neither is a detail inside a choice already
+recorded: "we use prek" needs a record; "we add a pytest hook to prek" does
+not. Procedure goes into a skill, and a code-level rule (such as "use arrow
+functions") into a lint.
+
+A decision gets its record at the moment it is made, in the same change that
 acts on it. The record carries Context, Decision (with the rejected
-alternative) and Consequences. `status` is `draft`, `stable` or
+alternative) and Consequences, then, only when needed, `## Supersedes` and
+`## Corrections`, in that order. `status` is `draft`, `stable` or
 `deprecated`. A `draft` record holds a choice written down but not yet
 accepted; a proposal in `proposals/` weighs options before there is a
-choice. `kmctl decision accept` makes a draft `stable` and logs who accepted
-it. Beyond that, a record is never rewritten: a correction is an appended
-`## Correction, YYYY-MM-DD` section, and a reversal is written in both
-records (`kmctl decision supersede` does this).
+choice. `kmctl accept` makes a draft `stable` and adds a
+`verified` entry naming the person.
+
+<constraint name="accepted-records-keep-their-text">
+WHY: in a repository that used kmctl, 35 of 61 records collected 97
+Correction sections, most of them detail moving (a path, a count, a pinned
+SHA) rather than a choice proven wrong, and 62 of 63 records were edited
+after their first commit. A record rewritten to fit a pull request no longer
+says what was decided at the time.
+
+Once a record is accepted, its existing text is never rewritten. A stale
+fact (a path, a count, a SHA) gets a dated line under `## Corrections`,
+`- YYYY-MM-DD: <fact>.`, one line per stale fact, naming the fact and its
+new value (the section is the record's last, and a record that has none
+gets one), and a changed decision gets a superseding record: write the new one with
+kmctl's `new` tool, then call its `supersede` tool with the reason, which
+deprecates the old record and links the two. `kmctl check --base
+origin/main` warns when a branch changes an accepted record's existing
+lines.
+</constraint>
+
+<constraint name="records-are-short-and-plain">
+WHY: in a repository that used kmctl, the median record ran 516 words and
+49 of 65 passed 400, so few people read them.
+
+Write for a teammate who has 30 seconds. Use short words and the active
+voice. Use a plain word where one works, not jargon. Do not hedge. Put one
+idea in each sentence.
+
+The title is the decision as a sentence. Context holds at most three
+sentences. Decision is one sentence, "We chose X over Y because Z", and may
+add one line, "Also rejected: A, because ...; B, because ...", with a short
+reason for each. Consequences holds at most three bullets. Detail goes in a
+linked prototype or the pull request. `kmctl check` warns when a record a
+change adds has a body over 200 words or a `description` over 25, and again
+over 400 or 40, failing only with `--strict`; an edit to an existing record
+is never checked.
+</constraint>
 
 <constraint name="drafts-are-settled-before-review">
 WHY: in a repository that used kmctl, 29 of the 44 decision records that
 merged pull requests added were still drafts when they merged, so nobody had
 said yes to them.
 
-Write a decision you record for a person as a draft
-(`kmctl new decision --draft`). Before the pull request is marked ready for
-review, list its open drafts with `kmctl check --no-drafts` and explain each
-one to its author in a sentence or two. The author says accept, change or
-drop. On an explicit yes, run
-`kmctl decision accept <number> --by human:<their id>`; to drop one, delete
-its file and its line in `.okf/decisions/index.md`. Never accept a draft the
-author did not say yes to. kmctl's CI action fails a pull request that is
-ready for review while a draft is left.
+Write a decision you record for a person as a draft (kmctl's `new` tool
+with `draft` set). Before the pull request is marked ready for
+review, list the drafts it adds with
+kmctl's `decisions` tool with `status` set to `draft`, or
+`kmctl check --no-drafts --base origin/main`,
+and explain each one to its author in a sentence or two. The author says
+accept, change or drop. To accept, call kmctl's `accept` tool: it asks the
+author in a dialog and writes only when they press Accept. Never run
+`kmctl accept` for them. Where no dialog shows (Antigravity, or a
+cancelled dialog), the author runs `kmctl accept <number>` in a
+terminal or clicks Commit suggestion on the comment kmctl's CI action posts.
+To drop one, delete its file and its line in `.okf/decisions/index.md`.
+Never accept a draft the author did not say yes to. kmctl's CI action fails a
+pull request that is ready for review while a draft it adds is left.
 </constraint>
 
 <constraint name="okf-changes-are-validated">
@@ -129,7 +188,12 @@ with `--strict`.
 <constraint name="okf-indexes-track-their-directory">
 WHY: a reader who trusts an index stops looking when it is wrong.
 
-Adding, renaming or removing a concept updates that section's `index.md`, and
-a new section adds its link to the root index, in the same change. Rename a
-concept with `kmctl mv OLD NEW`, which also rewrites the links to it.
+Adding, renaming or removing a concept updates that section's `index.md` in
+the same change: `kmctl check --fix` writes it from the front matter of the
+concepts in its folder. After a merge, a conflict in a section index is fixed
+by running `kmctl check --fix` again, not by hand. A new section adds its link
+to the root index. Rename a concept with kmctl's `mv` tool, which also
+rewrites the links to it. When `kmctl check` reports two decisions with one
+number, or `kmctl check --base origin/main` reports a number the base already
+took, make the `mv` call it names.
 </constraint>

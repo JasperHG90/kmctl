@@ -1,0 +1,185 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-required-status",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "9e00717ed516e4bfe53684a732378fcac9ddd7eb10584381738e839d88c99bbe",
+    "tree": "2df94ab5191b1dcb4a379df446dc76c4a748e357",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261128T100055+0000-59412a55",
+        "paths": [
+          ".github/workflows/knowledge-audit.yml",
+          "docs/how-to/install-the-plugin-and-the-ci-action.md",
+          "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja"
+        ]
+      }
+    ],
+    "at": "2026-11-28T10:00:55+00:00"
+  },
+  "ask": null,
+  "split": "j-20261128T094251+0000-ed652be2",
+  "split_plan_hash": "3d4fc1f7789f17beefc25893054ad39288362be3c3c1cadbb258355ad003e9be",
+  "split_hold": false,
+  "commit_sha": "92bf30c60904b5cfd64c61648d323851413f9014",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/audit-required-status",
+  "branch": "loop/audit-required-status",
+  "stamps": [
+    "c1a33f45a2e2515e4cbd5d1c73d6c7a32bb5c61251d2ec783a467aa7a8093acc",
+    "9e00717ed516e4bfe53684a732378fcac9ddd7eb10584381738e839d88c99bbe"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude",
+    "hash": "3b738a1c20be98dcabf7f9ec5076f3cba181f398e42f07f4e3e171540029a0e4",
+    "at": "2026-11-28T09:44:53+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "agent.py status SHA STATE --url URL posts the commit status audit on SHA with that state, a description per state and the target URL",
+      "fails_when": "the call is missing, or a field is wrong",
+      "command": "uv run pytest -q tests/test_agent.py::test_status_posts_the_audit_status",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "agent.py status refuses a state other than pending, success or failure",
+      "fails_when": "another state is posted",
+      "command": "uv run pytest -q tests/test_agent.py::test_status_refuses_an_unknown_state",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "the pending workflow runs on pull_request with only statuses: write, no checkout and no secret, guards on a same-repository pull request, names no job audit, and posts audit pending on pull_request.head.sha with a link to the knowledge-audit workflow",
+      "fails_when": "another permission, a checkout, a secret, no guard, a job named audit, the merge commit, or a wrong status call",
+      "command": "uv run pytest -q tests/scripts/test_workflows.py::test_pending_workflow_posts_audit_pending",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "the audit workflow's publish job has statuses: write and posts success or failure on the resolved head from the audit job's result; its commands parse with the real parser",
+      "fails_when": "the permission or the status step is missing, the state ignores the audit result, or a command fails to parse",
+      "command": "uv run pytest -q tests/scripts/test_workflows.py::test_knowledge_audit_settles_the_audit_status",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "the action's pending mode posts the pending status, and publish mode sets success or failure from audit_result on head",
+      "fails_when": "either mode skips the status or reads the wrong input",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py::test_pending_and_publish_modes_set_the_audit_status",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "the starter writes the pending workflow with pr_audit and not without, pinned to kmctl_ref, with statuses: write declared, no job named audit and a same-repository guard; its publish job declares statuses: write and passes the audit result and head",
+      "fails_when": "the file is missing or present wrongly, unpinned, a permission is missing, a job is named audit, or the publish inputs are missing",
+      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_writes_the_pending_workflow",
+      "judgment": false
+    },
+    {
+      "id": "r7",
+      "behavior": "the how-to names the pending workflow, the audit commit status and its Details link; ADR 0061's last Correction says a required check reads the audit status",
+      "fails_when": "a page or record lacks it",
+      "command": "grep -q 'knowledge-audit-pending' docs/how-to/install-the-plugin-and-the-ci-action.md && grep -q 'commit status' docs/how-to/install-the-plugin-and-the-ci-action.md && grep -q 'Details' docs/how-to/install-the-plugin-and-the-ci-action.md && awk '/^## Correction, /{s=\"\"; c=1} c{s=s $0 \"\\n\"} END{if(!c) exit 1; printf \"%s\", s}' .okf/decisions/0061-*.md | tr '\\n' ' ' | grep -q 'commit status'",
+      "judgment": false
+    },
+    {
+      "id": "r8",
+      "behavior": "the repository's hooks pass on every file",
+      "fails_when": "prek run --all-files exits nonzero",
+      "command": "prek run --all-files",
+      "judgment": false
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "9e00717ed516e4bfe53684a732378fcac9ddd7eb10584381738e839d88c99bbe",
+    "started_at": "2026-11-28T10:00:57+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "2df94ab5191b1dcb4a379df446dc76c4a748e357",
+    "plan_hash": "3d4fc1f7789f17beefc25893054ad39288362be3c3c1cadbb258355ad003e9be",
+    "eval_hash": "3b738a1c20be98dcabf7f9ec5076f3cba181f398e42f07f4e3e171540029a0e4",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "3d4fc1f7789f17beefc25893054ad39288362be3c3c1cadbb258355ad003e9be",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-11-28T09:36:04+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-28T09:44:51+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-28T09:45:15+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-28T09:53:11+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-28T09:55:54+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-28T10:00:55+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-28T10:02:31+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-28T10:02:31+00:00"
+}

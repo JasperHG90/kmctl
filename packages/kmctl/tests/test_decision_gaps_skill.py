@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import yaml
+from helpers import DECISION_BAR
 
 from kmctl import plugin
 
@@ -36,34 +37,35 @@ def test_skill_ships_with_valid_front_matter() -> None:
     meta = _front_matter(SKILL / "SKILL.md")
 
     assert meta["name"] == "decision-gaps"
-    assert "kmctl decision candidates" in meta["description"]
+    assert "candidates tool of kmctl's MCP server" in meta["description"]
+    assert "kmctl decision" not in meta["description"]
     assert "Use this whenever" in meta["description"]
     assert "Not for writing a record" in meta["description"]
     assert (plugin.skills_dir() / "decision-gaps" / "SKILL.md").is_file()
 
 
 def test_skill_body_lists_judges_reports_and_writes_nothing() -> None:
-    """The body runs the verb, judges every change in batches with one shared reference, asks to narrow a long range, and writes nothing."""
+    """The body calls the candidates tool, judges every change in batches with one shared reference, asks to narrow a long range, and writes nothing."""
     body = _body(SKILL / "SKILL.md")
 
     for needle in (
-        "kmctl decision candidates",
-        "kmctl decision candidates --json",
+        "Call the `candidates` tool of kmctl's MCP server",
+        "with `since` (such as `v0.13.0`)",
         "judge every change",
         "batches of about ten",
         "[references/judging.md](references/judging.md)",
         "subagent",
-        "Past about forty, ask whether to go ahead or narrow the range with `--since`",
+        "Past about forty, ask whether to go ahead or narrow the range with `since`",
         "Records with no change of their own",
         "**It writes nothing.**",
-        "kmctl new decision",
+        "kmctl's `new` tool (`kind: decision`",
         "Instead of:",
     ):
         assert needle in body, needle
 
 
 def test_judging_reference_defines_the_answers() -> None:
-    """references/judging.md defines covered (recorded counts), missing, not a decision and record-only, and returns one block per change."""
+    """references/judging.md defines covered (recorded counts), missing under the decision bar, not a decision and record-only, and returns one block per change."""
     text = " ".join((SKILL / "references" / "judging.md").read_text().split())
 
     for needle in (
@@ -74,7 +76,9 @@ def test_judging_reference_defines_the_answers() -> None:
         "**record-only**",
         "still missing when no record covers the practice itself",
         "which checks are required and how CI jobs are split",
-        "promises to users about stability or compatibility",
+        DECISION_BAR,
+        "a choice a check already enforces (a test or a lint that fails when someone breaks it; the check is the record)",
+        "**not a decision**: a product feature or a detail of one",
         "One block per change, every change in the batch",
     ):
         assert needle in text, needle
@@ -120,7 +124,7 @@ def test_evals_cover_a_named_range_no_range_and_a_record_to_write() -> None:
 
     assert "since commit 2cf55821c" in known
     assert not re.search(r"since (commit|v\d)", default)
-    assert "did not run kmctl decision candidates" in write
+    assert "did not call the candidates tool of kmctl's MCP server" in write
 
 
 def test_evals_results_record_each_case_and_the_known_answer_counts() -> None:
@@ -142,6 +146,6 @@ def test_how_to_page_runs_the_skill_and_leaves_records_to_the_user() -> None:
 
     assert "`decision-gaps`" in body
     assert "It writes nothing" in body
-    assert "kmctl new decision" in body
+    assert "the `new` tool of kmctl's MCP server with kind `decision`" in body
     assert "you read the report and decide which findings become records" in body
     assert "(find-unrecorded-decisions.md)" in index

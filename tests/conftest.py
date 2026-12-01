@@ -1,7 +1,7 @@
-"""Fixtures for the repository-level tests.
+"""Fixtures for the repository-level tests in tests/.
 
-kmctl's own tests keep their fixtures in packages/kmctl/tests/conftest.py;
-these tests share only the per-run uv cache with them.
+kmctl and kmaudit keep their own conftest.py beside their tests, each with its
+own copy of the per-run uv cache below.
 """
 
 import os

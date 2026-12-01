@@ -1,8 +1,8 @@
 # Generic hooks only; add your language's linters and formatters here.
 # Run them with `just lint` (prek, a fast pre-commit runner).
-# APM and kmctl plugin patch write the agent files below, and apm install
-# writes them again, so the hooks leave them as installed.
-exclude: ^(\.agents/|\.claude/(agents|rules|skills)/|\.opencode/|opencode\.json$)
+# APM writes the agent files below, and apm install writes them again, so
+# the hooks leave them as installed.
+exclude: ^(\.agents/|\.claude/(agents|rules|skills)/)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

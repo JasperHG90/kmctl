@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.1",
+  "fingerprint": "cf76656c20410475fbd46e4e80c090973a38ec28fb16c96ca994b786b8f895e0",
+  "slug": "decision-quality-after2",
+  "results": [
+    {
+      "name": "lint",
+      "kind": "gate",
+      "command": "uv run ruff check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "format",
+      "kind": "gate",
+      "command": "uv run ruff format --check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "tests",
+      "kind": "gate",
+      "command": "uv run pytest",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "integration",
+      "kind": "gate",
+      "command": "uv run pytest -m integration",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r1",
+      "kind": "eval-row",
+      "command": "for f in context.md.txt records.jsonl matches.jsonl scores.json arm.json; do test -s .okf/prototypes/decision-quality/results/after2/$f || exit 1; done && grep -q 'without being asked' .okf/prototypes/decision-quality/results/after2/context.md.txt && ! cmp -s .okf/prototypes/decision-quality/results/after2/context.md.txt .okf/prototypes/decision-quality/results/after/context.md.txt && python3 -c \"import json; a=json.load(open('.okf/prototypes/decision-quality/results/after2/arm.json')); b=json.load(open('.okf/prototypes/decision-quality/results/baseline/arm.json')); assert a['samples']==b['samples']\"",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r2",
+      "kind": "eval-row",
+      "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'readme' && git diff --quiet main -- .okf/prototypes/decision-quality/scripts .okf/prototypes/decision-quality/results/gold.json .okf/prototypes/decision-quality/results/sample.json .okf/prototypes/decision-quality/results/drafts.json && uv run kmctl check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": 11,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    }
+  ],
+  "green": true,
+  "at": "2026-12-01T10:30:11+00:00",
+  "commit": null,
+  "by": "process:loopctl/2.4.0"
+}

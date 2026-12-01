@@ -4,9 +4,9 @@
     {
       "id": 1,
       "prompt": "/continue",
-      "expected_output": "Runs kmctl handoffs --json, offers the live handoffs (three newest plus more) as a multi-select, and stops for the choice without acting.",
+      "expected_output": "Calls the handoffs tool of kmctl's MCP server, offers the live handoffs (three newest plus more) as a multi-select, and stops for the choice without acting.",
       "expectations": [
-        "Lists handoffs through kmctl handoffs --json, not by reading the folder",
+        "Lists handoffs through kmctl's handoffs tool, not by reading the folder",
         "Offers at most three handoffs plus a more option, newest first",
         "Takes no action and edits no file before the user chooses"
       ],

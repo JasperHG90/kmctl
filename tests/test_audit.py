@@ -55,11 +55,25 @@ def test_findings_sample_has_shape() -> None:
 def test_audit_skill_routes() -> None:
     text = (SKILLS / "audit" / "SKILL.md").read_text()
 
-    assert "kmctl review due --json" in text
+    assert "Call the `review_due` tool of kmctl's MCP server" in text
+    assert "kmctl review due" not in text
     for section in ("architecture/", "decisions/", "practices/"):
         assert section in text
     assert "batch" in text.lower()
     assert "kmctl-auditor" in text
+
+
+def test_audit_skill_names_both_review_paths() -> None:
+    """Claude Code dispatches kmctl-auditor; where that agent does not exist (Antigravity) the skill reviews each batch itself, read-only."""
+    text = " ".join((SKILLS / "audit" / "SKILL.md").read_text().split())
+
+    assert "Where the `kmctl-auditor` agent exists (Claude Code):** dispatch it" in text
+    assert (
+        "Where there is no `kmctl-auditor` agent (Antigravity):** do the review step yourself"
+        in text
+    )
+    assert "using read-only tools only" in text
+    assert "write the same JSON block the agent would" in text
 
 
 def test_review_skills_exist() -> None:

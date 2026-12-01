@@ -1,5 +1,5 @@
 ---
-description: "Add kmctl's skills, rules and session hook for Claude Code or Antigravity with APM and kmctl plugin patch, and the GitHub Action, with the opt-in audit."
+description: "Add kmctl's skills, rules, session hook and MCP server for Claude Code or Antigravity with APM and kmctl update, and the GitHub Action, with the opt-in audit."
 verified:
   - by: human:jasper
     at: 2026-11-27T20:44:03Z
@@ -13,21 +13,21 @@ verified:
 
 This page adds kmctl to one repository: kmctl's skills, audit agent and
 knowledge rules for Claude Code, Antigravity or both, with a session hook that
-gives every session a briefing on where knowledge lives and what is due for
-review, and the GitHub Action, which checks docs/ and .okf/ on every pull
+gives every session a briefing on where knowledge lives, and the GitHub
+Action, which checks docs/ and .okf/ on every pull
 request. A last, optional step turns on the LLM audit of each pull request.
 
 How the commands below were run:
 
-- `kmctl doctor` was run with kmctl 0.3.0 in a scratch repository with
-  `CLAUDE_CONFIG_DIR`, `HOME` and `XDG_DATA_HOME` pointed at scratch
-  folders, so no real Claude Code config was touched, after installing
-  kmctl's package from a local git server that held this repository's files
-  at the tag `v0.3.0`. The output is what it printed there. `claude` and
-  `agy` were stand-ins that do nothing, since doctor only looks them up on
-  PATH; the folder paths in doctor's `dep.` and `antigravity.trust` lines
-  are left out below. The `kmctl plugin patch` output is the text kmctl
-  prints for the same install, with the same stand-ins.
+- `kmctl doctor` and `kmctl update` were run with kmctl 0.18.0 in a scratch
+  repository with `CLAUDE_CONFIG_DIR`, `HOME` and `XDG_DATA_HOME` pointed
+  at scratch folders, so no real Claude Code config was touched, on the
+  install `packages/kmctl/tests/test_doctor.py` builds: the files APM 0.33.0
+  writes for kmctl's package, with fewer skill files than a real install,
+  so the path counts are smaller. `uv`, `claude`, `git` and `agy` were
+  stand-ins, since doctor only looks them up on PATH and runs APM's
+  `--version`; the folder paths in doctor's `dep.` and `antigravity.trust`
+  lines are left out below.
 - The workflow files are quoted from this repository's `action.yml` and its
   shipped workflows, `.github/workflows/ci.yml` (its `knowledge` job) and
   `.github/workflows/knowledge-audit.yml`. Those steps run only on GitHub, so
@@ -81,28 +81,33 @@ v0.12.2 and older, write `path: apm`.
 In an existing `apm.yml`, add only the entry under `dependencies.apm`. If
 it limits which packages may run hooks and MCP servers (an `executables:`
 block, or the older `allowExecutables:`), `apm approve --pending` lists
-kmctl's package; approve it with `apm approve`. Run `kmctl plugin patch` before
-adding the entry and it refuses, naming the exact entry for your kmctl.
+kmctl's package; approve it with `apm approve`.
 
 Then, from the repository root, install the package with APM and run
-`kmctl plugin patch`, which adds what APM cannot install yet:
+`kmctl update`:
 
 ```
 uvx --from apm-cli==0.33.0 apm install --target claude
-kmctl plugin patch
+kmctl update
 ```
 
-`kmctl plugin patch` prints:
+`kmctl update` refreshes the kmctl block in `CLAUDE.md` to name
+`.claude/rules/`, and prints:
 
 ```
-patched kmctl's package v0.3.0 for claude (project scope)
-Next: start a new Claude Code session, then kmctl doctor
+updated CLAUDE.md (kmctl block)
+kept    docs/README.md (already there)
+kept    .okf/index.md (already there)
+kept    .okf/manifesto.md (already there)
+kept    .okf/summary.md (already there)
+kept    .gitattributes (already there)
+Next: start a new agent session, then kmctl doctor
 ```
 
 APM writes kmctl's eight skills and okf's four to `.claude/skills/`, the
 audit agent to `.claude/agents/`, the four knowledge rules to
 `.claude/rules/`, the SessionStart hook into `.claude/settings.json`, and
-okf's MCP server, `bundle`, into `.mcp.json`. Commit `apm.yml` and
+okf's MCP server, `bundle`, and kmctl's, `kmctl`, into `.mcp.json`. Commit `apm.yml` and
 `apm.lock.yaml`; APM adds its download folder, `apm_modules/`, to
 `.gitignore`.
 
@@ -111,16 +116,11 @@ To install for every repository instead, put the entry in
 
 ```
 uvx --from apm-cli==0.33.0 apm install -g --target claude
-kmctl plugin patch --scope user
 ```
 
-Running `kmctl plugin patch` again changes nothing. If the repository still
-has the old claude plugin `kmctl@kmctl`, or the hook an older kmctl wrote
-itself, patch removes them and prints a `note:` line for each, so APM's
-copies are the only ones.
-
-If `apm.yml` still names kmctl the way kmctl 0.3.0 and older did, patch
-refuses and names the `apm uninstall` to run first; see
+Running `kmctl update` again changes nothing. In a repository an older
+kmctl patched, it also removes `.agents/plugins/kmctl/` and the files it
+wrote for a harness kmctl no longer supports; see
 [Install kmctl with APM](install-kmctl-with-apm.md#older-installs).
 
 #### For Antigravity
@@ -129,29 +129,26 @@ From the repository root:
 
 ```
 uvx --from apm-cli==0.33.0 apm install --target antigravity
-kmctl plugin patch
+kmctl update
 ```
 
-`kmctl plugin patch` prints:
+`kmctl update` prints its file lines as above, then:
 
 ```
-note: wrote .agents/plugins/kmctl/ (the agents, which APM does not install for Antigravity yet); Antigravity loads it once you trust this folder
-note: took APM's okf Stop handler out of .agents/hooks.json, where it cannot run; kmctl's package runs okf's check instead
-patched kmctl's package v0.3.0 for antigravity (project scope)
-Next: open this folder in Antigravity, trust it and start a new session, then kmctl doctor
+removed .agents/hooks.json (APM's okf Stop handler)
+Next: start a new agent session, then kmctl doctor
 ```
 
 APM writes kmctl's eight skills and okf's four to `.agents/skills/`, the
-four knowledge rules to `.agents/rules/`, okf's MCP server, `bundle`, to
-`.agents/mcp_config.json`, and two hooks to `.agents/hooks.json`: one
-SessionStart hook that runs `kmctl briefing --format antigravity`, and one
-Stop hook that runs okf's bundle check (it keeps the agent working only when
-`.okf/index.md` sets `upkeep: enforced`). `kmctl plugin patch` then writes
-the folder `.agents/plugins/kmctl/`, which it owns and replaces on every
-run, with the audit agent and okf's two agents in Antigravity's format, and
-takes out of `.agents/hooks.json` a broken copy of okf's Stop check that APM
-also writes. APM writes that copy again on every `apm install`, so run
-`kmctl plugin patch` after each one. Because of that, `apm audit --ci`
+four knowledge rules to `.agents/rules/`, okf's MCP server, `bundle`, and
+kmctl's, `kmctl`, to `.agents/mcp_config.json`, and kmctl's SessionStart
+hook, which runs `kmctl briefing --format antigravity`, to
+`.agents/hooks.json`. kmctl writes no agents for Antigravity and ships no
+Stop hook, so the audit skill does its review step itself there. APM also
+writes okf's own Stop handler into `.agents/hooks.json` with a path agy
+cannot run, so it would fail at the end of every turn; `kmctl update`
+takes it out. APM writes it again on every `apm install`, so run
+`kmctl update` after each one. Because of that, `apm audit --ci`
 reports `.agents/hooks.json` as drift; step 4 says what to run in CI
 instead. okf's MCP server runs with `uv run`, so
 it needs `uv` on PATH wherever Antigravity runs. Antigravity installs per
@@ -161,7 +158,7 @@ For both harnesses at once:
 
 ```
 uvx --from apm-cli==0.33.0 apm install --target claude,antigravity
-kmctl plugin patch
+kmctl update
 ```
 
 Antigravity loads a repository's `.agents/` only once you trust the
@@ -217,36 +214,86 @@ repositories its Actions access setting allows (Settings, Actions, General,
 Access). The ref is a release tag, `vX.Y.Z`. Keep it the same as the tag you
 installed kmctl from in step 1.
 
-`fetch-depth: 0` gives `kmctl review due` the git history it reads. Per
-`action.yml`, this default `checks` mode installs kmctl, runs `kmctl check` and
-`kmctl review due`, writes both to the job summary, and fails when
-`kmctl check` fails or `kmctl review due` crashes, never because a concept is
-due. It needs no API key.
+`fetch-depth: 0` gives `kmctl check --base` the history it needs to compare
+the branch with its base. Per `action.yml`, this default `checks` mode installs
+kmctl, runs `kmctl check` alone, writes its report to the job summary, and
+fails when `kmctl check` fails. It does not list what is due for review; ask
+your agent for that when you want it (ADR 0070). It needs no API key.
 
 The reasons for a failure are in the job summary, not the job log. When the
 job fails, the log ends with an error that names the command that failed and
 gives a link to the run's summary page, for example
 `kmctl check failed; the reasons are on the run's summary page: https://github.com/OWNER/REPO/actions/runs/ID/attempts/1`.
 
-On a pull request that is ready for review, it runs `kmctl check --no-drafts`,
-so a decision record that is still a draft fails the job (ADR 0050). A draft
-pull request and a push to `main` pass with drafts. The `ready_for_review` type
-in `on.pull_request` makes GitHub run the job again when you mark a pull
-request ready; without it, the drafts are only checked on the next push. Set
-the action's `drafts` input to `fail` to fail on drafts everywhere, or to
-`pass` to never check them.
+On a pull request that is ready for review, it runs
+`kmctl check --no-drafts --base origin/<base branch>`, so a draft decision
+the pull request adds fails the job. A draft already on the base branch never
+fails it, even when the pull request edits that draft, for example when
+kmctl's `mv` tool rewrites a link inside it (ADR 0072). Accept or drop those
+drafts with `kmctl accept` once, from a checkout. A draft pull request and a
+push to `main` pass with drafts. The `ready_for_review` type in
+`on.pull_request` makes GitHub run the job again when you mark a pull request
+ready; without it, the drafts are only checked on the next push. Set the
+action's `drafts` input to `fail` to fail on drafts everywhere, also on a
+push, or to `pass` to never check them.
 
-It also runs `kmctl check --summary-current`, so the job fails when
-`.okf/summary.md` is behind the concepts that changed after it (ADR 0056).
-Update the summary, or run `kmctl summary ack` when it still holds, and push.
-A `kmctl verify` alone does not put the summary behind, and neither does a
-draft decision you add, edit or delete. Accepting the draft does (ADR 0058).
-Set the action's `summary` input to `pass` to only warn.
+**Accept a draft from the pull request.** Add a `suggest` job to the same
+workflow. On each push to a pull request it posts one review comment per
+draft decision the pull request adds. The comment quotes the record's
+Decision sentence, links the whole record at the pull request's head, and
+holds a suggested change that accepts it as the pull request's author. The
+author clicks **Commit suggestion**, which makes a commit under their own
+name and runs CI again. The commit writes the same bytes as
+`kmctl accept`, because both come from the same kmctl function.
 
-On a pull request, the job summary first lists the pages that pull request
-made due, from `kmctl review due --base origin/BASE` (ADR 0055). Those are
-the pages to read before review. A person who checked them records it with
-one `kmctl verify ID ID ... --by human:<id>`.
+```yaml
+  suggest:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: JasperHG90/kmctl@v0.18.0
+        with:
+          mode: suggest
+```
+
+The job needs `pull-requests: write` to post, and runs no code from the pull
+request: kmctl comes from the action's own checkout. A second push does not
+post the comment again while GitHub still shows it as current; once a push
+changes the lines it suggests, GitHub marks it outdated and the next run
+posts a new one. GitHub lets a suggestion change only lines in the pull
+request's diff. When the diff does not show a draft's status line, as for a
+draft renamed without other changes, the job posts a comment on the file
+instead, naming the `kmctl accept` command to run. A draft that is not
+filled in (an empty section, or a `TODO`, `TBD` or `FIXME` outside code)
+gets no suggestion: the job posts one file comment that names what is
+missing, edits it while that changes, and deletes it and posts the
+suggestion once the record is filled in. A pull request
+from a fork or from Dependabot gets a read-only token, so the job prints a
+notice, posts nothing and passes; its author accepts from a checkout.
+The `pending` and `suggest` modes skip a draft pull request: each prints a
+line saying so, posts nothing and passes. They run when the pull request is
+marked ready for review, so keep `ready_for_review` in the workflow's
+`pull_request` types. A `workflow_dispatch` run with explicit inputs is not a
+pull request event and always runs. `mode: checks` still runs on a draft.
+
+**Require the check with branch protection.** The `knowledge` job fails a
+ready pull request on a draft it adds, but GitHub still lets it merge unless
+you require the job. Whether to require it is your choice. To do so, open the
+repository's Settings, Rules, Rulesets (or Branches, for a classic branch
+protection rule), add a rule for `main`, turn on **Require status checks to
+pass**, and add `knowledge`, the job's id. Leave `suggest` out: it posts
+comments and checks nothing.
+
+The job never fails because `.okf/summary.md` lags behind a concept: the
+summary is best-effort, and the agent updates it when a change makes it
+wrong (ADR 0069). It warns only when the summary runs over 500 words.
 
 Run locally on the repository from the tutorial, with two decisions, the script behind this step
 writes this summary and exits 0:
@@ -255,22 +302,11 @@ writes this summary and exits 0:
 ## kmctl check
 
 Draft decisions pass here (drafts: fail-when-ready).
-A summary behind its concepts fails (summary: fail); run kmctl summary ack when it is still right.
 
 ```
 all checks passed
 ```
-
-## kmctl review due
-
-```
-due     decisions/0001-keep-project-knowledge-in-an-okf-bundle  (unverified)
-due     decisions/0002-store-data-in-sqlite  (unverified)
-due     manifesto  (unverified)
-```
 ````
-
-Concepts that are due are reported, never failed.
 
 To also check in CI that the committed agent files match `apm.lock.yaml`,
 add a job that runs APM's audit, the one that fits your harnesses:
@@ -279,21 +315,16 @@ add a job that runs APM's audit, the one that fits your harnesses:
   passes on a clean install.
 - **Antigravity:** run `uvx --from apm-cli==0.33.0 apm audit --ci --no-drift`
   and the install check below. The audit's `drift` check always reports
-  `.agents/hooks.json`, because `kmctl plugin patch` takes okf's broken
-  Stop handler out of it after every install (ADR 0018). `--no-drift`
+  `.agents/hooks.json`, because `kmctl update` takes okf's broken
+  Stop handler out of it after every install (ADR 0075). `--no-drift`
   skips that check, and the install check catches the drift it would
   have caught.
-- **OpenCode:** run the install check alone. `apm audit --ci` fails even
-  with `--no-drift`: both `drift` and `content-integrity` report the three
-  agents in `.opencode/agents/` that `kmctl plugin patch` rewrites into
-  OpenCode's format, and no option skips `content-integrity`.
-
-The install check runs a frozen install and `kmctl plugin patch` on the
+The install check runs a frozen install and `kmctl update` on the
 fresh checkout, then fails if git sees any change:
 
 ```
 uvx --from apm-cli==0.33.0 apm install --frozen
-kmctl plugin patch
+kmctl update
 test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }
 ```
 
@@ -323,11 +354,12 @@ calls no model, so that run costs nothing.
 
 The report lists each page the agent checked and what it compared it
 against, and has a finding only for a mismatch: the claim (`path:line`), the
-lines that contradict it and a suggested fix. For a stable decision the fix
-is a dated Correction section, a new draft decision that supersedes it, or a
-change to the code; for any other page, an edit. The summary ends with the
-pages that still hold, and the `kmctl verify ID ... --by human:<id>` command
-to record that once you have read them; the agent never runs it. The script
+lines that contradict it and a suggested fix. For a stable decision, whose
+existing text is never rewritten, the fix is a dated
+line under `## Corrections`, one line per stale fact, a
+superseding record (a new draft decision) when the decision itself changed,
+or a change to the code; for any other page, an edit. The summary ends with the
+pages that still hold. The script
 checks every citation: one that names a line the agent did not read or find
 by search goes back to the agent, and after five retries the run fails with
 no report. It writes its report to the job summary and keeps it as an
@@ -360,13 +392,18 @@ vendor's own API, or your own server.
 | `api_key_env` | with `base_url`, the name of the variable that holds the key; leave it out for an endpoint that takes no key |
 | `timeout` | how long the agent may run; default `30m` |
 | `report_name` | the artifact's name: audit mode uploads it, publish mode downloads it, and previous mode downloads it from the run the last comment links; default `agent-report` |
-| `base`, `head` | on a dispatch, the pull request's base branch and head commit, from the previous job's outputs; on a `pull_request` they come from the event |
+| `base`, `head` | on a dispatch or an `issue_comment`, the pull request's base branch and head commit, from the previous job's outputs; on a `pull_request` they come from the event |
 
 Previous mode, in a job of its own before the audit, takes `pr` (on a
-dispatch, the pull request's number; on a `pull_request` it comes from the
-event), `title` and `report_name`. On a dispatch it looks the pull request up, refuses one
-that is closed, a draft, from a fork, or not at the run's commit, and sets
-the outputs `pr`, `base` and `head`.
+dispatch, the pull request's number; on a `pull_request`, or a comment on
+one, it comes from the event), `title` and `report_name`. It looks the pull
+request up, refuses one that is closed, a draft, from a fork, or whose head
+is not the dispatch's commit or the `pull_request` event's head, and sets
+the outputs `pr`, `base` and `head`. On a `pull_request` event, which
+nobody started by hand, a draft or a fork gets a notice and no outputs and
+the job passes, so gate the audit job on the `head` output. A comment's run
+sits on the default branch, so it compares no head there; check out its
+`head` output instead.
 
 Publish mode takes two more:
 
@@ -388,10 +425,15 @@ Publish mode takes two more:
    name: knowledge audit
 
    # A model rereads each .okf/ and docs/ page whose sources a pull request
-   # changed. Start it on a ready pull request's branch:
+   # changed. It runs when the pull request is marked ready, and again on a
+   # /audit comment. By hand, on the pull request's branch:
    #   gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
    # Findings never fail the check; a refusal does.
    on:
+     pull_request:
+       types: [ready_for_review]
+     issue_comment:
+       types: [created]
      workflow_dispatch:
        inputs:
          pr:
@@ -402,11 +444,52 @@ Publish mode takes two more:
    permissions:
      contents: read
 
+   # One run per pull request at a time; a comment that is not /audit gets a
+   # group of its own, so it never queues behind a real run.
+   concurrency:
+     group: knowledge-audit-${{ (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/audit')) && (inputs.pr || github.event.pull_request.number || github.event.issue.number) || format('comment-{0}', github.event.comment.id) }}
+     cancel-in-progress: false
+
    jobs:
+     # A member's comment on a pull request whose first line, trimmed, is
+     # /audit or starts with "/audit " starts the audit, and gets an eyes
+     # reaction.
+     comment:
+       if: >-
+         github.event_name == 'issue_comment' &&
+         github.event.issue.pull_request &&
+         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+         contains(github.event.comment.body, '/audit')
+       runs-on: ubuntu-latest
+       permissions:
+         pull-requests: write
+       outputs:
+         run: ${{ steps.read.outputs.run }}
+       steps:
+         - id: read
+           env:
+             BODY: ${{ github.event.comment.body }}
+           run: |
+             line="${BODY#"${BODY%%[![:space:]]*}"}"
+             line="${line%%$'\n'*}"
+             line="${line%"${line##*[![:space:]]}"}"
+             case "$line" in
+               /audit | "/audit "*) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+               *) echo "run=false" >> "$GITHUB_OUTPUT" ;;
+             esac
+         - if: steps.read.outputs.run == 'true'
+           continue-on-error: true
+           env:
+             GH_TOKEN: ${{ github.token }}
+             ID: ${{ github.event.comment.id }}
+           run: gh api -X POST "repos/${{ github.repository }}/issues/comments/$ID/reactions" -f content=eyes
+
      # Looks the pull request up, refuses one that is closed, a draft, from
-     # a fork or not at this run's commit, and hands the report of the run
+     # a fork or not at the expected head, and hands the report of the run
      # the audit comment links to the audit job.
      previous:
+       needs: comment
+       if: ${{ !cancelled() && (github.event_name != 'issue_comment' || needs.comment.outputs.run == 'true') }}
        runs-on: ubuntu-latest
        permissions:
          contents: read
@@ -421,22 +504,27 @@ Publish mode takes two more:
            id: kmctl
            with:
              mode: previous
-             pr: ${{ inputs.pr }}
+             pr: ${{ inputs.pr || github.event.pull_request.number || github.event.issue.number }}
 
-     # Never skipped: a skipped job passes a required check.
+     # Runs when previous resolved a head, or failed: a skipped job passes a
+     # required check, so a refusal must fail here. Not named audit, so its
+     # own check run never stands in for the audit status.
      audit:
+       name: reread the pages
        needs: previous
-       if: ${{ !cancelled() }}
+       if: ${{ !cancelled() && (needs.previous.result == 'failure' || needs.previous.outputs.head != '') }}
        runs-on: ubuntu-latest
        steps:
          - name: Stop unless the pull request was resolved
            env:
              RESULT: ${{ needs.previous.result }}
            run: '[ "$RESULT" = success ] || { echo "previous job: $RESULT" >&2; exit 1; }'
-         # No token left in git config for the agent to read; full history to
-         # find where the branch split from the base branch.
+         # The pull request's head: a comment's run sits on the default
+         # branch. No token left in git config for the agent to read; full
+         # history to find where the branch split from the base branch.
          - uses: actions/checkout@v4
            with:
+             ref: ${{ needs.previous.outputs.head }}
              fetch-depth: 0
              persist-credentials: false
          - uses: JasperHG90/kmctl@v0.18.0
@@ -455,7 +543,7 @@ Publish mode takes two more:
      # changed runs with the token.
      publish:
        needs: [previous, audit]
-       if: ${{ !cancelled() && needs.previous.result == 'success' }}
+       if: ${{ !cancelled() && needs.previous.outputs.head != '' }}
        runs-on: ubuntu-latest
        permissions:
          contents: read
@@ -471,6 +559,25 @@ Publish mode takes two more:
              pr: ${{ needs.previous.outputs.pr }}
              head: ${{ needs.previous.outputs.head }}
              audit_result: ${{ needs.audit.result }}
+
+     # A /audit comment's run ends with rocket when the audit and publish
+     # succeeded, confused otherwise. No checkout, no secrets.
+     outcome:
+       needs: [comment, audit, publish]
+       if: ${{ always() && github.event_name == 'issue_comment' && needs.comment.outputs.run == 'true' }}
+       runs-on: ubuntu-latest
+       permissions:
+         pull-requests: write
+       steps:
+         - env:
+             GH_TOKEN: ${{ github.token }}
+             ID: ${{ github.event.comment.id }}
+             AUDIT: ${{ needs.audit.result }}
+             PUBLISH: ${{ needs.publish.result }}
+           run: |
+             content=confused
+             if [ "$AUDIT" = success ] && [ "$PUBLISH" = success ]; then content=rocket; fi
+             gh api -X POST "repos/${{ github.repository }}/issues/comments/$ID/reactions" -f content="$content"
    ```
 
 A project made from the copier template gets this workflow by answering
@@ -480,9 +587,15 @@ yes to `pr_audit`
 `timeout-minutes` on the step is a second limit after `timeout`, so a stuck
 run cannot hold the runner for GitHub's six-hour default.
 
-**Run it once the pull request is ready.** The workflow runs on
-`workflow_dispatch` only. Start it on the pull request's branch, so it
-audits the pull request's head commit:
+**It runs when the pull request is ready.** Marking a pull request ready
+for review starts the audit on its head commit. To run it again, after a
+push or to retry, comment `/audit` on the pull request, on the comment's
+first line. The comment gets an eyes reaction when the run starts, then a
+rocket when the audit and publish succeed, or a confused face when the
+audit fails or is refused (GitHub has no check mark reaction). Runs on
+one pull request go one at a time. Only an owner, member or collaborator
+can start it this way. As a fallback, start it by hand on the pull
+request's branch:
 
 ```
 gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
@@ -490,9 +603,15 @@ gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
 
 or pick the branch and enter the number in the Actions tab.
 
-**Make it required.** GitHub does not count a dispatched run's own check for
-a pull request, so the audit reports a **commit status** named `audit`
-instead, which it does count. Add a second workflow,
+A comment's run uses the workflow and secrets of your default branch, so
+the audit job checks out the pull request's head, and the previous job
+refuses a fork's pull request. The action runs its own `agent.py`, from
+the pinned release, and only reads the pull request's files, so no code
+from the pull request runs with the key.
+
+**Make it required.** GitHub does not count a dispatched or commented run's
+own check for a pull request, so the audit reports a **commit status** named
+`audit` instead, which it does count. Add a second workflow,
 `.github/workflows/knowledge-audit-pending.yml`, that marks it pending on
 each push; its **Details** link opens the workflow's Run workflow button:
 
@@ -506,7 +625,8 @@ permissions:
 jobs:
   # Not named audit: a green pull_request job named audit would pass the rule.
   mark:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # A draft waits: ready_for_review marks it pending then.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -514,7 +634,7 @@ jobs:
         run: >-
           gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}"
           -f state=pending -f context=audit
-          -f description="Run the knowledge audit on this branch"
+          -f description="Comment /audit to run the knowledge audit"
           -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/workflows/knowledge-audit.yml"
 ```
 
@@ -522,15 +642,18 @@ The publish job in the example above has `statuses: write` and passes
 `head` and `audit_result`, so publish sets `audit` to success when the
 audit ran and failure when it did not. Then, in your branch rules, mark
 `audit` a required check. A push after a run sets it pending again, so the
-pull request waits for another run. (The action's `mode: pending` does the
-same as the workflow above.)
+pull request waits for a `/audit` comment. A draft pull request gets no pending
+status until it is marked ready for review. (The action's `mode: pending`
+does the same as the workflow above.)
 
 The previous job refuses a pull request that is closed, a draft, from a
-fork, or whose head is not the run's commit (a run on the wrong branch, or
-before the latest push). The audit job then fails, publish does not run,
-and the `audit` status stays pending, so the pull request stays blocked. A
-fork's pull request cannot be dispatched and gets no pending status, so a
-required `audit` blocks it. Publish runs only once the pull request was
+fork, or whose head is not the expected one (a dispatch on the wrong
+branch, or a run that started before the latest push). The audit job then
+fails, publish does not run, and the `audit` status stays pending, so the
+pull request stays blocked. Marking a draft or a fork's pull request
+ready is not a refusal: the previous job leaves a notice, and the audit
+skips without a red check. A fork's pull request gets no pending status,
+so a required `audit` blocks it. Publish runs only once the pull request was
 resolved, and posts nothing when the audit failed.
 
 **Each run starts from the last.** The `mode: previous` job, which needs
@@ -578,8 +701,7 @@ in the artifact.
 
 The comment is short: a count, one bullet per finding at or above
 `min_severity` (title, where, and one sentence), the pages that still hold,
-and a folded block with each fix, its evidence and the `kmctl verify`
-command for the holding pages. It says how many findings below
+and a folded block with each fix and its evidence. It says how many findings below
 `min_severity` it left out. Each later run posts a new comment, at the
 bottom of the thread where GitHub notifies people, and hides the previous
 audit comment as outdated, so earlier reports stay folded on the pull
@@ -612,14 +734,14 @@ than the model reports unless you set it, so a long conversation is cut
 without warning. A GitHub-hosted runner cannot reach Ollama on your own
 machine; use a self-hosted runner or a URL the runner can reach.
 
-Audit mode runs on a `workflow_dispatch` that passes the `base` input, as
-the example does, or on a `pull_request` from the same repository, for a
-workflow that keeps that trigger. Never use `pull_request_target`: it runs
+Audit mode runs on a `workflow_dispatch` or an `issue_comment` that passes
+the `base` input, as the example does, or on a `pull_request` from the same
+repository. Never use `pull_request_target`: it runs
 with your secrets for a fork's pull request too. On any other event,
 `schedule` included, the action stops with:
 
 ```
-kmctl audit: refused for event 'pull_request_target'; audit mode runs on a pull_request from the same repository or a workflow_dispatch.
+kmctl audit: refused for event 'pull_request_target'; audit mode runs on a pull_request from the same repository, a workflow_dispatch or an issue_comment.
 ```
 
 Keep `persist-credentials: false` on the checkout, and do not set `GH_TOKEN`
@@ -671,15 +793,15 @@ its `vX.Y.Z` tag. To move to a newer one:
    kmctl's `apm.yml` entry to the same tag (moving from v0.12.2 or older to
    a later release, also change `path: apm` to `path: packages/kmctl/apm`),
    then run the `apm install` line
-   you installed with and `kmctl plugin patch` again, for example:
+   you installed with and `kmctl update` again, for example:
 
    ```
    uvx --from apm-cli==0.33.0 apm install --target claude
-   kmctl plugin patch
+   kmctl update
    ```
 
    For a user-scope install, change `~/.apm/apm.yml` and run
-   `apm install -g` and `kmctl plugin patch --scope user`.
+   `apm install -g`.
    `kmctl doctor` then reports `claude.lock` (and `antigravity.lock`) as
    `ok` at the new version.
 
@@ -691,18 +813,12 @@ its `vX.Y.Z` tag. To move to a newer one:
 From the repository root:
 
 ```
-kmctl plugin patch --undo
 uvx --from apm-cli==0.33.0 apm uninstall github.com/JasperHG90/kmctl/packages/kmctl/apm
 ```
 
-`kmctl plugin patch --undo` deletes what patch wrote:
-`.agents/plugins/kmctl/` (it prints `note: deleted .agents/plugins/kmctl/`)
-and, for OpenCode, the agents it rewrote, `.opencode/rules/`, the
-`instructions` entry in `opencode.json` and `.opencode/plugins/kmctl.js`.
-Run it first: `apm uninstall` stops on an agent patch rewrote.
 `apm uninstall` takes kmctl's entry out of `apm.yml` and removes the
-package for every harness: the skills, agent, rules, hooks and okf's MCP
-server. The name is the host, owner and repository of the entry's `git:`
+package for every harness: the skills, agent, rules, hooks and both MCP
+servers. The name is the host, owner and repository of the entry's `git:`
 URL, then its `path`: `packages/kmctl/apm`, or `apm` for a release at
 v0.12.2 or older.
 
@@ -725,52 +841,52 @@ kmctl doctor
 
 It checks the tools kmctl needs, the `kmctl init` files and, for each
 harness installed, the APM lock, every file the lock lists, the hook,
-okf's skills and MCP server, and for Antigravity the
-`.agents/plugins/kmctl/` folder and the folder's trust. It writes nothing
+okf's skills and MCP server, kmctl's MCP server, and for Antigravity APM's
+okf Stop handler and the folder's trust. It writes nothing
 and uses no network. After both installs and trusting the folder in
 Antigravity, it printed, and exited 0:
 
 ```
-ok   kmctl.version: kmctl 0.3.0
+ok   kmctl.version: kmctl 0.18.0
 ok   dep.uv: …/bin/uv
-ok   dep.git: /usr/bin/git
-ok   dep.apm: APM runs from uv's cache: Agent Package Manager (APM) CLI version 0.33.0
+ok   dep.git: …/bin/git
+ok   dep.apm: APM runs from uv's cache: 0.33.0
 ok   dep.claude: …/bin/claude
 ok   dep.agy: …/bin/agy
 ok   init.okf: .okf/index.md exists
 ok   init.docs: docs/README.md exists
 ok   kmctl.harness: installed for claude, antigravity
-ok   claude.lock: apm.lock.yaml has kmctl's package at v0.3.0
-ok   claude.files: 33 kmctl paths match apm.lock.yaml
-ok   claude.okf-skills: 21 okf-skills paths match apm.lock.yaml
+ok   claude.lock: apm.lock.yaml has kmctl's package at v0.18.0
+ok   claude.files: 18 kmctl paths match apm.lock.yaml
+ok   claude.okf-skills: 2 okf-skills paths match apm.lock.yaml
 ok   claude.hook: .claude/settings.json holds the SessionStart hook kmctl's package ships
 ok   claude.okf-mcp: .mcp.json declares okf's MCP server bundle
-ok   claude.old-plugin: no settings file enables kmctl@kmctl or okf@scaccogatto
-ok   antigravity.lock: apm.lock.yaml has kmctl's package at v0.3.0
-ok   antigravity.files: 32 kmctl paths match apm.lock.yaml
-ok   antigravity.okf-skills: 19 okf-skills paths match apm.lock.yaml
-ok   antigravity.plugin: .agents/plugins/kmctl/ holds what this kmctl writes
-ok   antigravity.hook: .agents/hooks.json holds kmctl's SessionStart hook and okf's Stop check
+ok   claude.kmctl-mcp: .mcp.json runs kmctl mcp at v0.18.0
+ok   antigravity.lock: apm.lock.yaml has kmctl's package at v0.18.0
+ok   antigravity.files: 17 kmctl paths match apm.lock.yaml
+ok   antigravity.okf-skills: 2 okf-skills paths match apm.lock.yaml
+ok   antigravity.hook: .agents/hooks.json holds kmctl's SessionStart hook
 ok   antigravity.apm-hooks: .agents/hooks.json runs no okf Stop check
 ok   antigravity.okf-mcp: .agents/mcp_config.json declares okf's MCP server bundle
+ok   antigravity.kmctl-mcp: .agents/mcp_config.json runs kmctl mcp at v0.18.0
 ok   antigravity.trust: …/repo is in trustedWorkspaces of ~/.gemini/antigravity-cli/settings.json
 ```
 
 Before the install, the same command printed, and exited 1:
 
 ```
-ok   kmctl.version: kmctl 0.3.0
+ok   kmctl.version: kmctl 0.18.0
 ok   dep.uv: …/bin/uv
-ok   dep.git: /usr/bin/git
-ok   dep.apm: APM runs from uv's cache: Agent Package Manager (APM) CLI version 0.33.0
+ok   dep.git: …/bin/git
+ok   dep.apm: APM runs from uv's cache: 0.33.0
 fail init.okf: .okf/index.md is missing; run kmctl init
 fail init.docs: docs/README.md is missing; run kmctl init
-fail kmctl.harness: no kmctl harness in this repository; run apm install --target claude (kmctl's package must be in apm.yml), then kmctl plugin patch
+fail kmctl.harness: no kmctl harness in this repository; run apm install --target claude (kmctl's package must be in apm.yml), then kmctl update
 ```
 
 Each `fail` line names what is wrong and, after the `;`, the command that
 fixes it. With one skill file deleted, it printed
-`fail claude.files: .claude/skills/audit/SKILL.md is missing; run apm install --target claude (kmctl's package must be in apm.yml), then kmctl plugin patch`.
+`fail claude.files: .claude/skills/audit/SKILL.md is missing; run apm install --target claude (kmctl's package must be in apm.yml), then kmctl update`.
 A `warn` line has the same shape but fails nothing, so doctor still exits 0.
 It is for what doctor cannot judge from here. Without `agy` on PATH, for
 example, it prints
@@ -784,12 +900,13 @@ After you upgrade kmctl, `claude.lock` fails until you move the `apm.yml`
 ref to the new tag, as in step 6.
 
 For the action, open a pull request: the `knowledge` job runs and its summary
-shows the `kmctl check` and `kmctl review due` reports. For the audit, open a
-pull request that changes a file a page names in its `sources`: the pending
-workflow marks its `audit` status pending. Start the audit with
-`gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER`, or the
-status's Details link; when it finishes, `audit` turns green and, when it has
-a finding, a comment appears on the pull request.
+shows the `kmctl check` report. For the audit, open a
+pull request that changes a file a page names in its `sources`, and mark
+it ready for review: the pending workflow marks its `audit` status pending
+and the audit starts. Comment `/audit` to run it again; the Actions form,
+through the status's Details link, is the fallback. When it finishes,
+`audit` turns green and, when it has a finding, a comment appears on the
+pull request.
 
 All options of these commands are in [Commands](../reference/commands.md).
 Why kmctl has one hook and the audit only reports is in

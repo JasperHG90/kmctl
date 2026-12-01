@@ -1,9 +1,9 @@
 """The document kinds kmctl knows, with their front matter and body sections, and their JSON Schema.
 
-``KINDS`` is the one definition: ``kmctl new`` and ``kmctl new doc`` take their
-skeletons from it, ``kmctl init`` the manifesto's and the summary's sections, ``kmctl decision
-supersede`` the deprecated status, and ``kmctl schema`` prints a schema built
-from it, so the schema is what kmctl writes. Field names come only from
+``KINDS`` is the one definition: the MCP ``new`` tool takes its skeletons
+from it, ``kmctl init`` the manifesto's and the summary's sections, the
+``supersede`` tool the deprecated status, and the ``schema`` tool returns a
+schema built from it, so the schema is what kmctl writes. Field names come only from
 ``ALLOWED_FIELDS`` (invariant I4).
 """
 
@@ -30,8 +30,52 @@ SUMMARY_SECTIONS = [
     "Where it stands",
 ]
 
-#: The heading ``kmctl decision supersede`` appends to a record, before its date.
+#: The heading the ``supersede`` tool appends to a record, before its date,
+#: and the old form of a record's corrections.
 CORRECTION = "Correction"
+#: A decision's optional last sections, in this order: what it replaces, which
+#: the supersede tool writes, and its dated corrections, one line per stale fact.
+SUPERSEDES = "Supersedes"
+CORRECTIONS = "Corrections"
+
+#: The length caps ``kmctl check`` puts on a decision record a change adds
+#: (check ``decision-length``): words in the body, then in ``description``,
+#: a warning over either number, never an error.
+BODY_CAPS = (200, 400)
+DESCRIPTION_CAPS = (25, 40)
+
+#: How a decision record reads, word for word as the okf-bundle rule and the
+#: comment the ``new`` tool writes on a decision state it.
+PLAIN_RULE = (
+    "Write for a teammate who has 30 seconds. Use short words and the active "
+    "voice. Use a plain word where one works, not jargon. Do not hedge. Put one "
+    "idea in each sentence."
+)
+
+#: The comments the ``new`` tool writes on a decision: one above the sections, then
+#: one under each section. Words in comments do not count toward the caps.
+DECISION_GUIDE = {
+    "": (
+        f"{PLAIN_RULE} The title is the decision as a sentence. Keep the body "
+        f"to {BODY_CAPS[0]} words and the description to "
+        f"{DESCRIPTION_CAPS[0]}: kmctl check warns past those, and again past "
+        f"{BODY_CAPS[1]} and {DESCRIPTION_CAPS[1]}. Put detail in a linked "
+        "prototype or the pull request."
+    ),
+    "Context": "At most three sentences: the problem and what forced a choice.",
+    "Decision": (
+        'One sentence: "We chose X over Y because Z." If you rejected more '
+        'options, add one line: "Also rejected: A, because ...; B, because ...", '
+        "with a short reason for each."
+    ),
+    "Consequences": "At most three bullets: what changes for the team.",
+    SUPERSEDES: (
+        f"When this record replaces another, the supersede tool adds a last "
+        f"## {SUPERSEDES} section; do not write it by hand. Once the record is "
+        f"accepted, a stale fact gets a dated line under ## {CORRECTIONS}: "
+        "- YYYY-MM-DD: <fact>."
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -99,11 +143,11 @@ _WRITTEN = ("type", "title", "description", "tags", "generated")
 def _concept(
     kind: str, where: str, purpose: str, detail: str, sections: list[str]
 ) -> DocumentKind:
-    """A concept ``kmctl new KIND`` writes, which may name its sources."""
+    """A concept the ``new`` tool writes, which may name its sources."""
     return DocumentKind(
         where=where,
         purpose=purpose,
-        detail=f"{detail} kmctl new {kind} writes it.",
+        detail=f"{detail} kmctl's new tool writes it (kind {kind}).",
         fields=(*_CONCEPT, *_REVIEWED, "sources"),
         required=_WRITTEN,
         type=kind,
@@ -136,9 +180,9 @@ def _doc_page(where: str, purpose: str, sections: Body) -> DocumentKind:
         where=where,
         purpose=purpose,
         detail=(
-            "Its front matter is optional: kmctl new doc writes description, "
-            "stale_after three months ahead and an empty sources, never "
-            "verified. kmctl review due lists it once stale_after passes or a "
+            "Its front matter is optional: kmctl's new tool (kind doc) writes "
+            "description, stale_after three months ahead and an empty sources, "
+            "never verified. The review_due tool lists it once stale_after passes or a "
             "source changes; it is not an OKF concept."
         ),
         fields=_DOC_FIELDS,
@@ -154,10 +198,20 @@ KINDS: dict[str, DocumentKind] = {
         where=".okf/decisions/NNNN-SLUG.md",
         purpose="one choice and why it was made",
         detail=(
-            "The Decision section names the alternative it rejected. A record is "
-            "never rewritten: kmctl decision supersede sets status deprecated and "
-            "appends a dated Correction section. kmctl new decision writes it, "
-            "as status draft with --draft until it is accepted."
+            "The title is the decision as a sentence. Context holds at most "
+            "three sentences. Decision is one sentence, We chose X over Y "
+            "because Z, and may add one line, Also rejected: A, because ...; "
+            "B, because .... Consequences holds at most three bullets. kmctl "
+            "check warns when a record a change adds has a body over "
+            f"{BODY_CAPS[0]} words or a description over {DESCRIPTION_CAPS[0]}, "
+            f"and warns again over {BODY_CAPS[1]} or {DESCRIPTION_CAPS[1]}; the body "
+            f"counts until ## {SUPERSEDES} or ## {CORRECTIONS}, without HTML "
+            "comments. An accepted record's existing text is never rewritten: "
+            f"a stale fact gets a dated line under ## {CORRECTIONS}, one line "
+            "per stale fact, and a changed decision gets a superseding record, "
+            "for which kmctl's supersede tool sets status deprecated. kmctl's "
+            "new tool writes it, as status draft with draft=true until it is "
+            "accepted."
         ),
         fields=(*_CONCEPT, *_REVIEWED, "sources"),
         required=(*_WRITTEN, "status"),
@@ -165,9 +219,13 @@ KINDS: dict[str, DocumentKind] = {
         status=STABLE,
         sections=["Context", "Decision", "Consequences"],
         then=Pattern(
-            rf"{CORRECTION}, \d{{4}}-\d{{2}}-\d{{2}}",
-            f"then any number of dated {CORRECTION} sections, "
-            f"{CORRECTION}, YYYY-MM-DD, that kmctl decision supersede appends",
+            rf"{SUPERSEDES}|{CORRECTIONS}|{CORRECTION}, \d{{4}}-\d{{2}}-\d{{2}}",
+            f"then, optionally, ## {SUPERSEDES} and ## {CORRECTIONS}, in that "
+            f"order; ## {SUPERSEDES} lists the records this one replaces, or "
+            "the part of one (- The <part> of [ADR N](file): <reason>.), and "
+            f"the supersede tool writes it; ## {CORRECTIONS} holds one line per "
+            "stale fact, - YYYY-MM-DD: <fact>.; an older record may instead "
+            f"end in dated {CORRECTION}, YYYY-MM-DD sections, which still pass",
         ),
     ),
     "practice": _concept(
@@ -195,9 +253,9 @@ KINDS: dict[str, DocumentKind] = {
         where=".okf/handoffs/SLUG.md",
         purpose="where work stopped, for the next session",
         detail=(
-            "It is live until its stale_after (14 days unless set), then kmctl "
-            "review due lists it as expired. It names no sources. kmctl new "
-            "handoff writes it, and with --key updates it in place."
+            "It is live until its stale_after (14 days unless set), then kmctl's "
+            "review_due tool lists it as expired. It names no sources. kmctl's "
+            "new tool writes it, and with a key updates it in place."
         ),
         fields=(*_CONCEPT, *_REVIEWED, "handoff_key"),
         required=(*_WRITTEN, "stale_after"),
@@ -225,10 +283,8 @@ KINDS: dict[str, DocumentKind] = {
         detail=(
             "There is one, and kmctl init writes it. Its body is at most 500 "
             "words, which kmctl check warns about (fails with --strict), and holds no counts or due "
-            "lists. kmctl review due lists it, with the concepts that changed, "
-            "when a concept changed after the summary's last commit; editing it "
-            "or kmctl summary ack, which writes an ack file under .okf/.acks/, "
-            "clears that. It is "
+            "lists. It is best-effort: the agent updates it when a change makes "
+            "it wrong, and nothing checks that it is current (ADR 0069). It is "
             "never verified and has no stale_after."
         ),
         fields=(*_WRITTEN, "checked"),
@@ -257,7 +313,7 @@ KINDS: dict[str, DocumentKind] = {
     ),
     "log": _page(
         ".okf/log.md",
-        "the bundle's dated log of changes",
+        "a dated log of changes, kept by hand; kmctl writes none",
         Pattern(r"\d{4}-\d{2}-\d{2}", "one dated section per day, YYYY-MM-DD"),
     ),
     ARCHITECTURE: DocumentKind(
@@ -350,8 +406,8 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
     "verified": {
         "anyOf": [{"type": "array", "items": _BY_AT}, _BY_AT],
         "description": (
-            "Who checked it against the code and when, newest last; one mapping "
-            "also reads as a list of one."
+            "Who accepted it and when, newest last: kmctl accept "
+            "writes one on a decision. One mapping also reads as a list of one."
         ),
     },
     "sources": {
@@ -377,8 +433,8 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
             ]
         },
         "description": (
-            "What it describes; kmctl review due lists it when one changes in a "
-            "commit after its verification. kmctl new writes --source as resource mappings."
+            "What it describes; the review_due tool lists it when one changes in a "
+            "commit after its own last commit. The new tool writes sources as resource mappings."
         ),
     },
     "status": {
@@ -387,11 +443,11 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "stale_after": {
         **_DATE,
-        "description": "When kmctl review due lists it as due, or a handoff as expired.",
+        "description": "When the review_due tool lists it as due, or a handoff as expired.",
     },
     "handoff_key": {
         "type": "string",
-        "description": "The session key kmctl new handoff --key updates it by.",
+        "description": "The session key the new tool's key updates a handoff by.",
     },
     "checked": {
         "type": "object",
@@ -400,19 +456,19 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
         "properties": {
             "at": {
                 **_DATE,
-                "description": "When kmctl summary ack ran, a UTC timestamp to the second.",
+                "description": "When it was written, a UTC timestamp to the second.",
             },
             "against": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "The ids of the concepts that had changed and are still in the bundle, which it was checked against.",
+                "description": "The ids of the concepts the summary was checked against.",
             },
         },
         "description": (
-            "Written by kmctl summary ack before ADR 0048, which now writes an "
-            "ack file under .okf/.acks/ and removes this field. "
-            "An agent's word, from kmctl summary ack, that the summary still "
-            "holds after the concepts that changed; not a person's review."
+            "An agent's word that the summary still held, which kmctl wrote "
+            "before ADR 0048. Nothing reads it since ADR 0069; the mv tool still "
+            "rewrites a renamed id in it so it names no dead id. A summary may "
+            "drop it."
         ),
     },
 }

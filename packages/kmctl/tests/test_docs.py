@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate
+from helpers import okf_validate
 from typer.core import TyperGroup
 from typer.main import get_command
 from typer.testing import CliRunner
@@ -79,19 +79,19 @@ def test_readme_install_and_links() -> None:
     )
 
     assert INSTALL in text
-    assert "kmctl plugin install" in text
     for words in (
         "git: https://github.com/JasperHG90/kmctl.git",
         "path: packages/kmctl/apm",
         "#### Claude Code",
         "#### Antigravity",
-        "#### OpenCode",
-        "#### More than one",
+        "#### Both",
         "### Upgrade",
         "### Remove",
-        "kmctl plugin patch --undo",
+        "kmctl update",
     ):
         assert words in flat, words
+    assert "kmctl plugin" not in flat
+    assert "opencode" not in flat.lower()
     assert pages
     assert [str(p) for p in pages if p not in links] == []
     assert [str(p) for p in links if not p.exists()] == []
@@ -152,7 +152,7 @@ def _summary_rows(text: str) -> dict[str, str]:
 
 
 def test_reference_rows_quote_the_help_they_summarize() -> None:
-    """The review due and briefing rows quote their help, which names what each covers."""
+    """The briefing row quotes its help, which names what it covers."""
     rows = _summary_rows(_reference())
     helps = {
         f"kmctl {' '.join(words)}": (command.help or "").strip().splitlines()[0]
@@ -160,22 +160,21 @@ def test_reference_rows_quote_the_help_they_summarize() -> None:
         if command.help
     }
 
-    for name in ("kmctl review due", "kmctl briefing"):
+    for name in ("kmctl briefing",):
         assert rows[name].replace("`", "") == helps[name], name
-    assert "docs/" in helps["kmctl review due"]
     assert "the rule for reading knowledge" in helps["kmctl briefing"]
 
 
-def test_reference_new_json_keys_match_the_help() -> None:
-    """kmctl new --json lists the same keys in the reference and in its help."""
-    keys = "(id, path, created_section, updated)"
-    [command] = [c for w, c in _commands(get_command(app)) if w == ("new", "decision")]
-    [json_help] = [p.help for p in command.params if "--json" in getattr(p, "opts", [])]
+def test_reference_new_keys_match_the_tool() -> None:
+    """The new tool's returned keys for a concept are the same in its description and the MCP tools reference."""
+    from kmctl.mcp_server import new
 
-    assert keys in (json_help or "")
-    assert (
-        keys.replace("(", "(`").replace(", ", "`, `").replace(")", "`)") in _reference()
-    )
+    keys = ("id", "path", "created_section", "updated")
+    flat = " ".join((new.__doc__ or "").split())
+    text = (DOCS / "reference" / "mcp-tools.md").read_text()
+
+    assert "id, path, created_section and updated" in flat
+    assert all(f"`{key}`" in text for key in keys)
 
 
 def _install_lines(root: Path) -> dict[str, tuple[str, str, bool]]:
@@ -319,3 +318,139 @@ def test_upgrade_docs_link_kmaudit() -> None:
     text = (ROOT / "packages" / "kmctl" / "README.md").read_text()
 
     assert "](../kmaudit/README.md)" in text
+
+
+# The explainer: what a user does, and when -------------------------------------
+
+EXPLAINER = DOCS / "explanation" / "what-you-do-and-when.md"
+#: Each step in order: words its heading holds, and words its body holds.
+EXPLAINER_STEPS = (
+    ("session starts", ("nothing",)),
+    ("agent writes", ("pages", "draft")),
+    ("accept", ("kmctl accept", "once")),
+    ("pull request", ("structure", "draft", "ready")),
+    ("merge", ()),
+    ("later", ("ask your agent", "due for review")),
+)
+#: A kmctl verb in backticks: ``kmctl`` and the lower-case words after it.
+KMCTL_VERB = re.compile(r"`kmctl((?: [a-z][a-z-]*)+)")
+
+
+def _steps(text: str) -> list[tuple[str, str]]:
+    """The page's numbered ``## N.`` sections, as (heading, body)."""
+    parts = re.split(r"^## (\d+\..*)$", text, flags=re.MULTILINE)
+    return [
+        (parts[i].lower(), " ".join(parts[i + 1].split()))
+        for i in range(1, len(parts), 2)
+        if parts[i][0].isdigit()
+    ]
+
+
+def test_explainer_walks_each_step_in_order() -> None:
+    """The page walks the six steps from session start to a later review, in that order."""
+    steps = _steps(EXPLAINER.read_text())
+
+    assert len(steps) == len(EXPLAINER_STEPS), [h for h, _ in steps]
+    for (heading, body), (heading_words, body_words) in zip(
+        steps, EXPLAINER_STEPS, strict=True
+    ):
+        assert heading_words in heading, heading
+        for words in body_words:
+            assert words in body.lower() or words in body, (heading, words)
+
+
+def test_explainer_review_due_step_names_no_cli_verb() -> None:
+    """The last step says to ask the agent, and names no kmctl command for it."""
+    heading, body = _steps(EXPLAINER.read_text())[-1]
+
+    assert "later" in heading
+    assert "due for review" in body
+    assert "kmctl" not in body
+    assert "review due" not in body
+
+
+def _help_verbs() -> set[tuple[str, ...]]:
+    """Every command kmctl --help lists, and the subcommands under each group."""
+    return {
+        words
+        for words, command in _commands(get_command(app))
+        if not getattr(command, "hidden", False)
+    }
+
+
+def test_explainer_names_only_verbs_kmctl_help_lists() -> None:
+    """Every `kmctl ...` verb on the page is one kmctl --help lists.
+
+    Only spans that start with ``kmctl`` are looked up. An MCP tool name, such
+    as ``review_due`` once kmctl's MCP server serves it, is not a CLI verb and
+    is never looked up in kmctl --help.
+    """
+    verbs = _help_verbs()
+    named = [m.split() for m in KMCTL_VERB.findall(EXPLAINER.read_text())]
+
+    groups = {words[:-1] for words in verbs if len(words) > 1}
+    assert named
+    for words in named:
+        # Walk down the command groups; a word after a plain command is an argument.
+        n = 1
+        while tuple(words[:n]) in groups and n < len(words):
+            n += 1
+        assert tuple(words[:n]) in verbs, (
+            f"kmctl {' '.join(words)} is not in kmctl --help"
+        )
+
+
+def test_explainer_is_in_the_folder_index() -> None:
+    """kmctl check --fix lists the explainer in docs/explanation/README.md."""
+    index = (DOCS / "explanation" / "README.md").read_text()
+
+    assert "(what-you-do-and-when.md)" in index
+
+
+# kmctl mcp: the reference page and the explainer -----------------------------------
+
+MCP_TOOLS = DOCS / "reference" / "mcp-tools.md"
+#: The warning Antigravity users get wherever accepting is described.
+ANTIGRAVITY_WARNING = re.compile(
+    r"> \[!WARNING\]\n> Antigravity shows no dialog.*?kmctl accept N.*?suggestion",
+    re.DOTALL,
+)
+
+
+def _server_tools() -> list[str]:
+    import asyncio
+
+    from kmctl.mcp_server import server
+
+    async def names() -> list[str]:
+        return [t.name for t in await server.list_tools()]
+
+    return asyncio.run(names())
+
+
+def test_mcp_reference_lists_every_tool_the_server_lists() -> None:
+    text = MCP_TOOLS.read_text()
+    summary = text.split("## Details", 1)[0]
+    rows = set(re.findall(r"^\| `([a-z_]+)` \|", summary, re.MULTILINE))
+    sections = set(re.findall(r"^### `([a-z_]+)`$", text, re.MULTILINE))
+
+    assert set(_server_tools()) == rows == sections
+
+
+def test_mcp_explainer_names_the_dialog_and_the_review_due_tool() -> None:
+    steps = dict(_steps(EXPLAINER.read_text()))
+    [accept] = [body for heading, body in steps.items() if "accept" in heading]
+    [later] = [body for heading, body in steps.items() if "later" in heading]
+
+    assert "asks you in a dialog" in accept and "**Accept**" in accept
+    assert "`review_due` tool" in later
+
+
+@pytest.mark.parametrize("page", [MCP_TOOLS, EXPLAINER], ids=lambda p: p.name)
+def test_mcp_antigravity_warning_on_the_reference_and_the_explainer(page: Path) -> None:
+    """Both pages warn that Antigravity shows no dialog and name the CLI and the pull request suggestion."""
+    assert ANTIGRAVITY_WARNING.search(page.read_text()), page
+
+
+def test_mcp_reference_is_linked_from_the_commands_reference() -> None:
+    assert "](mcp-tools.md)" in (DOCS / "reference" / "commands.md").read_text()

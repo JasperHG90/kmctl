@@ -1,0 +1,181 @@
+{
+  "schema_version": "1.0",
+  "slug": "kmctl-accept-by-suggestion",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "7d40defdaf162db45fc88399fadd95b8053264ceba4ab094ca152cd878bfb430",
+    "tree": "7affebb2408f9032c1cb805d6b8c116f5833b6aa",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261130T202620+0000-00f9639d",
+        "paths": [
+          ".okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md",
+          "action/agent.py",
+          "docs/how-to/accept-or-drop-draft-decisions-before-review.md",
+          "tests/test_agent.py"
+        ]
+      }
+    ],
+    "at": "2026-11-30T20:26:20+00:00"
+  },
+  "ask": null,
+  "split": "j-20261130T133224+0000-f550d99f",
+  "split_plan_hash": "b7793495f77a504e54a35da19a64b97618b449a83a2479a4aa05997c8e899bb3",
+  "split_hold": false,
+  "commit_sha": "942368f89c13c8dbaec7baab6efd977c1271011e",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/kmctl-accept-by-suggestion",
+  "branch": "loop/kmctl-accept-by-suggestion",
+  "stamps": [
+    "1220028fa98d18e582973ab3fa8563516515b013aa0c257a61fe727a26a71bcc",
+    "7d40defdaf162db45fc88399fadd95b8053264ceba4ab094ca152cd878bfb430"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "351a9add6f30ea14d90889e4453a426be520d0642c5c07bbfcf0d6d6ede18fb3",
+    "at": "2026-11-30T13:42:11+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "kmctl check --no-drafts --base REF fails only on draft decisions the branch adds since REF; a body edit to a draft already on the base does not fail; without --base every draft fails, as today; when git cannot compare with REF the check refuses with a fix rather than falling back to every draft; the action passes --base origin/$GITHUB_BASE_REF on a ready pull request.",
+      "fails_when": "a base draft fails a branch that only edits it, an added draft passes, no-base behaviour changes, an unreadable base silently checks every draft, or the action omits --base on a ready pull request",
+      "command": "uv run pytest -q packages/kmctl/tests/test_check.py packages/kmctl/tests/test_action.py -k 'added_drafts or draft_base'",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "A draft already on main never fails an unrelated pull request: with main holding a draft, a branch that changes only other files passes kmctl check --no-drafts --base origin/main and the action with drafts: fail-when-ready, and so does a branch that runs kmctl mv on an unrelated concept and so rewrites a link inside the base draft.",
+      "fails_when": "either branch gets a draft finding from the check or a failure from the action",
+      "command": "uv run pytest -q packages/kmctl/tests/test_check.py packages/kmctl/tests/test_action.py -k 'base_draft_never_blocks'",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "The accept function returns the accepted text (status: stable plus a verified entry) without writing it, and those bytes equal what kmctl decision accept writes for the same record, person and time, including a CRLF record.",
+      "fails_when": "the returned text differs from the written file by any byte, or the function writes the file",
+      "command": "uv run pytest -q packages/kmctl/tests/test_decision_accept.py -k 'accepted_text'",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "The action's suggest mode posts one Commit suggestion per draft the pull request adds, or base draft whose status line is in the diff, naming human:<PR author login>, quoting the record's Decision sentence (or its description for an old record) and linking the rendered file at the head commit; applying the suggestion gives the accept function's bytes; a second run on the same head posts nothing, an outdated comment is reposted, a fork pull request gets a notice and no post, and an added draft whose lines are outside the diff gets a file comment naming the CLI.",
+      "fails_when": "with a fake gh, any of those cases posts the wrong thing, posts twice, posts on a fork, or the applied suggestion differs from the accept function's bytes",
+      "command": "uv run pytest -q tests/test_agent.py packages/kmctl/tests/test_action.py -k 'suggest'",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "On one live pull request in this repository, clicking Commit suggestion on the posted suggestion makes a commit by the person that starts CI, and CI passes.",
+      "fails_when": "no live pull request shows the suggestion, the commit is not the person's, CI does not run on it, or CI fails",
+      "command": null,
+      "judgment": true
+    },
+    {
+      "id": "r6",
+      "behavior": "The docs say how to accept a draft from the pull request and how to require the check with branch protection; the explainer names the Commit suggestion path; a new decision record changes ADR 0050, names the spike, and says the check fails only on drafts a pull request adds; kmctl check and strict OKF validation pass.",
+      "fails_when": "any of those docs or the record is missing or says otherwise, or kmctl check fails",
+      "command": "grep -qi 'commit suggestion' docs/explanation/what-you-do-and-when.md && grep -rqi 'branch protection' docs/how-to/ && uv run kmctl check",
+      "judgment": false
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [
+    {
+      "risk_hash": "7073e30ad0e51c1879a9f1affb17fb19a0fd9b1917b93a17956c5f970bcb0a27",
+      "reason": "separate suggest mode: runs on every push without the model, so suggestions are there when the draft check fails",
+      "by": "human:jasperginn@gmail.com",
+      "at": "2026-11-30T11:57:02+00:00"
+    }
+  ],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "7d40defdaf162db45fc88399fadd95b8053264ceba4ab094ca152cd878bfb430",
+    "started_at": "2026-11-30T20:26:22+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "7affebb2408f9032c1cb805d6b8c116f5833b6aa",
+    "plan_hash": "b7793495f77a504e54a35da19a64b97618b449a83a2479a4aa05997c8e899bb3",
+    "eval_hash": "351a9add6f30ea14d90889e4453a426be520d0642c5c07bbfcf0d6d6ede18fb3",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "b7793495f77a504e54a35da19a64b97618b449a83a2479a4aa05997c8e899bb3",
+  "intent": {
+    "epic": "kmctl-structure-only",
+    "depends_on": [
+      "kmctl-cut-ceremony"
+    ],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-11-30T11:49:38+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-30T13:41:31+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-30T19:44:43+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-30T20:10:17+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-30T20:20:22+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-30T20:26:20+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T20:51:15+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T20:51:15+00:00"
+}

@@ -81,3 +81,7 @@ Rejected:
   for `source changed` differs.
 - A source edited but not committed still counts only once it is committed,
   as ADR 0023 says.
+
+## Corrections
+
+- 2026-11-30: the CLI verb is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: claude-opus/5.5
   at: 2026-11-27T09:56:49Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/verify.py"
   - resource: "packages/kmctl/src/kmctl/pages.py"
@@ -74,3 +74,7 @@ We rejected two other ways:
 - The knowledge rules name the folder form, so the okf-bundle hash in
   `OLD_RULES` in `packages/kmctl/tests/test_apm_package.py` moved, with its
   comment naming this record.
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md).

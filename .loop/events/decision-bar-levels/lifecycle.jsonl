@@ -1,0 +1,20 @@
+{"at": "2026-12-01T11:38:24+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
+{"at": "2026-12-01T11:38:29+00:00", "grant": "g14", "hash": "4d90fb0df8e8c2250544a43c5d2ff537f2f37a6020eae3445c3b4f29b7896259", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}
+{"at": "2026-12-01T11:38:42+00:00", "binds": "e54bfc9e1fba3f613ad2c7a6614e3d464dacd845926a7b4169ba940e6c9b3cd3", "kind": "round-start", "n": 1, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
+{"at": "2026-12-01T11:41:11+00:00", "dispatched_at": "2026-12-01T11:38:42+00:00", "kind": "round-close", "n": 1, "outcome": "fail", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-12-01T11:40:28+00:00"}}
+{"at": "2026-12-01T11:41:51+00:00", "diff": {"added": [], "changed": {"r2": ["behavior", "fails_when", "command"]}, "removed": []}, "grant": "g14", "hash": "90d3f5b1ea65cf2230536310417d12bd5240b21e8ec532fab7c1266578f2e053", "kind": "signoff", "reason": "plan round 1: two more surfaces and the paraphrases of the old exemption change too; r2 runs a test that searches across line breaks", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}
+{"at": "2026-12-01T11:41:54+00:00", "binds": "0ed3a77410fc59355b811e5fca03a95cfe2ecdaf901036a24b1e9b603d49b0cd", "kind": "round-start", "n": 2, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
+{"at": "2026-12-01T11:42:47+00:00", "dispatched_at": "2026-12-01T11:41:54+00:00", "kind": "round-close", "n": 2, "outcome": "pass", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-12-01T11:42:28+00:00"}}
+{"at": "2026-12-01T11:42:49+00:00", "by": "advance", "from": "planning", "kind": "transition", "schema_version": "1.0", "to": "ready"}
+{"at": "2026-12-01T11:42:52+00:00", "by": "advance", "from": "ready", "kind": "transition", "schema_version": "1.0", "to": "building"}
+{"at": "2026-12-01T11:56:10+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "building"}
+{"at": "2026-12-01T11:56:12+00:00", "by": "advance", "from": "building", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
+{"at": "2026-12-01T11:56:14+00:00", "binds": "52c301ba5f89a4b74ade1cbf6e747197a3c371256131c97254b8250ecff2b498", "kind": "round-start", "n": 1, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "cb9c22cadefa0750a98878761cefd8dbd9889605"}
+{"at": "2026-12-01T12:08:39+00:00", "by": "review close", "from": "verifying", "kind": "transition", "schema_version": "1.0", "to": "fixing"}
+{"at": "2026-12-01T12:08:39+00:00", "dispatched_at": "2026-12-01T11:56:14+00:00", "kind": "round-close", "n": 1, "outcome": "fail", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-12-01T12:08:18+00:00"}}
+{"at": "2026-12-01T12:13:45+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "fixing"}
+{"at": "2026-12-01T12:14:01+00:00", "by": "review fixed", "from": "fixing", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
+{"at": "2026-12-01T12:14:03+00:00", "binds": "30a3614b3bf2b400ee50fd7db87575587a545a8a8379c29119834d9526d54da8", "kind": "round-start", "n": 2, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "70a24ba82d7afb5035218d9e817511f411342b2f"}
+{"at": "2026-12-01T12:21:39+00:00", "dispatched_at": "2026-12-01T12:14:03+00:00", "kind": "round-close", "n": 2, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-12-01T12:21:15+00:00"}}
+{"at": "2026-12-01T12:21:48+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "e689b3e9b89d3c3d8c69c40110b33cd3588eec5f"}
+{"at": "2026-12-01T13:10:28+00:00", "branch": "loop/decision-bar-levels", "kind": "land", "schema_version": "1.0", "sha": "3ed30c8fe48362f3cb837bf69a63a0d75c48001c"}

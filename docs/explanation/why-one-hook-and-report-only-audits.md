@@ -22,11 +22,13 @@ This page explains why kmctl stops there.
 APM installs from kmctl's package, runs
 `kmctl briefing` and passes its output into the session. The briefing
 says where each kind of knowledge lives (`docs/` for people who use the
-project, `.okf/` for people and agents working on it), lists what is due for
-review and which handoffs are live, lists the skills, and gives the one rule
-for reading knowledge. The rules for writing knowledge reach the agent from
-its harness's rules folder (`.claude/rules/`, `.agents/rules/` or
-`.opencode/rules/`), where the install puts them.
+project, `.okf/` for people and agents working on it), lists which handoffs
+are live and the skills, and gives the one rule for reading knowledge. It
+does not count what is due for review: you ask your agent for that when you
+want it
+([ADR 0070](../../.okf/decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md)). The rules for writing knowledge reach the agent from
+its harness's rules folder (`.claude/rules/` or `.agents/rules/`), where
+the install puts them.
 The hook always exits 0: if kmctl is missing or fails, it prints a one-line
 note and the session goes on.
 
@@ -49,7 +51,8 @@ and neither marks a concept as verified.
 **The free checks.** What a script can check, `kmctl check` checks on every
 pull request: indexes agree with their folders, prototypes have a
 `README.md`, links resolve. These cost nothing to run and fail the job when
-they fail. Concepts that are due for review are reported, never failed.
+they fail. CI does not list what is due for review, and never fails a
+pull request for it.
 
 ## Why it is this way
 
@@ -74,7 +77,7 @@ only the one rule those files lack
 
 **Why there is only one hook.** Three more hooks were considered and rejected
 ([ADR 0004](../../.okf/decisions/0004-sessionstart-is-the-only-hook.md),
-[ADR 0029](../../.okf/decisions/0029-the-session-briefing-is-kmctl-s-only-hook-again.md)):
+[ADR 0070](../../.okf/decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md)):
 
 - a prompt after each code edit, naming the pages that describe that file;
 - a reminder when a session stops, if covered code changed;
@@ -89,8 +92,9 @@ only when a count shows it catches something.
 A fourth hook shipped for a while and was dropped: after each tool call, it
 told the agent when a concept in `.okf/` had changed after `.okf/summary.md`.
 The summary distils what is on disk, so a later agent can bring it up to date
-as well as the one that changed a concept, and the briefing, the CLAUDE.md
-block and `kmctl review due` already say when it is behind. The hook made
+as well as the one that changed a concept, and the CLAUDE.md block already
+asks the agent to keep it right; since ADR 0069 nothing checks that it is
+current at all. The hook made
 every tool call wait for kmctl to start
 ([ADR 0029](../../.okf/decisions/0029-the-session-briefing-is-kmctl-s-only-hook-again.md)).
 

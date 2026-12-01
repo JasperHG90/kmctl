@@ -6,7 +6,7 @@ tags: [adr, decision, install, antigravity, hooks]
 generated:
   by: process:kmctl/0.3.0
   at: 2026-10-17T07:02:34Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/antigravity.py"
   - resource: "packages/kmctl/src/kmctl/plugin.py"
@@ -124,3 +124,7 @@ and briefing plugin too.
 
 Found by the first `kmctl audit checks` run over the whole bundle
 ([ADR 0038](0038-checks-are-step-data-that-kmctl-reruns-and-only-checks-that-notice-a-change-are-stored.md)).
+
+## Corrections
+
+- 2026-11-30: superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

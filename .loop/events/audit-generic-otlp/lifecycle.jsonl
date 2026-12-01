@@ -1,0 +1,2 @@
+{"at": "2026-11-29T19:45:51+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
+{"at": "2026-11-29T19:55:27+00:00", "kind": "drop", "reason": "operator asked for the change inline on PR 83; built there in the commit after 211989af", "schema_version": "1.0"}

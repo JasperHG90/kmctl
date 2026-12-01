@@ -6,7 +6,7 @@ tags: [adr, decision, install, apm]
 generated:
   by: process:kmctl/0.3.0
   at: 2026-10-17T15:28:49Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/plugin.py"
   - resource: "packages/kmctl/src/kmctl/__init__.py"
@@ -92,3 +92,7 @@ ref: vVERSION}`, and kmctl still reads the old `Knowledge-management` URL
 
 Found by the first `kmctl audit checks` run over the whole bundle
 ([ADR 0038](0038-checks-are-step-data-that-kmctl-reruns-and-only-checks-that-notice-a-change-are-stored.md)).
+
+## Corrections
+
+- 2026-11-30: superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

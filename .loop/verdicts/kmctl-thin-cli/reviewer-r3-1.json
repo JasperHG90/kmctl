@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the Claude Code reruns were missing from the changed skills' results",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the stale_after refusals and their docstring named the removed --stale-after flag",
+      "anchor": "packages/kmctl/src/kmctl/concepts.py:149",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "AGENTS.md drifted from main",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "typos in ADRs 0075 and 0008, and a Node devcontainer feature nothing needs",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "resolved",
+      "claim": "the decision-gaps known-range row said 3 of 3 labelled gaps",
+      "anchor": "packages/kmctl/apm/.apm/skills/decision-gaps/evals/results.md:131",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f6",
+      "disposition": "open",
+      "claim": "two docstrings still name CLI verbs this change removed - new_concept's sources parameter says \"found the way kmctl review due finds sources\", and the kmctl mcp module docstring says each tool wraps \"the library function its CLI verb calls\" and returns \"the JSON the verb's --json prints\", though new, supersede, mv, review due, decisions, handoffs, schema and candidates have no CLI verb now",
+      "anchor": "packages/kmctl/src/kmctl/concepts.py:322",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "a215678c0ef44025b7806eac34c6d67cdb88f42ecc5edc4da99edbda62d0d8bf",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T00:35:20+00:00",
+  "checklist": null
+}

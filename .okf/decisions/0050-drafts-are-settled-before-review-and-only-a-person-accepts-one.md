@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.15.0
   at: 2026-11-23T09:58:36Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/accept.py"
   - resource: "packages/kmctl/src/kmctl/checks.py"
@@ -95,3 +95,16 @@ Rejected:
   audit on each pull request, which reports and changes nothing, is the next
   step and needs its own decision, because ADR 0005 and ADR 0017 keep the
   audit off pull request code today.
+
+## Correction, 2026-11-30
+
+kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md).
+
+## Corrections
+
+- 2026-11-30: the draft check is superseded by [ADR 0072](0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md).
+- 2026-11-30: the kmctl decision accept verb is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

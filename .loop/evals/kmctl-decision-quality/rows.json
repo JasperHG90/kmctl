@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "select_units.py (named so it does not shadow the standard select module) picks 30 units from decision-gaps' units.jsonl in the stated category counts (10 positives that stay decisions, 8 product-feature positives, 4 labelled gaps, 4 labelled false alarms, 4 plain negatives), always including the units of ADRs 0014, 0023, 0042 and 0043, and a rerun writes the same sample.json; drafts.py writes one draft per unit that has something to draft from and none for the plain negatives.",
+      "fails_when": "the category counts differ, one of the four ADR units is missing, a rerun changes sample.json, or a plain negative gets a draft or a draftable unit gets none",
+      "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'sample or drafts'"
+    },
+    {
+      "id": "r2",
+      "behavior": "The labelling page saves each kind of answer (record or not, corrected Decision sentence, 1 to 5 readability, judge-match field) to gold.json at once, marked human:, stores the bar sentence it showed, and resumes from a saved file.",
+      "fails_when": "an answer posted to the server on a temporary copy is not in gold.json, lacks the human: mark, the shown bar sentence is not stored, or a restart loses saved answers",
+      "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'label'"
+    },
+    {
+      "id": "r3",
+      "behavior": "run_arm.py builds an arm's context from a git ref through the rule file, kmctl init, kmctl briefing and the library new_concept with a fixed now and normalised generated fields, so a rebuild from the same ref gives the same bytes; it adds each written record through new_concept and gives the writer one revise call only when the ref's kmctl check reports findings on the record's own content.",
+      "fails_when": "two builds from the same ref differ, the runner calls kmctl new, a record without content findings gets a revise call, or a record over a cap on a fixture ref gets no revise call carrying the finding",
+      "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'run_arm'"
+    },
+    {
+      "id": "r4",
+      "behavior": "score.py prints and writes to results/ARM/scores.json the bar precision and recall with Wilson intervals, the Decision match rate, length against the caps, shape compliance, readability, records per change and cost; it prints the judge's agreement with the operator and each readability candidate's Spearman rho, marks a metric unvalidated below 85% or 0.6, and warns when a ref's rule lacks the pinned bar sentence.",
+      "fails_when": "on fixture results any listed number is missing from the print or scores.json, a metric below its bar is not marked unvalidated, or a rule without the bar sentence gives no warning",
+      "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'score'"
+    },
+    {
+      "id": "r5",
+      "behavior": "The prototype README reports every number in each results/ARM/scores.json that exists and gives the after-arm command; the bundle passes kmctl check and strict OKF validation.",
+      "fails_when": "a number in scores.json is missing from the README, the after-arm command is missing, or kmctl check fails",
+      "command": "uv run pytest -q tests/test_decision_quality_prototype.py -k 'readme' && uv run kmctl check"
+    },
+    {
+      "id": "r6",
+      "behavior": "The gold labels (1) to (3) are the operator's: gold.json holds answers (1) to (3) for all 30 units and about 20 ratings, every one marked human:. (4), the judge-validation answers, may be the operator's or delegated by the operator; delegated answers are marked delegated:<model> for human:<login>, and the README says which part is whose and that judge agreement then measures the judge against the delegate. The baseline arm ran after (1) to (3) existed.",
+      "fails_when": "an answer in (1) to (3) is missing or not marked human:, a delegated (4) answer is not marked as delegated, the README does not say who labelled (4), or results/baseline/scores.json was produced before (1) to (3) existed",
+      "judgment": true
+    }
+  ]
+}

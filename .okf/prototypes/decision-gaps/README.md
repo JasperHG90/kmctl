@@ -1,7 +1,7 @@
 ---
 type: prototype
 title: "Decision gaps"
-description: "Whether a no-model filter plus an agent judge finds merges that made a decision nobody recorded, measured on this repository's history: the judge found 25 of 30 hidden decisions (83%); of its 32 claims on other changes, 15 were choices the change recorded as an amendment and 10 of the other 17 were real gaps (59%), for $3.19 over 161 units, so kmctl decision gaps and its skill are worth building."
+description: "Whether a no-model filter plus an agent judge finds merges that made a decision nobody recorded, measured on this repository's history: the judge found 25 of 30 hidden decisions (83%); of its 32 claims on other changes, 15 were choices the change recorded as an amendment and 10 of the other 17 were real gaps (59%), for $3.19 over 161 units, so kmctl decision gaps and its skill are worth building. Relabelled under the decision bar of ADR 0071, recall is 14 of 15 and precision 10 of 28 (36%), until the judge is rerun with the bar in its prompt."
 tags: [prototype, decisions, history]
 generated:
   by: process:kmctl/0.13.0
@@ -128,6 +128,36 @@ out of precision. Other readings, all printed by `score.py`:
 Only two flipped labels, or counting the recorded-in-unit claims against
 the judge, take it under the bar; the second treats them unlike the hidden
 positives they resemble.
+
+## Under the decision bar
+
+Remeasured 2026-11-30 for ticket kmctl-decision-bar, which set the bar in
+ADR 0071: a decision record is written only when a choice changes how the
+team builds software and no code or lint already enforces it, and a product
+feature, or a detail of one, is not a decision by itself.
+spike:kmctl-decision-bar/1 found 15 of the 30 positives the bar drops: 14
+product features and ADR 0033, whose choice is itself a lint.
+`results/labels.json` lists them under `under_bar`, and `score.py` counts
+them as negatives, with a judge claim on one counted as a false alarm. The
+judge's answers are the same run's; it was not run again, so its prompt did
+not state the bar.
+
+| Measure | Value |
+|---|---|
+| Relabelled not a decision | ADR 0011, 0015, 0016, 0018, 0019, 0021, 0023, 0024, 0026, 0028, 0029, 0032, 0033, 0034, 0042 |
+| Recall on the 15 left | 14/15 (93%), 95% Wilson 70% to 99% |
+| Missed | ADR 0031 |
+| Claims on the relabelled units | 11 claims on relabelled positives, each a false alarm |
+| Precision (10 gaps among 28) | 10/28 (36%), 95% Wilson 21% to 54% |
+
+Under the bar, score.py's verdict is do not build: recall clears its bars,
+precision does not. Most of the judge's false claims are now the product
+features it was never told to leave out. The claim labels on the 130 other
+units were not revisited, and one gap, the index format `kmctl check`
+enforces, may also fall under the bar's lint clause, which would lower
+precision further. The skill's `references/judging.md` now states the bar;
+whether that lifts precision over 50% needs `judge.py` run again with the
+bar in its prompt (about $3), which this remeasure did not do.
 
 ## Conclusion
 

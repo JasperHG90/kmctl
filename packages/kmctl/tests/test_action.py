@@ -7,7 +7,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
+from helpers import fill
 
 from kmctl.docs_index import folder_index
 
@@ -16,8 +18,18 @@ SCRIPT = ROOT / "action" / "knowledge-ci.sh"
 AGENT = ROOT / "action" / "agent.py"
 
 
+def _env() -> dict[str, str]:
+    """This process's environment without the CI runner's GitHub variables.
+
+    On a pull request run the runner sets GITHUB_EVENT_NAME, GITHUB_BASE_REF
+    and more; the scripts under test would read them and look for a base
+    branch the scratch repository lacks. Each test adds the ones it means.
+    """
+    return {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
+
+
 def _git(cwd: Path, *args: str) -> None:
-    env = os.environ | {
+    env = _env() | {
         "GIT_AUTHOR_NAME": "t",
         "GIT_AUTHOR_EMAIL": "t@example.com",
         "GIT_COMMITTER_NAME": "t",
@@ -59,7 +71,8 @@ def _repo(path: Path, *, broken: bool = False, due: bool = False) -> Path:
             (okf / "index.md").read_text() + "\n- [Note](note.md): a note.\n"
         )
         (okf / "note.md").write_text(
-            '---\ntype: note\ntitle: "N"\ndescription: "N."\n---\n'
+            '---\ntype: note\ntitle: "N"\ndescription: "N."\n'
+            "stale_after: 2020-01-01T00:00:00Z\n---\n"
         )
     _git(path, "add", "-A")
     _git(path, "commit", "-q", "-m", "c")
@@ -72,7 +85,7 @@ def _run(
     summary = tmp_path / "summary.md"
     summary.write_text("")
     env = (
-        os.environ
+        _env()
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
             "GITHUB_STEP_SUMMARY": str(summary),
@@ -90,12 +103,11 @@ def _run(
     return proc, summary.read_text()
 
 
-def test_script_passes_and_writes_both_reports(tmp_path: Path) -> None:
+def test_script_passes_and_writes_the_check_report(tmp_path: Path) -> None:
     proc, summary = _run(_repo(tmp_path / "r"), _kmctl_bin(tmp_path), tmp_path)
 
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "## kmctl check" in summary
-    assert "## kmctl review due" in summary
 
 
 def test_script_passes_and_shows_root_missing_folder_link(tmp_path: Path) -> None:
@@ -123,16 +135,61 @@ def test_script_fails_when_check_fails(tmp_path: Path) -> None:
     assert "unlisted.md" in summary
 
 
-def test_script_passes_when_concepts_due(tmp_path: Path) -> None:
+def _ready_pull_request(tmp_path: Path) -> dict[str, str]:
+    """The environment GitHub gives a ready pull request into main."""
+    event = tmp_path / "ready.json"
+    event.write_text(json.dumps({"pull_request": {"draft": False}}))
+    return {
+        "GITHUB_EVENT_NAME": "pull_request",
+        "GITHUB_EVENT_PATH": str(event),
+        "GITHUB_BASE_REF": "main",
+    }
+
+
+def _headings(summary: str) -> list[str]:
+    return [line for line in summary.splitlines() if line.startswith("## ")]
+
+
+def test_checks_mode_runs_no_review_due_on_a_pull_request(tmp_path: Path) -> None:
+    """On a pull request, a due concept passes and the summary holds only kmctl check's report.
+
+    The kmctl here crashes on any review verb, so a pass also shows the
+    script never ran a review verb.
+    """
+    repo = _repo(tmp_path / "r", due=True)
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+
     proc, summary = _run(
-        _repo(tmp_path / "r", due=True), _kmctl_bin(tmp_path), tmp_path
+        repo,
+        _kmctl_bin(tmp_path, crash_review_due=True),
+        tmp_path,
+        _ready_pull_request(tmp_path),
     )
 
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "note" in summary.split("## kmctl review due", 1)[1]
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert _headings(summary) == ["## kmctl check"]
+    assert "review due" not in summary
+    assert "made due" not in summary
 
 
-def test_script_deepens_shallow_clone(tmp_path: Path) -> None:
+def test_checks_mode_runs_no_review_due_on_a_push(tmp_path: Path) -> None:
+    """On a push, a due concept passes and the summary holds only kmctl check's report."""
+    proc, summary = _run(
+        _repo(tmp_path / "r", due=True),
+        _kmctl_bin(tmp_path, crash_review_due=True),
+        tmp_path,
+        {"GITHUB_EVENT_NAME": "push"},
+    )
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert _headings(summary) == ["## kmctl check"]
+    assert "review due" not in summary
+
+
+def test_checks_mode_deepens_a_shallow_clone_and_fetches_the_base(
+    tmp_path: Path,
+) -> None:
+    """The script keeps the full history and the base branch that kmctl check --base reads."""
     origin = _repo(tmp_path / "origin", due=True)
     (origin / "extra.txt").write_text("x\n")
     _git(origin, "add", "-A")
@@ -143,28 +200,31 @@ def test_script_deepens_shallow_clone(tmp_path: Path) -> None:
         check=True,
         capture_output=True,
     )
+    _git(clone, "update-ref", "-d", "refs/remotes/origin/main")
 
-    proc, summary = _run(clone, _kmctl_bin(tmp_path), tmp_path)
-    shallow = subprocess.run(
-        ["git", "rev-parse", "--is-shallow-repository"],
-        cwd=clone,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert shallow == "false"
-    assert "not checked" not in summary
-
-
-def test_script_fails_when_review_due_crashes(tmp_path: Path) -> None:
     proc, summary = _run(
-        _repo(tmp_path / "r"), _kmctl_bin(tmp_path, crash_review_due=True), tmp_path
+        clone, _kmctl_bin(tmp_path), tmp_path, _ready_pull_request(tmp_path)
     )
 
-    assert proc.returncode != 0
-    assert "kmctl review due failed" in summary
+    def git_out(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=clone, capture_output=True, text=True, check=True
+        ).stdout.strip()
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert git_out("rev-parse", "--is-shallow-repository") == "false"
+    assert git_out("rev-list", "--count", "HEAD") == "2"
+    assert git_out("rev-parse", "origin/main") == git_out("rev-parse", "HEAD")
+
+
+def test_checks_mode_script_runs_no_review_due() -> None:
+    """knowledge-ci.sh runs kmctl check alone, and keeps the history and base fetches."""
+    script = SCRIPT.read_text()
+
+    assert "kmctl review" not in script
+    assert "review due" not in script
+    assert "git fetch --quiet --unshallow" in script
+    assert 'check_args+=(--base "$base_ref")' in script
 
 
 RUN_ENV = {
@@ -190,21 +250,6 @@ def test_script_prints_error_line_when_check_fails(tmp_path: Path) -> None:
     assert len(lines) == 1, proc.stdout
     assert "kmctl check failed" in lines[0]
     assert "summary page" in lines[0]
-    assert RUN_URL in lines[0]
-
-
-def test_script_prints_error_line_when_review_due_crashes(tmp_path: Path) -> None:
-    proc, _ = _run(
-        _repo(tmp_path / "r"),
-        _kmctl_bin(tmp_path, crash_review_due=True),
-        tmp_path,
-        RUN_ENV,
-    )
-
-    assert proc.returncode != 0
-    lines = _error_lines(proc.stdout)
-    assert len(lines) == 1, proc.stdout
-    assert "kmctl review due failed" in lines[0]
     assert RUN_URL in lines[0]
 
 
@@ -395,9 +440,9 @@ def test_action_publish_mode_posts_from_the_artifact() -> None:
     assert '"$RUNNER_TEMP/agent-report/report.json"' in post["run"]
     assert post["env"]["GH_TOKEN"] == "${{ github.token }}"
     fetch_previous = _previous_step(steps)
-    statuses = _status_steps(steps)
+    holders = [post, fetch_previous, _suggest_step(steps), *_status_steps(steps)]
     for step in steps:
-        if step is not post and step is not fetch_previous and step not in statuses:
+        if not any(step is holder for holder in holders):
             _no_token(step)
     assert "publish" in action["inputs"]["mode"]["description"]
 
@@ -415,9 +460,7 @@ def _run_check(
     output.write_text("")
     proc = subprocess.run(
         ["bash", "-c", step["run"]],
-        env=os.environ
-        | {"GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output)}
-        | env,
+        env=_env() | {"GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output)} | env,
         capture_output=True,
         text=True,
         check=False,
@@ -482,7 +525,7 @@ def test_event_check_skips_fork_pull_request(tmp_path: Path) -> None:
 def test_event_check_refuses_other_events(tmp_path: Path) -> None:
     check = _event_check(_action_steps())
 
-    for event in ("pull_request_target", "push", "issue_comment", "schedule"):
+    for event in ("pull_request_target", "push", "schedule"):
         proc, output = _run_check(check, event, tmp_path, **SAME_REPO)
         assert proc.returncode != 0, event
         assert f"refused for event '{event}'" in proc.stderr
@@ -521,7 +564,7 @@ def _run_step(step: dict, tmp_path: Path, event: str, **env: str) -> list[str]:
     proc = subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
         cwd=tmp_path,
-        env=os.environ
+        env=_env()
         | base_env
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
@@ -571,7 +614,7 @@ def test_publish_step_refuses_without_a_pull_request(tmp_path: Path) -> None:
 
     proc = subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
-        env=os.environ
+        env=_env()
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
             "GITHUB_EVENT_NAME": "workflow_dispatch",
@@ -710,7 +753,7 @@ def test_audit_step_passes_previous_only_when_present(tmp_path: Path) -> None:
     subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
         cwd=with_dir,
-        env=os.environ
+        env=_env()
         | {k: "" for k in agent["env"]}
         | {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
@@ -744,22 +787,12 @@ def _draft_repo(path: Path) -> Path:
 
     path.mkdir(parents=True)
     _git(path, "init", "-q", "-b", "main")
+    from kmctl.concepts import new_concept
+
     runner = CliRunner()
     assert runner.invoke(app, ["init", "--path", str(path)]).exit_code == 0
-    made = runner.invoke(
-        app,
-        [
-            "new",
-            "decision",
-            "Use a queue",
-            "--description",
-            "Use a queue.",
-            "--draft",
-            "--path",
-            str(path),
-        ],
-    )
-    assert made.exit_code == 0, made.output
+    new_concept(path, "decision", "Use a queue", "Use a queue.", draft=True)
+    fill(max((path / ".okf/decisions").glob("0*.md")))
     _git(path, "add", "-A")
     _git(path, "commit", "-q", "-m", "c")
     return path
@@ -772,11 +805,7 @@ def _run_drafts(
     repo = _draft_repo(tmp_path / "r")
     summary = tmp_path / "summary.md"
     summary.write_text("")
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in ("GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH", "KMCTL_DRAFTS")
-    } | {
+    env = {k: v for k, v in _env().items() if k != "KMCTL_DRAFTS"} | {
         "PATH": f"{_kmctl_bin(tmp_path)}:{os.environ['PATH']}",
         "GITHUB_STEP_SUMMARY": str(summary),
     }
@@ -859,17 +888,20 @@ def test_action_runs_the_agent_script_without_uv_config() -> None:
         assert "uv run --script" not in step["run"], step["name"]
 
 
-def test_event_check_runs_on_a_dispatch_with_a_base(tmp_path: Path) -> None:
-    """A dispatch runs the audit when the previous job's base reaches it, and is refused without."""
+@pytest.mark.parametrize("event", ["workflow_dispatch", "issue_comment"])
+def test_event_check_runs_on_a_dispatch_or_comment_with_a_base(
+    tmp_path: Path, event: str
+) -> None:
+    """A dispatch or a comment runs the audit when the previous job's base reaches it, and is refused without."""
     check = _event_check(_action_steps())
 
     assert check["env"]["BASE_INPUT"] == "${{ inputs.base }}"
-    proc, output = _run_check(check, "workflow_dispatch", tmp_path, BASE_INPUT="main")
+    proc, output = _run_check(check, event, tmp_path, BASE_INPUT="main")
     assert proc.returncode == 0, proc.stderr
     assert "run=true" in output
-    proc, output = _run_check(check, "workflow_dispatch", tmp_path, BASE_INPUT="")
+    proc, output = _run_check(check, event, tmp_path, BASE_INPUT="")
     assert proc.returncode != 0
-    assert "without the base input" in proc.stderr
+    assert f"refused for {event} without the base input" in proc.stderr
     assert "run=true" not in output
 
 
@@ -888,8 +920,30 @@ def test_agent_step_reads_base_and_head_from_inputs_or_event(tmp_path: Path) -> 
     assert args[args.index("--head") + 1] == "feed"
 
 
+def test_agent_step_runs_from_the_action_and_reads_the_checkout(
+    tmp_path: Path,
+) -> None:
+    """uv runs in the action's folder, never the pull request's, and --repo names the checkout."""
+    agent, _ = _agent_steps(_action_steps())
+
+    assert agent["working-directory"] == "${{ github.action_path }}"
+    assert agent["env"]["REPO_PATH"] == "${{ inputs.path }}"
+    assert (
+        'uv run --no-config --script "${{ github.action_path }}/action/agent.py"'
+        in (agent["run"])
+    )
+    args = _run_step(
+        agent, tmp_path / "rel", "pull_request", REPO_PATH="sub", GITHUB_WORKSPACE="/w"
+    )
+    assert args[args.index("--repo") + 1] == "/w/sub"
+    args = _run_step(
+        agent, tmp_path / "abs", "pull_request", REPO_PATH="/x/y", GITHUB_WORKSPACE="/w"
+    )
+    assert args[args.index("--repo") + 1] == "/x/y"
+
+
 def test_dispatch_inputs_reach_publish_and_previous(tmp_path: Path) -> None:
-    """Publish and previous take pr from the input; previous resolves on a dispatch and exposes outputs."""
+    """Publish and previous take pr from the input; previous resolves on each event and exposes outputs."""
     action = yaml.safe_load((ROOT / "action.yml").read_text())
     steps = action["runs"]["steps"]
     fetch = _previous_step(steps)
@@ -902,7 +956,11 @@ def test_dispatch_inputs_reach_publish_and_previous(tmp_path: Path) -> None:
         )
     assert fetch["id"] == "fetch"
     pr_expr = "${{ inputs.pr || github.event.pull_request.number }}"
-    assert fetch["env"]["PR_NUMBER"] == pr_expr
+    assert fetch["env"]["PR_NUMBER"] == (
+        "${{ inputs.pr || github.event.pull_request.number"
+        " || github.event.issue.number }}"
+    )
+    assert fetch["env"]["EVENT_HEAD"] == "${{ github.event.pull_request.head.sha }}"
     assert post["env"]["PR_NUMBER"] == pr_expr
     on_dispatch = _run_step(
         fetch,
@@ -921,9 +979,32 @@ def test_dispatch_inputs_reach_publish_and_previous(tmp_path: Path) -> None:
         PR_NUMBER="12",
         TITLE="Knowledge audit",
         REPORT_NAME="agent-report",
+        GITHUB_SHA="merge",
+        EVENT_HEAD="beef",
     )
-    assert "--resolve" not in on_pr
-    assert _agent_parser().parse_args(_script_args(on_dispatch)).resolve == "cafe"
+    assert on_pr[on_pr.index("--resolve") + 1] == "beef"
+    on_comment = _run_step(
+        fetch,
+        tmp_path / "comment",
+        "issue_comment",
+        PR_NUMBER="12",
+        TITLE="Knowledge audit",
+        REPORT_NAME="agent-report",
+        GITHUB_SHA="main-tip",
+    )
+    assert on_comment[on_comment.index("--resolve") + 1] == ""
+    on_schedule = _run_step(
+        fetch,
+        tmp_path / "schedule",
+        "schedule",
+        PR_NUMBER="12",
+        TITLE="Knowledge audit",
+        REPORT_NAME="agent-report",
+    )
+    assert "--resolve" not in on_schedule
+    parser = _agent_parser()
+    assert parser.parse_args(_script_args(on_dispatch)).resolve == "cafe"
+    assert parser.parse_args(_script_args(on_comment)).resolve == ""
 
 
 def _status_steps(steps: list[dict]) -> list[dict]:
@@ -979,3 +1060,530 @@ def test_pending_and_publish_modes_set_the_audit_status(tmp_path: Path) -> None:
             )
         )
         assert parser.parse_args(args).state == state, result
+
+
+def _run_with_agent(
+    step: dict, tmp_path: Path, draft: bool, **env: str
+) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
+    """Run a step's script on a pull_request event whose pull request is ``draft``.
+
+    Its uv runs action/agent.py with this Python, and its gh records each
+    call; return the run and the gh calls.
+    """
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(parents=True)
+    calls = tmp_path / "gh-calls.jsonl"
+    (bin_dir / "uv").write_text(
+        f"#!{sys.executable}\nimport os, sys\nargs = sys.argv[1:]\n"
+        "rest = args[args.index('--script') + 1:]\n"
+        f"os.execv({sys.executable!r}, [{sys.executable!r}, *rest])\n"
+    )
+    (bin_dir / "gh").write_text(
+        f"#!{sys.executable}\nimport json, sys\n"
+        f"open({str(calls)!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n"
+        "print('{}')\n"
+    )
+    for name in ("uv", "gh"):
+        (bin_dir / name).chmod(0o755)
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": draft}}))
+    script = step["run"].replace("${{ github.action_path }}", str(ROOT))
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        cwd=tmp_path,
+        env=_env()
+        | {k: "" for k in step.get("env", {})}
+        | {
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_EVENT_PATH": str(event),
+        }
+        | env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    lines = calls.read_text().splitlines() if calls.exists() else []
+    return proc, [json.loads(line) for line in lines]
+
+
+def _mode_step(mode: str) -> dict:
+    """The action's step that runs action/agent.py in ``mode``."""
+    [step] = [
+        s
+        for s in _action_steps()
+        if s.get("if") == f"inputs.mode == '{mode}'" and "agent.py" in s.get("run", "")
+    ]
+    return step
+
+
+@pytest.mark.parametrize("draft", [True, False])
+def test_pending_step_skips_a_draft_pull_request(tmp_path: Path, draft: bool) -> None:
+    """On a draft, pending posts no status, exits 0 and says why; on a ready one it posts."""
+    proc, calls = _run_with_agent(
+        _mode_step("pending"), tmp_path, draft, SHA="abc", URL="https://x/wf"
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    if draft:
+        assert calls == []
+        assert "is a draft" in proc.stdout and "ready for review" in proc.stdout
+    else:
+        [call] = calls
+        assert call[:4] == ["api", "-X", "POST", "repos/{owner}/{repo}/statuses/abc"]
+
+
+def test_suggest_step_skips_a_draft_pull_request(tmp_path: Path) -> None:
+    """On a draft, suggest asks gh nothing, exits 0 and says why."""
+    proc, calls = _run_with_agent(
+        _mode_step("suggest"),
+        tmp_path,
+        True,
+        PR_NUMBER="12",
+        BASE_BRANCH="main",
+        HEAD_SHA="abc",
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert calls == []
+    assert "is a draft" in proc.stdout and "ready for review" in proc.stdout
+
+
+def test_checks_run_on_a_draft_pull_request(tmp_path: Path) -> None:
+    """Mode checks runs kmctl check on a draft pull request, where its drafts pass."""
+    for step in _action_steps():
+        if "inputs.mode == 'checks'" in str(step.get("if", "")):
+            assert "draft" not in step["if"], step
+    proc, summary = _run_drafts(tmp_path, None, "pull_request", pr_draft=True)
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "## kmctl check" in summary
+    assert "all checks passed" in summary
+
+
+def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
+    """A branch's decision takes a number origin/main already gave another file."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+    from kmctl.concepts import new_concept
+
+    repo = _draft_repo(tmp_path / "r")
+    runner = CliRunner()
+    accepted = runner.invoke(
+        app, ["accept", "2", "--by", "human:ada", "--path", str(repo)]
+    )
+    assert accepted.exit_code == 0, accepted.output
+    _git(repo, "commit", "-qam", "accept")
+    _git(repo, "branch", "topic")
+    for title in ("Use a stream", "Use a log"):
+        new_concept(repo, "decision", title, "Why.")
+        fill(max((repo / ".okf/decisions").glob("0*.md")))
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "main")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "checkout", "-q", "topic")
+    new_concept(repo, "decision", "Use a file", "Why.")
+    fill(max((repo / ".okf/decisions").glob("0*.md")))
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "branch")
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": False}}))
+
+    proc, summary = _run(
+        repo,
+        _kmctl_bin(tmp_path),
+        tmp_path,
+        {
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_EVENT_PATH": str(event),
+            "GITHUB_BASE_REF": "main",
+        },
+    )
+
+    assert proc.returncode != 0
+    assert (
+        "kmctl's mv tool (old decisions/0003-use-a-file, new decisions/0005-use-a-file)"
+        in summary
+    )
+    assert "kmctl mv" not in summary
+
+
+def test_script_shows_a_rewritten_decision_warning_and_passes(tmp_path: Path) -> None:
+    """A pull request that changes a line of an accepted decision gets a warning naming the fix, and passes."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    assert CliRunner().invoke(app, ["init", "--path", str(repo)]).exit_code == 0
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "init")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "feature")
+    [record] = (repo / ".okf" / "decisions").glob("0001-*.md")
+    record.write_text(record.read_text().replace("over\na wiki", "over\na shared wiki"))
+    _git(repo, "commit", "-qam", "rewrite")
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": False}}))
+
+    proc, summary = _run(
+        repo,
+        _kmctl_bin(tmp_path),
+        tmp_path,
+        {
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_EVENT_PATH": str(event),
+            "GITHUB_BASE_REF": "main",
+        },
+    )
+    check = summary.split("## kmctl review due", 1)[0]
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert f"warning  rewrite  .okf/decisions/{record.name}:" in check
+    assert "one line per stale fact" in check
+    assert "superseding record" in check
+
+
+# The summary is best-effort: no summary input, no freshness check (ADR 0069) ---
+
+
+def test_summary_input_is_gone_from_the_action_and_the_script() -> None:
+    action = yaml.safe_load((ROOT / "action.yml").read_text())
+    script = SCRIPT.read_text()
+
+    assert "summary" not in action["inputs"]
+    assert "inputs.summary" not in (ROOT / "action.yml").read_text()
+    assert "KMCTL_SUMMARY" not in script
+    assert "--summary-current" not in script
+
+
+def test_summary_untouched_by_a_ready_pull_request_that_accepts_a_decision(
+    tmp_path: Path,
+) -> None:
+    """A branch that adds a concept and accepts a draft passes with no summary edit and no ack."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    repo = _draft_repo(tmp_path / "r")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "feature")
+    from kmctl.concepts import new_concept
+
+    new_concept(repo, "practice", "Pin tools", "Pin tools.")
+    made = CliRunner().invoke(
+        app, ["accept", "2", "--by", "human:ada", "--path", str(repo)]
+    )
+    assert made.exit_code == 0, made.output
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "a concept and an accept, summary untouched")
+    payload = tmp_path / "event.json"
+    payload.write_text(json.dumps({"pull_request": {"draft": False}}))
+
+    proc, report = _run(
+        repo,
+        _kmctl_bin(tmp_path),
+        tmp_path,
+        {
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_EVENT_PATH": str(payload),
+            "GITHUB_BASE_REF": "main",
+            "KMCTL_SUMMARY": "fail",
+        },
+    )
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + report
+    assert "Draft decisions fail" in report
+    assert "summary ack" not in report
+    assert "behind" not in report
+    assert "(summary:" not in report
+
+
+# The draft check covers only the drafts a pull request adds -----------------
+
+
+def _ready_env(tmp_path: Path, base: str = "main") -> dict[str, str]:
+    """The environment GitHub gives a ready pull request into ``base``."""
+    event = tmp_path / "ready-event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": False}}))
+    return {
+        "GITHUB_EVENT_NAME": "pull_request",
+        "GITHUB_EVENT_PATH": str(event),
+        "GITHUB_BASE_REF": base,
+    }
+
+
+def _branch_off_a_draft(tmp_path: Path) -> Path:
+    """main holds draft 0002 and is origin/main; the checkout is branch feature."""
+    repo = _draft_repo(tmp_path / "r")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "feature")
+    return repo
+
+
+def _kmctl(repo: Path, *words: str) -> None:
+    """Run kmctl ``words`` on ``repo`` in process."""
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    made = CliRunner().invoke(app, [*words, "--path", str(repo)])
+    assert made.exit_code == 0, made.output
+
+
+def test_draft_base_fails_only_the_added_draft_on_a_ready_pull_request(
+    tmp_path: Path,
+) -> None:
+    """The script passes --base origin/BASE, so only the draft the pull request adds fails."""
+    repo = _branch_off_a_draft(tmp_path)
+    from kmctl.concepts import new_concept
+
+    new_concept(repo, "decision", "Use a log", "Why.", draft=True)
+    fill(max((repo / ".okf/decisions").glob("0*.md")))
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "add a draft")
+
+    proc, summary = _run(repo, _kmctl_bin(tmp_path), tmp_path, _ready_env(tmp_path))
+
+    assert proc.returncode != 0
+    assert "error  draft  .okf/decisions/0003-use-a-log.md" in summary
+    assert "0002-use-a-queue" not in summary
+
+
+def test_draft_base_refused_when_the_base_cannot_be_read(tmp_path: Path) -> None:
+    """A ready pull request whose base git cannot read fails with the fix, not on every draft."""
+    repo = _branch_off_a_draft(tmp_path)
+
+    proc, summary = _run(
+        repo, _kmctl_bin(tmp_path), tmp_path, _ready_env(tmp_path, base="nope")
+    )
+
+    assert proc.returncode == 2
+    assert "kmctl check: refused" in summary and "origin/nope" in summary
+    assert "error  draft" not in summary
+
+
+def test_base_draft_never_blocks_an_unrelated_pull_request(tmp_path: Path) -> None:
+    """main holds a draft; a ready pull request that changes only other files passes."""
+    repo = _branch_off_a_draft(tmp_path)
+    (repo / "README.md").write_text("# Hello\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "unrelated")
+
+    proc, summary = _run(repo, _kmctl_bin(tmp_path), tmp_path, _ready_env(tmp_path))
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert "Draft decisions fail (drafts: fail-when-ready)." in summary
+    assert "error  draft" not in summary
+
+
+def test_base_draft_never_blocks_a_pull_request_that_runs_kmctl_mv(
+    tmp_path: Path,
+) -> None:
+    """The mv tool rewrites a link inside the base draft; the ready pull request still passes."""
+    repo = _branch_off_a_draft(tmp_path)
+    [first] = (repo / ".okf" / "decisions").glob("0001-*.md")
+    draft = repo / ".okf" / "decisions" / "0002-use-a-queue.md"
+    draft.write_text(draft.read_text() + f"\nSee [ADR 0001]({first.name}).\n")
+    _git(repo, "commit", "-qam", "link")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    from kmctl.mv import mv
+
+    mv(repo, f"decisions/{first.stem}", "decisions/0001-kept")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "mv")
+    assert "(0001-kept.md)" in draft.read_text()
+
+    proc, summary = _run(repo, _kmctl_bin(tmp_path), tmp_path, _ready_env(tmp_path))
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr + summary
+    assert "error  draft" not in summary
+
+
+# Suggest mode: a Commit suggestion per draft decision the pull request adds ---
+
+
+def _suggest_step(steps: list[dict]) -> dict:
+    """The step that runs agent.py suggest."""
+    return next(s for s in steps if 'agent.py" \\\n  suggest' in str(s.get("run", "")))
+
+
+def test_suggest_mode_runs_the_agent_with_kmctl_from_the_action(
+    tmp_path: Path,
+) -> None:
+    """Suggest mode runs agent.py suggest with this action's kmctl, the token and the pull request's base and head."""
+    action = yaml.safe_load((ROOT / "action.yml").read_text())
+    step = _suggest_step(action["runs"]["steps"])
+
+    assert step["if"] == "inputs.mode == 'suggest'"
+    assert "suggest" in action["inputs"]["mode"]["description"]
+    assert (
+        'uv run --no-config --with "${{ github.action_path }}/packages/kmctl" --script'
+        in step["run"]
+    )
+    assert step["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert step["env"]["PR_NUMBER"] == (
+        "${{ inputs.pr || github.event.pull_request.number }}"
+    )
+    assert step["env"]["HEAD_SHA"] == (
+        "${{ inputs.head || github.event.pull_request.head.sha }}"
+    )
+    assert step["env"]["BASE_BRANCH"] == "${{ inputs.base || github.base_ref }}"
+    uv_args = _run_step(
+        step,
+        tmp_path,
+        "pull_request",
+        PR_NUMBER="12",
+        BASE_BRANCH="main",
+        HEAD_SHA="abc",
+    )
+    assert uv_args[uv_args.index("--with") + 1] == f"{ROOT}/packages/kmctl"
+    parsed = _agent_parser().parse_args(_script_args(uv_args))
+    assert (parsed.command, parsed.pr, parsed.base, parsed.head) == (
+        "suggest",
+        12,
+        "origin/main",
+        "abc",
+    )
+
+
+def test_suggest_step_refuses_without_a_pull_request(tmp_path: Path) -> None:
+    step = _suggest_step(_action_steps())
+    bin_dir, calls = _stub_bin(tmp_path)
+    script = step["run"].replace("${{ github.action_path }}", str(ROOT))
+
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        env=_env()
+        | {
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "GITHUB_EVENT_NAME": "push",
+            "PR_NUMBER": "",
+            "BASE_BRANCH": "",
+            "HEAD_SHA": "",
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 1
+    assert "kmctl suggest: refused for event 'push'" in proc.stderr
+    assert not calls.exists()
+
+
+# The length caps: --base on every pull request, whatever the drafts input ---
+
+
+def _long_record(repo: Path, number: str, words: int) -> Path:
+    """Write accepted, filled-in decision ``number`` with a body of about ``words`` words, and index it."""
+    path = repo / ".okf" / "decisions" / f"{number}-long.md"
+    path.write_text(
+        f'---\ntype: decision\ntitle: "ADR {number}: Long"\ndescription: "Long."\n'
+        "status: stable\n---\n\n# Long\n\n## Context\n\n"
+        + " ".join(["word"] * words)
+        + "\n\n## Decision\n\nchosen\n\n## Consequences\n\nsome\n"
+    )
+    from typer.testing import CliRunner
+
+    from kmctl import app
+
+    # The record is not committed yet, so it is new and over the cap: a
+    # warning, which never fails the check.
+    fixed = CliRunner().invoke(app, ["check", "--fix", "--path", str(repo)])
+    assert fixed.exit_code == 0, fixed.output
+    assert f"warning  decision-length  .okf/decisions/{number}-long.md" in fixed.output
+    return path
+
+
+def _length_branch(tmp_path: Path) -> Path:
+    """main holds a 900-word accepted record and is origin/main; branch feature adds a 450-word one, committed."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _kmctl(repo, "init")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "init")
+    _long_record(repo, "0002", 900)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "a long record on main")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "feature")
+    _long_record(repo, "0003", 450)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "a long record on the branch")
+    return repo
+
+
+def _recording_bin(tmp_path: Path) -> tuple[Path, Path]:
+    """A kmctl that writes its arguments to a file, then runs this checkout's kmctl."""
+    real = _kmctl_bin(tmp_path)
+    log = tmp_path / "kmctl-args.txt"
+    bin_dir = tmp_path / "rec-bin"
+    bin_dir.mkdir()
+    (bin_dir / "kmctl").write_text(
+        f'#!/bin/sh\necho "$@" >> {log}\nexec {real / "kmctl"} "$@"\n'
+    )
+    (bin_dir / "kmctl").chmod(0o755)
+    return bin_dir, log
+
+
+@pytest.mark.parametrize(
+    ("drafts", "pr_draft"),
+    [("pass", False), ("fail", False), ("fail-when-ready", True), (None, False)],
+)
+def test_length_base_passed_on_every_pull_request(
+    tmp_path: Path, drafts: str | None, pr_draft: bool
+) -> None:
+    """Whatever the drafts input, a pull request runs kmctl check --base origin/BASE, so only the record it adds is over the cap, and that warns without failing."""
+    repo = _length_branch(tmp_path)
+    bin_dir, log = _recording_bin(tmp_path)
+    event = tmp_path / "pr-event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": pr_draft}}))
+    env = {
+        "GITHUB_EVENT_NAME": "pull_request",
+        "GITHUB_EVENT_PATH": str(event),
+        "GITHUB_BASE_REF": "main",
+    }
+    if drafts is not None:
+        env["KMCTL_DRAFTS"] = drafts
+
+    proc, summary = _run(repo, bin_dir, tmp_path, env)
+
+    assert "--base origin/main" in log.read_text()
+    assert proc.returncode == 0, summary
+    assert "warning  decision-length  .okf/decisions/0003-long.md" in summary
+    assert "over the 400-word cap" in summary
+    assert "0002-long.md" not in summary
+
+
+def test_length_base_not_passed_on_a_push(tmp_path: Path) -> None:
+    """A push has no base branch: kmctl check runs without --base, and a committed record is not new."""
+    repo = _length_branch(tmp_path)
+    bin_dir, log = _recording_bin(tmp_path)
+    env = {k: "" for k in ("GITHUB_BASE_REF", "GITHUB_EVENT_PATH")}
+    env["GITHUB_EVENT_NAME"] = "push"
+
+    proc, summary = _run(repo, bin_dir, tmp_path, env)
+
+    assert "--base" not in log.read_text()
+    assert proc.returncode == 0, summary
+    assert "decision-length" not in summary
+
+
+def test_length_base_passed_with_drafts_pass_when_the_base_cannot_be_read(
+    tmp_path: Path,
+) -> None:
+    """With drafts: pass and a base git cannot read, the script still passes --base, so kmctl refuses with the fix."""
+    repo = _length_branch(tmp_path)
+    bin_dir, log = _recording_bin(tmp_path)
+    env = _ready_env(tmp_path, base="nope") | {"KMCTL_DRAFTS": "pass"}
+
+    proc, summary = _run(repo, bin_dir, tmp_path, env)
+
+    assert "--base origin/nope" in log.read_text()
+    assert proc.returncode == 2
+    assert "kmctl check: refused" in summary and "origin/nope" in summary

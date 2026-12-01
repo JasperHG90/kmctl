@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "The how-to's input tables did not list the pr, base and head inputs.",
+      "anchor": "docs/how-to/install-the-plugin-and-the-ci-action.md:354",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "action.yml comments described only the pull_request trigger.",
+      "anchor": "action.yml:175",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "This repository's previous job puts the free-text pr input straight into a run script; type number on the input or passing it through env would close it. A dispatcher gains nothing they lack, so it stays non-blocking hardening for the operator.",
+      "anchor": ".github/workflows/knowledge-audit.yml:57",
+      "category": "hardening",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "Row r8's test did not check the starter's base, head and pr wiring.",
+      "anchor": "packages/kmctl/tests/test_starter.py:721",
+      "category": "test-strength",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "7cbf02d3be4645e0d07c37ccca3d753cb4212fde3f699466b3202651d9ed1cfe",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T19:59:09+00:00",
+  "checklist": null
+}

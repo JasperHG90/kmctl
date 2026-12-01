@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-history",
+  "plan_hash": "70240af434d15f3edd4f1f4f9dd9cf2d5e4add8630f16b5994d0906a614335da",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "Each run's artifact holds only its own report and the agent reads only the last one, so the trail of a pull request's audits is spread over every run and a fixed finding that returns looks new."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "The newest audit artifact of a pull request holds every report since its first audit comment, and the agent sees the whole trail in compact form."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "run carries the history into its artifact",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action/agent.py",
+        "tests/test_agent.py"
+      ],
+      "checked_by": "tests that `run --previous` copies the history beside the previous report and the report itself into `--out/history/`, numbered from the highest existing number with the commit or `nocommit`; that it does so on the empty-scope path and when the previous report is ignored (no commit, or a commit gone); that a run without `--previous` writes an empty `history/`; and that an earlier report that does not parse is copied but left out of the digest",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "The agent gets a compact digest of every earlier report",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "action/agent.py",
+        "action/prompt.md",
+        "tests/test_agent.py"
+      ],
+      "checked_by": "tests that the prompt carries one digest block per earlier run with its commit and each finding's severity, title and page and the fixed ones, holds no finding's summary, fix or citations, and stays within the 60-line cap by dropping the oldest runs first and cutting the newest run's lines when it alone runs over; and that the comment names how many earlier runs the trail holds from `history_count`",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "The docs follow",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1",
+        "O2"
+      ],
+      "needs_index": [
+        0,
+        1
+      ],
+      "touches": [
+        "docs/how-to/install-the-plugin-and-the-ci-action.md",
+        "docs/tutorials/audit-your-repository-with-the-agent.md"
+      ],
+      "checked_by": "an eval row that the how-to says the artifact's `history/` holds every earlier report and the agent gets a digest, and the tutorial's artifact list names `history/`",
+      "seen_by": "operator"
+    }
+  ]
+}

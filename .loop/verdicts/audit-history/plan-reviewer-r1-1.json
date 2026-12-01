@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "The plan says history carries over only 'with --previous', and never says where run finds the previous history/ (the sibling of the --previous report.json is the only place it can be, since both workflows and the action pass runner.temp/previous-report/report.json). Two existing paths would break the trail as written. First, run() returns early when no page is in scope and writes an empty report; publish then replaces the comment, so the next run follows that run's link. If the copy is not done on that path, the trail resets to nothing. Second, load_previous ignores a previous report that does not parse, records no commit, or whose commit is gone after a force push. If the copy depends on previous being loaded, one force push wipes every earlier report, although the history files are still valid. The plan must say that history/ is read from beside the --previous path whether or not the report loads, and is written on every path that writes a report, including the no-page one. O1's checks and r1 to r3 must cover both cases.",
+      "anchor": ".loop/plans/audit-history/README.md:31",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "'The newest agent-report artifact holds every report the pull request has had' does not hold with the chain as it is. The previous job follows the run link in the audit comment, and publish_comment posts no comment while nothing reaches min_severity and no comment exists yet. Runs before the first comment, and runs whose publish failed, are never anyone's previous, so they never enter the trail. Either narrow the contract to every report since the first comment, which still meets the operator's ask because every run keeps its own artifact in CI, or add an outcome that makes publish always leave a link. O1 and the description must say which.",
+      "anchor": ".loop/plans/audit-history/README.md:35",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "Detecting a 'returning' finding is a behaviour that the prose and the front matter description promise, but no outcome lists it and no eval row checks it. The mechanism is also unsound: titles are free text that the model writes fresh each run, so matching them exactly will miss most returns, and the plan does not say whether code rewrites the model's summary or the prompt tells the model to do it. Either drop it, and let the model judge returns from the fixed titles the digest already gives it, or make it an outcome with a stated mechanism and a check.",
+      "anchor": ".loop/plans/audit-history/README.md:42",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "a4c810722e7e208e9e55951fb2b1238d1e42049f146bca7b427046420ec13d34"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-28T09:40:55+00:00",
+  "checklist": null
+}

@@ -2,8 +2,9 @@
 
 The hook tests are invariant I1's: the package's one SessionStart hook exits
 0 when kmctl is missing or fails (ADR 0004). HOME points at a scratch
-folder, so nothing reaches the real one. kmctl plugin patch is tested in
-test_plugin_patch.py.
+folder, so nothing reaches the real one. The patch verb is gone (ADR
+0075): kmctl update's tidy step, which replaced it, is tested in
+test_init.py.
 """
 
 from __future__ import annotations
@@ -68,6 +69,19 @@ def test_hook_the_package_ships_is_one_sessionstart_entry() -> None:
             "timeout": 10,
         }
     ]
+
+
+def test_hook_description_says_nothing_due_and_matches_hooks_json() -> None:
+    """The hook's description drops what is due, and the shipped hooks.json still carries it word for word."""
+    shipped = json.loads(
+        (ROOT / "packages/kmctl/apm/claude/.apm/hooks/hooks.json").read_text()
+    )
+    [group] = shipped["hooks"]["SessionStart"]
+    [hook] = group["hooks"]
+
+    assert hook["description"] == plugin.HOOK_DESCRIPTION
+    assert "due" not in plugin.HOOK_DESCRIPTION
+    assert "briefing" in plugin.HOOK_DESCRIPTION
 
 
 def _installed_hook_command(repo: Path) -> str:
@@ -283,9 +297,36 @@ def test_kmctl_files_keeps_another_path_s_sub_packages_out() -> None:
     assert ".claude/rules/a.md" not in files.deployed_files
 
 
-@pytest.mark.parametrize("path", ["packages/kmctl/apm", "apm"])
-def test_uninstall_name_ends_with_the_entry_s_path(path: str) -> None:
-    """apm uninstall gets HOST/OWNER/REPO/PATH for an entry under either path."""
-    entry = {"git": GITHUB, "path": path, "ref": "v0.12.2"}
+def test_harnesses_are_claude_and_antigravity() -> None:
+    """kmctl supports exactly Claude Code and Antigravity (ADR 0075)."""
+    assert plugin.HARNESSES == ("claude", "antigravity")
+    assert plugin.harnesses_marked([".claude/skills/a", ".agents/skills/a"]) == {
+        "claude",
+        "antigravity",
+    }
+    assert plugin.harnesses_of_path(".opencode/agents/a.md") == ()
 
-    assert plugin.uninstall_name(entry) == f"github.com/JasperHG90/kmctl/{path}"
+
+@pytest.mark.parametrize("verb", [[], ["patch"], ["patch", "--undo"], ["status"]])
+def test_plugin_patch_verb_is_gone(verb: list[str]) -> None:
+    """kmctl plugin, and so kmctl plugin patch, exits 2 with No such command."""
+    from typer.main import get_command
+
+    result = _kmctl("plugin", *verb)
+
+    assert result.exit_code == 2
+    assert "No such command" in re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    assert "plugin" not in get_command(app).commands
+
+
+def test_patch_migration_helpers_are_gone() -> None:
+    """The Claude Code migrations the patch verb carried left with it."""
+    for name in (
+        "patch",
+        "unpatch",
+        "drop_old_hook",
+        "remove_old_plugin",
+        "OLD_PLUGIN",
+        "uninstall_name",
+    ):
+        assert not hasattr(plugin, name), name

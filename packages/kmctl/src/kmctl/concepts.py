@@ -1,4 +1,4 @@
-"""Create one OKF concept with its front matter, heading skeleton, index entry and log line.
+"""Create one OKF concept with its front matter, heading skeleton and index entry.
 
 The agent writes the prose; this writes the structure, following the index
 format in ``kmctl.checks`` and only allowed OKF fields plus `handoff_key` (I4, ADR 0009).
@@ -14,7 +14,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
 
-from kmctl.kinds import DRAFT, KINDS, skeleton
+from kmctl.kinds import DECISION_GUIDE, DRAFT, KINDS, SUPERSEDES, skeleton
 from kmctl.okf import (
     BadFrontMatter,
     as_datetime,
@@ -33,10 +33,10 @@ SECTIONS: dict[str, str] = {
     "handoff": "handoffs",
 }
 
-#: How long a new handoff stays live before kmctl review due lists it as expired.
+#: How long a new handoff stays live before the review_due tool lists it as expired.
 HANDOFF_DAYS = 14
 
-#: The kinds that take ``--source``; kmctl review due never reads a handoff's sources.
+#: The kinds that take ``sources``; the review_due tool never reads a handoff's sources.
 SOURCE_KINDS = ("decision", "practice", "proposal", "prototype")
 
 _STAMP = "%Y-%m-%dT%H:%M:%SZ"
@@ -81,6 +81,28 @@ def link_text(title: str) -> str:
     return one_line(title).replace("[", "(").replace("]", ")")
 
 
+def index_entry(title: str, rel: str, description: str) -> str:
+    """One section index entry, ``- [title](rel): description``, as every kmctl verb writes it.
+
+    Parameters
+    ----------
+    title : str
+        The concept's title, put on one line with ``link_text``.
+    rel : str
+        The concept's path from its section folder.
+    description : str
+        The concept's description, put on one line; an empty one leaves the
+        entry without its ``: description`` part.
+
+    Returns
+    -------
+    str
+        The entry, one line.
+    """
+    entry = f"- [{link_text(title)}]({rel})"
+    return entry + (f": {one_line(description)}" if description.strip() else "")
+
+
 def _add_months(when: datetime, months: int) -> datetime:
     """``when`` moved ``months`` calendar months on, its day clamped to the new month's last day."""
     year, month = divmod(when.month - 1 + months, 12)
@@ -90,7 +112,7 @@ def _add_months(when: datetime, months: int) -> datetime:
 
 
 def stale_after_time(value: str, now: datetime) -> datetime:
-    """The UTC time ``--stale-after`` names, which must be after ``now``.
+    """The UTC time ``stale_after`` names, which must be after ``now``.
 
     Parameters
     ----------
@@ -124,19 +146,19 @@ def stale_after_time(value: str, now: datetime) -> datetime:
                 when = _add_months(now, count * (12 if unit == "y" else 1))
         except (OverflowError, ValueError) as error:
             raise ConceptError(
-                f"--stale-after {value!r} is too far in the future"
+                f"stale_after {value!r} is too far in the future"
             ) from error
     else:
         parsed = as_datetime(value) if re.match(r"\d{4}-\d{2}-\d{2}", value) else None
         if parsed is None:
             raise ConceptError(
-                f"--stale-after {value!r} is not a duration (30d, 12w, 6m, 1y) "
+                f"stale_after {value!r} is not a duration (30d, 12w, 6m, 1y) "
                 "or a date (2027-01-15, or 2027-01-15T08:00:00Z)"
             )
         when = parsed
     if when <= now:
         raise ConceptError(
-            f"--stale-after {value!r} is not in the future; give a later date or a duration"
+            f"stale_after {value!r} is not in the future; give a later date or a duration"
         )
     return when.astimezone(UTC)
 
@@ -146,7 +168,7 @@ def _check_sources(
 ) -> list[str]:
     """``sources`` stripped, each one checked to exist on disk inside ``root``.
 
-    The lookup is the one kmctl review due uses, so the two never disagree;
+    The lookup is the one the review_due tool uses, so the two never disagree;
     git is not needed, so a file not yet added is accepted.
 
     Raises
@@ -162,7 +184,7 @@ def _check_sources(
             for rel in source_candidates(root, okf, concept, clean)
         ):
             raise ConceptError(
-                f"--source {resource!r} names no file or folder in the repository; "
+                f"source {resource!r} names no file or folder in the repository; "
                 "give a path from the repository root, or one starting with / from .okf/"
             )
         checked.append(clean)
@@ -221,17 +243,6 @@ def _front_matter(
     return "\n".join([*lines, "---", ""])
 
 
-def append_log(log: Path, line: str, now: datetime) -> None:
-    text = log.read_text(encoding="utf-8") if log.exists() else "# Log\n"
-    heading = f"## {now.date().isoformat()}"
-    headings = [h for h in text.splitlines() if h.startswith("## ")]
-    if not headings or headings[-1] != heading:
-        text = text.rstrip("\n") + f"\n\n{heading}\n\n"
-    else:
-        text = text.rstrip("\n") + "\n"
-    log.write_text(text + line + "\n", encoding="utf-8")
-
-
 def _by_key(section: Path, key: str) -> Path | None:
     """The handoff in ``section`` whose ``handoff_key`` is ``key``, if one exists."""
     for path in sorted(section.glob("*.md")):
@@ -261,6 +272,16 @@ def _append_entry(index: Path, entry: str) -> None:
     index.write_text(text.rstrip("\n") + "\n" + entry + "\n", encoding="utf-8")
 
 
+def _body(kind: Kind) -> str:
+    """The body skeleton of a new ``kind``: its ``##`` sections, and for a decision the comments that say how it reads."""
+    if kind != "decision":
+        return "\n\n".join(f"## {h}" for h in skeleton(kind))
+    parts = [f"<!-- {DECISION_GUIDE['']} -->"]
+    for h in skeleton(kind):
+        parts += [f"## {h}", f"<!-- {DECISION_GUIDE[h]} -->"]
+    return "\n\n".join([*parts, f"<!-- {DECISION_GUIDE[SUPERSEDES]} -->"])
+
+
 def new_concept(
     root: Path,
     kind: Kind,
@@ -272,7 +293,9 @@ def new_concept(
     sources: list[str] | None = None,
     draft: bool = False,
 ) -> NewConcept:
-    """Write a new concept of ``kind`` under ``root``'s .okf/ and index and log it.
+    """Write a new concept of ``kind`` under ``root``'s .okf/ and index it.
+
+    It writes nothing to .okf/log.md (ADR 0066).
 
     Parameters
     ----------
@@ -289,16 +312,15 @@ def new_concept(
     key : str | None
         Handoffs only: the session key (``handoff_key``, ADR 0009). When a
         handoff with this key exists, it is updated in place: same file and
-        index entry, new title, description, body skeleton and dates, and no
-        line in the log (ADR 0049).
+        index entry, new title, description, body skeleton and dates.
     stale_after : str | None
-        When kmctl review due lists the concept as due (expired, for a
+        When the review_due tool lists the concept as due (expired, for a
         handoff): a duration or a date, read by ``stale_after_time``. A
         handoff gets ``HANDOFF_DAYS`` when omitted; other kinds get none.
     sources : list[str] | None
         Not for handoffs: the files or folders the concept describes, written
-        in order as its ``sources``. Each must exist, found the way kmctl
-        review due finds sources, so a change to one makes the concept due.
+        in order as its ``sources``. Each must exist, found the way the
+        ``review_due`` tool finds sources, so a change to one makes the concept due.
     draft : bool
         Decisions only: write ``status: draft`` instead of ``stable``, for a
         choice written down but not yet accepted (ADR 0031).
@@ -328,20 +350,18 @@ def new_concept(
         description.split()
     )  # one line, so the index entry stays one line
     if not description:
-        raise ConceptError(
-            "--description is empty; give one sentence about the concept"
-        )
+        raise ConceptError("description is empty; give one sentence about the concept")
     if key is not None and kind != "handoff":
-        raise ConceptError("--key is for handoffs only; leave it out")
+        raise ConceptError("key is for handoffs only; leave it out")
     if draft and kind != "decision":
-        raise ConceptError("--draft is for decisions only; leave it out")
+        raise ConceptError("draft is for decisions only; leave it out")
     if key is not None and not key.strip():
         raise ConceptError(
-            "--key is empty; pass a session id, or leave --key out when there is none"
+            "key is empty; pass a session id, or leave key out when there is none"
         )
     if sources and kind not in SOURCE_KINDS:
         raise ConceptError(
-            "--source is not for handoffs: kmctl review due never reads a handoff's "
+            "sources is not for handoffs: the review_due tool never reads a handoff's "
             "sources; leave it out"
         )
     when = stale_after_time(stale_after, now) if stale_after is not None else None
@@ -357,11 +377,8 @@ def new_concept(
             + f"\n# {title}\n\n{body}\n",
             encoding="utf-8",
         )
-        _replace_entry(
-            section / "index.md", rel, f"- [{link_text(title)}]({rel}): {description}"
-        )
+        _replace_entry(section / "index.md", rel, index_entry(title, rel, description))
         cid = existing.relative_to(okf).with_suffix("").as_posix()
-        # An update is an edit, not a lifecycle event, so it writes no log line (ADR 0049).
         return NewConcept(
             id=cid,
             path=existing.relative_to(root).as_posix(),
@@ -393,17 +410,16 @@ def new_concept(
             okf / "index.md", f"- [{name.capitalize()}]({name}/index.md): the {name}."
         )
     path.parent.mkdir(parents=True, exist_ok=True)
-    body = "\n\n".join(f"## {h}" for h in skeleton(kind))
+    body = _body(kind)
     path.write_text(
         _front_matter(kind, title, description, now, key, when, written_sources, draft)
         + f"\n# {title}\n\n{body}\n",
         encoding="utf-8",
     )
-    _append_entry(section / "index.md", f"- [{link_text(title)}]({rel}): {description}")
+    _append_entry(section / "index.md", index_entry(title, rel, description))
     cid = path.relative_to(okf).with_suffix("").as_posix()
     if kind == "prototype":
         cid = path.parent.relative_to(okf).as_posix()
-    append_log(okf / "log.md", f"- Added `{cid}` with `kmctl new {kind}`.", now)
     return NewConcept(
         id=cid, path=path.relative_to(root).as_posix(), created_section=created_section
     )

@@ -20,14 +20,16 @@ project, an `.okf/` bundle for people and agents working on it. Since
 nothing can force knowledge to stay true, kmctl puts it in front of the
 agent at every session start and audits it; a person decides
 ([manifesto](manifesto.md)). It serves maintainers and their agents in
-Claude Code, Antigravity and OpenCode.
+Claude Code and Antigravity.
 
 ## How it works
 
-Four parts ([overview](architecture/overview.md)). The CLI in `packages/kmctl/src/kmctl/`
-alone writes knowledge. An APM package in `packages/kmctl/apm/` carries skills, an audit
+Four parts ([overview](architecture/overview.md)). kmctl in `packages/kmctl/src/kmctl/`
+alone writes knowledge; agents use its MCP server
+([ADR 0075](decisions/0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
+An APM package in `packages/kmctl/apm/` carries skills, an audit
 agent, four knowledge rules and its hooks; APM installs it,
-`kmctl plugin patch` fills the gaps, and projects commit all but
+`kmctl update` tidies up, and projects commit all but
 `apm_modules/` ([ADR 0030](decisions/0030-projects-commit-what-apm-deploys.md)).
 A GitHub Action runs free checks per pull request and an opt-in LLM
 [reread](decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md).
@@ -35,8 +37,9 @@ A copier template starts projects pinned to a release.
 
 An agent reads in layers: the SessionStart hook injects `kmctl briefing`,
 the `CLAUDE.md` and `AGENTS.md` block points here, this page
-to the indexes, the indexes to the concepts. When a concept changes
-after this page, the briefing and `kmctl review due` say so. Each
+to the indexes, the indexes to the concepts. This page is best-effort:
+the agent updates it when a change makes it wrong, and nothing checks that
+([ADR 0069](decisions/0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md)). Each
 project pins kmctl in `apm.lock.yaml`; the `kmctl` on PATH hands every
 command to that release
 ([ADR 0026](decisions/0026-the-kmctl-on-path-runs-the-release-a-project-s-lock-pins.md)).
@@ -47,33 +50,32 @@ Handoffs in `.okf/handoffs/` carry unfinished work into the next session
 ## What it has settled
 
 - **Prompts may, code must.** Verbs write the numbering, front matter,
-  index entries, log lines and `docs/` folder indexes; the agent writes the
-  prose, and skills only route to verbs
+  index entries and `docs/` folder indexes; the agent writes the prose, and
+  skills only route to verbs
   ([ADR 0001](decisions/0001-standalone-cli-installs-its-plugin.md),
   [ADR 0008](decisions/0008-handoffs-are-okf-concepts.md),
-  [ADR 0022](decisions/0022-docs-pages-carry-optional-okf-front-matter-and-generated-folder-indexes.md)).
+  [ADR 0022](decisions/0022-docs-pages-carry-optional-okf-front-matter-and-generated-folder-indexes.md),
+  [ADR 0066](decisions/0066-kmctl-writes-nothing-to-the-log.md)).
 - **Inject, don't link.** An agent reads a page only if it
   knows to look, so knowledge arrives through a hook that never blocks,
   plus rules where the briefing alone left too few records written
   ([ADR 0002](decisions/0002-briefing-and-rules-injected-by-the-cli.md),
-  [ADR 0029](decisions/0029-the-session-briefing-is-kmctl-s-only-hook-again.md),
+  [ADR 0070](decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md),
   [ADR 0011](decisions/0011-kmctl-init-writes-knowledge-rules-and-a-claude-md-block-for-claude-code.md)).
   Antigravity also relays okf's Stop check
   ([ADR 0018](decisions/0018-kmctl-runs-okf-s-stop-check-for-antigravity.md)).
-- **OKF as it is.** kmctl uses the spec's fields plus two named extensions,
-  `handoff_key` and `checked`, so any bundle works; staleness comes from
-  `stale_after`, `verified`, `sources` and commit order, with no `covers`
-  field
-  ([ADR 0006](decisions/0006-staleness-from-okf-fields.md),
-  [ADR 0009](decisions/0009-handoff-key-extension-field.md),
-  [ADR 0027](decisions/0027-the-bundle-opens-with-a-summary-that-kmctl-keeps-in-step.md)).
+- **OKF as it is.** kmctl uses the spec's fields plus the named extension
+  `handoff_key`, so any bundle works; staleness comes from
+  `stale_after`, `sources` and each page's last commit, with no `covers`
+  field, and is listed only on request
+  ([ADR 0067](decisions/0067-review-due-compares-each-page-with-its-own-last-commit.md),
+  [ADR 0009](decisions/0009-handoff-key-extension-field.md)).
 - **Judging is not trusting.** Audits report and never write; only a person
-  verifies or accepts; an agent's `kmctl summary ack` is no review. The CI
+  accepts a decision, and the record names them. The CI
   audit takes any provider and never runs beside a GitHub token
   ([ADR 0005](decisions/0005-audits-report-only.md),
   [ADR 0017](decisions/0017-the-ci-audit-is-a-standalone-pydanticai-agent-script.md),
-  [ADR 0023](decisions/0023-kmctl-verify-records-a-person-s-check.md),
-  [ADR 0050](decisions/0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md)).
+  [ADR 0068](decisions/0068-accepting-a-draft-decision-names-the-person.md)).
 - **One version, one owner per file.** The package matches the CLI's
   version. APM owns what it installs; kmctl patches only its gaps, each
   until APM closes it
@@ -95,4 +97,3 @@ agents write checks it reruns with no model
 ([the audit pipeline](architecture/audit-pipeline.md)).
 kmctl works from code to knowledge, kmaudit back
 ([ADR 0046](decisions/0046-kmctl-works-from-code-toward-knowledge-and-kmaudit-from-knowledge-toward-code.md)).
-Many concepts lack a `verified` entry.

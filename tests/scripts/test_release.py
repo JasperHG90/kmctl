@@ -37,13 +37,15 @@ KMCTL = Path("packages/kmctl")
 GIT = ["git", "-c", "user.email=o@e.com", "-c", "user.name=O"]
 #: Every release after v0.12.2 builds kmctl from this folder (ADR 0044).
 SUBDIRECTORY = "#subdirectory=packages/kmctl"
-# The seven lines `set` points at the release tag, as they start in the docs.
+# The eight lines `set` points at the release tag, as they start in the docs.
 INSTALL_RE = re.compile(
     r"^\s*uv tool install git\+https://github\.com/JasperHG90/kmctl(@[^\s#]+)?"
     r"(#subdirectory=packages/kmctl)?$",
     re.MULTILINE,
 )
 USES_RE = re.compile(r"^\s*- uses: JasperHG90/kmctl@(\S+)$", re.MULTILINE)
+#: The git URL kmctl's own MCP server is installed from, before its ``@ref``.
+KMCTL_SERVER = "git+https://github.com/JasperHG90/kmctl"
 
 
 def _manifest_version(root: Path) -> str:
@@ -165,12 +167,12 @@ def test_release_py_current_prints_the_manifest_version(tmp_path: Path) -> None:
     assert res.stdout == "0.2.0a1\n"
 
 
-def test_release_py_docs_start_with_seven_install_lines() -> None:
-    """The docs this repository ships hold the seven lines `set` rewrites."""
-    assert len(_refs(ROOT)) == 7
+def test_release_py_docs_start_with_eight_install_lines() -> None:
+    """The docs this repository ships hold the eight lines `set` rewrites."""
+    assert len(_refs(ROOT)) == 8
 
 
-def test_release_py_set_writes_the_version_and_the_seven_doc_lines(
+def test_release_py_set_writes_the_version_and_the_eight_doc_lines(
     tmp_path: Path,
 ) -> None:
     """``set`` writes the version, keeps the package apm.yml's other lines and pins each doc line.
@@ -178,7 +180,11 @@ def test_release_py_set_writes_the_version_and_the_seven_doc_lines(
     The target is far past any real release, so it never equals the repository's version.
     """
     root = _repo(tmp_path)
-    before = yaml.safe_load((root / MANIFEST).read_text())
+    before = yaml.safe_load(
+        (root / MANIFEST)
+        .read_text()
+        .replace(f"@v{_manifest_version(ROOT)}#", "@v9.9.9#")
+    )
 
     res = _run(root, "set", "9.9.9")
 
@@ -187,11 +193,17 @@ def test_release_py_set_writes_the_version_and_the_seven_doc_lines(
         **before,
         "version": "9.9.9",
     }
+    assert _kmctl_server_ref(root) == "v9.9.9"
     changed = set((root / MANIFEST).read_text().splitlines()) ^ set(
         (ROOT / MANIFEST).read_text().splitlines()
     )
-    assert changed == {f"version: {_manifest_version(ROOT)}", "version: 9.9.9"}
-    assert _refs(root) == ["v9.9.9"] * 7
+    assert changed == {
+        f"version: {_manifest_version(ROOT)}",
+        "version: 9.9.9",
+        f'        - "{KMCTL_SERVER}@v{_manifest_version(ROOT)}{SUBDIRECTORY}"',
+        f'        - "{KMCTL_SERVER}@v9.9.9{SUBDIRECTORY}"',
+    }
+    assert _refs(root) == ["v9.9.9"] * 8
     assert res.stdout.splitlines() == [
         f"wrote {p}" for p in (*APM_FILES, *DOC_FILES, APM_DOC, COPIER, HOOKS)
     ]
@@ -233,9 +245,16 @@ def test_release_py_set_writes_the_apm_version_into_both_apm_yml_files(
         "packages/kmctl/apm/antigravity/apm.yml": "0.2.0",
     }
     assert not (root / OLD_MANIFEST).exists()
+    server = f'        - "{KMCTL_SERVER}@v{{}}{SUBDIRECTORY}"'
     for rel, text in before.items():
         changed = set((root / rel).read_text().splitlines()) ^ set(text.splitlines())
-        assert changed == {"version: 0.1.0", "version: 0.2.0"}, rel
+        # The package's apm.yml also moves its MCP server to the new tag.
+        pinned = (
+            {server.format(_manifest_version(ROOT)), server.format("0.2.0")}
+            if rel == MANIFEST
+            else set()
+        )
+        assert changed == {"version: 0.1.0", "version: 0.2.0", *pinned}, rel
     assert _run(root, "current").stdout == "0.2.0\n"
 
 
@@ -344,10 +363,10 @@ def test_release_py_set_moves_the_pins_from_an_older_tag(tmp_path: Path) -> None
 
     assert res.returncode == 0, res.stderr
     assert _manifest_version(root) == "0.3.0rc1"
-    assert _refs(root) == ["v0.3.0rc1"] * 7
+    assert _refs(root) == ["v0.3.0rc1"] * 8
 
 
-def test_release_py_set_refuses_fewer_than_seven_doc_lines(tmp_path: Path) -> None:
+def test_release_py_set_refuses_fewer_than_eight_doc_lines(tmp_path: Path) -> None:
     """With an install line gone, ``set`` exits nonzero and writes nothing."""
     root = _repo(tmp_path)
     readme = root / "packages" / "kmctl" / "README.md"
@@ -357,7 +376,7 @@ def test_release_py_set_refuses_fewer_than_seven_doc_lines(tmp_path: Path) -> No
     res = _run(root, "set", "0.2.0")
 
     assert res.returncode == 1
-    assert "found 6 of the 7 install lines" in res.stderr
+    assert "found 7 of the 8 install lines" in res.stderr
     assert {rel: (root / rel).read_text() for rel in before} == before
 
 
@@ -873,3 +892,45 @@ def test_package_aware_kmaudit_set_refuses_an_apm_yml_with_no_version(
     assert f"{KMAUDIT_MANIFEST} has no top-level version: line" in res.stderr
     assert _changed(root) == set()
     assert _run(root, "--package", "kmaudit", "manifest").returncode == 1
+
+
+# kmctl's own MCP server, pinned to the release tag --------------------------------
+
+
+def _kmctl_server_ref(root: Path) -> str:
+    """The ref kmctl's MCP server in ``root``'s kmctl apm.yml installs from."""
+    data = yaml.safe_load((root / MANIFEST).read_text())
+    [server] = [s for s in data["dependencies"]["mcp"] if s["name"] == "kmctl"]
+    [source] = [a for a in server["args"] if a.startswith(KMCTL_SERVER)]
+    assert source.endswith(SUBDIRECTORY), source
+    return source.removeprefix(f"{KMCTL_SERVER}@").split("#")[0]
+
+
+def test_release_kmctl_mcp_server_ref_is_the_package_version() -> None:
+    """The tree's kmctl server runs the release its apm.yml names, which kmctl doctor expects."""
+    assert _kmctl_server_ref(ROOT) == f"v{_manifest_version(ROOT)}"
+
+
+def test_release_py_set_pins_the_kmctl_mcp_server(tmp_path: Path) -> None:
+    """``set`` moves the server's tag with the version, from one release to the next."""
+    root = _repo(tmp_path)
+
+    assert _run(root, "set", "0.2.0").returncode == 0
+    assert _kmctl_server_ref(root) == "v0.2.0"
+    assert _run(root, "set", "0.3.0rc1").returncode == 0
+    assert _kmctl_server_ref(root) == "v0.3.0rc1"
+
+
+def test_release_py_set_refuses_a_manifest_without_the_kmctl_mcp_server(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path)
+    manifest = root / MANIFEST
+    manifest.write_text(manifest.read_text().replace(f"{KMCTL_SERVER}@", "other@"))
+    before = {p: (root / p).read_text() for p in (*APM_FILES, *DOC_FILES)}
+
+    res = _run(root, "set", "0.2.0")
+
+    assert res.returncode == 1
+    assert f"{MANIFEST} declares no kmctl MCP server" in res.stderr
+    assert {p: (root / p).read_text() for p in (*APM_FILES, *DOC_FILES)} == before

@@ -1,4 +1,4 @@
-"""The session briefing: where knowledge lives, which skill to use, what is due, and one reading rule (ADR 0002).
+"""The session briefing: where knowledge lives, which skill to use, live handoffs, and one reading rule (ADR 0002).
 
 The SessionStart hook in kmctl's APM package relays it, so it is read
 at the start of every session in every harness. It reads state and writes
@@ -22,8 +22,6 @@ from pydantic import BaseModel, Field, ValidationError
 from kmctl import plugin
 from kmctl.handoffs import live_handoffs
 from kmctl.kinds import ARCHITECTURE
-from kmctl.review_due import review_due
-from kmctl.summary import changed_concepts
 
 #: The most tokens the briefing may take, estimated at CHARS_PER_TOKEN.
 TOKEN_BUDGET = 500
@@ -32,28 +30,30 @@ CHARS_PER_TOKEN = 4
 #: Guidance the knowledge rules kmctl's package installs do not carry.
 RULES = [
     (
-        "unverified-is-a-lead",
+        "due-is-a-lead",
         (
-            "Treat a concept with no verified entry, or past its stale_after, "
-            "as a lead to check, not a fact."
+            "Treat a page kmctl's review_due tool lists (a source changed after the "
+            "page's last commit, or its stale_after passed) as a lead to check, "
+            "not a fact."
         ),
     )
 ]
 
 ROUTING = """\
 Knowledge in this repository:
-- docs/: pages for people who use the project, one folder per Diataxis type,
-  each with a generated README.md.
+- docs/: pages for people who use the project, one folder per Diataxis type.
 - .okf/: an OKF v0.2 bundle for people and agents working on it. Start at
-  .okf/summary.md. manifesto.md is the design; decisions/ records each choice and
-  what it rejected; architecture/ the design as diagrams; practices/ lessons;
-  proposals/ designs not yet built; prototypes/ spikes; handoffs/ notes on
-  where work stopped.
+  .okf/summary.md. manifesto.md is the design; decisions/ records choices on how
+  the team builds that no lint enforces; architecture/ the design as diagrams;
+  practices/ lessons; proposals/ designs not yet built; prototypes/ spikes;
+  handoffs/ where work stopped.
 - Skills do repeatable tasks; the rules your tool loads cover writing knowledge.
-Verbs: kmctl new decision|practice|proposal|prototype|handoff to add a concept;
-kmctl new doc tutorial|how-to|reference|explanation for a docs/ page;
-kmctl check when done (--fix writes docs indexes; never edit one);
-kmctl handoffs for live handoffs; kmctl schema KIND for a document's shape. All take --help and --json."""
+Verbs: read with okf's MCP tools search_concepts, read_concept, get_neighbors;
+find open drafts with kmctl's decisions tool; write with kmctl's tools new (a
+draft decision unasked when a choice meets the bar), check when done (fix
+writes indexes; never edit one), mv, supersede; accept asks the person; schema
+gives a kind's shape, candidates changes no decision covers, review_due and
+handoffs what is due and live. People run kmctl check --fix and kmctl accept N."""
 
 #: ROUTING for a bundle with no .okf/summary.md yet (kmctl update writes one).
 ROUTING_NO_SUMMARY = ROUTING.replace(
@@ -70,14 +70,13 @@ _SUMMARY_WORDS = 12
 
 @dataclass(frozen=True)
 class State:
-    """Counts only, so the briefing stays the same size however big the bundle grows."""
+    """Counts only, so the briefing stays the same size however big the bundle grows.
 
-    due: int
+    It carries no due count: review due runs on demand, not at session start.
+    """
+
     live_handoffs: int
     newest_handoff: str | None
-    #: How many concepts changed after .okf/summary.md (0 when it is current),
-    #: or None when there is no summary or no git history to tell (ADR 0027).
-    summary_behind: int | None
 
 
 @dataclass(frozen=True)
@@ -203,12 +202,9 @@ def build_briefing(root: Path) -> Briefing:
     if not setup.initialized:
         return Briefing(routing=EMPTY, setup=setup, state=None, rules=RULES, skills=[])
     handoffs = live_handoffs(root)
-    changed = changed_concepts(root)
     state = State(
-        due=len(review_due(root).due),
         live_handoffs=len(handoffs),
         newest_handoff=_clip(handoffs[0].title) if handoffs else None,
-        summary_behind=None if changed is None else len(changed),
     )
     routing = (
         ROUTING if (root / ".okf" / "summary.md").is_file() else ROUTING_NO_SUMMARY
@@ -251,21 +247,13 @@ def render(briefing: Briefing) -> str:
     if briefing.skills:
         lines.append("kmctl skills:")
         lines += [f"- {name}: {summary}" for name, summary in briefing.skills]
-    if briefing.state is not None:
+    # No line at all when no handoff is live: an empty count is noise.
+    if briefing.state is not None and briefing.state.live_handoffs:
         s = briefing.state
-        concepts = "concept" if s.due == 1 else "concepts"
         handoffs = "handoff" if s.live_handoffs == 1 else "handoffs"
-        line = (
-            f"State: {s.due} {concepts} due for review (kmctl review due); "
-            f"{s.live_handoffs} live {handoffs}"
-        )
+        line = f"State: {s.live_handoffs} live {handoffs}"
         if s.newest_handoff:
             line += f", newest: {s.newest_handoff}"
-        if s.summary_behind == 0:
-            line += "; summary current"
-        elif s.summary_behind is not None:
-            changed = "concept" if s.summary_behind == 1 else "concepts"
-            line += f"; summary behind: {s.summary_behind} {changed} changed"
         lines.append(line + ".")
     lines.append("Reading knowledge:")
     lines += [f"- {name}: {text}" for name, text in briefing.rules]

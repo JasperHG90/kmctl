@@ -1,0 +1,172 @@
+{
+  "schema_version": "1.0",
+  "slug": "kmctl-drop-summary-ack",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 1,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "77791d1e1d4a9ca5a222114ff3cc65b267509f01d9c5fecbddb7399f6a7b1018",
+    "tree": "0d5ce9f0a462beadd1cf2fc3041e969b331fe6b5",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261130T180436+0000-e450a82e",
+        "paths": [
+          ".okf/manifesto.md",
+          "packages/kmctl/src/kmctl/kinds.py"
+        ]
+      }
+    ],
+    "at": "2026-11-30T18:04:36+00:00"
+  },
+  "ask": null,
+  "split": "j-20261130T131437+0000-a663f4aa",
+  "split_plan_hash": "504dc0e5c486ad0f2a309f235adf9bd36dd20a8994dbc23289ffc61f547d2481",
+  "split_hold": false,
+  "commit_sha": "6c7905222e5ed2323934b3eafc9cb3b1f22d857d",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/kmctl-drop-summary-ack",
+  "branch": "loop/kmctl-drop-summary-ack",
+  "stamps": [
+    "06b3f3857ef2ad14f2cb1f3ea32bbb8dd37c8723c4377cbd614875664df64d56",
+    "77791d1e1d4a9ca5a222114ff3cc65b267509f01d9c5fecbddb7399f6a7b1018"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "de3b626ad5219a14c66e76ffac7f4b21b4981467b7a7c8e3569086b630984b01",
+    "at": "2026-11-30T13:29:49+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "After a concept changes, kmctl check reports no summary-behind finding (warning or error), and still warns when .okf/summary.md is over 500 words.",
+      "fails_when": "a concept change makes kmctl check report the summary as behind, or a 501-word summary gives no warning",
+      "command": "uv run pytest -q packages/kmctl/tests/test_check.py -k 'summary'",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl summary ack and kmctl check --summary-current no longer exist, and the briefing (text and --json) carries no summary state.",
+      "fails_when": "kmctl --help or kmctl check --help names summary ack or --summary-current, or the briefing's state line or --json output mentions the summary's freshness",
+      "command": "uv run pytest -q packages/kmctl/tests/test_help.py packages/kmctl/tests/test_briefing.py -k 'summary'",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "The CI action has no summary: input and its job summary prints no ack message; a pull request that changes a concept without touching the summary passes.",
+      "fails_when": "action.yml declares a summary input, knowledge-ci.sh reads one, or a concept-only change fails or prints an ack hint",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py -k 'summary'",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "This repository's .okf/.acks/ folder is gone, and no shipped rule (Claude Code and Antigravity copies), skill, CLAUDE.md block, briefing text or CI prompt names summary ack or .okf/.acks; the rules say the agent updates the summary when a change makes it wrong.",
+      "fails_when": ".okf/.acks exists, or the grep test finds summary ack or .okf/.acks in any shipped surface, or tests/test_rules.py or test_apm_package.py fails",
+      "command": "test ! -d .okf/.acks && uv run pytest -q tests/test_rules.py packages/kmctl/tests/test_apm_package.py -k 'summary or rules'",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "No docs page or the package README describes the ack, --summary-current, .okf/.acks or the summary: input, and the docs indexes stay current.",
+      "fails_when": "a grep over docs/ and packages/kmctl/README.md finds any of those names, or test_docs fails, or kmctl check reports a stale index",
+      "command": "! grep -rnE 'summary ack|--summary-current|\\.okf/\\.acks|summary: (fail|warn)' docs/ packages/kmctl/README.md && uv run pytest -q packages/kmctl/tests/test_docs.py && uv run kmctl check",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "A new decision record says the summary is best-effort with no ack and no freshness check, supersedes ADRs 0027, 0048, 0054, 0056 and 0058 through kmctl decision supersede, and restates what of 0027 stays (the summary and its 500-word limit); the manifesto, overview diagram and summary drop the ack, and every id in the diagram's Depicts section resolves.",
+      "fails_when": "the record is missing, any of the five ADRs is not superseded, the manifesto, diagram or summary still describes the ack, or a Depicts id does not resolve",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "77791d1e1d4a9ca5a222114ff3cc65b267509f01d9c5fecbddb7399f6a7b1018",
+    "started_at": "2026-11-30T18:04:38+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "0d5ce9f0a462beadd1cf2fc3041e969b331fe6b5",
+    "plan_hash": "504dc0e5c486ad0f2a309f235adf9bd36dd20a8994dbc23289ffc61f547d2481",
+    "eval_hash": "de3b626ad5219a14c66e76ffac7f4b21b4981467b7a7c8e3569086b630984b01",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "504dc0e5c486ad0f2a309f235adf9bd36dd20a8994dbc23289ffc61f547d2481",
+  "intent": {
+    "epic": "kmctl-structure-only",
+    "depends_on": [
+      "kmctl-cut-ceremony"
+    ],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-11-30T13:12:16+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-30T13:25:20+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-30T17:25:11+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-30T17:51:24+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-30T17:58:44+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-30T18:04:36+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-30T18:18:17+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T18:18:17+00:00"
+}

@@ -1,12 +1,12 @@
 name: knowledge audit pending
 
 # Marks the required audit commit status pending on each push to a pull
-# request, until someone runs the knowledge audit on it (ADR 0061). Its
-# Details link opens the knowledge-audit workflow's page, whose Run workflow
-# button starts the audit on the pull request's branch. No checkout, no
-# secret, no model. The job is not named audit: a pull_request job's check
-# run counts for the pull request, and a green one named audit would satisfy
-# the required check without a reread.
+# request, until the knowledge audit runs on it (ADR 0061): when the pull
+# request is marked ready, or someone comments /audit. Its Details link
+# opens the knowledge-audit workflow's page, whose Run workflow button is the
+# fallback. No checkout, no secret, no model. The job is not named audit: a
+# pull_request job's check run counts for the pull request, and a green one
+# named audit would satisfy the required check without a reread.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -17,8 +17,9 @@ permissions:
 jobs:
   mark:
     name: mark the knowledge audit pending
-    # A fork's pull request gets a read-only token, which cannot post it.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # A fork's pull request gets a read-only token, which cannot post it. A
+    # draft waits: ready_for_review marks it pending then.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - name: Mark the audit pending
@@ -29,5 +30,5 @@ jobs:
         run: >-
           gh api -X POST "repos/${{ github.repository }}/statuses/$SHA"
           -f state=pending -f context=audit
-          -f description="Run the knowledge audit on this branch"
+          -f description="Comment /audit to run the knowledge audit"
           -f target_url="$URL"

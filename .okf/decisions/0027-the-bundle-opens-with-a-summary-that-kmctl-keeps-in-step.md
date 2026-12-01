@@ -6,7 +6,7 @@ tags: [adr, decision, okf, briefing]
 generated:
   by: process:kmctl/0.7.0
   at: 2026-10-18T20:10:32Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/summary.py"
   - resource: "packages/kmctl/src/kmctl/review_due.py"
@@ -167,3 +167,11 @@ counts when no commit that edited the summary or added an ack file has that
 change in its history. Merge commits do not count as an edit to the summary.
 After two branches merge, an edit that one branch made after its own ack is
 still reported. The rest of this decision holds.
+
+## Correction, 2026-11-30
+
+kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md).
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md).

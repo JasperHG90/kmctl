@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "run() makes a staging folder with tempfile.mkdtemp for the history and never removes it, so every local run leaves an agent-history-* folder with copies of every earlier report in the system temp folder",
+      "anchor": "action/agent.py:962",
+      "category": "hardening",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "the design overview and the how-to's audit section list the agent-report artifact as report.json, report.md and transcript.json; neither names the new history/ folder, so the design doc no longer lists everything the artifact holds",
+      "anchor": ".okf/architecture/overview.md:377",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "5f3a1dff24b204bafafa60f8e89a027c8c6ee4ceb93f8b2116f3139d8c246389",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-28T10:19:32+00:00",
+  "checklist": null
+}

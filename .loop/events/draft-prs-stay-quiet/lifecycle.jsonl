@@ -1,0 +1,15 @@
+{"at": "2026-12-01T08:49:11+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
+{"at": "2026-12-01T08:50:31+00:00", "grant": "g14", "hash": "8342d630f89b54898ec7a2df284c918cb5ebf93fb405d49451e93de655fbde1f", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}
+{"at": "2026-12-01T08:50:35+00:00", "binds": "f8cd4a0a688c2424940a1c108bc3402b090b5764485dbf7780ded8532c3c00d6", "kind": "round-start", "n": 1, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
+{"at": "2026-12-01T08:52:08+00:00", "dispatched_at": "2026-12-01T08:50:35+00:00", "kind": "round-close", "n": 1, "outcome": "fail", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-12-01T08:51:37+00:00"}}
+{"at": "2026-12-01T08:52:22+00:00", "diff": {"added": ["r3"], "changed": {}, "removed": []}, "grant": "g14", "hash": "df18050e1618313b3f7d160479f4cbf0d48922ad5f10659786ad035a11632f62", "kind": "signoff", "reason": "plan round 1: this repository's pending workflow posts with gh api, not the action, so it gets its own draft check and row r3", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}
+{"at": "2026-12-01T08:52:25+00:00", "binds": "4a9ebdd88ed1e2b3effe24d63db4995ea0a6421b36119e2eac02201d66d45c7c", "kind": "round-start", "n": 2, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
+{"at": "2026-12-01T08:53:24+00:00", "dispatched_at": "2026-12-01T08:52:25+00:00", "kind": "round-close", "n": 2, "outcome": "pass", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-12-01T08:52:57+00:00"}}
+{"at": "2026-12-01T08:53:27+00:00", "by": "advance", "from": "planning", "kind": "transition", "schema_version": "1.0", "to": "ready"}
+{"at": "2026-12-01T08:53:32+00:00", "by": "advance", "from": "ready", "kind": "transition", "schema_version": "1.0", "to": "building"}
+{"at": "2026-12-01T09:09:02+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "building"}
+{"at": "2026-12-01T09:09:05+00:00", "by": "advance", "from": "building", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
+{"at": "2026-12-01T09:09:07+00:00", "binds": "d94de2c40016fd126583dd0a4ba4b908504526c40db160cde72ad76a985c9456", "kind": "round-start", "n": 1, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "9703a10f81af452f800010e5c4f1faf560c97df1"}
+{"at": "2026-12-01T09:16:23+00:00", "dispatched_at": "2026-12-01T09:09:07+00:00", "kind": "round-close", "n": 1, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-12-01T09:16:06+00:00"}}
+{"at": "2026-12-01T09:16:30+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "55450ad14ff021d7da58c11c424f04690bbb794a"}
+{"at": "2026-12-01T09:22:48+00:00", "branch": "loop/draft-prs-stay-quiet", "kind": "land", "schema_version": "1.0", "sha": "4d37a30207063cd3cf55e84e19adbfbb5da2752c"}

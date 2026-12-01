@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "Own-last-commit baseline; an edit clears every page.",
+      "anchor": ".loop/plans/kmctl-cut-ceremony/README.md:110",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "The summary's concepts changed reason has its own P4 and O9.",
+      "anchor": ".loop/plans/kmctl-cut-ceremony/README.md:119",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "Touches cover verified.py and its callers, the tutorial and __init__.py.",
+      "anchor": ".loop/plans/kmctl-cut-ceremony/README.md:106",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "O6 rewords the briefing's unverified-is-a-lead rule to follow review due, rewords the okf-bundle Trust paragraph, and adds briefing.py and test_briefing.py to its touches.",
+      "anchor": ".loop/plans/kmctl-cut-ceremony/README.md:161",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "15ee65441ccd8072ae7394231e5ed8623b59ad6d2f1e420d5e7334900fbf269c"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:45:34+00:00",
+  "checklist": null
+}

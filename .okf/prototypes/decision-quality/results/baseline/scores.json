@@ -1,0 +1,35 @@
+{
+  "samples": 90,
+  "unparsed": 0,
+  "bar_precision": 0.58,
+  "bar_precision_interval": [
+    0.47,
+    0.69
+  ],
+  "bar_recall": 0.96,
+  "bar_recall_interval": [
+    0.85,
+    0.99
+  ],
+  "decision_match_rate": 0.17,
+  "records": 109,
+  "body_words_median": 281,
+  "body_over_200": 0.73,
+  "body_over_400": 0.07,
+  "description_words_median": 28,
+  "description_over_25": 0.62,
+  "description_over_40": 0.0,
+  "shape_compliance": 0.0,
+  "flesch_median": 61.6,
+  "model_readability_median": 4,
+  "records_per_change": 1.21,
+  "cost_usd": 6.46,
+  "judge_agreement": 0.72,
+  "judge_answers": 36,
+  "judge_validated": false,
+  "ratings_n": 20,
+  "flesch_rho": -0.18,
+  "flesch_validated": false,
+  "model_readability_rho": 0.67,
+  "model_readability_validated": true
+}

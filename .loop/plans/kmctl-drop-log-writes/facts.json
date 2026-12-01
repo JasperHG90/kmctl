@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "slug": "kmctl-drop-log-writes",
+  "plan_hash": "c72c34db2af05bc7c24744d06a39c44c128e6965ddd925e02666140ce89eb1c1",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "kmctl appends a line to `.okf/log.md` from `new`, `decision accept`, `decision supersede`, `mv`, `init` and `verify`, so a third of the commits here touch one merge-conflict site that git history already covers"
+    },
+    {
+      "id": "P2",
+      "text": "The okf-bundle rule, the verbs' help, ADR 0049, the overview, the summary and docs pages describe the log lines kmctl writes, so they would contradict the code once it stops"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "kmctl writes nothing to `.okf/log.md`, and an existing log is left alone"
+    },
+    {
+      "id": "G2",
+      "text": "Rules, help, ADRs and docs say kmctl writes no log"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "kmctl writes nothing to `.okf/log.md`",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/concepts.py",
+        "packages/kmctl/src/kmctl/supersede.py",
+        "packages/kmctl/src/kmctl/mv.py",
+        "packages/kmctl/src/kmctl/scaffold.py",
+        "packages/kmctl/src/kmctl/accept.py",
+        "packages/kmctl/src/kmctl/verify.py",
+        "packages/kmctl/src/kmctl/__init__.py",
+        "packages/kmctl/tests/test_init.py",
+        "packages/kmctl/tests/test_mv.py",
+        "packages/kmctl/tests/test_supersede.py",
+        "packages/kmctl/tests/test_new_concept.py",
+        "packages/kmctl/tests/test_decision_accept.py"
+      ],
+      "checked_by": "tests that the library functions behind `new`, `decision accept`, `decision supersede` and `mv`, and `kmctl init` (and `verify`, if it still exists), leave an existing `.okf/log.md` byte for byte unchanged; that `init` on an empty repository writes no `.okf/log.md` and its first decision (`scaffold._write_first_decision`, which reads the log today) is written without error and still writes the union merge lines; that `mv` still skips the log when it rewrites links; that no kept verb's help or `--json`, nor any MCP tool description once `kmctl-mcp-server` lands, names a log line",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "A decision record: kmctl writes nothing to the log",
+      "kind": "support",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        ".okf/decisions/*.md",
+        "kmctl decision supersede"
+      ],
+      "checked_by": "the new record supersedes ADR 0049 and says what of ADR 0051 (the union merge) stays; `kmctl check` and strict OKF validation pass",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "The okf-bundle rule says kmctl writes no log",
+      "kind": "support",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        ".claude/rules/okf-bundle.md",
+        "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
+        "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md"
+      ],
+      "checked_by": "the Claude Code and Antigravity copies change (no OpenCode copy): the constraint `the-log-records-lifecycle-events-only` and the \"`log.md` records lifecycle events only\" sentence are replaced by one constraint saying kmctl writes no log, git history is the record, and an existing log is left alone; `tests/test_rules.py` and `packages/kmctl/tests/test_apm_package.py` pass",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O4",
+      "change": "The overview, summary, docs pages and shipped skills stop describing log lines kmctl writes",
+      "kind": "support",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [
+        "O1",
+        "O2"
+      ],
+      "needs_index": [
+        0,
+        1
+      ],
+      "touches": [
+        ".okf/architecture/overview.md",
+        ".okf/summary.md",
+        "docs/reference/commands.md",
+        "docs/tutorials/get-started-with-kmctl.md",
+        "docs/how-to/accept-or-drop-draft-decisions-before-review.md",
+        "packages/kmctl/README.md",
+        "packages/kmctl/apm/.apm/skills/handoff/SKILL.md"
+      ],
+      "checked_by": "the overview's verb table and the summary's \"Prompts may, code must\" line name no log line; the handoff skill says kmctl writes the front matter and the index entry, with no log line; `packages/kmctl/tests/test_docs.py` passes; a grep over `docs/`, `packages/kmctl/README.md` and the shipped skills under `packages/kmctl/apm/` finds no sentence saying a kmctl verb or `init` writes to `.okf/log.md`; `kmctl check` passes and `kmctl check --fix` leaves the docs indexes current",
+      "seen_by": "operator"
+    }
+  ]
+}

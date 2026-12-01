@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-required-status",
+  "plan_hash": "3d4fc1f7789f17beefc25893054ad39288362be3c3c1cadbb258355ad003e9be",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "A required `audit` blocks every pull request, because the dispatched run's check run is not one GitHub counts for a pull request, and the pull request shows no way to start the run."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Main can require the reread on every pull request, and the pull request shows where to start it."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "agent.py posts the audit status",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action/agent.py",
+        "tests/test_agent.py"
+      ],
+      "checked_by": "a test with a fake gh that `agent.py status SHA STATE --url URL` posts `repos/{owner}/{repo}/statuses/SHA` with context `audit`, that state, a description per state and the target URL, and refuses a state other than pending, success or failure",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "The pending workflow and the publish job set the status",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "new:.github/workflows/knowledge-audit-pending.yml",
+        ".github/workflows/knowledge-audit.yml",
+        "tests/scripts/test_workflows.py"
+      ],
+      "checked_by": "tests that the pending workflow runs on pull_request with only `statuses: write`, no checkout and no secret, guards on a same-repository pull request, names no job `audit`, and posts `audit` pending on `pull_request.head.sha` with a link to the knowledge-audit workflow; that the audit workflow's publish job has `statuses: write`, runs after a resolved pull request, and posts success or failure on the resolved head from the audit job's result; and that every agent command parses with the real parser",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "The action and the starter carry it",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "action.yml",
+        "packages/kmctl/tests/test_action.py",
+        "new:starter/.github/workflows/{% if pr_audit %}knowledge-audit-pending.yml{% endif %}.jinja",
+        "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja",
+        "copier.yml",
+        "packages/kmctl/tests/test_starter.py"
+      ],
+      "checked_by": "tests that `mode: pending` posts the pending status and publish mode sets success or failure from `audit_result` on `head`; that the starter writes the pending workflow with pr_audit and not without, pinned to kmctl_ref with its anchor, with `statuses: write` declared, no job named `audit` and a same-repository guard; and that the starter's publish job declares `statuses: write` and passes the audit result and head",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O4",
+      "change": "The docs and ADR 0061 follow",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O2",
+        "O3"
+      ],
+      "needs_index": [
+        1,
+        2
+      ],
+      "touches": [
+        "docs/how-to/install-the-plugin-and-the-ci-action.md",
+        "docs/how-to/start-a-repository-with-kmctl-starter.md",
+        ".okf/decisions/0061-the-reread-runs-on-demand-on-a-ready-pull-request.md"
+      ],
+      "checked_by": "an eval row that the how-to names the pending workflow, the `audit` commit status and its Details link, and that ADR 0061's last Correction says a required check reads the `audit` status, not the dispatched check run",
+      "seen_by": "operator"
+    }
+  ]
+}

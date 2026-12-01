@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "The plan always calls configure(project_name=LANGSMITH_PROJECT or 'kmctl-audit') and also passes LANGSMITH_AGENT_ID and LANGSMITH_AGENT_ENVIRONMENT. In langsmith (0.14.17 in the venv and 0.16.2, the version the spike ran), a project and an agent address are two different destinations, and only one applies. An explicit project wins (address._resolve: the first level that names anything decides), so the agent id kmctl and the environment ci the operator asked for have no effect, and every trace lands in the project kmctl-audit. If the plan instead leaves project_name out, then LANGSMITH_PROJECT and the two AGENT vars set together raise EnvAddressError. configure catches that, logs a warning and returns False, so nothing gets traced and nothing fails. The spike's receiver checked span names, not the destination headers (otlp_destination_headers), so it does not settle this. The plan has to pick one destination: the agent address, which means not passing project_name and either dropping LANGSMITH_PROJECT or refusing it when it is set beside the AGENT vars, or a project, which means dropping the AGENT vars. O1, O2, r1 and r5 then need to check that destination.",
+      "anchor": ".loop/plans/audit-tracing/README.md#intent (The script; CI)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "f74b36647923032a9af11c8ab82859e08b9538cb7a75e6a59ad7f60ca2db5d3a"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-28T17:48:59+00:00",
+  "checklist": null
+}

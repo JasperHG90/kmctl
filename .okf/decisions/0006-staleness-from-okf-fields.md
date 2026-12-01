@@ -6,7 +6,7 @@ generated:
   by: claude-opus/5.5
   at: 2026-10-15
 tags: [adr, decision]
-status: stable
+status: deprecated
 verified:
   - by: human:jasper
     at: 2026-11-27T09:48:51Z
@@ -63,3 +63,7 @@ also due when its own text changed after that commit outside `verified` and
 [ADR 0032](0032-kmctl-review-due-decides-by-commit-order.md) records why: a
 squash or rebase merge dates its commits at merge time. The rule still uses
 only OKF's own fields.
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md).

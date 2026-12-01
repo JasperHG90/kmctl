@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/0.16.1
   at: 2026-11-26T08:25:25Z
-status: stable
+status: deprecated
 sources:
   - resource: "action.yml"
   - resource: "action/knowledge-ci.sh"
@@ -60,3 +60,7 @@ We rejected two other ways:
 - The knowledge rules say the action fails such a pull request, so the
   okf-bundle hash in `OLD_RULES` moved with
   [ADR 0055](0055-one-verify-for-the-pages-a-branch-made-due.md).
+
+## Correction, 2026-11-30
+
+Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md).

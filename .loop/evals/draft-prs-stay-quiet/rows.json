@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "On a draft pull request's event, pending posts no commit status and suggest posts no comment; each exits 0 and prints that the pull request is a draft. On a ready pull request both act as before.",
+      "fails_when": "a draft payload leads to a status or comment call, either mode exits non-zero on a draft, the skip line is missing, or a ready payload no longer posts",
+      "command": "uv run pytest -q tests/test_agent.py packages/kmctl/tests/test_action.py -k 'draft_pull_request'"
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl check (the checks mode) still runs on a draft pull request, and the how-to page says pending and suggest wait for ready for review.",
+      "fails_when": "the checks mode skips a draft, or the how-to page does not say the two modes skip drafts",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py -k 'checks_run_on_a_draft' && grep -qiE 'draft pull request.*(pending|suggest)|(pending|suggest).*draft pull request' docs/how-to/install-the-plugin-and-the-ci-action.md"
+    },
+    {
+      "id": "r3",
+      "behavior": "This repository's knowledge-audit-pending workflow skips a draft pull request: its mark job's if requires the pull request not to be a draft.",
+      "fails_when": "the workflow's mark job runs on a draft pull request, or the workflow test does not pin the draft condition",
+      "command": "uv run pytest -q tests/scripts/test_workflows.py -k 'pending and draft'"
+    }
+  ]
+}

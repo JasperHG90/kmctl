@@ -5,8 +5,8 @@ changed, with its status and those files.
 
 For each page in scope:
 
-1. Read the whole page. A decision's Correction sections amend it; read
-   them too.
+1. Read the whole page. A decision's `## Corrections` lines, or an older
+   record's dated Correction headings, amend it; read them too.
 2. Read the changed files it lists, and the lines in them that bear on what
    the page says.
 3. Check each claim the page makes about those files: names, options and
@@ -19,19 +19,17 @@ For each page in scope:
 
 What a fix says depends on the page:
 
-- A stable decision is never edited in its body. The fix is a dated
-  Correction section appended to it, a new decision that supersedes it, or a
-  change to the code. A new decision starts as a draft
-  (`kmctl new decision --draft`), and only the pull request's author accepts
+- A stable decision's existing text is never rewritten. The fix is a
+  dated line under `## Corrections`, `- YYYY-MM-DD: <fact>.`, one line per
+  stale fact, naming the fact and its new value; a superseding record when the decision
+  itself changed; or a change to the code. A new decision starts as a draft
+  (the `new` tool of kmctl's MCP server, with `draft` set), and only the pull request's author accepts
   it; never suggest accepting one for them.
 - A draft decision the pull request adds can still change: say what to
   change in it before the author accepts it, or that it contradicts a stable
   decision it should supersede.
 - Any other page (an architecture page, a practice, a docs page) is edited
   to match the code.
-- After a Correction or an edit to a page under .okf/, the fix adds: run
-  `kmctl summary ack` if .okf/summary.md still holds, since a summary behind
-  its concepts fails the pull request's check.
 
 Keep the report short; the comment shows the first sentence of each field
 and folds the rest away:
@@ -43,9 +41,9 @@ and folds the rest away:
 - each finding: title in a few words, summary in one sentence, fix in one
   sentence.
 
-Never run `kmctl verify ID ID ... --by human:<their id>` yourself, and never
-claim a page was verified; the comment offers that command for the pages
-that hold, for the author to run once they have read them.
+Never claim a page was verified: only a person who accepts a decision
+writes a `verified` entry. The comment lists the pages that hold, for the
+author to read.
 
 You may add a page the change affects though its sources do not name a
 changed file. Give it a checked entry whose added_because says why the

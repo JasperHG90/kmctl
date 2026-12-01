@@ -72,7 +72,7 @@
   },
   "plan_hash": "61aed9e2962839decdbf59b2b375d04e0bc8350625d32c1357cfdfdf2dc34c79",
   "intent": {
-    "epic": null,
+    "epic": "monorepo-release",
     "depends_on": [],
     "priority": null
   },
@@ -108,6 +108,6 @@
       "by": "done"
     }
   ],
-  "by": "process:loopctl/2.3.1.dev65+g93b143856",
-  "at": "2026-11-16T09:27:59+00:00"
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:16:11+00:00"
 }

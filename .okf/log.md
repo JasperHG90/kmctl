@@ -516,3 +516,8 @@
 - Verified `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` (human:jasper).
 - Accepted `decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet` (human:jasperginn@gmail.com).
 - Accepted `decisions/0065-the-agent-traces-over-plain-otlp-to-any-collector` (human:jasperginn@gmail.com).
+- Added `prototypes/mcp-elicitation` with `kmctl new prototype`.
+- Added `prototypes/accept-by-suggestion` with `kmctl new prototype`.
+- Added `proposals/kmctl-structure-only` with `kmctl new proposal`.
+- Added `prototypes/decision-length` by hand.
+- Added `prototypes/decision-quality` with `kmctl new prototype`.

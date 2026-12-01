@@ -1,8 +1,4 @@
-"""The files kmctl review due and kmctl verify treat as pages.
-
-Both verbs read the page set from here, so an id one of them prints is one
-the other takes.
-"""
+"""The files the review_due tool treats as pages: the concepts in .okf/ and the pages in docs/."""
 
 from pathlib import Path
 

@@ -20,8 +20,8 @@ the report and decide which findings become records.
 
 - kmctl's APM package is installed in the repository, so your agent has the
   `decision-gaps` skill ([Install kmctl with APM](install-kmctl-with-apm.md)).
-- The `kmctl` CLI on your PATH is the same release, since the skill runs
-  `kmctl decision candidates`.
+- kmctl's MCP server is running in your agent, since the skill calls its
+  `candidates` tool. `kmctl doctor` checks that the package declares it.
 
 ## Steps
 
@@ -42,19 +42,19 @@ the report and decide which findings become records.
    came from; then the changes that only added a record; then how many
    changes it judged, found covered and found not to be decisions.
 
-4. For each finding you want to keep, write the record yourself or ask the
-   agent to draft it:
-
-   ```
-   kmctl new decision "License kmctl under MIT" --description "One sentence on the choice."
-   ```
+4. For each finding you want to keep, ask the agent to draft the record.
+   It calls the `new` tool of kmctl's MCP server with kind `decision`, a
+   title such as `License kmctl under MIT` and a one-sentence description.
 
    Treat each finding as a lead to confirm: measured on kmctl's own history,
    about six in ten of its claims were real gaps
-   ([ADR 0047](../../.okf/decisions/0047-unrecorded-decisions-are-listed-by-kmctl-and-judged-by-a-skill-that-only-reports.md)).
+   ([ADR 0047](../../.okf/decisions/0047-unrecorded-decisions-are-listed-by-kmctl-and-judged-by-a-skill-that-only-reports.md)),
+   and about a third once product features no longer count as decisions.
+   Check each one against the bar in
+   [Decide whether a choice needs a decision record](decide-whether-a-choice-needs-a-decision-record.md).
 
 ## Check it worked
 
 `git status` shows no change under `.okf/` after the report: the skill
-writes nothing. Run `kmctl decision candidates` yourself to see the list of
-changes the agent judged.
+writes nothing. Ask the agent to show what kmctl's `candidates` tool returned
+to see the list of changes it judged.

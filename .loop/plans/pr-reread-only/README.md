@@ -90,11 +90,11 @@ check stays too; it costs nothing.
 - seen by: operator
 
 ### O3: The agent has one task and one prompt, read-only tools, and a pull request comment as its only output
-- kind: behaviour
+- kind: support
 - goal: G2
 - fixes: P2
 - needs: O1
-- touches: `action/agent.py`, `new:action/prompt.md`, `action/prompts/`, `tests/test_agent.py`
+- touches: `action/agent.py`, `new:action/prompt.md`, `action/prompts/`, `tests/test_agent.py`, `tests/test_audit.py`
 - checked by: `agent.py run --help` lists only `--model`, `--base-url`, `--api-key-env`, `--base` (required), `--repo`, `--out`, `--timeout`, `--max-requests`; `publish --help` lists `--pr` (required), `--min-severity`, `--title`; tests that the tools are read_file, search_files and list_files only, that `run` still refuses a checkout whose git config holds a token header, and that no OpenTelemetry dependency is left in the script header
 - seen by: operator
 
@@ -120,8 +120,8 @@ check stays too; it costs nothing.
 - kind: behaviour
 - goal: G1
 - fixes: P4
-- needs: O4
-- touches: `.github/workflows/knowledge-audit.yml`, `tests/scripts/test_workflows.py`, `tests/test_audit.py`
+- needs: O3, O4
+- touches: `.github/workflows/knowledge-audit.yml`, `tests/scripts/test_workflows.py`
 - checked by: workflow tests that it triggers on `pull_request` only, both jobs carry the same-repository condition, only publish has `pull-requests: write`, the audit job checks out with `persist-credentials: false`, no Langfuse secret is passed, and the agent and publish commands it runs parse with `agent.parser()`
 - seen by: operator
 

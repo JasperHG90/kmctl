@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "slug": "draft-prs-stay-quiet",
+  "plan_hash": "4a9ebdd88ed1e2b3effe24d63db4995ea0a6421b36119e2eac02201d66d45c7c",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "On a draft pull request, the action posts a pending audit status and Commit suggestion comments on every push, before the author asked for review"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A draft pull request gets no audit status and no suggestion comments until it is marked ready for review"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "The pending and suggest modes skip a draft pull request and act once it is ready",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action.yml",
+        "action/agent.py",
+        ".github/workflows/knowledge-audit-pending.yml",
+        "tests/scripts/test_workflows.py",
+        "tests/test_agent.py",
+        "packages/kmctl/tests/test_action.py",
+        "docs/how-to/install-the-plugin-and-the-ci-action.md"
+      ],
+      "checked_by": "tests that feed each mode a draft and a ready pull_request payload and assert no status or comment call on the draft, the usual call on the ready one, and exit 0 with the skip line",
+      "seen_by": "operator"
+    }
+  ]
+}
