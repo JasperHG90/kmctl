@@ -1,49 +1,14 @@
 {
   "schema_version": "1.0",
   "slug": "decision-quality-after2",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 2,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": {
-    "round": 1,
-    "fingerprint": "ab49b864c82e55e048d69443e137b4a0201d74f08270a378ab503aa69eb08af4",
-    "tree": "cc4f8be993f9a94826dde1f670087322c93ac705",
-    "decisions": [
-      {
-        "finding": "reviewer:f1",
-        "outcome": "sent-back",
-        "by": "blocking",
-        "judgement": null,
-        "paths": [
-          ".okf/prototypes/decision-quality/README.md"
-        ]
-      },
-      {
-        "finding": "reviewer:f2",
-        "outcome": "sent-back",
-        "by": "blocking",
-        "judgement": null,
-        "paths": [
-          ".okf/prototypes/decision-quality/README.md"
-        ]
-      },
-      {
-        "finding": "reviewer:f3",
-        "outcome": "sent-back",
-        "by": "fallback",
-        "judgement": null,
-        "paths": [
-          ".okf/prototypes/decision-quality/README.md",
-          ".okf/prototypes/index.md"
-        ]
-      }
-    ],
-    "at": "2026-12-01T10:38:05+00:00"
-  },
+  "fix": null,
   "ask": null,
   "split": "j-20261201T085903+0000-c5e2d495",
   "split_plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
@@ -142,8 +107,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
   "intent": {
@@ -189,8 +154,14 @@
       "to": "verifying",
       "at": "2026-12-01T10:38:05+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-01T10:47:51+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:38:09+00:00"
+  "at": "2026-12-01T10:47:51+00:00"
 }
