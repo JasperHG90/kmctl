@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "slug": "decision-quality-after2",
+  "plan_hash": "45d50685de6ee60e675330deb89fa65abb199fedd23321b455166b9cdc47768f",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "Nobody knows yet whether the timing sentence brings back the decisions agents stopped recording"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "The timing sentence's effect on bar recall and precision is measured on the gold set"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "Arm after2 runs on the new wording and the README reports it beside the other arms",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "new:.okf/prototypes/decision-quality/results/after2/arm.json",
+        "new:.okf/prototypes/decision-quality/results/after2/context.md.txt",
+        "new:.okf/prototypes/decision-quality/results/after2/records.jsonl",
+        "new:.okf/prototypes/decision-quality/results/after2/matches.jsonl",
+        "new:.okf/prototypes/decision-quality/results/after2/scores.json",
+        ".okf/prototypes/decision-quality/README.md"
+      ],
+      "checked_by": "tests/test_decision_quality_prototype.py finds every after2 number in the README; after2's context holds the timing sentence and differs from after's; its cost is recorded",
+      "seen_by": "operator"
+    }
+  ]
+}
