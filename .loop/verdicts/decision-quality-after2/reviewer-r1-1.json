@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The precision bullet states \"the writer records more of the right changes, not more changes\" as a result, but the precision intervals overlap ([0.46, 0.75] against [0.54, 0.81]) and the README itself says the recall rise \"may be noise\"; it also says \"the same number of records (42)\" when the after arm wrote 41, and \"Both intervals are too narrow to call the precision gain certain\" names two intervals where only precision has one.",
+      "anchor": ".okf/prototypes/decision-quality/README.md:376",
+      "category": "contract",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "The Conclusion says the lead sentence \"raised recall to 0.64 and shape compliance to 0.55\", a causal claim the Read bullets call possibly noise, and names \"the bar's own scope\" as \"the operator's next lever\", dropping the second untested option (how the writer reads \"already enforced\") that the plan says to list for the operator to choose from.",
+      "anchor": ".okf/prototypes/decision-quality/README.md:392",
+      "category": "contract",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "The README front matter description still covers only the baseline and after arms; it does not mention arm after2 or its result.",
+      "anchor": ".okf/prototypes/decision-quality/README.md:4",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "cf76656c20410475fbd46e4e80c090973a38ec28fb16c96ca994b786b8f895e0",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T10:30:27+00:00",
+  "checklist": null
+}
