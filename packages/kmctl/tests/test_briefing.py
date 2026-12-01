@@ -40,7 +40,7 @@ def test_briefing_has_three_parts(tmp_path: Path) -> None:
 
     assert "Knowledge in this repository" in out
     assert "Verbs:" in out
-    assert "State: " in out
+    assert "State: 2 live handoffs" in out
     assert "due-is-a-lead" in out
 
 
@@ -737,3 +737,15 @@ def test_briefing_routing_names_every_tool_and_only_kept_verbs(tmp_path: Path) -
     for verb in CLI_VERBS:
         assert verb in verbs, verb
     assert not re.search(r"\bkmctl (new|mv|schema|review|handoffs|decision)\b", verbs)
+
+
+def test_briefing_says_nothing_about_handoffs_when_none_is_live(tmp_path: Path) -> None:
+    """With no live handoff the briefing has no State line at all."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    (repo / ".okf").mkdir()
+    out = _briefing(repo).stdout
+
+    assert "State:" not in out
+    assert "live handoff" not in out

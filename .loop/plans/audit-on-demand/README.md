@@ -82,7 +82,7 @@ check, never a skipped one.
 - fixes: P1
 - needs: none
 - touches: `action/agent.py`, `tests/test_agent.py`
-- checked by: tests with a fake gh that `agent.py previous --pr N --resolve SHA` writes the number, base branch and head to `$GITHUB_OUTPUT` for an open, ready, same-repository pull request whose head is SHA, and exits 1 naming the reason for a closed, draft, fork or stale one, before fetching anything
+- checked by: tests with a fake gh that `agent.py previous --pr N --resolve SHA` writes the number, base branch and head to `$GITHUB_OUTPUT` for an open, ready, same-repository pull request whose head is SHA, and exits 2 naming the reason for a closed, draft, fork or stale one, before fetching anything
 - seen by: operator
 
 ### O2: The action runs on a dispatch with the resolved inputs

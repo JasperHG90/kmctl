@@ -66,7 +66,7 @@ empty history.
 
 ## Goals
 
-- G1: The newest audit artifact of a pull request holds every report it has had, and the agent sees the whole trail in compact form.
+- G1: The newest audit artifact of a pull request holds every report since its first audit comment, and the agent sees the whole trail in compact form.
 
 ## Outcomes
 

@@ -247,7 +247,8 @@ def render(briefing: Briefing) -> str:
     if briefing.skills:
         lines.append("kmctl skills:")
         lines += [f"- {name}: {summary}" for name, summary in briefing.skills]
-    if briefing.state is not None:
+    # No line at all when no handoff is live: an empty count is noise.
+    if briefing.state is not None and briefing.state.live_handoffs:
         s = briefing.state
         handoffs = "handoff" if s.live_handoffs == 1 else "handoffs"
         line = f"State: {s.live_handoffs} live {handoffs}"

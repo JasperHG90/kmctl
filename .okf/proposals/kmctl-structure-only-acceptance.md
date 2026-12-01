@@ -21,6 +21,23 @@ outside the loop for now.
 
 Each check names what to run and what passing looks like.
 
+**Run on 2026-12-01, before the release** (kmctl served from a local git
+server tagged as the release; only the host differs from a real install):
+
+| Check | Result |
+|---|---|
+| 1. Claude Code | Passed. Briefing to the agent, `decisions`, `new` and the accept dialog; ADR written `stable` with `verified: human:JasperHG90`. Doctor's one failure was the expected local server URL. |
+| 2. Antigravity | Passed. Briefing to the agent (not shown on screen), tools through the MCP server, an unasked draft, accept cancels and names `kmctl accept N`, no Stop-hook error. |
+| 3. Thin CLI | Passed. Seven verbs; nine removed verbs exit 2. |
+| 4. CI on a real pull request (#92) | Passed. Draft PR: no comment, no `audit` status. Ready: one Commit suggestion, `audit` pending, `knowledge` fails only on the draft it adds. The click made a commit by the author; `knowledge` turned green. It also found the action tests failing on every pull request run (fixed: `action-tests-ignore-the-runner`). |
+| 5. Two branches | Passed. No hand edits, no `log.md`; the duplicate number fails with the exact `mv`. |
+| 6. Install from the git URL | Waits for the release. |
+
+Found on the way and landed: `draft-prs-stay-quiet`,
+`accept-only-filled-decisions`, `decision-recall-under-the-bar`,
+`decision-quality-after2`, `action-tests-ignore-the-runner`,
+`docs-start-here`.
+
 1. **Claude Code, a fresh repository.** Install kmctl with APM from the git
    URL at the release tag, run `kmctl update`, open a session. Pass: the
    briefing appears once; `kmctl doctor` reports the MCP server as configured;
@@ -55,7 +72,7 @@ the measure that says whether it is gone.
 
 | Complaint | Measure | Before | Target | After (2026-12-01) |
 |---|---|---|---|---|
-| Too many decision records | Bar precision on the gold set (`.okf/prototypes/decision-quality/`) | 0.58 | clearly higher, recall kept above 0.85 | **missed**: 0.62 (intervals overlap), recall 0.53; follow-up `decision-recall-under-the-bar` |
+| Too many decision records | Bar precision on the gold set (`.okf/prototypes/decision-quality/`) | 0.58 | clearly higher, recall kept above 0.85 | **missed**: 0.62 (intervals overlap), recall 0.53; after `decision-recall-under-the-bar`, arm after2: 0.69 and recall 0.64, within noise. Next lever is the operator's: the bar's scope (ADR 0071) or how the writer reads "already enforced" |
 | Records too long, "Claude-ish" | Bodies over 200 words on the gold set | 0.73 | under 0.3; none over 400 | **met**: 0.0, none over 400 (median 156 words, was 281) |
 | Hard to read | Model readability rating, validated against the operator (rho 0.67) | median 4 | median 5 | **missed**: median 4; shape compliance 0.29, follow-up `decision-shape-compliance` |
 | Ceremony costs speed | Steps a person takes on a pull request with no decision | verify, ack, review due | none | met in code; check by hand in the end-to-end checks |

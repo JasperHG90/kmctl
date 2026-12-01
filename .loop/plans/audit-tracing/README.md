@@ -48,7 +48,10 @@ pull request check; this brings tracing back, to LangSmith only.
   `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT`, `LANGSMITH_AGENT_ID` and
   `LANGSMITH_AGENT_ENVIRONMENT` from repository variables and
   `LANGSMITH_API_KEY` from a secret, with `LANGSMITH_AGENT_ENVIRONMENT`
-  defaulting to `ci`; no `LANGSMITH_PROJECT`. The audit job still holds no GitHub token; the agent
+  defaulting to `production`: LangSmith takes only `local`, `development`,
+  `staging` or `production` and refuses anything else (found while
+  building: `ci` made `configure` return False), and the agent names those
+  values on stderr when LangSmith refuses; no `LANGSMITH_PROJECT`. The audit job still holds no GitHub token; the agent
   has no shell, so it cannot read the LangSmith key either. A repository
   using the action sets the same variables in the step's `env`.
 - **Records.** A draft ADR records tracing to LangSmith, and ADR 0060 gets a
@@ -84,7 +87,7 @@ secret to the audit step.
 - fixes: P1
 - needs: O1
 - touches: `.github/workflows/knowledge-audit.yml`, `tests/scripts/test_workflows.py`, `starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja`, `packages/kmctl/tests/test_starter.py`
-- checked by: workflow tests that the audit step's env takes `LANGSMITH_API_KEY` from a secret, `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT` and `LANGSMITH_AGENT_ID` from repository variables and `LANGSMITH_AGENT_ENVIRONMENT` from one defaulting to `ci`, sets no `LANGSMITH_PROJECT`, and that no other job gets them
+- checked by: workflow tests that the audit step's env takes `LANGSMITH_API_KEY` from a secret, `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT` and `LANGSMITH_AGENT_ID` from repository variables and `LANGSMITH_AGENT_ENVIRONMENT` from one defaulting to `production`, sets no `LANGSMITH_PROJECT`, and that no other job gets them
 - seen by: operator
 
 ### O3: The docs and records follow
