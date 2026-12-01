@@ -17,8 +17,9 @@ permissions:
 jobs:
   mark:
     name: mark the knowledge audit pending
-    # A fork's pull request gets a read-only token, which cannot post it.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # A fork's pull request gets a read-only token, which cannot post it. A
+    # draft waits: ready_for_review marks it pending then.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - name: Mark the audit pending

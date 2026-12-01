@@ -1681,6 +1681,71 @@ def test_status_posts_the_audit_status(
     }
 
 
+@pytest.fixture(autouse=True)
+def _no_event(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run each test outside a GitHub event, so CI's own event cannot make it a draft."""
+    monkeypatch.delenv("GITHUB_EVENT_NAME", raising=False)
+    monkeypatch.delenv("GITHUB_EVENT_PATH", raising=False)
+
+
+def _event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, payload: dict
+) -> None:
+    """Make this run's GitHub event ``name``, with ``payload`` at GITHUB_EVENT_PATH."""
+    path = tmp_path / "event.json"
+    path.write_text(json.dumps(payload))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", name)
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(path))
+
+
+@pytest.mark.parametrize("draft", [True, False])
+def test_status_pending_skips_a_draft_pull_request(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    draft: bool,
+) -> None:
+    """On a draft, pending posts no status and says why; on a ready one it posts."""
+    calls = _gh(tmp_path, monkeypatch)
+    _event(tmp_path, monkeypatch, "pull_request", {"pull_request": {"draft": draft}})
+
+    code = agent.main(["status", "abc123", "pending", "--url", "https://x/wf"])
+
+    assert code == 0
+    out = capsys.readouterr().out
+    if draft:
+        assert _calls(calls) == []
+        assert "is a draft" in out and "ready for review" in out
+    else:
+        assert len(_calls(calls)) == 1
+        assert "is a draft" not in out
+
+
+@pytest.mark.parametrize("state", ["success", "failure"])
+def test_status_settles_on_a_draft_pull_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, state: str
+) -> None:
+    """Only pending waits for ready: settling a status after an audit still posts."""
+    calls = _gh(tmp_path, monkeypatch)
+    _event(tmp_path, monkeypatch, "pull_request", {"pull_request": {"draft": True}})
+
+    assert agent.main(["status", "abc123", state, "--url", "https://x/run"]) == 0
+
+    assert len(_calls(calls)) == 1
+
+
+def test_a_dispatch_is_never_a_draft_pull_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A workflow_dispatch with explicit inputs has no draft field and keeps acting."""
+    calls = _gh(tmp_path, monkeypatch)
+    _event(tmp_path, monkeypatch, "workflow_dispatch", {"inputs": {"pr": "12"}})
+
+    assert agent.main(["status", "abc123", "pending", "--url", "https://x/wf"]) == 0
+
+    assert len(_calls(calls)) == 1
+
+
 def test_status_refuses_an_unknown_state(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2409,6 +2474,30 @@ def test_suggest_skips_a_fork_or_a_bot_with_a_notice(
     assert out.startswith("::notice::") and said in out
     assert "kmctl accept N" in out
     assert json.loads(store.read_text()) == []
+
+
+@pytest.mark.parametrize("draft", [True, False])
+def test_suggest_skips_a_draft_pull_request(
+    pr_repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    draft: bool,
+) -> None:
+    """On a draft, suggest posts no comment and says why; on a ready one it posts."""
+    _draft(pr_repo, "Use a stream")
+    head = _commit_all(pr_repo, "add a draft")
+    store = _review_gh(tmp_path, monkeypatch)
+    _event(tmp_path, monkeypatch, "pull_request", {"pull_request": {"draft": draft}})
+
+    assert _suggest(pr_repo, head) == 0
+
+    out = capsys.readouterr().out
+    if draft:
+        assert json.loads(store.read_text()) == []
+        assert "is a draft" in out and "ready for review" in out
+    else:
+        assert len(json.loads(store.read_text())) == 1
 
 
 def test_suggest_comments_on_the_file_when_an_added_draft_s_lines_are_outside_the_diff(

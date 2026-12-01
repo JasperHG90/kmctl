@@ -1004,6 +1004,105 @@ def test_pending_and_publish_modes_set_the_audit_status(tmp_path: Path) -> None:
         assert parser.parse_args(args).state == state, result
 
 
+def _run_with_agent(
+    step: dict, tmp_path: Path, draft: bool, **env: str
+) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
+    """Run a step's script on a pull_request event whose pull request is ``draft``.
+
+    Its uv runs action/agent.py with this Python, and its gh records each
+    call; return the run and the gh calls.
+    """
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(parents=True)
+    calls = tmp_path / "gh-calls.jsonl"
+    (bin_dir / "uv").write_text(
+        f"#!{sys.executable}\nimport os, sys\nargs = sys.argv[1:]\n"
+        "rest = args[args.index('--script') + 1:]\n"
+        f"os.execv({sys.executable!r}, [{sys.executable!r}, *rest])\n"
+    )
+    (bin_dir / "gh").write_text(
+        f"#!{sys.executable}\nimport json, sys\n"
+        f"open({str(calls)!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n"
+        "print('{}')\n"
+    )
+    for name in ("uv", "gh"):
+        (bin_dir / name).chmod(0o755)
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"draft": draft}}))
+    script = step["run"].replace("${{ github.action_path }}", str(ROOT))
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        cwd=tmp_path,
+        env=os.environ
+        | {k: "" for k in step.get("env", {})}
+        | {
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_EVENT_PATH": str(event),
+        }
+        | env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    lines = calls.read_text().splitlines() if calls.exists() else []
+    return proc, [json.loads(line) for line in lines]
+
+
+def _mode_step(mode: str) -> dict:
+    """The action's step that runs action/agent.py in ``mode``."""
+    [step] = [
+        s
+        for s in _action_steps()
+        if s.get("if") == f"inputs.mode == '{mode}'" and "agent.py" in s.get("run", "")
+    ]
+    return step
+
+
+@pytest.mark.parametrize("draft", [True, False])
+def test_pending_step_skips_a_draft_pull_request(tmp_path: Path, draft: bool) -> None:
+    """On a draft, pending posts no status, exits 0 and says why; on a ready one it posts."""
+    proc, calls = _run_with_agent(
+        _mode_step("pending"), tmp_path, draft, SHA="abc", URL="https://x/wf"
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    if draft:
+        assert calls == []
+        assert "is a draft" in proc.stdout and "ready for review" in proc.stdout
+    else:
+        [call] = calls
+        assert call[:4] == ["api", "-X", "POST", "repos/{owner}/{repo}/statuses/abc"]
+
+
+def test_suggest_step_skips_a_draft_pull_request(tmp_path: Path) -> None:
+    """On a draft, suggest asks gh nothing, exits 0 and says why."""
+    proc, calls = _run_with_agent(
+        _mode_step("suggest"),
+        tmp_path,
+        True,
+        PR_NUMBER="12",
+        BASE_BRANCH="main",
+        HEAD_SHA="abc",
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert calls == []
+    assert "is a draft" in proc.stdout and "ready for review" in proc.stdout
+
+
+def test_checks_run_on_a_draft_pull_request(tmp_path: Path) -> None:
+    """Mode checks runs kmctl check on a draft pull request, where its drafts pass."""
+    for step in _action_steps():
+        if "inputs.mode == 'checks'" in str(step.get("if", "")):
+            assert "draft" not in step["if"], step
+    proc, summary = _run_drafts(tmp_path, None, "pull_request", pr_draft=True)
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "## kmctl check" in summary
+    assert "all checks passed" in summary
+
+
 def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
     """A branch's decision takes a number origin/main already gave another file."""
     from typer.testing import CliRunner
