@@ -40,7 +40,7 @@ CORRECTIONS = "Corrections"
 
 #: The length caps ``kmctl check`` puts on a decision record a change adds
 #: (check ``decision-length``): words in the body, then in ``description``,
-#: a warning over the first number and an error over the second.
+#: a warning over either number, never an error.
 BODY_CAPS = (200, 400)
 DESCRIPTION_CAPS = (25, 40)
 
@@ -58,7 +58,7 @@ DECISION_GUIDE = {
     "": (
         f"{PLAIN_RULE} The title is the decision as a sentence. Keep the body "
         f"to {BODY_CAPS[0]} words and the description to "
-        f"{DESCRIPTION_CAPS[0]}: kmctl check warns past those and fails past "
+        f"{DESCRIPTION_CAPS[0]}: kmctl check warns past those, and again past "
         f"{BODY_CAPS[1]} and {DESCRIPTION_CAPS[1]}. Put detail in a linked "
         "prototype or the pull request."
     ),
@@ -204,7 +204,7 @@ KINDS: dict[str, DocumentKind] = {
             "B, because .... Consequences holds at most three bullets. kmctl "
             "check warns when a record a change adds has a body over "
             f"{BODY_CAPS[0]} words or a description over {DESCRIPTION_CAPS[0]}, "
-            f"and fails over {BODY_CAPS[1]} or {DESCRIPTION_CAPS[1]}; the body "
+            f"and warns again over {BODY_CAPS[1]} or {DESCRIPTION_CAPS[1]}; the body "
             f"counts until ## {SUPERSEDES} or ## {CORRECTIONS}, without HTML "
             "comments. An accepted record's existing text is never rewritten: "
             f"a stale fact gets a dated line under ## {CORRECTIONS}, one line "

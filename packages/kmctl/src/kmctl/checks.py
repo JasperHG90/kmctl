@@ -49,8 +49,8 @@ The index format, which every kmctl verb that writes an index follows:
   name ``rewrite``, ``check_rewrites``): an accepted record keeps its text.
 - A decision record a change adds holds at most ``BODY_CAPS`` words in its
   body and ``DESCRIPTION_CAPS`` in its ``description`` (check name
-  ``decision-length``): over the first number is a warning, over the second
-  an error. The body counts outside the front matter, up to the first
+  ``decision-length``): over either number is a warning, never an error,
+  and the message names the cap passed. The body counts outside the front matter, up to the first
   ``## Supersedes``, ``## Corrections`` or old-form ``## Correction``
   heading, without HTML comments. A record is new when its file was added
   since the branch split from ``--base``; without ``--base``, when it is
@@ -1087,11 +1087,14 @@ def decision_words(text: str) -> int:
 def _length_finding(
     rel: str, line: int | None, what: str, count: int, caps: tuple[int, int], fix: str
 ) -> list[Finding]:
-    """A ``decision-length`` warning or error for ``count`` words of ``what``, or none within the caps."""
+    """A ``decision-length`` warning for ``count`` words of ``what``, or none within the caps."""
     if count <= caps[0]:
         return []
-    level: Literal["error", "warning"] = "error" if count > caps[1] else "warning"
-    cap = caps[1] if level == "error" else caps[0]
+    # Over either cap is a warning, never an error: length alone must not
+    # fail a pull request (the operator, 2026-12-01: "that just creates
+    # additional drag").
+    level: Literal["error", "warning"] = "warning"
+    cap = caps[1] if count > caps[1] else caps[0]
     return [
         Finding(
             "decision-length",
@@ -1105,11 +1108,11 @@ def _length_finding(
 
 
 def check_decision_lengths(root: Path, base: str | None = None) -> list[Finding]:
-    """A warning or an error for each decision record a change adds whose body or ``description`` is too long.
+    """A warning for each decision record a change adds whose body or ``description`` is too long.
 
-    The body may hold ``BODY_CAPS[0]`` words before a warning and
-    ``BODY_CAPS[1]`` before an error; the ``description``
-    ``DESCRIPTION_CAPS`` (see ``decision_words``). Only a new record is
+    The body may hold ``BODY_CAPS[0]`` words before a warning, and one over
+    ``BODY_CAPS[1]`` names that cap instead; the ``description`` likewise
+    ``DESCRIPTION_CAPS`` (see ``decision_words``). Length is never an error. Only a new record is
     checked, so an existing one never fails, however it is edited: with
     ``base``, one whose file was added since ``git merge-base HEAD base``;
     without, one untracked or added since HEAD; outside git, every record.

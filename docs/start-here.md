@@ -60,11 +60,14 @@ You do not ask for any of this. At the start of each session kmctl tells
 the agent where the notes live and what to write.
 
 - **Decisions.** When the agent makes a choice that changes how the team
-  builds software (process, architecture, conventions, the toolchain) and
-  no code or lint already enforces it, it writes a short decision record
-  in the same change: what was chosen, what was turned down, and why. It
-  writes it as a **draft**, because only you can say the choice is yours.
-  A product feature, or a detail of one, gets no record.
+  builds software (process, architecture, conventions, the toolchain), it
+  writes a short decision record in the same change: what was chosen, what
+  was turned down, and why. That holds even when a file in the change holds
+  the choice; only a test or lint that fails when someone breaks it makes a
+  record unneeded. It writes it as a **draft**, because only you can say
+  the choice is yours. A product feature gets no record, and neither does a
+  detail inside a choice already recorded: "we use prek" needs one, "we add
+  a pytest hook to prek" does not.
 - **Docs.** When a change alters what users of your project see, the agent
   updates or adds the page in `docs/`, and names the code the page describes
   so kmctl can tell you later when that code changed.

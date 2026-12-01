@@ -1427,21 +1427,23 @@ def test_suggest_step_refuses_without_a_pull_request(tmp_path: Path) -> None:
 
 
 def _long_record(repo: Path, number: str, words: int) -> Path:
-    """Write accepted decision ``number`` with a body of about ``words`` words, and index it."""
+    """Write accepted, filled-in decision ``number`` with a body of about ``words`` words, and index it."""
     path = repo / ".okf" / "decisions" / f"{number}-long.md"
     path.write_text(
         f'---\ntype: decision\ntitle: "ADR {number}: Long"\ndescription: "Long."\n'
         "status: stable\n---\n\n# Long\n\n## Context\n\n"
         + " ".join(["word"] * words)
-        + "\n\n## Decision\n\n## Consequences\n"
+        + "\n\n## Decision\n\nchosen\n\n## Consequences\n\nsome\n"
     )
     from typer.testing import CliRunner
 
     from kmctl import app
 
-    # The record is not committed yet, so it is new and over the cap: exit 1.
+    # The record is not committed yet, so it is new and over the cap: a
+    # warning, which never fails the check.
     fixed = CliRunner().invoke(app, ["check", "--fix", "--path", str(repo)])
-    assert fixed.exit_code == 1, fixed.output
+    assert fixed.exit_code == 0, fixed.output
+    assert f"warning  decision-length  .okf/decisions/{number}-long.md" in fixed.output
     return path
 
 
@@ -1484,7 +1486,7 @@ def _recording_bin(tmp_path: Path) -> tuple[Path, Path]:
 def test_length_base_passed_on_every_pull_request(
     tmp_path: Path, drafts: str | None, pr_draft: bool
 ) -> None:
-    """Whatever the drafts input, a pull request runs kmctl check --base origin/BASE, so only the record it adds is over the cap."""
+    """Whatever the drafts input, a pull request runs kmctl check --base origin/BASE, so only the record it adds is over the cap, and that warns without failing."""
     repo = _length_branch(tmp_path)
     bin_dir, log = _recording_bin(tmp_path)
     event = tmp_path / "pr-event.json"
@@ -1500,8 +1502,9 @@ def test_length_base_passed_on_every_pull_request(
     proc, summary = _run(repo, bin_dir, tmp_path, env)
 
     assert "--base origin/main" in log.read_text()
-    assert proc.returncode == 1, summary
-    assert "error  decision-length  .okf/decisions/0003-long.md" in summary
+    assert proc.returncode == 0, summary
+    assert "warning  decision-length  .okf/decisions/0003-long.md" in summary
+    assert "over the 400-word cap" in summary
     assert "0002-long.md" not in summary
 
 

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import yaml
+from helpers import DECISION_BAR
 
 from kmctl import plugin
 
@@ -75,7 +76,8 @@ def test_judging_reference_defines_the_answers() -> None:
         "**record-only**",
         "still missing when no record covers the practice itself",
         "which checks are required and how CI jobs are split",
-        "no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself.",
+        DECISION_BAR,
+        "a choice a check already enforces (a test or a lint that fails when someone breaks it; the check is the record)",
         "**not a decision**: a product feature or a detail of one",
         "One block per change, every change in the batch",
     ):

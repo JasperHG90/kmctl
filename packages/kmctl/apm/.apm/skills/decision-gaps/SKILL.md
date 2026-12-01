@@ -13,9 +13,14 @@ nothing.** Which findings become records is the user's call: they turn one
 into a record with the `new` tool of kmctl's MCP server, or ask you to, for the findings
 they pick.
 
-A change counts only when its choice passes the decision bar: it changes
-how the team builds software and no code or lint already enforces it. A
-product feature, or a detail of one, is not a decision by itself.
+A change counts only when its choice passes the decision bar, word for
+word as kmctl's rules state it: "A decision record is written when a
+choice changes how the team builds software (process, architecture,
+conventions, the toolchain), even when a file in the change holds it,
+unless a check (a test or a lint that fails when someone breaks the choice)
+already enforces it. A product feature is not a decision by itself, and
+neither is a detail inside a choice already recorded: "we use prek" needs a
+record; "we add a pytest hook to prek" does not."
 
 The approach was measured on kmctl's own history
 (`.okf/prototypes/decision-gaps/` in kmctl's repository): a judge looking at

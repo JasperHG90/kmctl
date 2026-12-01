@@ -320,7 +320,7 @@ def test_schema_decision_correction_is_one_line_per_stale_fact() -> None:
 
 
 def test_schema_decision_short_shape_and_caps() -> None:
-    """The decision schema names the short shape and the 200/400 body and 25/40 description caps."""
+    """The decision schema names the short shape and the 200/400 body and 25/40 description caps, both warnings."""
     description = " ".join(_schema("decision")["description"].split())
 
     assert "The title is the decision as a sentence." in description
@@ -329,7 +329,7 @@ def test_schema_decision_short_shape_and_caps() -> None:
     assert "Also rejected: A, because ...; B, because ..." in description
     assert "Consequences holds at most three bullets." in description
     assert "body over 200 words or a description over 25" in description
-    assert "fails over 400 or 40" in description
+    assert "warns again over 400 or 40" in description
 
 
 def test_schema_decision_corrections_section_order() -> None:
