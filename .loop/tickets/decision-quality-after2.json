@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "slug": "decision-quality-after2",
-  "stage": "ready",
-  "attempts": 0,
+  "stage": "building",
+  "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
@@ -17,8 +17,8 @@
   "closed_outside": false,
   "dropped": false,
   "archived": false,
-  "worktree": null,
-  "branch": null,
+  "worktree": "/home/vscode/workspace.worktrees/decision-quality-after2",
+  "branch": "loop/decision-quality-after2",
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -127,8 +127,14 @@
       "to": "ready",
       "at": "2026-12-01T09:00:43+00:00",
       "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-01T09:55:43+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:00:43+00:00"
+  "at": "2026-12-01T09:55:43+00:00"
 }
