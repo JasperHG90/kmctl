@@ -1,14 +1,30 @@
 {
   "schema_version": "1.0",
   "slug": "docs-start-here",
-  "stage": "fixing",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 2,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 2,
+    "fingerprint": "004a3a8546c9ef2df219f27641c51077f39b06b7ef85c42e1a4dad96fbcb679b",
+    "tree": "09533d7d3df4692bad8878ef0385b8369106e9cb",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          "docs/start-here.md"
+        ]
+      }
+    ],
+    "at": "2026-12-01T11:49:06+00:00"
+  },
   "ask": null,
   "split": "j-20261201T110447+0000-21c2d60c",
   "split_plan_hash": "c43c222cddc2f715e15a50a7b60033074bc26ee6f09213d4c1adafa1be2b9d5c",
@@ -136,8 +152,14 @@
       "to": "fixing",
       "at": "2026-12-01T11:43:17+00:00",
       "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-01T11:49:06+00:00",
+      "by": "review fixed"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T11:49:03+00:00"
+  "at": "2026-12-01T11:49:06+00:00"
 }
