@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "This repository's knowledge-audit-pending.yml posts the status with gh api, so an in-action guard missed it. The plan now adds !github.event.pull_request.draft to the mark job's if, lists the workflow and tests/scripts/test_workflows.py in O1's touches, and eval row r3 fails while the job still runs on a draft.",
+      "anchor": ".github/workflows/knowledge-audit-pending.yml:20",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r3"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "4a9ebdd88ed1e2b3effe24d63db4995ea0a6421b36119e2eac02201d66d45c7c"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T08:52:57+00:00",
+  "checklist": null
+}
