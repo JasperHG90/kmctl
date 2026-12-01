@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 #: The tests that install kmctl's package with the real APM, which reaches GitHub.
 PLUGIN_TESTS = Path(__file__).parent / "test_apm_package.py"
 CONFTEST = Path(__file__).parent / "conftest.py"
+HELPERS = Path(__file__).parent / "helpers.py"
 
 
 def _pytest(*args: str) -> subprocess.CompletedProcess[str]:
@@ -103,7 +104,7 @@ def test_marked_every_test_that_runs_the_real_install() -> None:
 
 def test_installs_asserted_with_expected_exit_and_output() -> None:
     """apm_install fails the test when APM or kmctl update fails, so a call needs no check of its own."""
-    tree = ast.parse(CONFTEST.read_text())
+    tree = ast.parse(HELPERS.read_text())
     [helper] = [
         fn
         for fn in tree.body

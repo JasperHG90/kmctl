@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import bumped_version, tree_repo
+from helpers import bumped_version, tree_repo
 
 from kmctl import plugin
 from kmctl.pin import Pin, not_installed_notice, uvx_source

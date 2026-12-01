@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from conftest import okf_validate
+from helpers import okf_validate
 from test_okf_fields import _paths
 
 from kmctl.okf import ALLOWED_FIELDS, front_matter

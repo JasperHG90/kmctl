@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate
+from helpers import okf_validate
 from typer.core import TyperGroup
 from typer.main import get_command
 from typer.testing import CliRunner

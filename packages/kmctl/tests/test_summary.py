@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate
+from helpers import okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app

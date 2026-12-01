@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import okf_validate
+from helpers import okf_validate
 from typer.testing import CliRunner
 
 from kmctl import app

@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import DECISION_BAR, HAND_LOG, okf_validate
+from helpers import DECISION_BAR, HAND_LOG, okf_validate
 from typer.testing import CliRunner
 
 from kmctl import app, plugin
