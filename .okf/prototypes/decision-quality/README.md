@@ -109,6 +109,9 @@ decision records from a reader.
 7. `scripts/label_stats.py` prints the counts this README gives about the
    drafts, the (4) items and the labels that go against the bar, from
    `sample.json`, `gold.json`, `drafts.json` and the (4) items.
+8. `scripts/recall_split.py` prints each arm's bar recall, counted as
+   `score.py` counts it, on the "yes" changes the bar plainly covers and on
+   the product-feature ones, split as `label_stats.py` splits them.
 
 `scripts/common.py` holds what the scripts share: the bar sentence, the
 model call and the hidden change text, which imports decision-gaps'
@@ -116,7 +119,8 @@ model call and the hidden change text, which imports decision-gaps'
 without a model: the sample's counts and rerun, the drafts, the page's
 saved answers, the runner on temporary git refs (one with a real kmctl, one
 with a fake whose check caps record length), the scoring on fixture results,
-and that this README holds every number in each `scores.json`.
+the recall split, and that this README holds every number in each
+`scores.json`.
 
 ```
 python3 .okf/prototypes/decision-quality/scripts/select_units.py
@@ -124,6 +128,7 @@ python3 .okf/prototypes/decision-quality/scripts/drafts.py
 python3 .okf/prototypes/decision-quality/scripts/label.py --login LOGIN
 python3 .okf/prototypes/decision-quality/scripts/run_arm.py baseline HEAD && python3 .okf/prototypes/decision-quality/scripts/match.py baseline && python3 .okf/prototypes/decision-quality/scripts/score.py baseline
 python3 .okf/prototypes/decision-quality/scripts/label_stats.py
+python3 .okf/prototypes/decision-quality/scripts/recall_split.py
 ```
 
 The baseline runs at the commit before kmctl-decision-bar and
@@ -306,11 +311,11 @@ Read:
   Precision barely moved (0.58 to 0.62; the intervals overlap), and recall
   fell from 0.96 to 0.53: the writer now skips about half the changes the
   operator labelled "needs a record". The cause is not known. It is not the
-  label conflict above: a by-hand count in review found recall fell about
+  label conflict above: `scripts/recall_split.py` shows recall fell about
   as far on the 9 "yes" changes the bar plainly covers as on the 6
-  product-feature ones. Follow-up `decision-recall-under-the-bar` turns that
-  count into a script here, then finds out why the writer skips changes the
-  bar covers.
+  product-feature ones. Follow-up `decision-recall-under-the-bar` makes the
+  instructions lead with writing the draft unasked, ahead of the bar, and
+  `decision-quality-after2` measures the effect.
 - **The shape is mostly not followed.** 29% of records follow the short
   shape, up from none. The caps are code (`kmctl check`); the shape is
   still prose. Follow-up `decision-shape-compliance` measures which part

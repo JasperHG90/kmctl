@@ -102,6 +102,7 @@ it, and never use the name for a concept.
 
 ## Decisions
 
+When a choice meets this bar, write its draft record in the same change, without being asked:
 A decision record is written only when a choice changes how the team builds
 software (process, architecture, conventions, the toolchain) and no code or
 lint already enforces it. A product feature, or a detail of one, is not a

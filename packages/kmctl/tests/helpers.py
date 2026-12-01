@@ -29,6 +29,12 @@ DECISION_BAR = (
     "lint already enforces it. A product feature, or a detail of one, is not a "
     "decision by itself."
 )
+#: The sentence that leads the decision duty in the CLAUDE.md block and the
+#: Decisions section of every okf-bundle rule copy, right before DECISION_BAR.
+DECISION_LEAD = (
+    "When a choice meets this bar, write its draft record in the same change, "
+    "without being asked:"
+)
 #: The fix for a stale fact in an accepted record, as every surface words it.
 CORRECTION_FIX = "dated line under `## Corrections`"
 

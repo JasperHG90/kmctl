@@ -40,6 +40,16 @@ PAIRS: dict[str, tuple[int, ...]] = {
 FEATURE_NOTE = re.compile(r"\bis a feature\b", re.I)
 
 
+def is_product_feature(unit: Mapping[str, Any], claims: Mapping[str, dict]) -> bool:
+    """Whether the bar's product-feature clause says this change is not a decision.
+
+    Every ``feature`` change is, and so is each ``false_alarm`` whose
+    decision-gaps label calls it a feature.
+    """
+    note = claims.get(unit["sha"], {}).get("note", "")
+    return unit["category"] == "feature" or (unit["category"] == "false_alarm" and bool(FEATURE_NOTE.search(note)))
+
+
 def listed(numbers: Sequence[int]) -> str:
     """Numbers as the README writes them: "1", "1 and 2", "1, 2 and 3"."""
     words = [str(n) for n in numbers]
@@ -60,15 +70,7 @@ def label_stats(
     with_gold = sum(1 for item in items if decisions.get(item["sha"], {}).get("value"))
     yes = {n for n, unit in enumerate(sample, 1) if gold["record"].get(unit["sha"], {}).get("value") is True}
     features = [n for n, unit in enumerate(sample, 1) if unit["category"] == "feature" and n in yes]
-    product = sorted(
-        n
-        for n, unit in enumerate(sample, 1)
-        if n in yes
-        and (
-            unit["category"] == "feature"
-            or (unit["category"] == "false_alarm" and FEATURE_NOTE.search(claims.get(unit["sha"], {}).get("note", "")))
-        )
-    )
+    product = sorted(n for n, unit in enumerate(sample, 1) if n in yes and is_product_feature(unit, claims))
     split = [p for p in pairs.values() if len({n in yes for n in p}) > 1]
     in_pairs = sorted({n for p in split for n in p})
     return {
