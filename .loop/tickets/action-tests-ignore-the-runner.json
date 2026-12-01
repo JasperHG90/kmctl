@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "slug": "action-tests-ignore-the-runner",
+  "stage": "planning",
+  "attempts": 0,
+  "plan_rounds": 0,
+  "review_rounds": 0,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": null,
+  "split": null,
+  "split_plan_hash": null,
+  "split_hold": false,
+  "commit_sha": null,
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": null,
+  "branch": null,
+  "stamps": [],
+  "signoff": null,
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": null,
+  "plan_hash": "1cdb6589ccf62c1f89e586dd4789b48b3062d22001454c74add0a3b92356bec6",
+  "intent": {
+    "epic": "kmctl-structure-only",
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-01T09:37:48+00:00",
+      "by": "register"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T09:37:48+00:00"
+}
