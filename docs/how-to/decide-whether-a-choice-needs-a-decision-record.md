@@ -12,7 +12,7 @@ sources:
 kmctl's rules and the `CLAUDE.md` block `kmctl init` writes hold your agent
 to one bar, in these words:
 
-> A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself.
+> A decision record is written when a choice changes how the team builds software (process, architecture, conventions, the toolchain), even when a file in the change holds it, unless a check (a test or a lint that fails when someone breaks the choice) already enforces it. A product feature is not a decision by itself, and neither is a detail inside a choice already recorded: "we use prek" needs a record; "we add a pytest hook to prek" does not.
 
 Use the same bar when you write a record yourself, or when you say yes or no
 to a draft your agent wrote.
@@ -33,11 +33,17 @@ to a draft your agent wrote.
 2. Ask whether it is a product feature, or a detail of one: a new command,
    an option, a message, a default. If it is, stop. The feature's code,
    tests and `docs/` pages describe it.
-3. Ask whether code or a lint already enforces it. If a check fails when
-   someone breaks the choice, stop: the check holds it. A rule that is
+3. Ask whether a check already enforces it: a test or a lint that fails
+   when someone breaks the choice. If one does, stop: the check holds it.
+   A file that only holds the choice, such as a config or a workflow, is
+   not a check, so the choice still needs a record. A rule that is
    procedure belongs in a skill, and a code-level rule (such as "use arrow
    functions") in a lint.
-4. Otherwise ask your agent to write the record in the change that acts on
+4. Ask at what level the choice sits. A record covers the choice itself,
+   not each detail inside it: "we use prek" needs a record; "we add a
+   pytest hook to prek" does not, once the prek record exists. If the
+   choice is a detail inside one already recorded, stop.
+5. Otherwise ask your agent to write the record in the change that acts on
    the choice. It calls the `new` tool of kmctl's MCP server with kind
    `decision`, a title such as `Use a queue for jobs`, a one-sentence
    description and `draft` set. Then it fills its Context, Decision (with the alternative you rejected) and

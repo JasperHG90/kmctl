@@ -32,12 +32,14 @@ For each record:
    successor is fine as it is; check only that the successor exists and that
    no other field still says it is in force.
 
-6. Check the record against the decision bar: a record is written only
-   when a choice changes how the team builds software (process,
-   architecture, conventions, the toolchain) and no code or lint already
-   enforces it. A record of a product feature, or of a choice a check
-   already enforces, is `unsure`, with a note that it may not need a
-   record; never suggest deleting an accepted one.
+6. Check the record against the decision bar: a record is written when a
+   choice changes how the team builds software (process, architecture,
+   conventions, the toolchain), even when a file in the change holds it,
+   unless a check (a test or a lint that fails when someone breaks the
+   choice) already enforces it. A record of a product feature, of a choice
+   a check already enforces, or of a detail inside a choice another record
+   already covers, is `unsure`, with a note that it may not need a record;
+   never suggest deleting an accepted one.
 
 `holds` when the code and later records agree with it. `drifted` names what
 overtook it and where, and suggests the fix: a dated line under

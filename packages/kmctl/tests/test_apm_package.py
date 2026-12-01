@@ -124,7 +124,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "9dfc809b80bfe2ac7892fc2f4252222a80160540b6444bc5ed0a8060bf1ca900",
+        "e7fdd5aafe044cf938dddb9484c9315653f15e4f939c750811f9186ce5e6b16d",
     ),
 }
 
@@ -303,6 +303,16 @@ OKF_BUNDLE_COPIES = (
 BAR_HOW_TO = (
     ROOT / "docs" / "how-to" / "decide-whether-a-choice-needs-a-decision-record.md"
 )
+#: The decision-gaps skill and the reference its judge reads, which state the bar.
+BAR_JUDGE = (
+    SKILLS / "decision-gaps" / "SKILL.md",
+    SKILLS / "decision-gaps" / "references" / "judging.md",
+)
+#: Where test_no_old_bar_exemption looks for the old exemption.
+LIVE_SURFACES = ("packages", "docs", ".claude", ".okf/decisions", "tests")
+#: Files that keep the old bar on purpose: the frozen decision-quality
+#: prototype's test, and this file, which spells the pattern.
+OLD_BAR_FROZEN = (ROOT / "tests" / "test_decision_quality_prototype.py",)
 #: The surfaces outside the rules that say how to fix a drifted stable decision.
 DRIFT_FIXES = (
     ROOT / "action" / "prompt.md",
@@ -354,14 +364,32 @@ def test_drift_fix_is_a_one_line_correction_or_a_superseding_record(
 
 
 def test_same_bar_sentence_in_the_rules_the_init_block_and_the_how_to() -> None:
-    """The rules, the CLAUDE.md block kmctl init writes and the how-to state one bar; none says to record each choice."""
-    texts = {str(p): p.read_text() for p in (*OKF_BUNDLE_COPIES, BAR_HOW_TO)}
+    """The rules, the CLAUDE.md block kmctl init writes, the decision-gaps skill and its judge, and the how-to state one bar; none says to record each choice."""
+    texts = {
+        str(p): p.read_text() for p in (*OKF_BUNDLE_COPIES, *BAR_JUDGE, BAR_HOW_TO)
+    }
     texts["BLOCK"] = BLOCK
 
     for name, text in texts.items():
         flat = _flat(text)
         assert DECISION_BAR in flat, name
         assert "record each choice" not in flat.lower(), name
+
+
+def test_no_old_bar_exemption() -> None:
+    """No live surface exempts a choice that "code or (a) lint" enforces, split across lines or not; only a check does."""
+    old = re.compile(r"code\s+or\s+(a\s+)?lint", re.IGNORECASE)
+    hits = [
+        path.relative_to(ROOT).as_posix()
+        for top in LIVE_SURFACES
+        for path in sorted((ROOT / top).rglob("*"))
+        if path.suffix in {".md", ".py"}
+        and path.is_file()
+        and path.resolve() not in OLD_BAR_FROZEN
+        and old.search(" ".join(path.read_text().split()))
+    ]
+
+    assert hits == [], hits
 
 
 def test_package_old_layout_is_gone() -> None:

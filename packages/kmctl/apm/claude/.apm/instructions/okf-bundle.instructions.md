@@ -100,11 +100,14 @@ it, and never use the name for a concept.
 ## Decisions
 
 When a choice meets this bar, write its draft record in the same change, without being asked:
-A decision record is written only when a choice changes how the team builds
-software (process, architecture, conventions, the toolchain) and no code or
-lint already enforces it. A product feature, or a detail of one, is not a
-decision by itself. Procedure goes into a skill, and a code-level rule (such
-as "use arrow functions") into a lint.
+A decision record is written when a choice changes how the team builds
+software (process, architecture, conventions, the toolchain), even when a
+file in the change holds it, unless a check (a test or a lint that fails
+when someone breaks the choice) already enforces it. A product feature is
+not a decision by itself, and neither is a detail inside a choice already
+recorded: "we use prek" needs a record; "we add a pytest hook to prek" does
+not. Procedure goes into a skill, and a code-level rule (such as "use arrow
+functions") into a lint.
 
 A decision gets its record at the moment it is made, in the same change that
 acts on it. The record carries Context, Decision (with the rejected

@@ -34,10 +34,14 @@ answer:
   the amendment is short, and mention a thin one under *note*.
 - **missing**: the change makes a choice that passes the decision bar, and
   no record covers it. The bar, word for word as kmctl's rules state it:
-  "A decision record is written only when a choice changes how the team
-  builds software (process, architecture, conventions, the toolchain) and
-  no code or lint already enforces it. A product feature, or a detail of
-  one, is not a decision by itself." The choice must also pick one option
+  "A decision record is written when a choice changes how the team builds
+  software (process, architecture, conventions, the toolchain), even when a
+  file in the change holds it, unless a check (a test or a lint that fails
+  when someone breaks the choice) already enforces it. A product feature is
+  not a decision by itself, and neither is a detail inside a choice already
+  recorded: "we use prek" needs a record; "we add a pytest hook to prek"
+  does not." A config or workflow file that only holds the choice is not a
+  check. The choice must also pick one option
   among real alternatives that a later contributor could reasonably
   question or reverse. These count:
   - architecture, package and module boundaries, dependencies;
@@ -52,8 +56,9 @@ answer:
   the practice itself; say the practice started earlier.
 - **not a decision**: a product feature or a detail of one (a new command
   or verb, what a command writes or prints, an option, a default, a message,
-  a hook the product ships to its users), a choice that code or a lint the
-  change adds already enforces (the check is the record), a bug fix, a
+  a hook the product ships to its users), a choice a check already
+  enforces (a test or a lint that fails when someone breaks it; the check
+  is the record), a detail inside a choice already recorded, a bug fix, a
   refactor that chooses nothing, docs or test changes, or a choice built
   the way an existing decision says.
 

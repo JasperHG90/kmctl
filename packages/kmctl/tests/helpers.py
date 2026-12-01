@@ -22,14 +22,18 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 #: A log people keep by hand, with no final newline, so any write kmctl makes to
 #: it shows. kmctl never writes to .okf/log.md (ADR 0066).
 HAND_LOG = b"# Log\n\n## 2026-01-01\n\n- Wrote this line by hand."
-#: The decision bar, word for word as the rules, the CLAUDE.md block and the
-#: how-to state it. The decision-quality gold set was labelled against it
-#: (.okf/prototypes/decision-quality/scripts/common.py).
+#: The decision bar, word for word as the rules, the CLAUDE.md block, the
+#: how-to and the decision-gaps judge state it. The decision-quality gold set
+#: was labelled against the first bar, which
+#: .okf/prototypes/decision-quality/scripts/common.py keeps unchanged.
 DECISION_BAR = (
-    "A decision record is written only when a choice changes how the team builds "
-    "software (process, architecture, conventions, the toolchain) and no code or "
-    "lint already enforces it. A product feature, or a detail of one, is not a "
-    "decision by itself."
+    "A decision record is written when a choice changes how the team builds "
+    "software (process, architecture, conventions, the toolchain), even when a "
+    "file in the change holds it, unless a check (a test or a lint that fails "
+    "when someone breaks the choice) already enforces it. A product feature is "
+    "not a decision by itself, and neither is a detail inside a choice already "
+    'recorded: "we use prek" needs a record; "we add a pytest hook to prek" '
+    "does not."
 )
 #: The sentence that leads the decision duty in the CLAUDE.md block and the
 #: Decisions section of every okf-bundle rule copy, right before DECISION_BAR.

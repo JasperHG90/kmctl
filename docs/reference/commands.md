@@ -65,8 +65,9 @@ Set a repository up. It writes:
   (`.claude/rules/` for Claude Code, `.agents/rules/` for Antigravity,
   as `kmctl doctor` finds them), or both with their tools when it finds
   none, and gives the agent six duties: record with the `new` tool of
-  kmctl's MCP server each choice that changes how the team builds software
-  and that no code or lint already enforces, never rewriting an accepted
+  kmctl's MCP server each choice that changes how the team builds software,
+  even one a file in the change holds, unless a check (a test or a lint that
+  fails when someone breaks it) already enforces it, never rewriting an accepted
   record, name the code a concept describes in `sources` and give anything
   time-bound a `stale_after`, keep
   `.okf/architecture/` matching the code, give `docs/` pages their front
