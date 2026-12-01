@@ -1,14 +1,37 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-thin-cli",
-  "stage": "fixing",
+  "stage": "blocked",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 3,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
-  "blocker": null,
-  "fix": null,
+  "blocker": {
+    "code": "review-cap",
+    "message": "the review round cap (3) is reached with 1 finding(s) to review again",
+    "plan_hash": "f3fb32690beb5360b9bac9b33e2234939297397a1851fd7894244e0d637666d3",
+    "at": "2026-12-01T00:40:40+00:00",
+    "resign_eval": false
+  },
+  "fix": {
+    "round": 3,
+    "fingerprint": "86476bca13bebc8ec29111d50fb8082f1d4cd457f8c95dbbd00fd98057232667",
+    "tree": "604d3ad6b95fac22e8bd49cd828c5851f44f2615",
+    "decisions": [
+      {
+        "finding": "reviewer:f6",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261201T004040+0000-afdf60f6",
+        "paths": [
+          "packages/kmctl/src/kmctl/concepts.py",
+          "packages/kmctl/src/kmctl/mcp_server.py"
+        ]
+      }
+    ],
+    "at": "2026-12-01T00:40:40+00:00"
+  },
   "ask": null,
   "split": "j-20261130T133632+0000-4b5b5be1",
   "split_plan_hash": "f3fb32690beb5360b9bac9b33e2234939297397a1851fd7894244e0d637666d3",
@@ -209,8 +232,14 @@
       "to": "fixing",
       "at": "2026-12-01T00:35:37+00:00",
       "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "blocked",
+      "at": "2026-12-01T00:40:40+00:00",
+      "by": "review fixed"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T00:40:25+00:00"
+  "at": "2026-12-01T00:40:40+00:00"
 }
