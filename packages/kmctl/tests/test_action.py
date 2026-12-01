@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from helpers import fill
 
 from kmctl.docs_index import folder_index
 
@@ -783,6 +784,7 @@ def _draft_repo(path: Path) -> Path:
     runner = CliRunner()
     assert runner.invoke(app, ["init", "--path", str(path)]).exit_code == 0
     new_concept(path, "decision", "Use a queue", "Use a queue.", draft=True)
+    fill(max((path / ".okf/decisions").glob("0*.md")))
     _git(path, "add", "-A")
     _git(path, "commit", "-q", "-m", "c")
     return path
@@ -1120,11 +1122,13 @@ def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
     _git(repo, "branch", "topic")
     for title in ("Use a stream", "Use a log"):
         new_concept(repo, "decision", title, "Why.")
+        fill(max((repo / ".okf/decisions").glob("0*.md")))
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "main")
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
     _git(repo, "checkout", "-q", "topic")
     new_concept(repo, "decision", "Use a file", "Why.")
+    fill(max((repo / ".okf/decisions").glob("0*.md")))
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "branch")
     event = tmp_path / "event.json"
@@ -1282,6 +1286,7 @@ def test_draft_base_fails_only_the_added_draft_on_a_ready_pull_request(
     from kmctl.concepts import new_concept
 
     new_concept(repo, "decision", "Use a log", "Why.", draft=True)
+    fill(max((repo / ".okf/decisions").glob("0*.md")))
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "add a draft")
 

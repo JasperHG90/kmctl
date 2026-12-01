@@ -89,8 +89,10 @@ is JSON:
   pull request.
 
 A client that declared no elicitation capability is refused, naming the
-same two routes. A record that is missing or not a draft is refused before
-anything is asked.
+same two routes. A record that is missing, not a draft or not filled in (an
+empty `## Context`, `## Decision` or `## Consequences` section, or a `TODO`,
+`TBD` or `FIXME` outside code) is refused before anything is asked, and the
+refusal names what is missing.
 
 ### `supersede`
 

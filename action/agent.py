@@ -1575,6 +1575,8 @@ def publish(args: argparse.Namespace) -> int:
 
 #: Marks each suggest comment with the record it accepts, so a later run finds it.
 SUGGEST_MARK = "<!-- kmctl-accept: {path} -->"
+#: Marks the comment that says a draft is not filled in, so a later run edits or deletes it.
+UNFILLED_MARK = "<!-- kmctl:unfilled {path} -->"
 #: A decision record's path, its number in group 1.
 DECISION_FILE = re.compile(r"\.okf/decisions/(\d{4,})-[^/]+\.md")
 #: A hunk header; the new side's first line in group 1 and its line count in group 2.
@@ -1708,6 +1710,16 @@ def has_current(comments: list[dict], mark: str) -> bool:
     )
 
 
+def bot_comments(comments: list[dict], mark: str) -> list[dict]:
+    """The bot's comments that start with ``mark``, current or outdated; a person's copy of the mark does not count."""
+    return [
+        c
+        for c in comments
+        if str(c.get("body", "")).startswith(mark)
+        and (c.get("user") or {}).get("type") == "Bot"
+    ]
+
+
 def post_review_comment(pr: int, payload: dict) -> None:
     """Post ``payload`` as a review comment on pull request ``pr``.
 
@@ -1716,17 +1728,43 @@ def post_review_comment(pr: int, payload: dict) -> None:
     GhFailed
         If gh cannot post it.
     """
+    _send("POST", f"repos/{{owner}}/{{repo}}/pulls/{pr}/comments", payload)
+
+
+def edit_review_comment(comment: int, body: str) -> None:
+    """Replace the body of review comment ``comment``.
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot edit it.
+    """
+    _send("PATCH", f"repos/{{owner}}/{{repo}}/pulls/comments/{comment}", {"body": body})
+
+
+def delete_review_comment(comment: int) -> None:
+    """Delete review comment ``comment``.
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot delete it.
+    """
+    gh("api", "-X", "DELETE", f"repos/{{owner}}/{{repo}}/pulls/comments/{comment}")
+
+
+def _send(method: str, url: str, payload: dict) -> None:
+    """Send ``payload`` as JSON to GitHub's ``url`` with ``method``, through gh.
+
+    Raises
+    ------
+    GhFailed
+        If gh fails.
+    """
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
         json.dump(payload, handle)
     try:
-        gh(
-            "api",
-            "-X",
-            "POST",
-            f"repos/{{owner}}/{{repo}}/pulls/{pr}/comments",
-            "--input",
-            handle.name,
-        )
+        gh("api", "-X", method, url, "--input", handle.name)
     finally:
         os.unlink(handle.name)
 
@@ -1763,6 +1801,53 @@ def file_comment_body(mark: str, link: str, name: str, number: int) -> str:
     )
 
 
+def unfilled_body(mark: str, link: str, name: str, missing: list[str]) -> str:
+    """The text of the comment on a draft that is not filled in: what is missing, and no suggestion."""
+    gaps = "".join(f"- {gap}\n" for gap in missing)
+    return (
+        f"{mark}\n**[{name}]({link})** is a draft decision that is not filled in, "
+        "so it gets no Commit suggestion and kmctl accept refuses it:\n\n"
+        f"{gaps}\nFill each section and replace each TODO, TBD or FIXME, then push. "
+        "The next run deletes this comment. If this pull request adds the record, "
+        "it also posts the Commit suggestion; otherwise accept it with "
+        "`kmctl accept N` once it is filled in.\n"
+    )
+
+
+def _flag_unfilled(
+    pr: int, path: str, payload: dict, comments: list[dict], body: str
+) -> None:
+    """Post or edit the one unfilled comment on ``path`` and delete its stale Commit suggestions.
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot post, edit or delete a comment.
+    """
+    for stale in bot_comments(comments, SUGGEST_MARK.format(path=path)):
+        delete_review_comment(stale["id"])
+    found = bot_comments(comments, UNFILLED_MARK.format(path=path))
+    for extra in found[1:]:
+        delete_review_comment(extra["id"])
+    kept = found[0] if found else None
+    if kept is None:
+        post_review_comment(pr, payload | {"body": body, "subject_type": "file"})
+        print(
+            f"agent: {path} is not filled in; posted what is missing.", file=sys.stderr
+        )
+    # The first two lines name the record and link it at this run's head, so
+    # only what follows says whether what is missing changed.
+    elif str(kept.get("body", "")).split("\n", 2)[2:] != body.split("\n", 2)[2:]:
+        edit_review_comment(kept["id"], body)
+        print(
+            f"agent: {path} is not filled in; updated what is missing.", file=sys.stderr
+        )
+    else:
+        print(
+            f"agent: {path} is not filled in; its comment is current.", file=sys.stderr
+        )
+
+
 def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     """Run the ``suggest`` command: one Commit suggestion per draft decision the pull request adds.
 
@@ -1772,8 +1857,14 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     nothing. An added draft whose lines the diff does not show gets a file
     comment naming ``kmctl accept``. A record with a current
     comment of ours is skipped, so a push does not repost; an outdated one
-    is posted again. A pull request from a fork or by a bot gets a notice
-    and nothing. On a draft pull request's event it posts nothing and says
+    is posted again. A draft the pull request adds or changes that
+    ``kmctl.accept.unfilled`` says is not filled in gets one file comment,
+    marked with ``UNFILLED_MARK``, that names what is missing and holds no
+    suggestion; a later run keeps it, edits it when what is missing
+    changed, and deletes any Commit suggestion on the record. Once the
+    record is filled in, or no longer a draft, the run deletes that
+    comment, current or outdated, and a filled draft gets its suggestion.
+    A pull request from a fork or by a bot gets a notice and nothing. On a draft pull request's event it posts nothing and says
     so; it runs once the pull request is marked ready for review. The
     suggested lines come from ``kmctl.accept.accepted_text``, so committing
     one writes what ``kmctl accept`` writes.
@@ -1785,7 +1876,7 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     """
     if skip_draft("suggest"):
         return 0
-    from kmctl.accept import accepted_text
+    from kmctl.accept import accepted_text, unfilled
     from kmctl.concepts import ConceptError
     from kmctl.okf import BadFrontMatter, field, split_front_matter
 
@@ -1832,9 +1923,28 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
             meta, _ = split_front_matter((text or "").replace("\r\n", "\n"))
         except BadFrontMatter:
             continue
-        if field(meta, "status") != "draft":
-            continue
+        draft = field(meta, "status") == "draft"
+        missing = unfilled(text or "") if draft else []
         mark = SUGGEST_MARK.format(path=path)
+        match = DECISION_FILE.fullmatch(path)
+        number = int(match.group(1)) if match else 0
+        name, link = Path(path).name, f"{blob}/{path}"
+        payload: dict[str, object] = {"commit_id": args.head, "path": path}
+        try:
+            if missing and (hunks or name not in on_base):
+                body = unfilled_body(
+                    UNFILLED_MARK.format(path=path), link, name, missing
+                )
+                _flag_unfilled(args.pr, path, payload, comments, body)
+            elif not missing:
+                for old in bot_comments(comments, UNFILLED_MARK.format(path=path)):
+                    delete_review_comment(old["id"])
+        except GhFailed as err:
+            print(f"agent: {err}", file=sys.stderr)
+            failed = 1
+            continue
+        if not draft or missing:
+            continue
         if has_current(comments, mark):
             print(f"agent: {path} already has a current suggestion.", file=sys.stderr)
             continue
@@ -1844,10 +1954,6 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
             print(f"agent: no suggestion for {path}: {err}", file=sys.stderr)
             continue
         start, end, lines = changed_lines(text or "", new)
-        match = DECISION_FILE.fullmatch(path)
-        number = int(match.group(1)) if match else 0
-        name, link = Path(path).name, f"{blob}/{path}"
-        payload: dict[str, object] = {"commit_id": args.head, "path": path}
         if any(low <= start and end <= high for low, high in hunks):
             payload |= {
                 "body": suggestion_body(
@@ -1858,7 +1964,7 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
             }
             if start < end:
                 payload |= {"start_line": start, "start_side": "RIGHT"}
-        elif Path(path).name not in on_base:
+        elif name not in on_base:
             payload |= {
                 "body": file_comment_body(mark, link, name, number),
                 "subject_type": "file",

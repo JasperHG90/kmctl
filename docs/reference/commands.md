@@ -316,6 +316,14 @@ checked, however long it is. Each finding names the count, the cap and the
 fix. kmctl's CI action passes `--base` on every pull request.
 [Decision records](decision-records.md) gives the shape and the caps.
 
+A decision record that is a draft, or that is new as the caps count new,
+must be filled in (check `decision-unfilled`): each `## Context`,
+`## Decision` or `## Consequences` section it has that holds only blank
+lines and HTML comments is an error, and so is each line that holds `TODO`,
+`TBD` or `FIXME` as an uppercase word outside a code span or a fenced code
+block. A missing section and a lowercase `todo` pass. An accepted record
+that is not new is never checked.
+
 In `.okf/`, the body of `summary.md` (outside its front matter, counted as
 words between spaces) holds at most 500 words; over that is a `warning`
 naming the count and the limit (check `summary`). Nothing checks that the
@@ -420,7 +428,10 @@ output names the person: `accepted decisions/0012-use-a-queue by human:jasper
 (PATH)`. `kmctl check --no-drafts` then stops listing it. Every way to
 accept a decision writes this entry through the same library function,
 `kmctl.accept.accepted_text`, which `kmctl.accept.accept` writes and the CI
-action's Commit suggestion is built from (ADR 0068, ADR 0072).
+action's Commit suggestion is built from (ADR 0068, ADR 0072). It refuses a
+record that is not filled in: an empty `## Context`, `## Decision` or
+`## Consequences` section, or a `TODO`, `TBD` or `FIXME` outside code
+([Decision records](decision-records.md#filled-in-before-it-is-accepted)).
 
 Only a person accepts a decision (ADR 0068). A person runs this in a
 terminal. An agent asks through the `accept` tool of kmctl's MCP server,
@@ -437,7 +448,8 @@ drop a draft instead, delete its file and its line in
 | `--json` | Print one JSON object (`id`, `path`, `by`, `at`). | off |
 
 Exit code: 1 when kmctl refuses, with the reason on stderr: the record is
-missing or not a draft, `--by` is not a person, its `verified` field is in a
+missing, not a draft or not filled in (the refusal names each empty section
+and each line with a TODO), `--by` is not a person, its `verified` field is in a
 form kmctl cannot extend, or `--by` is left out and `gh api user` gives no
 login (gh is missing or not signed in; the refusal says to give `--by`).
 

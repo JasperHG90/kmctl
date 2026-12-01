@@ -92,3 +92,21 @@ the records the pull request adds are checked. On a push it passes no
 hook runs without `--base`, so a new record is checked at its first commit.
 When git finds no commit where HEAD split from `--base`, `kmctl check` exits
 2 with the `git fetch` that fixes it, rather than checking every record.
+
+### Filled in before it is accepted
+
+A record is not filled in when:
+
+- a `## Context`, `## Decision` or `## Consequences` section it has holds
+  only blank lines and HTML comments, as the `new` tool leaves it. A record
+  without one of these sections is not caught by this;
+- a line of its body holds `TODO`, `TBD` or `FIXME` as an uppercase word
+  outside a code span or a fenced code block. A lowercase `todo`, such as
+  the `todo` verb of an audit command, does not count.
+
+No route accepts such a record: `kmctl accept`, the MCP `accept` tool and
+the CI action's Commit suggestion each refuse it and name each empty section
+and each line with a TODO. `kmctl check` reports each one as an error, check
+`decision-unfilled`, for a record that is a draft or that is new, as the
+length caps count new. An accepted record that is not new is never checked,
+so old text never fails an upgrade.

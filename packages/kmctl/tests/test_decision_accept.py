@@ -7,11 +7,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from helpers import HAND_LOG, okf_validate
+from helpers import HAND_LOG, fill, okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app
-from kmctl.accept import accept, accepted_text
+from kmctl.accept import accept, accepted_text, unfilled
 from kmctl.concepts import ConceptError, new_concept
 from kmctl.okf import front_matter
 
@@ -26,10 +26,11 @@ def _invoke(*args: str, env: dict[str, str] | None = None) -> Result:
 
 
 def _repo(root: Path) -> Path:
-    """A git repository with init's decision 0001 and a draft decision 0002."""
+    """A git repository with init's decision 0001 and a filled draft decision 0002."""
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     assert _invoke("init", "--path", str(root)).exit_code == 0
     new_concept(root, "decision", "Use a queue", "Use a queue.", draft=True)
+    fill(root / DRAFT)
     return root
 
 
@@ -252,3 +253,131 @@ def test_cli_accept_writes_the_bytes_the_library_writes(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     at = datetime.fromisoformat(json.loads(result.stdout)["at"])
     assert (root / DRAFT).read_text() == accepted_text(raw, "human:ada", at)
+
+
+# unfilled: no route accepts a record with an empty section or a TODO ---------
+
+
+def _template(root: Path) -> Path:
+    """Draft 0002 as ``new`` writes it, its sections empty."""
+    path = root / DRAFT
+    new_concept(root, "decision", "Use a queue", "Use a queue.", draft=True)
+    return path
+
+
+def test_unfilled_names_each_empty_section_of_the_template(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    assert _invoke("init", "--path", str(tmp_path)).exit_code == 0
+    text = _template(tmp_path).read_text()
+
+    assert unfilled(text) == [
+        "## Context is empty",
+        "## Decision is empty",
+        "## Consequences is empty",
+    ]
+
+
+def test_unfilled_names_each_todo_tbd_and_fixme_line(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    text = path.read_text().replace(
+        "## Consequences\n", "## Consequences\n\n- TODO: say who.\n- TBD and FIXME.\n"
+    )
+    number = text.split("\n").index("- TODO: say who.") + 1
+
+    assert unfilled(text) == [
+        f"line {number} holds TODO: - TODO: say who.",
+        f"line {number + 1} holds FIXME, TBD: - TBD and FIXME.",
+    ]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "Run `kmaudit todo` to list them.",
+        "The todo verb lists open items.",
+        "Run `kmaudit\nTODO` across two lines.",
+        "```\nTODO = 1\n```",
+        "~~~~\n``` TODO\nTODO\n~~~~",
+        "<!-- a comment -->",
+        "TODOS and MYTODO are other words.",
+    ],
+)
+def test_unfilled_skips_lowercase_todo_and_todo_in_code(
+    tmp_path: Path, extra: str
+) -> None:
+    root = _repo(tmp_path / "repo")
+    text = (
+        (root / DRAFT)
+        .read_text()
+        .replace("## Consequences\n", f"## Consequences\n\n{extra}\n")
+    )
+
+    assert unfilled(text) == []
+
+
+def test_unfilled_skips_a_missing_section_but_not_a_code_only_one(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path / "repo")
+    text = (root / DRAFT).read_text()
+    head, _ = text.split("## Consequences", 1)
+    code = text.replace("- Workers read from the queue.", "```\nlog()\n```")
+
+    assert unfilled(head) == []
+    assert unfilled(code) == []
+
+
+def test_unfilled_ignores_a_todo_in_the_front_matter(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+    text = (root / DRAFT).read_text().replace("tags: [", "tags: [TODO, ", 1)
+
+    assert unfilled(text) == []
+
+
+def test_accept_refuses_an_unfilled_record_naming_what_is_missing(
+    tmp_path: Path,
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    assert _invoke("init", "--path", str(tmp_path)).exit_code == 0
+    path = _template(tmp_path)
+    path.write_text(
+        path.read_text().replace("## Decision\n", "## Decision\n\nWe chose TODO.\n")
+    )
+    before = path.read_text()
+
+    with pytest.raises(ConceptError) as caught:
+        accept(tmp_path, "2", "human:ada", NOW)
+    with pytest.raises(ConceptError, match="not filled in"):
+        accepted_text(before, "human:ada", NOW)
+
+    message = str(caught.value)
+    assert "## Context is empty" in message
+    assert "## Consequences is empty" in message
+    assert "## Decision is empty" not in message
+    assert "holds TODO: We chose TODO." in message
+    assert path.read_text() == before
+
+
+def test_cli_accept_refuses_a_todo_and_writes_nothing(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    path.write_text(path.read_text().replace("restarts.", "restarts. FIXME"))
+    before = path.read_text()
+
+    result = _accept(root, "--by", "human:ada")
+
+    assert result.exit_code == 1
+    assert "holds FIXME" in result.stderr
+    assert path.read_text() == before
+
+
+def test_accept_takes_a_filled_record_with_a_todo_in_code(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    path.write_text(
+        path.read_text().replace("restarts.", "restarts; see `kmaudit TODO`.")
+    )
+
+    assert _accept(root, "--by", "human:ada").exit_code == 0
+    assert front_matter(path)["status"] == "stable"

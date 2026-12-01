@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from fixtures.tools import tool
+from helpers import fill
 from typer.testing import CliRunner, Result
 
 from kmctl import app
@@ -660,6 +661,7 @@ def _okf_index_repo(root: Path) -> str:
     scaffold(root)
     for kind, title in (("decision", "Use a queue"), ("practice", "Measure first")):
         new_concept(root, kind, title, f"{title}.")
+    fill(root / ".okf/decisions/0002-use-a-queue.md")
     return (root / ".okf/decisions/index.md").read_text()
 
 
@@ -1333,13 +1335,14 @@ def _sized(
 ) -> str:
     """A stable decision whose body, from its heading on, holds ``body_words`` words, then ``extra``."""
     heading = f"# {title}"
-    padding = body_words - len(heading.split()) - 6  # the three "## Name" headings
+    # The three "## Name" headings and the one word in Decision and Consequences.
+    padding = body_words - len(heading.split()) - 8
     return (
         f'---\ntype: decision\ntitle: "{title}"\n'
         f'description: "{_words(description_words, "why").replace(chr(10), " ")}"\n'
         "status: stable\n---\n\n"
-        f"{heading}\n\n## Context\n\n{_words(padding)}\n\n## Decision\n\n"
-        f"## Consequences\n{extra}"
+        f"{heading}\n\n## Context\n\n{_words(padding)}\n\n## Decision\n\nchosen\n\n"
+        f"## Consequences\n\nsome\n{extra}"
     )
 
 
@@ -1801,3 +1804,96 @@ def test_supersedes_section_adr_0072_part_line_in_adr_0050() -> None:
     )
     assert text.count(f"]({new.name})") == 1
     assert f"- The draft check of [ADR 0050]({old.name}): " in new.read_text()
+
+
+# decision-unfilled: a draft or a record a change adds must be filled in --------
+
+STREAM = QUEUE.replace("0002", "0003").replace("queue", "stream")
+
+
+def _unfilled_findings(root: Path, *args: str) -> list[tuple[str, str]]:
+    """The file and message of each decision-unfilled finding ``kmctl check --json ARGS`` reports."""
+    result = _check(root, "--json", *args)
+    assert result.exit_code in (0, 1), result.output
+    return [
+        (f["file"], f["message"])
+        for f in json.loads(result.stdout)
+        if f["check"] == "decision-unfilled" and f["level"] == "error"
+    ]
+
+
+def test_unfilled_draft_fails_check_with_and_without_base(tmp_path: Path) -> None:
+    """A draft on the base with a TODO and an empty section fails, whether or not the branch adds it."""
+    record = _accepted_repo(tmp_path, status="draft")
+    text = record.read_text().replace("every 5 seconds.", "every TODO seconds.")
+    record.write_text(re.sub(r"(## Decision\n)\n.*?\n", r"\1", text, flags=re.DOTALL))
+    _commit(tmp_path, "unfill the draft")
+    line = (
+        record.read_text()
+        .split("\n")
+        .index("- Workers poll the queue every TODO seconds.")
+        + 1
+    )
+
+    for args in ((), ("--base", "main")):
+        assert _check(tmp_path, *args).exit_code == 1
+        assert _unfilled_findings(tmp_path, *args) == [
+            (
+                QUEUE_FILE,
+                "## Decision is empty; fill the record in before it is accepted",
+            ),
+            (
+                QUEUE_FILE,
+                (
+                    f"line {line} holds TODO: - Workers poll the queue every TODO "
+                    "seconds.; fill the record in before it is accepted"
+                ),
+            ),
+        ]
+
+
+def test_unfilled_record_a_change_adds_fails_with_base(tmp_path: Path) -> None:
+    """A stable record the branch adds with an empty Consequences fails; one that is filled passes."""
+    _accepted_repo(tmp_path)
+    _write(
+        tmp_path,
+        NEW_FILE,
+        re.sub(
+            r"(## Consequences\n)\n.*",
+            r"\1",
+            STREAM.format(status="stable"),
+            flags=re.DOTALL,
+        ),
+    )
+    assert _check(tmp_path, "--fix").exit_code == 1
+    _commit(tmp_path, "add a record")
+
+    assert _unfilled_findings(tmp_path, "--base", "main") == [
+        (NEW_FILE, "## Consequences is empty; fill the record in before it is accepted")
+    ]
+    (tmp_path / NEW_FILE).write_text(STREAM.format(status="stable"))
+    _commit(tmp_path, "fill it in")
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_unfilled_accepted_record_a_change_does_not_add_passes(tmp_path: Path) -> None:
+    """An accepted record already on the base never fails on its text, even with a TODO."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(record.read_text().replace("every 5 seconds.", "TODO."))
+    _commit(tmp_path, "edit an accepted record")
+
+    assert _unfilled_findings(tmp_path, "--base", "main") == []
+    assert _unfilled_findings(tmp_path) == []
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_unfilled_every_record_in_this_repository_is_filled() -> None:
+    """Each decision record on main passes, so the check never fails an upgrade here."""
+    from kmctl.accept import unfilled
+
+    records = sorted(DECISIONS.glob("[0-9]*.md"))
+
+    assert len(records) >= 75
+    assert {
+        r.name: unfilled(r.read_text()) for r in records if unfilled(r.read_text())
+    } == {}

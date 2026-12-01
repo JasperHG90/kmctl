@@ -38,8 +38,10 @@ inputs:
       decision the pull request adds, whose Commit suggestion accepts it as
       the pull request's author with the bytes kmctl accept writes
       (ADR 0072); it posts nothing again for a record whose comment is still
-      current, and a fork's or a bot's pull request gets a notice and
-      nothing. previous,
+      current. A draft that is not filled in (an empty section, or a TODO,
+      TBD or FIXME outside code) gets one comment naming what is missing
+      instead, until it is. A fork's or a bot's pull request gets a notice
+      and nothing. previous,
       in a job of its own before the audit (pull-requests: read and actions:
       read), downloads the report of the run the pull request's audit comment
       links and hands it to the audit job as the previous-report artifact; the

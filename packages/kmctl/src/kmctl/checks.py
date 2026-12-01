@@ -56,6 +56,13 @@ The index format, which every kmctl verb that writes an index follows:
   since the branch split from ``--base``; without ``--base``, when it is
   untracked or added since HEAD; outside git, always. An edit to a record
   that already existed never brings it in.
+- A decision record that is a draft, or that a change adds (new as for
+  ``decision-length``), must be filled in (check name
+  ``decision-unfilled``): ``kmctl.accept.unfilled`` names each empty
+  ``## Context``, ``## Decision`` or ``## Consequences`` section and each
+  line with an uppercase ``TODO``, ``TBD`` or ``FIXME`` outside code, and
+  each is an error. An accepted record a change does not add is never
+  checked.
 - Each bullet under a decision's ``## Supersedes`` links the record it
   replaces, which exists and, unless the bullet names only a part of it
   (``- The <part> of [ADR N](file): ...``), has status deprecated (check
@@ -1155,6 +1162,55 @@ def check_decision_lengths(root: Path, base: str | None = None) -> list[Finding]
     return findings
 
 
+def check_unfilled_decisions(root: Path, base: str | None = None) -> list[Finding]:
+    """One error for each decision record, a draft or one a change adds, that is not filled in.
+
+    ``kmctl.accept.unfilled`` says what is missing: an empty section or a
+    ``TODO``, ``TBD`` or ``FIXME`` line. A record is new as for
+    ``check_decision_lengths``; an accepted record that is not new is never
+    checked, so its old text never fails.
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no commit where HEAD split from it.
+    """
+    # Imported here: kmctl.accept imports kmctl.supersede, which imports this module.
+    from kmctl.accept import unfilled
+
+    section = root / ".okf" / "decisions"
+    if not section.is_dir():
+        return []
+    since = (
+        _fork_of(root, base, "which decision records this branch adds")
+        if base is not None
+        else None
+    )
+    added = added_files(root, since)
+    findings = []
+    for record in sorted(section.glob("*.md")):
+        rel = _rel(root, record)
+        if not _RECORD.fullmatch(record.name):
+            continue
+        try:
+            text = _read(record)
+            meta, _ = split_front_matter(text)
+        except (_Unreadable, BadFrontMatter):
+            continue  # the index check and the okf validator report these
+        if field(meta, "status") != DRAFT and added is not None and rel not in added:
+            continue
+        findings += [
+            Finding(
+                "decision-unfilled",
+                rel,
+                None,
+                f"{missing}; fill the record in before it is accepted",
+            )
+            for missing in unfilled(text)
+        ]
+    return findings
+
+
 def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     """One error for each decision record whose ``status`` is draft.
 
@@ -1315,7 +1371,8 @@ def run_checks(
     base : str | None
         A branch or commit, such as ``origin/main``, whose decision numbers a
         record it lacks may not take (see ``_check_decisions``), and since
-        whose fork a decision record is new (see ``check_decision_lengths``).
+        whose fork a decision record is new (see ``check_decision_lengths``
+        and ``check_unfilled_decisions``).
 
     Returns
     -------
@@ -1334,6 +1391,7 @@ def run_checks(
         + check_prototypes(root)
         + check_summary(root)
         + check_decision_lengths(root, base)
+        + check_unfilled_decisions(root, base)
         + check_supersedes(root)
         + check_links(root)
         + (check_drafts(root, base) if no_drafts else [])

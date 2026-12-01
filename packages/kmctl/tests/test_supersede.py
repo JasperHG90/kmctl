@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 from fixtures.tools import tool
-from helpers import HAND_LOG, okf_validate
+from helpers import HAND_LOG, fill, okf_validate
 from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
@@ -30,6 +30,8 @@ def _repo(root: Path) -> Path:
     scaffold(root)
     for title in ("Use a queue", "Use a stream"):
         new_concept(root, "decision", title, f"{title}.")
+    fill(root / OLD)
+    fill(root / NEW)
     old = root / OLD
     old.write_text(
         old.read_text().replace(
@@ -189,6 +191,7 @@ def test_supersedes_section_takes_a_second_bullet_before_corrections(
     """A second supersede adds its bullet to the same section, which stays before ## Corrections."""
     root = _repo(tmp_path)
     new_concept(root, "decision", "Use a log", "Use a log.")
+    fill(root / ".okf/decisions/0004-use-a-log.md")
     new = root / NEW
     new.write_text(new.read_text() + "\n## Corrections\n\n- 2026-11-29: a fact.\n")
 
@@ -289,6 +292,7 @@ def test_supersedes_section_part_accepts_a_deprecated_record(tmp_path: Path) -> 
     """ADR 0072's case: a part of a record another one already deprecated; its status and marker stay."""
     root = _repo(tmp_path)
     new_concept(root, "decision", "Use a log", "Use a log.")
+    fill(root / ".okf/decisions/0004-use-a-log.md")
     supersede(root, "2", "3", "a stream keeps order", now=NOW)
     before = (root / OLD).read_text()
 

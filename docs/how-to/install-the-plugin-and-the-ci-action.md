@@ -270,7 +270,11 @@ changes the lines it suggests, GitHub marks it outdated and the next run
 posts a new one. GitHub lets a suggestion change only lines in the pull
 request's diff. When the diff does not show a draft's status line, as for a
 draft renamed without other changes, the job posts a comment on the file
-instead, naming the `kmctl accept` command to run. A pull request
+instead, naming the `kmctl accept` command to run. A draft that is not
+filled in (an empty section, or a `TODO`, `TBD` or `FIXME` outside code)
+gets no suggestion: the job posts one file comment that names what is
+missing, edits it while that changes, and deletes it and posts the
+suggestion once the record is filled in. A pull request
 from a fork or from Dependabot gets a read-only token, so the job prints a
 notice, posts nothing and passes; its author accepts from a checkout.
 The `pending` and `suggest` modes skip a draft pull request: each prints a
