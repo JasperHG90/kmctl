@@ -9,7 +9,8 @@
 # notes as .github/release-notes/TAG.md, with the notes as its body. For kmctl,
 # set writes the four apm.yml files, pins the docs' install lines to the tag,
 # moves the starter template's kmctl_ref default in copier.yml to it
-# (ADR 0025) and points the Claude Code hook's install hints at it; for
+# (ADR 0025), points the Claude Code hook's install hints at it and reruns
+# apm install, so this repository's .mcp.json and apm.lock.yaml follow; for
 # kmaudit it writes its two apm.yml files (the package and its claude/
 # sub-package), pins the MCP server its apm.yml declares and the install lines
 # in its README and docs/reference/kmaudit-commands.md. Merging is the
@@ -319,6 +320,13 @@ jobs:
             exit 1
           fi
           uv run scripts/release.py --package "$PACKAGE" set "$VERSION"
+          if [ "$PACKAGE" = kmctl ]; then
+            # This repository installs kmctl's own package from its folder, so
+            # reinstall it: .mcp.json's kmctl server and apm.lock.yaml move to
+            # the new version with the apm.yml files set just wrote. CI=true
+            # makes apm install --frozen, which refuses the bumped manifest.
+            uvx --from apm-cli==0.39.3 apm install --no-frozen
+          fi
           mkdir -p .github/release-notes
           cp "$RUNNER_TEMP/release-notes/$TAG.md" "$NOTES"
           git config user.name "github-actions[bot]"
@@ -328,13 +336,13 @@ jobs:
             git add packages/kmaudit/apm/apm.yml packages/kmaudit/apm/claude/apm.yml packages/kmaudit/README.md docs/reference/kmaudit-commands.md
             WHAT="Sets packages/kmaudit/apm/apm.yml and apm/claude/apm.yml to $VERSION and pins the kmaudit MCP server and the install lines in the README and docs/reference/kmaudit-commands.md (kmaudit[tracing]) to $TAG."
           else
-            git add apm.yml packages/kmctl/apm/apm.yml packages/kmctl/apm/claude/apm.yml packages/kmctl/apm/antigravity/apm.yml packages/kmctl/README.md docs/tutorials/get-started-with-kmctl.md docs/how-to/install-the-plugin-and-the-ci-action.md docs/how-to/install-kmctl-with-apm.md copier.yml packages/kmctl/apm/claude/.apm/hooks/hooks.json
-            WHAT="Sets the four apm.yml files to $VERSION, pins the docs' install lines to $TAG and defaults the starter template's kmctl_ref to $TAG."
+            git add apm.yml packages/kmctl/apm/apm.yml packages/kmctl/apm/claude/apm.yml packages/kmctl/apm/antigravity/apm.yml packages/kmctl/README.md docs/tutorials/get-started-with-kmctl.md docs/how-to/install-the-plugin-and-the-ci-action.md docs/how-to/install-kmctl-with-apm.md copier.yml packages/kmctl/apm/claude/.apm/hooks/hooks.json .mcp.json apm.lock.yaml
+            WHAT="Sets the four apm.yml files to $VERSION, pins the docs' install lines to $TAG, defaults the starter template's kmctl_ref to $TAG and reinstalls kmctl's package here, so .mcp.json and apm.lock.yaml name $TAG."
           fi
           git add "$NOTES"
           git commit -m "release: $TAG" -m "Drafted-From: $DRAFTED"
           if ! git diff --exit-code --stat; then
-            echo "::error::release.py set changed a file this step does not stage. Add it to the git add line."
+            echo "::error::release.py set or apm install changed a file this step does not stage. Add it to the git add line."
             exit 1
           fi
           git push origin "$BRANCH"

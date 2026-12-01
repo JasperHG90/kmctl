@@ -7,6 +7,7 @@ tests read those files and the installed rules; they make no network calls.
 """
 
 import hashlib
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -117,6 +118,17 @@ def test_manifest_lock_pins_commit_and_hashes() -> None:
         assert nested, f"no pinned dependency of {path} in the lock"
         for dep in nested:
             assert dep["resolved_commit"] == pins[dep["repo_url"]], dep
+
+
+def test_mcp_json_runs_the_package_kmctl_server() -> None:
+    """.mcp.json runs the kmctl MCP server kmctl's package declares, at the same tag."""
+    servers = json.loads((ROOT / ".mcp.json").read_text())["mcpServers"]
+    package = _load(ROOT / "packages/kmctl/apm/apm.yml")
+    declared = next(
+        s for s in package["dependencies"]["mcp"] if s.get("name") == "kmctl"
+    )
+
+    assert servers["kmctl"]["args"] == declared["args"]
 
 
 def test_no_aim_files() -> None:

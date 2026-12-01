@@ -477,7 +477,8 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   copies in the root `apm.yml`, `packages/kmctl/apm/claude/apm.yml` and
   `packages/kmctl/apm/antigravity/apm.yml`, the eight install lines in kmctl's README and the docs, the APM how-to's
   pin, and `kmctl_ref`'s default in `copier.yml`; for kmaudit, its `apm.yml` and
-  the install lines in its README and `docs/reference/kmaudit-commands.md`) on `release/TAG` and opens the version pull
+  the install lines in its README and `docs/reference/kmaudit-commands.md`) on `release/TAG`, for kmctl with this repository's
+  `.mcp.json` and `apm.lock.yaml` from an `apm install` rerun after it, and opens the version pull
   request. A notes job, in dry runs too, drafts the package's notes with
   `scripts/release_notes.py`; the version pull request commits them as
   `.github/release-notes/TAG.md` with a `Drafted-From` trailer and carries
