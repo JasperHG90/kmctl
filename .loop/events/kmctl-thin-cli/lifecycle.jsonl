@@ -31,3 +31,4 @@
 {"at": "2026-12-01T00:40:40+00:00", "code": "review-cap", "from": "fixing", "kind": "block", "message": "the review round cap (3) is reached with 1 finding(s) to review again", "notified": false, "schema_version": "1.0"}
 {"at": "2026-12-01T00:40:58+00:00", "by": "delegated:jasperginn@gmail.com/claude-opus-5-5", "edge": "blocked->ready", "grant": "g14", "kind": "override", "reason": "review cap reached with one non-blocking docstring finding (f6), fixed by two reworded docstrings; one more narrow round checks it", "schema_version": "1.0", "step": "ticket-override"}
 {"at": "2026-12-01T00:40:58+00:00", "kind": "unblock", "schema_version": "1.0"}
+{"at": "2026-12-01T00:41:04+00:00", "by": "advance", "from": "ready", "kind": "transition", "schema_version": "1.0", "to": "building"}
