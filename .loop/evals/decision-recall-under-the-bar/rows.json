@@ -9,8 +9,8 @@
     },
     {
       "id": "r2",
-      "behavior": "The CLAUDE.md block's duty 1 and the Decisions section of every okf-bundle rule copy hold the bar sentence word for word followed by 'When you make such a choice, write its draft record in the same change, without being asked.'; the briefing says to write a draft decision when a choice meets the bar; the briefing stays under 500 tokens; the same-bar-sentence test passes; the Antigravity copies are in sync.",
-      "fails_when": "the bar sentence changed, the timing sentence is missing from any surface, the briefing lacks it or passes its budget, or the sync check fails",
+      "behavior": "The CLAUDE.md block's duty 1 and the first line of every okf-bundle rule copy's Decisions section open with 'When a choice meets this bar, write its draft record in the same change, without being asked:' followed by the bar sentence word for word; the block no longer holds 'Write one when you make such a choice'; the briefing says to write a draft decision unasked when a choice meets the bar and stays under 500 tokens; the same-bar-sentence test passes; the Antigravity copies are in sync.",
+      "fails_when": "the bar sentence changed, a surface does not open with the lead sentence, the block repeats the old clause, the briefing lacks it or passes its budget, or the sync check fails",
       "command": "uv run pytest -q packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_init.py packages/kmctl/tests/test_apm_package.py -k 'draft_unasked or token_budget or bar_sentence or decision_bar' && uv run python scripts/sync_antigravity_rules.py --check && uv run kmctl check"
     }
   ]

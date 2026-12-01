@@ -22,8 +22,8 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "4ab0fecc8a7e16416e57fe948e7b2529a6adce56ec2fb68b436fa6088d8123fa",
-    "at": "2026-12-01T08:56:29+00:00"
+    "hash": "5d7d8189fac72054db48ced2b1c1966843883bdafff0fa04cafcf6ea1c8b501f",
+    "at": "2026-12-01T08:59:11+00:00"
   },
   "delegation": null,
   "budget_base": null,
@@ -37,8 +37,8 @@
     },
     {
       "id": "r2",
-      "behavior": "The CLAUDE.md block's duty 1 and the Decisions section of every okf-bundle rule copy hold the bar sentence word for word followed by 'When you make such a choice, write its draft record in the same change, without being asked.'; the briefing says to write a draft decision when a choice meets the bar; the briefing stays under 500 tokens; the same-bar-sentence test passes; the Antigravity copies are in sync.",
-      "fails_when": "the bar sentence changed, the timing sentence is missing from any surface, the briefing lacks it or passes its budget, or the sync check fails",
+      "behavior": "The CLAUDE.md block's duty 1 and the first line of every okf-bundle rule copy's Decisions section open with 'When a choice meets this bar, write its draft record in the same change, without being asked:' followed by the bar sentence word for word; the block no longer holds 'Write one when you make such a choice'; the briefing says to write a draft decision unasked when a choice meets the bar and stays under 500 tokens; the same-bar-sentence test passes; the Antigravity copies are in sync.",
+      "fails_when": "the bar sentence changed, a surface does not open with the lead sentence, the block repeats the old clause, the briefing lacks it or passes its budget, or the sync check fails",
       "command": "uv run pytest -q packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_init.py packages/kmctl/tests/test_apm_package.py -k 'draft_unasked or token_budget or bar_sentence or decision_bar' && uv run python scripts/sync_antigravity_rules.py --check && uv run kmctl check",
       "judgment": false
     }
@@ -67,6 +67,21 @@
         }
       },
       "at": "2026-12-01T08:56:29+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan round 2: the cause is the lead, so duty 1 and the rule lead with the instruction before the unchanged bar sentence",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r2": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-01T08:59:11+00:00"
     }
   ],
   "accepted_risks": [],
@@ -109,5 +124,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:58:58+00:00"
+  "at": "2026-12-01T08:59:11+00:00"
 }
