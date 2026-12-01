@@ -392,13 +392,18 @@ vendor's own API, or your own server.
 | `api_key_env` | with `base_url`, the name of the variable that holds the key; leave it out for an endpoint that takes no key |
 | `timeout` | how long the agent may run; default `30m` |
 | `report_name` | the artifact's name: audit mode uploads it, publish mode downloads it, and previous mode downloads it from the run the last comment links; default `agent-report` |
-| `base`, `head` | on a dispatch, the pull request's base branch and head commit, from the previous job's outputs; on a `pull_request` they come from the event |
+| `base`, `head` | on a dispatch or an `issue_comment`, the pull request's base branch and head commit, from the previous job's outputs; on a `pull_request` they come from the event |
 
 Previous mode, in a job of its own before the audit, takes `pr` (on a
-dispatch, the pull request's number; on a `pull_request` it comes from the
-event), `title` and `report_name`. On a dispatch it looks the pull request up, refuses one
-that is closed, a draft, from a fork, or not at the run's commit, and sets
-the outputs `pr`, `base` and `head`.
+dispatch, the pull request's number; on a `pull_request`, or a comment on
+one, it comes from the event), `title` and `report_name`. It looks the pull
+request up, refuses one that is closed, a draft, from a fork, or whose head
+is not the dispatch's commit or the `pull_request` event's head, and sets
+the outputs `pr`, `base` and `head`. On a `pull_request` event, which
+nobody started by hand, a draft or a fork gets a notice and no outputs and
+the job passes, so gate the audit job on the `head` output. A comment's run
+sits on the default branch, so it compares no head there; check out its
+`head` output instead.
 
 Publish mode takes two more:
 
@@ -420,10 +425,15 @@ Publish mode takes two more:
    name: knowledge audit
 
    # A model rereads each .okf/ and docs/ page whose sources a pull request
-   # changed. Start it on a ready pull request's branch:
+   # changed. It runs when the pull request is marked ready, and again on a
+   # /audit comment. By hand, on the pull request's branch:
    #   gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
    # Findings never fail the check; a refusal does.
    on:
+     pull_request:
+       types: [ready_for_review]
+     issue_comment:
+       types: [created]
      workflow_dispatch:
        inputs:
          pr:
@@ -434,11 +444,52 @@ Publish mode takes two more:
    permissions:
      contents: read
 
+   # One run per pull request at a time; a comment that is not /audit gets a
+   # group of its own, so it never queues behind a real run.
+   concurrency:
+     group: knowledge-audit-${{ (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/audit')) && (inputs.pr || github.event.pull_request.number || github.event.issue.number) || format('comment-{0}', github.event.comment.id) }}
+     cancel-in-progress: false
+
    jobs:
+     # A member's comment on a pull request whose first line, trimmed, is
+     # /audit or starts with "/audit " starts the audit, and gets an eyes
+     # reaction.
+     comment:
+       if: >-
+         github.event_name == 'issue_comment' &&
+         github.event.issue.pull_request &&
+         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+         contains(github.event.comment.body, '/audit')
+       runs-on: ubuntu-latest
+       permissions:
+         pull-requests: write
+       outputs:
+         run: ${{ steps.read.outputs.run }}
+       steps:
+         - id: read
+           env:
+             BODY: ${{ github.event.comment.body }}
+           run: |
+             line="${BODY#"${BODY%%[![:space:]]*}"}"
+             line="${line%%$'\n'*}"
+             line="${line%"${line##*[![:space:]]}"}"
+             case "$line" in
+               /audit | "/audit "*) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+               *) echo "run=false" >> "$GITHUB_OUTPUT" ;;
+             esac
+         - if: steps.read.outputs.run == 'true'
+           continue-on-error: true
+           env:
+             GH_TOKEN: ${{ github.token }}
+             ID: ${{ github.event.comment.id }}
+           run: gh api -X POST "repos/${{ github.repository }}/issues/comments/$ID/reactions" -f content=eyes
+
      # Looks the pull request up, refuses one that is closed, a draft, from
-     # a fork or not at this run's commit, and hands the report of the run
+     # a fork or not at the expected head, and hands the report of the run
      # the audit comment links to the audit job.
      previous:
+       needs: comment
+       if: ${{ !cancelled() && (github.event_name != 'issue_comment' || needs.comment.outputs.run == 'true') }}
        runs-on: ubuntu-latest
        permissions:
          contents: read
@@ -453,22 +504,27 @@ Publish mode takes two more:
            id: kmctl
            with:
              mode: previous
-             pr: ${{ inputs.pr }}
+             pr: ${{ inputs.pr || github.event.pull_request.number || github.event.issue.number }}
 
-     # Never skipped: a skipped job passes a required check.
+     # Runs when previous resolved a head, or failed: a skipped job passes a
+     # required check, so a refusal must fail here. Not named audit, so its
+     # own check run never stands in for the audit status.
      audit:
+       name: reread the pages
        needs: previous
-       if: ${{ !cancelled() }}
+       if: ${{ !cancelled() && (needs.previous.result == 'failure' || needs.previous.outputs.head != '') }}
        runs-on: ubuntu-latest
        steps:
          - name: Stop unless the pull request was resolved
            env:
              RESULT: ${{ needs.previous.result }}
            run: '[ "$RESULT" = success ] || { echo "previous job: $RESULT" >&2; exit 1; }'
-         # No token left in git config for the agent to read; full history to
-         # find where the branch split from the base branch.
+         # The pull request's head: a comment's run sits on the default
+         # branch. No token left in git config for the agent to read; full
+         # history to find where the branch split from the base branch.
          - uses: actions/checkout@v4
            with:
+             ref: ${{ needs.previous.outputs.head }}
              fetch-depth: 0
              persist-credentials: false
          - uses: JasperHG90/kmctl@v0.18.0
@@ -487,7 +543,7 @@ Publish mode takes two more:
      # changed runs with the token.
      publish:
        needs: [previous, audit]
-       if: ${{ !cancelled() && needs.previous.result == 'success' }}
+       if: ${{ !cancelled() && needs.previous.outputs.head != '' }}
        runs-on: ubuntu-latest
        permissions:
          contents: read
@@ -512,9 +568,13 @@ yes to `pr_audit`
 `timeout-minutes` on the step is a second limit after `timeout`, so a stuck
 run cannot hold the runner for GitHub's six-hour default.
 
-**Run it once the pull request is ready.** The workflow runs on
-`workflow_dispatch` only. Start it on the pull request's branch, so it
-audits the pull request's head commit:
+**It runs when the pull request is ready.** Marking a pull request ready
+for review starts the audit on its head commit. To run it again, after a
+push or to retry, comment `/audit` on the pull request, on the comment's
+first line; the comment gets an eyes reaction when the run starts. Runs on
+one pull request go one at a time. Only an owner, member or collaborator
+can start it this way. As a fallback, start it by hand on the pull
+request's branch:
 
 ```
 gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
@@ -522,9 +582,15 @@ gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER
 
 or pick the branch and enter the number in the Actions tab.
 
-**Make it required.** GitHub does not count a dispatched run's own check for
-a pull request, so the audit reports a **commit status** named `audit`
-instead, which it does count. Add a second workflow,
+A comment's run uses the workflow and secrets of your default branch, so
+the audit job checks out the pull request's head, and the previous job
+refuses a fork's pull request. The action runs its own `agent.py`, from
+the pinned release, and only reads the pull request's files, so no code
+from the pull request runs with the key.
+
+**Make it required.** GitHub does not count a dispatched or commented run's
+own check for a pull request, so the audit reports a **commit status** named
+`audit` instead, which it does count. Add a second workflow,
 `.github/workflows/knowledge-audit-pending.yml`, that marks it pending on
 each push; its **Details** link opens the workflow's Run workflow button:
 
@@ -547,7 +613,7 @@ jobs:
         run: >-
           gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}"
           -f state=pending -f context=audit
-          -f description="Run the knowledge audit on this branch"
+          -f description="Comment /audit to run the knowledge audit"
           -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/workflows/knowledge-audit.yml"
 ```
 
@@ -555,16 +621,18 @@ The publish job in the example above has `statuses: write` and passes
 `head` and `audit_result`, so publish sets `audit` to success when the
 audit ran and failure when it did not. Then, in your branch rules, mark
 `audit` a required check. A push after a run sets it pending again, so the
-pull request waits for another run. A draft pull request gets no pending
+pull request waits for a `/audit` comment. A draft pull request gets no pending
 status until it is marked ready for review. (The action's `mode: pending`
 does the same as the workflow above.)
 
 The previous job refuses a pull request that is closed, a draft, from a
-fork, or whose head is not the run's commit (a run on the wrong branch, or
-before the latest push). The audit job then fails, publish does not run,
-and the `audit` status stays pending, so the pull request stays blocked. A
-fork's pull request cannot be dispatched and gets no pending status, so a
-required `audit` blocks it. Publish runs only once the pull request was
+fork, or whose head is not the expected one (a dispatch on the wrong
+branch, or a run that started before the latest push). The audit job then
+fails, publish does not run, and the `audit` status stays pending, so the
+pull request stays blocked. Marking a draft or a fork's pull request
+ready is not a refusal: the previous job leaves a notice, and the audit
+skips without a red check. A fork's pull request gets no pending status,
+so a required `audit` blocks it. Publish runs only once the pull request was
 resolved, and posts nothing when the audit failed.
 
 **Each run starts from the last.** The `mode: previous` job, which needs
@@ -645,14 +713,14 @@ than the model reports unless you set it, so a long conversation is cut
 without warning. A GitHub-hosted runner cannot reach Ollama on your own
 machine; use a self-hosted runner or a URL the runner can reach.
 
-Audit mode runs on a `workflow_dispatch` that passes the `base` input, as
-the example does, or on a `pull_request` from the same repository, for a
-workflow that keeps that trigger. Never use `pull_request_target`: it runs
+Audit mode runs on a `workflow_dispatch` or an `issue_comment` that passes
+the `base` input, as the example does, or on a `pull_request` from the same
+repository. Never use `pull_request_target`: it runs
 with your secrets for a fork's pull request too. On any other event,
 `schedule` included, the action stops with:
 
 ```
-kmctl audit: refused for event 'pull_request_target'; audit mode runs on a pull_request from the same repository or a workflow_dispatch.
+kmctl audit: refused for event 'pull_request_target'; audit mode runs on a pull_request from the same repository, a workflow_dispatch or an issue_comment.
 ```
 
 Keep `persist-credentials: false` on the checkout, and do not set `GH_TOKEN`
@@ -812,11 +880,12 @@ ref to the new tag, as in step 6.
 
 For the action, open a pull request: the `knowledge` job runs and its summary
 shows the `kmctl check` report. For the audit, open a
-pull request that changes a file a page names in its `sources`: the pending
-workflow marks its `audit` status pending. Start the audit with
-`gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER`, or the
-status's Details link; when it finishes, `audit` turns green and, when it has
-a finding, a comment appears on the pull request.
+pull request that changes a file a page names in its `sources`, and mark
+it ready for review: the pending workflow marks its `audit` status pending
+and the audit starts. Comment `/audit` to run it again; the Actions form,
+through the status's Details link, is the fallback. When it finishes,
+`audit` turns green and, when it has a finding, a comment appears on the
+pull request.
 
 All options of these commands are in [Commands](../reference/commands.md).
 Why kmctl has one hook and the audit only reports is in

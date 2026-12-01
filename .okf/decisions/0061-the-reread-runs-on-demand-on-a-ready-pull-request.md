@@ -93,3 +93,7 @@ The Decision says a push after a run leaves the new commit without the
 check. With the `audit` commit status, the pending workflow marks the new
 head pending on each push, with its Details link to run the audit, so the
 pull request waits for another run with a pending check, not a missing one.
+
+## Corrections
+
+- 2026-12-01: the on-demand trigger of the audit is superseded by [ADR 0076](0076-the-knowledge-audit-runs-when-a-pull-request-is-marked-ready-and-audit-reruns-it.md).
