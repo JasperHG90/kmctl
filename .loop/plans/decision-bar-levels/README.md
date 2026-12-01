@@ -38,6 +38,15 @@ feature is not a decision by itself, and neither is a detail inside a
 choice already recorded: \"we use prek\" needs a record; \"we add a pytest
 hook to prek\" does not."
 
+Every live surface that states or paraphrases the old exemption changes
+with it, not only the pinned sentence: the decision-gaps judging
+reference's "not a decision" answer (which exempts "a choice that code or a
+lint the change adds already enforces"), step 3 of the how-to ("Ask whether
+code or a lint already enforces it", plus a step on the level of a choice),
+step 6 of the decision-log-review skill (which checks records against the
+old bar), the init-block line in `docs/reference/commands.md`, and ADR
+0071's `description` (which `kmctl check --fix` copies into the index).
+
 It goes in the okf-bundle rule (both package copies and
 `.claude/rules/okf-bundle.md`, Antigravity regenerated), the CLAUDE.md
 block (`packages/kmctl/src/kmctl/scaffold.py`), the decision-gaps skill
@@ -78,8 +87,8 @@ first, ADR 0071 states the new bar, and the gates pass.
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `packages/kmctl/src/kmctl/scaffold.py`, `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md`, `.claude/rules/okf-bundle.md`, `packages/kmctl/apm/.apm/skills/decision-gaps/SKILL.md`, `packages/kmctl/apm/.apm/skills/decision-gaps/references/judging.md`, `docs/how-to/decide-whether-a-choice-needs-a-decision-record.md`, `packages/kmctl/tests/helpers.py`, `packages/kmctl/tests/test_apm_package.py`, `packages/kmctl/tests/test_init.py`, `packages/kmctl/tests/test_decision_gaps_skill.py`, `.okf/decisions/0071-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md`
-- checked by: the same-bar-sentence test finds the new sentence in the rule copies, the block, the judge and the how-to; a grep finds the old clause on no live surface; the lead sentence still opens duty 1 and the Decisions section; ADR 0071 states the new bar
+- touches: `packages/kmctl/src/kmctl/scaffold.py`, `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md`, `.claude/rules/okf-bundle.md`, `packages/kmctl/apm/.apm/skills/decision-gaps/SKILL.md`, `packages/kmctl/apm/.apm/skills/decision-gaps/references/judging.md`, `docs/how-to/decide-whether-a-choice-needs-a-decision-record.md`, `packages/kmctl/tests/helpers.py`, `packages/kmctl/tests/test_apm_package.py`, `packages/kmctl/tests/test_init.py`, `packages/kmctl/tests/test_decision_gaps_skill.py`, `.okf/decisions/0071-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md`, `.okf/decisions/index.md`, `packages/kmctl/apm/.apm/skills/decision-log-review/SKILL.md`, `docs/reference/commands.md`
+- checked by: the same-bar-sentence test finds the new sentence in the rule copies, the block, the judge and the how-to; a test (named no_old_bar_exemption) that joins lines finds 'code or lint' and 'code or a lint' on no live surface; the lead sentence still opens duty 1 and the Decisions section; ADR 0071 states the new bar
 - seen by: operator
 
 ## Could invalidate this plan
