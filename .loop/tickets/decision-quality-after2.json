@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/decision-quality-after2",
   "branch": "loop/decision-quality-after2",
-  "stamps": [],
+  "stamps": [
+    "cf76656c20410475fbd46e4e80c090973a38ec28fb16c96ca994b786b8f895e0"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
     "hash": "25bc56403827b0a7dace37b0e6a3a5257a336c6bc5549e3b9c7d28c6d1eb11ad",
@@ -136,5 +138,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:55:43+00:00"
+  "at": "2026-12-01T10:22:39+00:00"
 }
