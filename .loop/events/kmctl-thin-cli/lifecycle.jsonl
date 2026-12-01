@@ -36,3 +36,4 @@
 {"at": "2026-12-01T00:45:44+00:00", "binds": "86476bca13bebc8ec29111d50fb8082f1d4cd457f8c95dbbd00fd98057232667", "kind": "round-start", "n": 4, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "604d3ad6b95fac22e8bd49cd828c5851f44f2615"}
 {"at": "2026-12-01T00:52:17+00:00", "dispatched_at": "2026-12-01T00:45:44+00:00", "kind": "round-close", "n": 4, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-12-01T00:51:57+00:00"}}
 {"at": "2026-12-01T00:52:25+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "bae9d0389caf61a7489bfa24df6a4d88a95d1cc3"}
+{"at": "2026-12-01T00:56:55+00:00", "branch": "loop/kmctl-thin-cli", "kind": "land", "schema_version": "1.0", "sha": "9601b47ef19bb7a91d909520871b6b4250f1d40b"}
