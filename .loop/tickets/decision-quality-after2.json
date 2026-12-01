@@ -22,8 +22,8 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "93214e2b735f0fcdb1a9bba7807214f12506bfd93bcf352b326e7403756cc168",
-    "at": "2026-12-01T08:59:13+00:00"
+    "hash": "25bc56403827b0a7dace37b0e6a3a5257a336c6bc5549e3b9c7d28c6d1eb11ad",
+    "at": "2026-12-01T09:00:41+00:00"
   },
   "delegation": null,
   "budget_base": null,
@@ -31,7 +31,7 @@
     {
       "id": "r1",
       "behavior": "Arm after2 ran at a commit that holds the lead sentence: results/after2/ holds context.md.txt, records.jsonl, matches.jsonl, scores.json and arm.json; its samples equal the baseline's; its context holds 'without being asked' and differs from the after arm's.",
-      "fails_when": "a file is missing, the samples differ, the context lacks the timing sentence, or it equals the after arm's context",
+      "fails_when": "a file is missing, the samples differ, the context lacks the lead sentence, or it equals the after arm's context",
       "command": "for f in context.md.txt records.jsonl matches.jsonl scores.json arm.json; do test -s .okf/prototypes/decision-quality/results/after2/$f || exit 1; done && grep -q 'without being asked' .okf/prototypes/decision-quality/results/after2/context.md.txt && ! cmp -s .okf/prototypes/decision-quality/results/after2/context.md.txt .okf/prototypes/decision-quality/results/after/context.md.txt && python3 -c \"import json; a=json.load(open('.okf/prototypes/decision-quality/results/after2/arm.json')); b=json.load(open('.okf/prototypes/decision-quality/results/baseline/arm.json')); assert a['samples']==b['samples']\"",
       "judgment": false
     },
@@ -68,6 +68,20 @@
         }
       },
       "at": "2026-12-01T08:59:13+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "wording: r1 fails_when names the lead sentence, as its command checks",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-01T09:00:41+00:00"
     }
   ],
   "accepted_risks": [],
@@ -110,5 +124,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:00:40+00:00"
+  "at": "2026-12-01T09:00:41+00:00"
 }

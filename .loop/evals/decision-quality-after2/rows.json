@@ -4,7 +4,7 @@
     {
       "id": "r1",
       "behavior": "Arm after2 ran at a commit that holds the lead sentence: results/after2/ holds context.md.txt, records.jsonl, matches.jsonl, scores.json and arm.json; its samples equal the baseline's; its context holds 'without being asked' and differs from the after arm's.",
-      "fails_when": "a file is missing, the samples differ, the context lacks the timing sentence, or it equals the after arm's context",
+      "fails_when": "a file is missing, the samples differ, the context lacks the lead sentence, or it equals the after arm's context",
       "command": "for f in context.md.txt records.jsonl matches.jsonl scores.json arm.json; do test -s .okf/prototypes/decision-quality/results/after2/$f || exit 1; done && grep -q 'without being asked' .okf/prototypes/decision-quality/results/after2/context.md.txt && ! cmp -s .okf/prototypes/decision-quality/results/after2/context.md.txt .okf/prototypes/decision-quality/results/after/context.md.txt && python3 -c \"import json; a=json.load(open('.okf/prototypes/decision-quality/results/after2/arm.json')); b=json.load(open('.okf/prototypes/decision-quality/results/baseline/arm.json')); assert a['samples']==b['samples']\""
     },
     {
