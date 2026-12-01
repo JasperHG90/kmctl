@@ -12,8 +12,11 @@ from conftest import okf_validate
 from typer.testing import CliRunner, Result
 
 from kmctl import app
+from kmctl.concepts import new_concept
 from kmctl.kinds import SUMMARY_SECTIONS
+from kmctl.kinds import schema as kind_schema
 from kmctl.okf import field, front_matter
+from kmctl.review_due import review_due
 from kmctl.scaffold import BLOCK, SUMMARY_LINE, SUMMARY_PROMPTS
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -68,18 +71,12 @@ def _init(root: Path, git: bool = True) -> Path:
 
 
 def _new(root: Path, kind: str, title: str) -> str:
-    """Add a concept with kmctl new; returns its id."""
-    result = _invoke(
-        "new", kind, title, "--description", "One.", "--path", str(root), "--json"
-    )
-    assert result.exit_code == 0, result.output
-    return json.loads(result.stdout)["id"]
+    """Add a concept with the new tool's writer; returns its id."""
+    return new_concept(root, kind, title, "One.").id
 
 
-def _due(root: Path) -> dict[str, list[str]]:
-    result = _invoke("review", "due", "--path", str(root), "--json")
-    assert result.exit_code == 0, result.output
-    return {d["id"]: d["reasons"] for d in json.loads(result.stdout)["due"]}
+def _due(root: Path, base: str | None = None) -> dict[str, list[str]]:
+    return {d.id: d.reasons for d in review_due(root, base=base).due}
 
 
 def _append(root: Path, rel: str, text: str) -> None:
@@ -136,10 +133,7 @@ def test_init_writes_the_summary_sections(tmp_path: Path) -> None:
 
 
 def test_init_summary_kind_has_a_schema_with_its_sections(tmp_path: Path) -> None:
-    result = _invoke("schema", "summary")
-
-    assert result.exit_code == 0, result.output
-    schema = json.loads(result.stdout)
+    schema = kind_schema("summary")
     assert schema["properties"]["type"]["const"] == "summary"
     assert set(schema["properties"]) == {
         "type",
@@ -153,16 +147,27 @@ def test_init_summary_kind_has_a_schema_with_its_sections(tmp_path: Path) -> Non
     assert set(schema["properties"]["checked"]["properties"]) == {"at", "against"}
 
 
-def test_init_summary_is_not_a_kmctl_new_kind(tmp_path: Path) -> None:
+def test_init_summary_is_not_a_new_tool_kind(tmp_path: Path) -> None:
+    import asyncio
+
+    from fixtures.tools import tool
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    from kmctl.mcp_server import server
+
     _init(tmp_path, git=False)
 
-    result = _invoke(
-        "new", "summary", "Another", "--description", "One.", "--path", str(tmp_path)
-    )
-    help_text = _invoke("new", "--help").stdout
+    with pytest.raises(ToolError):
+        tool(
+            "new",
+            kind="summary",
+            title="Another",
+            description="One.",
+            path=str(tmp_path),
+        )
+    [new] = [t for t in asyncio.run(server.list_tools()) if t.name == "new"]
 
-    assert result.exit_code != 0
-    assert "summary" not in help_text.lower()
+    assert "summary" not in new.input_schema["properties"]["kind"]["enum"]
     assert not list((tmp_path / ".okf").glob("**/another*"))
 
 
@@ -392,11 +397,7 @@ def test_base_never_lists_the_summary_for_the_branch_concepts(tmp_path: Path) ->
     _commit(root, "no concept")
 
     def listed() -> dict[str, list[str]]:
-        result = _invoke(
-            "review", "due", "--path", str(root), "--base", "main", "--json"
-        )
-        assert result.exit_code == 0, result.output
-        return {d["id"]: d["reasons"] for d in json.loads(result.stdout)["due"]}
+        return _due(root, "main")
 
     assert "summary" not in listed()
     _new(root, "decision", "Use a cache")

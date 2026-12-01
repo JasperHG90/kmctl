@@ -343,7 +343,8 @@ def test_prompt_names_draft_and_no_kmctl_verify_or_summary_ack() -> None:
     """The summary is best-effort (ADR 0069), so no fix ends with an ack."""
     text = agent.PROMPT.read_text()
 
-    assert "kmctl new decision --draft" in text
+    assert "the `new` tool of kmctl's MCP server, with `draft` set" in text
+    assert "kmctl new" not in text
     assert "kmctl verify" not in text
     assert "summary ack" not in text
 
@@ -2196,8 +2197,10 @@ def _kmctl(repo: Path, *words: str) -> None:
 
 
 def _draft(repo: Path, title: str, decision: str = "") -> Path:
-    """Write draft decision ``title`` with kmctl, its Decision section ``decision``; return its path."""
-    _kmctl(repo, "new", "decision", title, "--description", f"{title}.", "--draft")
+    """Write draft decision ``title`` with kmctl's library, its Decision section ``decision``; return its path."""
+    from kmctl.concepts import new_concept
+
+    new_concept(repo, "decision", title, f"{title}.", draft=True)
     [path] = sorted((repo / ".okf" / "decisions").glob("0*.md"))[-1:]
     if decision:
         path.write_text(
@@ -2404,7 +2407,7 @@ def test_suggest_skips_a_fork_or_a_bot_with_a_notice(
 
     out = capsys.readouterr().out
     assert out.startswith("::notice::") and said in out
-    assert "kmctl decision accept" in out
+    assert "kmctl accept N" in out
     assert json.loads(store.read_text()) == []
 
 
@@ -2412,7 +2415,9 @@ def test_suggest_comments_on_the_file_when_an_added_draft_s_lines_are_outside_th
     pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A base draft renamed under a new slug is added by file, but its diff shows no lines: a file comment names the CLI."""
-    _kmctl(pr_repo, "mv", "decisions/0002-use-a-queue", "decisions/0002-use-a-bus")
+    from kmctl.mv import mv
+
+    mv(pr_repo, "decisions/0002-use-a-queue", "decisions/0002-use-a-bus")
     head = _commit_all(pr_repo, "rename")
     store = _review_gh(tmp_path, monkeypatch)
 
@@ -2422,7 +2427,7 @@ def test_suggest_comments_on_the_file_when_an_added_draft_s_lines_are_outside_th
     [comment] = json.loads(store.read_text())
     assert comment["subject_type"] == "file"
     assert comment["path"] == ".okf/decisions/0002-use-a-bus.md"
-    assert "kmctl decision accept 2" in comment["body"]
+    assert "kmctl accept 2" in comment["body"]
     assert "```suggestion" not in comment["body"]
 
 

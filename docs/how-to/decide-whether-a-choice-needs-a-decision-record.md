@@ -37,16 +37,13 @@ to a draft your agent wrote.
    someone breaks the choice, stop: the check holds it. A rule that is
    procedure belongs in a skill, and a code-level rule (such as "use arrow
    functions") in a lint.
-4. Otherwise write the record in the change that acts on the choice:
-
-   ```sh
-   kmctl new decision 'Use a queue for jobs' --description 'One sentence.' --draft
-   ```
-
-   Then fill its Context, Decision (with the alternative you rejected) and
+4. Otherwise ask your agent to write the record in the change that acts on
+   the choice. It calls the `new` tool of kmctl's MCP server with kind
+   `decision`, a title such as `Use a queue for jobs`, a one-sentence
+   description and `draft` set. Then it fills its Context, Decision (with the alternative you rejected) and
    Consequences in the short shape
-   [Decision records](../reference/decision-records.md) gives, and accept it
-   with `kmctl decision accept` once its author says yes.
+   [Decision records](../reference/decision-records.md) gives. Accept it
+   with `kmctl accept N` once you agree, or say yes in the agent's dialog.
 
 When an accepted record goes stale later, leave its text as written:
 
@@ -54,8 +51,9 @@ When an accepted record goes stale later, leave its text as written:
   `## Corrections`, `- YYYY-MM-DD: <fact>.`, one line per stale fact,
   naming the fact and its new value. The section is the record's last; add
   it if the record has none.
-- When the decision itself changed, write a superseding record with
-  `kmctl new decision`, then run `kmctl decision supersede OLD --by NEW`.
+- When the decision itself changed, have the agent write a superseding
+  record with the `new` tool, then call the `supersede` tool with the old
+  number, the new one and the reason.
 
 ## Check it worked
 

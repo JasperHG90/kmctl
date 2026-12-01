@@ -2,11 +2,15 @@ import json
 import os
 import re
 import subprocess
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
-from conftest import HAND_LOG, okf_validate, plain
+from conftest import HAND_LOG, okf_validate
+from fixtures.tools import tool
+from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
 from kmctl import app
@@ -38,23 +42,39 @@ def _repo(root: Path) -> Path:
     return root
 
 
-def _new(root: Path, kind: str, title: str, *extra: str) -> Result:
-    return _invoke(
-        "new",
-        kind,
-        title,
-        "--description",
-        f"About {title}.",
-        "--path",
-        str(root),
-        *extra,
-    )
+@dataclass
+class _Made:
+    """What one call of kmctl's new tool gave: its JSON, or the refusal."""
+
+    data: dict[str, Any] | None
+    error: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.data is not None
 
 
-def _path(root: Path, kind: str, title: str, *extra: str) -> Path:
-    result = _new(root, kind, title, "--json", *extra)
-    assert result.exit_code == 0, result.output
-    return root / json.loads(result.stdout)["path"]
+def _new(root: Path, kind: str, title: str, **arguments: Any) -> _Made:
+    """Call kmctl's new tool for ``kind`` with the description ``About TITLE.``."""
+    try:
+        data = tool(
+            "new",
+            kind=kind,
+            title=title,
+            description=arguments.pop("description", f"About {title}."),
+            path=str(root),
+            **arguments,
+        )
+    except ToolError as error:
+        return _Made(None, str(error))
+    return _Made(data)
+
+
+def _path(root: Path, kind: str, title: str, **arguments: Any) -> Path:
+    made = _new(root, kind, title, **arguments)
+    assert made.ok, made.error
+    assert made.data is not None
+    return root / made.data["path"]
 
 
 def test_new_creates_each_kind(tmp_path: Path) -> None:
@@ -122,7 +142,7 @@ def test_new_indexes_and_validates(tmp_path: Path) -> None:
     _repo(tmp_path)
 
     for kind in SKELETONS:
-        assert _new(tmp_path, kind, f"One {kind}").exit_code == 0
+        assert _new(tmp_path, kind, f"One {kind}").ok
 
     assert (
         "(0002-one-decision.md)" in (tmp_path / ".okf/decisions/index.md").read_text()
@@ -151,14 +171,16 @@ def test_new_concept_no_log_write(tmp_path: Path, kind: str) -> None:
     assert log.read_bytes() == HAND_LOG
 
 
-def test_new_refuses_existing(tmp_path: Path) -> None:
+def test_new_refuses_existing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without a session key, a second handoff with the same title is refused."""
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     _repo(tmp_path)
     _new(tmp_path, "handoff", "Same title")
     before = {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")}
 
     result = _new(tmp_path, "handoff", "Same title")
 
-    assert result.exit_code != 0
+    assert not result.ok
     assert {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")} == before
 
 
@@ -167,7 +189,7 @@ def test_new_title_with_brackets_stays_listed(tmp_path: Path) -> None:
 
     result = _new(tmp_path, "practice", "Use [WIP] flags")
 
-    assert result.exit_code == 0, result.output
+    assert result.ok, result.error
     index = (tmp_path / ".okf/practices/index.md").read_text()
     assert "- [Use (WIP) flags](use-wip-flags.md)" in index
     assert _invoke("check", "--path", str(tmp_path)).exit_code == 0
@@ -184,27 +206,19 @@ def test_new_title_with_accents_keeps_its_letters(tmp_path: Path) -> None:
 def test_new_description_newline_stays_on_one_line(tmp_path: Path) -> None:
     _repo(tmp_path)
 
-    _invoke(
-        "new",
-        "practice",
-        "Two lines",
-        "--description",
-        "First.\nSecond.",
-        "--path",
-        str(tmp_path),
-    )
+    _new(tmp_path, "practice", "Two lines", description="First.\nSecond.")
 
     index = (tmp_path / ".okf/practices/index.md").read_text()
     assert "- [Two lines](two-lines.md): First. Second.\n" in index
 
 
-# Draft decisions: --draft
+# Draft decisions: draft=true
 
 
 def test_new_decision_draft_writes_status_draft(tmp_path: Path) -> None:
     _repo(tmp_path)
 
-    draft = _path(tmp_path, "decision", "Use a queue", "--draft")
+    draft = _path(tmp_path, "decision", "Use a queue", draft=True)
     accepted = _path(tmp_path, "decision", "Use a cache")
 
     assert front_matter(draft)["status"] == "draft"
@@ -220,17 +234,15 @@ def test_new_draft_refused_for_other_kinds(tmp_path: Path, kind: str) -> None:
     _repo(tmp_path)
     before = {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")}
 
-    result = _new(tmp_path, kind, "Refused", "--draft")
+    result = _new(tmp_path, kind, "Refused", draft=True)
 
-    assert result.exit_code == 1
-    assert result.stdout == ""
-    assert result.stderr == (
-        f"kmctl new {kind}: refused: --draft is for decisions only; leave it out\n"
+    assert result.error == (
+        "Error executing tool new: refused: draft is for decisions only; leave it out"
     )
     assert {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")} == before
 
 
-# Freshness: --stale-after and --source
+# Freshness: stale_after and sources
 
 
 NOW = datetime(2026, 1, 31, 12, 30, tzinfo=UTC)
@@ -244,7 +256,7 @@ def test_new_stale_after_for_every_kind(tmp_path: Path) -> None:
     _repo(tmp_path)
 
     for kind in SKELETONS:
-        path = _path(tmp_path, kind, f"Timed {kind}", "--stale-after", "30d")
+        path = _path(tmp_path, kind, f"Timed {kind}", stale_after="30d")
         written = as_datetime(front_matter(path)["generated"]["at"])
 
         assert written is not None
@@ -308,10 +320,10 @@ def test_new_stale_after_refused(tmp_path: Path) -> None:
 
     for value in ("2020-01-01", today, "0d", "soon", "30x", "-3d", "2027-13-01", ""):
         for kind in ("decision", "handoff"):
-            result = _new(tmp_path, kind, "Refused", "--stale-after", value)
+            result = _new(tmp_path, kind, "Refused", stale_after=value)
 
-            assert result.exit_code == 1, (value, result.output)
-            assert f"--stale-after {value!r}" in result.stderr, value
+            assert not result.ok, value
+            assert f"stale_after {value!r}" in result.error, value
     assert {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")} == before
 
 
@@ -325,14 +337,7 @@ def test_new_source_written_in_order(tmp_path: Path) -> None:
         tmp_path,
         "practice",
         "Sourced",
-        "--source",
-        "src/b.py",
-        "--source",
-        "notes.txt",
-        "--source",
-        "/manifesto",
-        "--source",
-        "src/a.py",
+        sources=["src/b.py", "notes.txt", "/manifesto", "src/a.py"],
     )
 
     assert front_matter(path)["sources"] == [
@@ -342,7 +347,7 @@ def test_new_source_written_in_order(tmp_path: Path) -> None:
         {"resource": "src/a.py"},
     ]
     for kind in ("decision", "proposal", "prototype"):
-        other = _path(tmp_path, kind, f"Sourced {kind}", "--source", "src/a.py")
+        other = _path(tmp_path, kind, f"Sourced {kind}", sources=["src/a.py"])
         assert front_matter(other)["sources"] == [{"resource": "src/a.py"}], kind
 
 
@@ -350,9 +355,9 @@ def test_new_source_accepts_untracked_file_without_git(tmp_path: Path) -> None:
     _repo(tmp_path)
     (tmp_path / "new.py").write_text("x\n")
 
-    result = _new(tmp_path, "decision", "Untracked", "--source", "new.py")
+    result = _new(tmp_path, "decision", "Untracked", sources=["new.py"])
 
-    assert result.exit_code == 0, result.output
+    assert result.ok, result.error
 
 
 def test_new_source_refused(tmp_path: Path) -> None:
@@ -363,16 +368,14 @@ def test_new_source_refused(tmp_path: Path) -> None:
     before = {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")}
 
     for value in ("src/missing.py", "../outside.py", " "):
-        result = _new(
-            tmp_path, "decision", "Refused", "--source", "src/a.py", "--source", value
-        )
+        result = _new(tmp_path, "decision", "Refused", sources=["src/a.py", value])
 
-        assert result.exit_code == 1, (value, result.output)
-        assert f"--source {value!r}" in result.stderr, value
-    handoff = _new(tmp_path, "handoff", "Refused", "--source", "src/a.py")
+        assert not result.ok, value
+        assert f"source {value!r}" in result.error, value
+    handoff = _new(tmp_path, "handoff", "Refused", sources=["src/a.py"])
 
-    assert handoff.exit_code == 1
-    assert "--source" in handoff.stderr and "handoff" in handoff.stderr
+    assert not handoff.ok
+    assert "handoff" in handoff.error
     assert {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")} == before
 
 
@@ -393,7 +396,7 @@ def test_new_source_changed_makes_concept_due(tmp_path: Path) -> None:
     _repo(tmp_path)
     (tmp_path / "src").mkdir()
     (tmp_path / "src/app.py").write_text("x = 1\n")
-    path = _path(tmp_path, "decision", "Use app", "--source", "src/app.py")
+    path = _path(tmp_path, "decision", "Use app", sources=["src/app.py"])
     text = path.read_text()
     path.write_text(
         text.replace(
@@ -405,9 +408,7 @@ def test_new_source_changed_makes_concept_due(tmp_path: Path) -> None:
     _git(tmp_path, "commit", "-q", "-m", "c")
 
     def reasons() -> list[str]:
-        data = json.loads(
-            _invoke("review", "due", "--path", str(tmp_path), "--json").stdout
-        )
+        data = tool("review_due", path=str(tmp_path))
         rel = path.relative_to(tmp_path).as_posix()
         return [r for d in data["due"] if d["path"] == rel for r in d["reasons"]]
 
@@ -424,9 +425,9 @@ def test_new_freshness_valid(tmp_path: Path) -> None:
     (tmp_path / "src/app.py").write_text("x\n")
 
     for kind in SKELETONS:
-        extra = ("--source", "src/app.py") if kind != "handoff" else ()
-        result = _new(tmp_path, kind, f"Fresh {kind}", "--stale-after", "6m", *extra)
-        assert result.exit_code == 0, result.output
+        extra = {"sources": ["src/app.py"]} if kind != "handoff" else {}
+        result = _new(tmp_path, kind, f"Fresh {kind}", stale_after="6m", **extra)
+        assert result.ok, result.error
 
     written: set[str] = set()
     for page in (tmp_path / ".okf").rglob("*.md"):
@@ -441,17 +442,20 @@ def test_new_freshness_valid(tmp_path: Path) -> None:
 
 
 def test_new_freshness_documented() -> None:
-    result = CliRunner().invoke(
-        app, ["new", "decision", "--help"], env={"COLUMNS": "200"}, terminal_width=200
-    )
-    reference = (Path(__file__).parents[3] / "docs/reference/commands.md").read_text()
-    help_text = plain(result.stdout)
+    """The new tool's stale_after and sources, and their forms, are in its schema and the MCP tools reference."""
+    import asyncio
 
-    for option in ("--stale-after", "--source"):
-        assert option in help_text, option
-        assert f"`{option} " in reference, option
+    from kmctl.mcp_server import server
+
+    [new] = [t for t in asyncio.run(server.list_tools()) if t.name == "new"]
+    props = new.input_schema["properties"]
+    reference = (Path(__file__).parents[3] / "docs/reference/mcp-tools.md").read_text()
+
+    for option in ("stale_after", "sources"):
+        assert props[option]["description"], option
+        assert f"`{option}`" in reference, option
     for form in ("30d", "12w", "6m", "1y", "2027-01-15"):
-        assert form in help_text, form
+        assert form in props["stale_after"]["description"], form
         assert form in reference, form
 
 
@@ -461,7 +465,7 @@ def test_stale_after_refused_odd_counts(tmp_path: Path) -> None:
     for value in ("9" * 5000 + "d", "\u0663d", "1234567d"):
         with pytest.raises(ConceptError) as err:
             stale_after_time(value, NOW)
-        assert "--stale-after" in str(err.value), value
+        assert "stale_after" in str(err.value), value
 
 
 # The short shape a new decision is written in -------------------------------

@@ -23,7 +23,7 @@ FOLDERS: dict[str, str] = {
     "explanation": "explanation",
 }
 
-#: How far ahead ``kmctl new doc`` sets a page's stale_after.
+#: How far ahead the ``new`` tool (kind doc) sets a page's stale_after.
 STALE_AFTER = "3m"
 
 

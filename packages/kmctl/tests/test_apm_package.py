@@ -6,7 +6,7 @@ skills and the audit agent sit under its .apm/, the rules and hooks under
 its claude/ and antigravity/. The tests without a marker read files
 only. The ``integration`` test serves this tree from a local git server and,
 in a scratch consumer, adds kmctl's entry to apm.yml, runs the real APM
-0.33.0 (which fetches okf-skills from GitHub) and kmctl plugin patch.
+0.33.0 (which fetches okf-skills from GitHub) and kmctl update.
 HOME, CLAUDE_CONFIG_DIR and XDG_DATA_HOME point at scratch folders, and the
 claude CLI is left off PATH, so nothing reaches the real Claude Code config.
 """
@@ -103,7 +103,9 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: accepted records keep their text; okf-bundle: ADR 0072, list the drafts a
 #: pull request adds with --base, and accept one by Commit suggestion;
 #: okf-bundle: ADR 0073, records are short and plain, held to length caps, and
-#: a stale fact gets a dated line under one Corrections section).
+#: a stale fact gets a dated line under one Corrections section;
+#: docs-layout and okf-bundle: ADR 0075, the bookkeeping verbs are MCP
+#: tools and a person accepts with kmctl accept).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -111,7 +113,7 @@ OLD_RULES = {
     ),
     "docs-layout": (
         ["docs/**", ".okf/**", "README.md"],
-        "1d4922d5e0fce252899148e3a13a65984f5348a833edd5d589f3d6bd8f8ef7dc",
+        "a2a215902a5ce1ea5a022b26e32b3e9ad17ac00506bc9943a6a1dadf60667d5b",
     ),
     "manifesto-invariants": (
         [".okf/manifesto.md", "tests/**", "test/**"],
@@ -119,7 +121,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "8e0fb555bdba7cca5250ede76c32a8f727192e5a0f6ee7cd71ab768df3b965cf",
+        "db1920a45a3f397825f5ae6ef2bf40eef529e6f2cb71975b8e1b9b0ac720f77b",
     ),
 }
 
@@ -427,7 +429,7 @@ def test_wheel_reports_the_set_version_and_carries_the_skills(tmp_path: Path) ->
         or any(n.endswith(a) for a in KMAUDIT_AGENTS)
         or "kmaudit-" in n
     ]
-    # The rules, which kmctl plugin patch writes for OpenCode (ADR 0024).
+    # The rules travel in the wheel beside the skills and the agent.
     rules = sorted(INSTRUCTIONS.glob("*.md"))
     assert len(rules) == 4
     for path in rules:
@@ -507,7 +509,10 @@ def test_docs_decision_matches_the_decision_schema() -> None:
     assert errors == []
     sections = list(_sections(DECISION.read_text()))
     assert sections[:3] == skeleton("decision")
-    assert all(re.fullmatch(r"Correction, \d{4}-\d{2}-\d{2}", s) for s in sections[3:])
+    assert all(
+        re.fullmatch(r"Correction, \d{4}-\d{2}-\d{2}", s) or s == "Corrections"
+        for s in sections[3:]
+    )
     assert front_matter(DECISION)["status"] == "stable"
 
 
@@ -575,11 +580,12 @@ def test_docs_changed_records_name_what_changed(record: str, words: str) -> None
 
 
 def test_docs_manifesto_parts_name_the_apm_route() -> None:
-    """The manifesto's Parts describe the APM package APM installs and kmctl plugin patch completes."""
+    """The manifesto's Parts describe the APM package APM installs, then kmctl update."""
     sections = _sections(MANIFESTO.read_text())
     parts = _flat(sections["Parts"])
 
-    assert "apm install --target" in parts and "kmctl plugin patch" in parts
+    assert "apm install --target" in parts and "kmctl update" in parts
+    assert "plugin patch" not in parts
     assert "APM" in parts and "ADR 0014" in parts
     assert "tests/test_plugin.py" in sections["Invariants"]
 
@@ -615,21 +621,25 @@ def test_docs_overview_names_the_package_and_the_hook_writer() -> None:
 
 
 def test_docs_commands_reference_names_the_install_options() -> None:
-    """The commands reference documents every kmctl plugin patch option and kmctl doctor."""
+    """The commands reference documents kmctl update after apm install, and kmctl doctor."""
     text = _flat(COMMANDS.read_text())
 
-    for option in ("--undo", "--json", "--scope"):
-        assert option in text, option
+    for words in ("### `kmctl update`", "apm install", "--json", "--scope"):
+        assert words in COMMANDS.read_text() or words in text, words
     assert "kmctl doctor" in text
+    assert "plugin patch" not in text and "--undo" not in text
 
 
 def test_docs_install_how_to_uses_the_harness_option() -> None:
-    """The install how-to installs with apm install --target claude, then kmctl plugin patch, and links the APM page."""
+    """The install how-to installs with apm install --target claude, then kmctl update, and links the APM page."""
     text = INSTALL_HOW_TO.read_text()
     commands = "\n".join(FENCE.findall(text))
 
     assert "apm install --target claude" in commands
-    assert "kmctl plugin patch" in commands
+    assert "kmctl update" in commands
+    assert commands.index("apm install --target claude") < commands.index(
+        "kmctl update"
+    )
     assert "(install-kmctl-with-apm.md" in text
 
 
@@ -640,8 +650,7 @@ def test_docs_apm_page_says_what_a_hand_added_entry_gets() -> None:
 
     assert "`bundle`" in text
     assert "SessionStart" in text
-    assert "kmctl plugin patch" in text
-    assert "- JasperHG90/Knowledge-management/apm#v" in commands
+    assert "kmctl update" in text and "plugin patch" not in text
     assert "scaccogatto/okf-skills" not in commands
     assert "--trust-transitive-mcp" not in commands
     cli = commands.index("uv tool install git+https://github.com/JasperHG90/kmctl")
@@ -649,7 +658,7 @@ def test_docs_apm_page_says_what_a_hand_added_entry_gets() -> None:
 
 
 def test_docs_release_set_moves_the_page_cli_pin(tmp_path: Path) -> None:
-    """``scripts/release.py set`` points the page's CLI line at the new tag; the old-install example keeps its own."""
+    """``scripts/release.py set`` points the page's CLI line at the new tag."""
     for rel in (*APM_FILES, APM_DOC, *DOC_FILES, COPIER, HOOKS):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, tmp_path / rel)
@@ -658,7 +667,6 @@ def test_docs_release_set_moves_the_page_cli_pin(tmp_path: Path) -> None:
 
     text = (tmp_path / APM_DOC).read_text()
     assert "JasperHG90/kmctl@v9.8.7#subdirectory=packages/kmctl\n" in text
-    assert "JasperHG90/Knowledge-management/apm#v0.3.0" in text
 
 
 # r9: a real consumer ----------------------------------------------------------
@@ -682,7 +690,7 @@ def _same_tree(want: Path, got: Path) -> None:
 def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
     consumer: Path, served: str, tmp_path: Path
 ) -> None:
-    """apm install of kmctl's entry for claude, then kmctl plugin patch, against the served tree installs everything once."""
+    """apm install of kmctl's entry for claude, then kmctl update, against the served tree installs everything once."""
     before = {rel: (REAL_CLAUDE / rel).exists() for rel in WATCHED}
 
     apm_install(consumer, served, "claude")
@@ -727,7 +735,6 @@ def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
         "hook",
         "okf-mcp",
         "kmctl-mcp",
-        "old-plugin",
     ):
         assert checks[f"claude.{cid}"].ok, checks[f"claude.{cid}"]
     after = {rel: (REAL_CLAUDE / rel).exists() for rel in WATCHED}
@@ -790,9 +797,9 @@ def test_package_ships_one_hook_beside_the_mcp_server() -> None:
         [start] = group["hooks"]
         assert "kmctl briefing" in start["command"], harness
         assert "kmctl mcp" not in json.dumps(hooks), harness
-    # Antigravity's Stop entry runs okf's check, not kmctl.
+    # Neither harness gets a Stop hook from kmctl (ADR 0075).
     assert set(_hooks("claude")["hooks"]) == {"SessionStart"}
-    assert set(_hooks("antigravity")["hooks"]) == {"SessionStart", "Stop"}
+    assert set(_hooks("antigravity")["hooks"]) == {"SessionStart"}
 
 
 def test_split_package_shared_part_has_no_rules_and_claude_rules_keep_their_globs() -> (
@@ -827,10 +834,8 @@ def test_split_package_hooks_ship_kmctls_commands() -> None:
     assert start == plugin.hook_entry()
     assert ag == antigravity.package_hooks("antigravity")
     [[ag_start]] = [g["hooks"] for g in ag["hooks"]["SessionStart"]]
-    [[ag_stop]] = [g["hooks"] for g in ag["hooks"]["Stop"]]
     assert ag_start["command"] == antigravity.HOOK_COMMAND
-    assert ag_stop["command"] == antigravity.STOP_COMMAND
-    assert "cd .. " in antigravity.STOP_COMMAND
+    assert "Stop" not in ag["hooks"]
 
 
 # apm-hands-back r2: the Antigravity rules are generated ---------------------------
@@ -972,16 +977,12 @@ def test_package_ships_no_post_tool_use_hook(harness: str) -> None:
 
 
 def _new_decision_text(tmp_path: Path) -> str:
-    """The text of a decision kmctl new decision writes into a fresh bundle."""
-    runner = CliRunner()
-    assert runner.invoke(app, ["init", "--path", str(tmp_path)]).exit_code == 0
-    made = runner.invoke(
-        app,
-        ["new", "decision", "Use a queue", "--description", "Why.", "--json"]
-        + ["--path", str(tmp_path)],
-    )
-    assert made.exit_code == 0, made.output
-    return (tmp_path / json.loads(made.stdout)["path"]).read_text()
+    """The text of a decision the new tool's writer puts into a fresh bundle."""
+    from kmctl.concepts import new_concept
+
+    assert CliRunner().invoke(app, ["init", "--path", str(tmp_path)]).exit_code == 0
+    made = new_concept(tmp_path, "decision", "Use a queue", "Why.")
+    return (tmp_path / made.path).read_text()
 
 
 def test_plain_language_rule_in_every_okf_bundle_copy_and_the_template(
@@ -1060,7 +1061,7 @@ def test_okf_bundle_routing_names_the_read_and_write_tools(path: Path) -> None:
         assert f"`{tool}`" in flat, (path, tool)
     assert "okf's MCP tools" in flat and "kmctl's MCP tools" in flat
     assert "call kmctl's `accept` tool" in flat
-    assert "Never run `kmctl decision accept` for them" in flat
+    assert "Never run `kmctl accept` for them" in flat
     assert "commit suggestion" in flat.lower()
 
 

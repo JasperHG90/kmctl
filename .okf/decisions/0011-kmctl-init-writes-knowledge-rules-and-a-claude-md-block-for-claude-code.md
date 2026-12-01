@@ -254,3 +254,7 @@ kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-not
 ## Correction, 2026-11-30
 
 The init block's duty and init's last line no longer say to record each choice; they state the bar in [ADR 0071](0071-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md).
+
+## Corrections
+
+- 2026-11-30: the verbs the CLAUDE.md block names is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

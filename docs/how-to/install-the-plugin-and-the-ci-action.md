@@ -1,5 +1,5 @@
 ---
-description: "Add kmctl's skills, rules and session hook for Claude Code or Antigravity with APM and kmctl plugin patch, and the GitHub Action, with the opt-in audit."
+description: "Add kmctl's skills, rules, session hook and MCP server for Claude Code or Antigravity with APM and kmctl update, and the GitHub Action, with the opt-in audit."
 verified:
   - by: human:jasper
     at: 2026-11-27T20:44:03Z
@@ -19,15 +19,15 @@ request. A last, optional step turns on the LLM audit of each pull request.
 
 How the commands below were run:
 
-- `kmctl doctor` was run with kmctl 0.3.0 in a scratch repository with
-  `CLAUDE_CONFIG_DIR`, `HOME` and `XDG_DATA_HOME` pointed at scratch
-  folders, so no real Claude Code config was touched, after installing
-  kmctl's package from a local git server that held this repository's files
-  at the tag `v0.3.0`. The output is what it printed there. `claude` and
-  `agy` were stand-ins that do nothing, since doctor only looks them up on
-  PATH; the folder paths in doctor's `dep.` and `antigravity.trust` lines
-  are left out below. The `kmctl plugin patch` output is the text kmctl
-  prints for the same install, with the same stand-ins.
+- `kmctl doctor` and `kmctl update` were run with kmctl 0.18.0 in a scratch
+  repository with `CLAUDE_CONFIG_DIR`, `HOME` and `XDG_DATA_HOME` pointed
+  at scratch folders, so no real Claude Code config was touched, on the
+  install `packages/kmctl/tests/test_doctor.py` builds: the files APM 0.33.0
+  writes for kmctl's package, with fewer skill files than a real install,
+  so the path counts are smaller. `uv`, `claude`, `git` and `agy` were
+  stand-ins, since doctor only looks them up on PATH and runs APM's
+  `--version`; the folder paths in doctor's `dep.` and `antigravity.trust`
+  lines are left out below.
 - The workflow files are quoted from this repository's `action.yml` and its
   shipped workflows, `.github/workflows/ci.yml` (its `knowledge` job) and
   `.github/workflows/knowledge-audit.yml`. Those steps run only on GitHub, so
@@ -81,28 +81,33 @@ v0.12.2 and older, write `path: apm`.
 In an existing `apm.yml`, add only the entry under `dependencies.apm`. If
 it limits which packages may run hooks and MCP servers (an `executables:`
 block, or the older `allowExecutables:`), `apm approve --pending` lists
-kmctl's package; approve it with `apm approve`. Run `kmctl plugin patch` before
-adding the entry and it refuses, naming the exact entry for your kmctl.
+kmctl's package; approve it with `apm approve`.
 
 Then, from the repository root, install the package with APM and run
-`kmctl plugin patch`, which adds what APM cannot install yet:
+`kmctl update`:
 
 ```
 uvx --from apm-cli==0.33.0 apm install --target claude
-kmctl plugin patch
+kmctl update
 ```
 
-`kmctl plugin patch` prints:
+`kmctl update` refreshes the kmctl block in `CLAUDE.md` to name
+`.claude/rules/`, and prints:
 
 ```
-patched kmctl's package v0.3.0 for claude (project scope)
-Next: start a new Claude Code session, then kmctl doctor
+updated CLAUDE.md (kmctl block)
+kept    docs/README.md (already there)
+kept    .okf/index.md (already there)
+kept    .okf/manifesto.md (already there)
+kept    .okf/summary.md (already there)
+kept    .gitattributes (already there)
+Next: start a new agent session, then kmctl doctor
 ```
 
 APM writes kmctl's eight skills and okf's four to `.claude/skills/`, the
 audit agent to `.claude/agents/`, the four knowledge rules to
 `.claude/rules/`, the SessionStart hook into `.claude/settings.json`, and
-okf's MCP server, `bundle`, into `.mcp.json`. Commit `apm.yml` and
+okf's MCP server, `bundle`, and kmctl's, `kmctl`, into `.mcp.json`. Commit `apm.yml` and
 `apm.lock.yaml`; APM adds its download folder, `apm_modules/`, to
 `.gitignore`.
 
@@ -111,16 +116,11 @@ To install for every repository instead, put the entry in
 
 ```
 uvx --from apm-cli==0.33.0 apm install -g --target claude
-kmctl plugin patch --scope user
 ```
 
-Running `kmctl plugin patch` again changes nothing. If the repository still
-has the old claude plugin `kmctl@kmctl`, or the hook an older kmctl wrote
-itself, patch removes them and prints a `note:` line for each, so APM's
-copies are the only ones.
-
-If `apm.yml` still names kmctl the way kmctl 0.3.0 and older did, patch
-refuses and names the `apm uninstall` to run first; see
+Running `kmctl update` again changes nothing. In a repository an older
+kmctl patched, it also removes `.agents/plugins/kmctl/` and the files it
+wrote for a harness kmctl no longer supports; see
 [Install kmctl with APM](install-kmctl-with-apm.md#older-installs).
 
 #### For Antigravity
@@ -129,29 +129,26 @@ From the repository root:
 
 ```
 uvx --from apm-cli==0.33.0 apm install --target antigravity
-kmctl plugin patch
+kmctl update
 ```
 
-`kmctl plugin patch` prints:
+`kmctl update` prints its file lines as above, then:
 
 ```
-note: wrote .agents/plugins/kmctl/ (the agents, which APM does not install for Antigravity yet); Antigravity loads it once you trust this folder
-note: took APM's okf Stop handler out of .agents/hooks.json, where it cannot run; kmctl's package runs okf's check instead
-patched kmctl's package v0.3.0 for antigravity (project scope)
-Next: open this folder in Antigravity, trust it and start a new session, then kmctl doctor
+removed .agents/hooks.json (APM's okf Stop handler)
+Next: start a new agent session, then kmctl doctor
 ```
 
 APM writes kmctl's eight skills and okf's four to `.agents/skills/`, the
-four knowledge rules to `.agents/rules/`, okf's MCP server, `bundle`, to
-`.agents/mcp_config.json`, and two hooks to `.agents/hooks.json`: one
-SessionStart hook that runs `kmctl briefing --format antigravity`, and one
-Stop hook that runs okf's bundle check (it keeps the agent working only when
-`.okf/index.md` sets `upkeep: enforced`). `kmctl plugin patch` then writes
-the folder `.agents/plugins/kmctl/`, which it owns and replaces on every
-run, with the audit agent and okf's two agents in Antigravity's format, and
-takes out of `.agents/hooks.json` a broken copy of okf's Stop check that APM
-also writes. APM writes that copy again on every `apm install`, so run
-`kmctl plugin patch` after each one. Because of that, `apm audit --ci`
+four knowledge rules to `.agents/rules/`, okf's MCP server, `bundle`, and
+kmctl's, `kmctl`, to `.agents/mcp_config.json`, and kmctl's SessionStart
+hook, which runs `kmctl briefing --format antigravity`, to
+`.agents/hooks.json`. kmctl writes no agents for Antigravity and ships no
+Stop hook, so the audit skill does its review step itself there. APM also
+writes okf's own Stop handler into `.agents/hooks.json` with a path agy
+cannot run, so it would fail at the end of every turn; `kmctl update`
+takes it out. APM writes it again on every `apm install`, so run
+`kmctl update` after each one. Because of that, `apm audit --ci`
 reports `.agents/hooks.json` as drift; step 4 says what to run in CI
 instead. okf's MCP server runs with `uv run`, so
 it needs `uv` on PATH wherever Antigravity runs. Antigravity installs per
@@ -161,7 +158,7 @@ For both harnesses at once:
 
 ```
 uvx --from apm-cli==0.33.0 apm install --target claude,antigravity
-kmctl plugin patch
+kmctl update
 ```
 
 Antigravity loads a repository's `.agents/` only once you trust the
@@ -232,8 +229,8 @@ On a pull request that is ready for review, it runs
 `kmctl check --no-drafts --base origin/<base branch>`, so a draft decision
 the pull request adds fails the job. A draft already on the base branch never
 fails it, even when the pull request edits that draft, for example when
-`kmctl mv` rewrites a link inside it (ADR 0072). Accept or drop those drafts
-with `kmctl decision accept` once, from a checkout. A draft pull request and a
+kmctl's `mv` tool rewrites a link inside it (ADR 0072). Accept or drop those
+drafts with `kmctl accept` once, from a checkout. A draft pull request and a
 push to `main` pass with drafts. The `ready_for_review` type in
 `on.pull_request` makes GitHub run the job again when you mark a pull request
 ready; without it, the drafts are only checked on the next push. Set the
@@ -247,7 +244,7 @@ Decision sentence, links the whole record at the pull request's head, and
 holds a suggested change that accepts it as the pull request's author. The
 author clicks **Commit suggestion**, which makes a commit under their own
 name and runs CI again. The commit writes the same bytes as
-`kmctl decision accept`, because both come from the same kmctl function.
+`kmctl accept`, because both come from the same kmctl function.
 
 ```yaml
   suggest:
@@ -273,7 +270,7 @@ changes the lines it suggests, GitHub marks it outdated and the next run
 posts a new one. GitHub lets a suggestion change only lines in the pull
 request's diff. When the diff does not show a draft's status line, as for a
 draft renamed without other changes, the job posts a comment on the file
-instead, naming the `kmctl decision accept` command to run. A pull request
+instead, naming the `kmctl accept` command to run. A pull request
 from a fork or from Dependabot gets a read-only token, so the job prints a
 notice, posts nothing and passes; its author accepts from a checkout.
 
@@ -309,21 +306,16 @@ add a job that runs APM's audit, the one that fits your harnesses:
   passes on a clean install.
 - **Antigravity:** run `uvx --from apm-cli==0.33.0 apm audit --ci --no-drift`
   and the install check below. The audit's `drift` check always reports
-  `.agents/hooks.json`, because `kmctl plugin patch` takes okf's broken
-  Stop handler out of it after every install (ADR 0018). `--no-drift`
+  `.agents/hooks.json`, because `kmctl update` takes okf's broken
+  Stop handler out of it after every install (ADR 0075). `--no-drift`
   skips that check, and the install check catches the drift it would
   have caught.
-- **OpenCode:** run the install check alone. `apm audit --ci` fails even
-  with `--no-drift`: both `drift` and `content-integrity` report the three
-  agents in `.opencode/agents/` that `kmctl plugin patch` rewrites into
-  OpenCode's format, and no option skips `content-integrity`.
-
-The install check runs a frozen install and `kmctl plugin patch` on the
+The install check runs a frozen install and `kmctl update` on the
 fresh checkout, then fails if git sees any change:
 
 ```
 uvx --from apm-cli==0.33.0 apm install --frozen
-kmctl plugin patch
+kmctl update
 test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }
 ```
 
@@ -701,15 +693,15 @@ its `vX.Y.Z` tag. To move to a newer one:
    kmctl's `apm.yml` entry to the same tag (moving from v0.12.2 or older to
    a later release, also change `path: apm` to `path: packages/kmctl/apm`),
    then run the `apm install` line
-   you installed with and `kmctl plugin patch` again, for example:
+   you installed with and `kmctl update` again, for example:
 
    ```
    uvx --from apm-cli==0.33.0 apm install --target claude
-   kmctl plugin patch
+   kmctl update
    ```
 
    For a user-scope install, change `~/.apm/apm.yml` and run
-   `apm install -g` and `kmctl plugin patch --scope user`.
+   `apm install -g`.
    `kmctl doctor` then reports `claude.lock` (and `antigravity.lock`) as
    `ok` at the new version.
 
@@ -721,18 +713,12 @@ its `vX.Y.Z` tag. To move to a newer one:
 From the repository root:
 
 ```
-kmctl plugin patch --undo
 uvx --from apm-cli==0.33.0 apm uninstall github.com/JasperHG90/kmctl/packages/kmctl/apm
 ```
 
-`kmctl plugin patch --undo` deletes what patch wrote:
-`.agents/plugins/kmctl/` (it prints `note: deleted .agents/plugins/kmctl/`)
-and, for OpenCode, the agents it rewrote, `.opencode/rules/`, the
-`instructions` entry in `opencode.json` and `.opencode/plugins/kmctl.js`.
-Run it first: `apm uninstall` stops on an agent patch rewrote.
 `apm uninstall` takes kmctl's entry out of `apm.yml` and removes the
-package for every harness: the skills, agent, rules, hooks and okf's MCP
-server. The name is the host, owner and repository of the entry's `git:`
+package for every harness: the skills, agent, rules, hooks and both MCP
+servers. The name is the host, owner and repository of the entry's `git:`
 URL, then its `path`: `packages/kmctl/apm`, or `apm` for a release at
 v0.12.2 or older.
 
@@ -755,52 +741,52 @@ kmctl doctor
 
 It checks the tools kmctl needs, the `kmctl init` files and, for each
 harness installed, the APM lock, every file the lock lists, the hook,
-okf's skills and MCP server, and for Antigravity the
-`.agents/plugins/kmctl/` folder and the folder's trust. It writes nothing
+okf's skills and MCP server, kmctl's MCP server, and for Antigravity APM's
+okf Stop handler and the folder's trust. It writes nothing
 and uses no network. After both installs and trusting the folder in
 Antigravity, it printed, and exited 0:
 
 ```
-ok   kmctl.version: kmctl 0.3.0
+ok   kmctl.version: kmctl 0.18.0
 ok   dep.uv: …/bin/uv
-ok   dep.git: /usr/bin/git
-ok   dep.apm: APM runs from uv's cache: Agent Package Manager (APM) CLI version 0.33.0
+ok   dep.git: …/bin/git
+ok   dep.apm: APM runs from uv's cache: 0.33.0
 ok   dep.claude: …/bin/claude
 ok   dep.agy: …/bin/agy
 ok   init.okf: .okf/index.md exists
 ok   init.docs: docs/README.md exists
 ok   kmctl.harness: installed for claude, antigravity
-ok   claude.lock: apm.lock.yaml has kmctl's package at v0.3.0
-ok   claude.files: 33 kmctl paths match apm.lock.yaml
-ok   claude.okf-skills: 21 okf-skills paths match apm.lock.yaml
+ok   claude.lock: apm.lock.yaml has kmctl's package at v0.18.0
+ok   claude.files: 18 kmctl paths match apm.lock.yaml
+ok   claude.okf-skills: 2 okf-skills paths match apm.lock.yaml
 ok   claude.hook: .claude/settings.json holds the SessionStart hook kmctl's package ships
 ok   claude.okf-mcp: .mcp.json declares okf's MCP server bundle
-ok   claude.old-plugin: no settings file enables kmctl@kmctl or okf@scaccogatto
-ok   antigravity.lock: apm.lock.yaml has kmctl's package at v0.3.0
-ok   antigravity.files: 32 kmctl paths match apm.lock.yaml
-ok   antigravity.okf-skills: 19 okf-skills paths match apm.lock.yaml
-ok   antigravity.plugin: .agents/plugins/kmctl/ holds what this kmctl writes
-ok   antigravity.hook: .agents/hooks.json holds kmctl's SessionStart hook and okf's Stop check
+ok   claude.kmctl-mcp: .mcp.json runs kmctl mcp at v0.18.0
+ok   antigravity.lock: apm.lock.yaml has kmctl's package at v0.18.0
+ok   antigravity.files: 17 kmctl paths match apm.lock.yaml
+ok   antigravity.okf-skills: 2 okf-skills paths match apm.lock.yaml
+ok   antigravity.hook: .agents/hooks.json holds kmctl's SessionStart hook
 ok   antigravity.apm-hooks: .agents/hooks.json runs no okf Stop check
 ok   antigravity.okf-mcp: .agents/mcp_config.json declares okf's MCP server bundle
+ok   antigravity.kmctl-mcp: .agents/mcp_config.json runs kmctl mcp at v0.18.0
 ok   antigravity.trust: …/repo is in trustedWorkspaces of ~/.gemini/antigravity-cli/settings.json
 ```
 
 Before the install, the same command printed, and exited 1:
 
 ```
-ok   kmctl.version: kmctl 0.3.0
+ok   kmctl.version: kmctl 0.18.0
 ok   dep.uv: …/bin/uv
-ok   dep.git: /usr/bin/git
-ok   dep.apm: APM runs from uv's cache: Agent Package Manager (APM) CLI version 0.33.0
+ok   dep.git: …/bin/git
+ok   dep.apm: APM runs from uv's cache: 0.33.0
 fail init.okf: .okf/index.md is missing; run kmctl init
 fail init.docs: docs/README.md is missing; run kmctl init
-fail kmctl.harness: no kmctl harness in this repository; run apm install --target claude (kmctl's package must be in apm.yml), then kmctl plugin patch
+fail kmctl.harness: no kmctl harness in this repository; run apm install --target claude (kmctl's package must be in apm.yml), then kmctl update
 ```
 
 Each `fail` line names what is wrong and, after the `;`, the command that
 fixes it. With one skill file deleted, it printed
-`fail claude.files: .claude/skills/audit/SKILL.md is missing; run apm install --target claude (kmctl's package must be in apm.yml), then kmctl plugin patch`.
+`fail claude.files: .claude/skills/audit/SKILL.md is missing; run apm install --target claude (kmctl's package must be in apm.yml), then kmctl update`.
 A `warn` line has the same shape but fails nothing, so doctor still exits 0.
 It is for what doctor cannot judge from here. Without `agy` on PATH, for
 example, it prints

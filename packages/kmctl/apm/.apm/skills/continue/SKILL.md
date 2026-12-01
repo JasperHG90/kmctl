@@ -11,11 +11,8 @@ It reads only; it changes nothing until the user says what to do.
 
 ## 1. List the live handoffs
 
-```
-kmctl handoffs --json
-```
-
-It prints the live handoffs newest first, each with `id`, `path`, `title`,
+Call the `handoffs` tool of kmctl's MCP server with the repository's path.
+It returns the live handoffs newest first, each with `id`, `path`, `title`,
 `description` and `date`. Expired ones are left out. If `$ARGUMENTS` names a
 topic, keep the ones whose title or description match it, and fall back to
 the full list when none do. If the list is empty, say there are no live

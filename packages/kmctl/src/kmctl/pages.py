@@ -1,4 +1,4 @@
-"""The files kmctl review due treats as pages: the concepts in .okf/ and the pages in docs/."""
+"""The files the review_due tool treats as pages: the concepts in .okf/ and the pages in docs/."""
 
 from pathlib import Path
 

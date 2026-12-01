@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The agent ran kmctl decision candidates without --since
+The agent called the candidates tool of kmctl's MCP server without since

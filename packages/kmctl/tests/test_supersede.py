@@ -1,14 +1,21 @@
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
+import pytest
 from conftest import HAND_LOG, okf_validate
+from fixtures.tools import tool
+from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
 from kmctl import app
-from kmctl.concepts import ConceptError
+from kmctl.concepts import ConceptError, new_concept
 from kmctl.okf import front_matter
-from kmctl.supersede import CLI_REASON, supersede
+from kmctl.scaffold import scaffold
+from kmctl.supersede import supersede
+
+REASON = "the new record replaces it"
 
 OLD = ".okf/decisions/0002-use-a-queue.md"
 NEW = ".okf/decisions/0003-use-a-stream.md"
@@ -20,12 +27,9 @@ def _invoke(*args: str) -> Result:
 
 def _repo(root: Path) -> Path:
     """A bundle with init's decision 0001 and two more; 0002 carries a hand-added decision_status."""
-    assert _invoke("init", "--path", str(root)).exit_code == 0
+    scaffold(root)
     for title in ("Use a queue", "Use a stream"):
-        result = _invoke(
-            "new", "decision", title, "--description", f"{title}.", "--path", str(root)
-        )
-        assert result.exit_code == 0, result.output
+        new_concept(root, "decision", title, f"{title}.")
     old = root / OLD
     old.write_text(
         old.read_text().replace(
@@ -35,8 +39,9 @@ def _repo(root: Path) -> Path:
     return root
 
 
-def _supersede(root: Path, old: str = "0002", new: str = "0003") -> Result:
-    return _invoke("decision", "supersede", old, "--by", new, "--path", str(root))
+def _supersede(root: Path, old: str = "0002", new: str = "0003") -> dict[str, Any]:
+    """The JSON kmctl's supersede tool returns, with REASON."""
+    return tool("supersede", old=old, new=new, reason=REASON, path=str(root))
 
 
 def test_supersede_marks_old_record(tmp_path: Path) -> None:
@@ -47,7 +52,10 @@ def test_supersede_marks_old_record(tmp_path: Path) -> None:
     result = _supersede(root)
     after = (root / OLD).read_text()
 
-    assert result.exit_code == 0, result.output
+    assert result == {
+        "old": "decisions/0002-use-a-queue",
+        "new": "decisions/0003-use-a-stream",
+    }
     assert front_matter(root / OLD)["status"] == "deprecated"
     assert front_matter(root / OLD)["decision_status"] == "Accepted"
     assert after.split("\n---\n", 1)[1].startswith(body_before)
@@ -60,16 +68,14 @@ def test_supersede_links_both_ways(tmp_path: Path) -> None:
 
     old = (root / OLD).read_text()
     assert old.endswith(
-        f"\n## Corrections\n\n- {date.today().isoformat()}: superseded by "
+        f"\n## Corrections\n\n- {datetime.now(UTC).date().isoformat()}: superseded by "
         "[ADR 0003](0003-use-a-stream.md).\n"
     )
     assert "## Correction," not in old
     assert (
         (root / NEW)
         .read_text()
-        .endswith(
-            f"\n## Supersedes\n\n- [ADR 0002](0002-use-a-queue.md): {CLI_REASON}.\n"
-        )
+        .endswith(f"\n## Supersedes\n\n- [ADR 0002](0002-use-a-queue.md): {REASON}.\n")
     )
 
 
@@ -120,9 +126,8 @@ def test_supersede_refusals(tmp_path: Path) -> None:
         ("\u00b2", "0003"),
     ]
     for old, new in cases:
-        result = _supersede(root, old, new)
-        assert result.exit_code == 1, (old, new, result.output)
-        assert "refused:" in result.stderr, (old, new)
+        with pytest.raises(ToolError, match="refused:"):
+            _supersede(root, old, new)
 
     assert {p: p.read_text() for p in (root / ".okf").rglob("*.md")} == snapshot
 
@@ -134,7 +139,7 @@ def test_supersede_then_fix_superseded_marker_unchanged(tmp_path: Path) -> None:
     index.write_text(
         index.read_text().replace("Use a stream.", "Use a stream. (amended: hand note)")
     )
-    assert _supersede(root).exit_code == 0
+    _supersede(root)
     written = index.read_text()
 
     result = _invoke("check", "--fix", "--path", str(root))
@@ -183,18 +188,7 @@ def test_supersedes_section_takes_a_second_bullet_before_corrections(
 ) -> None:
     """A second supersede adds its bullet to the same section, which stays before ## Corrections."""
     root = _repo(tmp_path)
-    assert (
-        _invoke(
-            "new",
-            "decision",
-            "Use a log",
-            "--description",
-            "Use a log.",
-            "--path",
-            str(root),
-        ).exit_code
-        == 0
-    )
+    new_concept(root, "decision", "Use a log", "Use a log.")
     new = root / NEW
     new.write_text(new.read_text() + "\n## Corrections\n\n- 2026-11-29: a fact.\n")
 
@@ -294,18 +288,7 @@ def test_supersedes_section_part_keeps_a_stable_record_stable(tmp_path: Path) ->
 def test_supersedes_section_part_accepts_a_deprecated_record(tmp_path: Path) -> None:
     """ADR 0072's case: a part of a record another one already deprecated; its status and marker stay."""
     root = _repo(tmp_path)
-    assert (
-        _invoke(
-            "new",
-            "decision",
-            "Use a log",
-            "--description",
-            "Use a log.",
-            "--path",
-            str(root),
-        ).exit_code
-        == 0
-    )
+    new_concept(root, "decision", "Use a log", "Use a log.")
     supersede(root, "2", "3", "a stream keeps order", now=NOW)
     before = (root / OLD).read_text()
 

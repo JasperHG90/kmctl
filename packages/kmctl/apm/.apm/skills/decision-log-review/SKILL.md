@@ -9,7 +9,7 @@ A decision record says what was chosen, why, and what was rejected. An
 accepted record's existing text is never rewritten: a stale fact gets a
 dated line under `## Corrections`, one line per stale fact, and
 a decision that no longer holds gets a superseding record
-(`kmctl decision supersede`).
+(written with kmctl's `new` tool, then linked with its `supersede` tool).
 
 For each record:
 

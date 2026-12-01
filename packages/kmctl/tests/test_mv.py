@@ -1,14 +1,21 @@
-import json
+"""kmctl's mv tool, and the mv library function it calls."""
+
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import HAND_LOG, okf_validate
+from fixtures.tools import tool
+from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
 from kmctl import app
+from kmctl.concepts import new_concept
+from kmctl.docs import new_doc
 from kmctl.mv import mv
 from kmctl.okf import front_matter
+from kmctl.scaffold import scaffold
 
 OLD_ID = "decisions/0003-use-a-stream"
 NEW_ID = "decisions/0004-use-a-stream"
@@ -23,16 +30,10 @@ def _invoke(*args: str) -> Result:
 
 def _repo(root: Path) -> Path:
     """A bundle with decisions 0001-0003, links to 0003 from .okf/ and docs/, and a mention outside them."""
-    assert _invoke("init", "--path", str(root)).exit_code == 0
+    scaffold(root)
     for title in ("Use a queue", "Use a stream"):
-        result = _invoke(
-            "new", "decision", title, "--description", f"{title}.", "--path", str(root)
-        )
-        assert result.exit_code == 0, result.output
-    assert (
-        _invoke("new", "doc", "how-to", "Pick a queue", "--path", str(root)).exit_code
-        == 0
-    )
+        new_concept(root, "decision", title, f"{title}.")
+    new_doc(root, "how-to", "Pick a queue")
     queue = root / ".okf/decisions/0002-use-a-queue.md"
     queue.write_text(
         queue.read_text() + "\nSee [ADR 0003](0003-use-a-stream.md#context), and "
@@ -57,16 +58,16 @@ def _repo(root: Path) -> Path:
     return root
 
 
-def _mv(root: Path, old: str = OLD_ID, new: str = NEW_ID, *flags: str) -> Result:
-    return _invoke("mv", old, new, "--path", str(root), *flags)
+def _mv(root: Path, old: str = OLD_ID, new: str = NEW_ID) -> dict[str, Any]:
+    """The JSON kmctl's mv tool returns for moving ``old`` to ``new``."""
+    return tool("mv", old=old, new=new, path=str(root))
 
 
 def test_mv_renumbers_a_decision(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
-    result = _mv(root)
+    _mv(root)
 
-    assert result.exit_code == 0, result.output
     assert not (root / OLD).exists()
     assert front_matter(root / NEW)["title"] == "ADR 0004: Use a stream"
     assert "\n# ADR 0004: Use a stream\n" in (root / NEW).read_text()
@@ -101,10 +102,10 @@ def test_mv_leaves_links_in_code_alone_and_lists_them(tmp_path: Path) -> None:
     queue.write_text(queue.read_text() + "\n" + code)
     first = queue.read_text().splitlines().index(code.splitlines()[0]) + 1
 
-    result = _mv(root, OLD_ID, NEW_ID, "--json")
+    result = _mv(root, OLD_ID, NEW_ID)
 
     assert queue.read_text().endswith(code)
-    mentions = json.loads(result.stdout)["mentions"]
+    mentions = result["mentions"]
     assert {
         "file": ".okf/decisions/0002-use-a-queue.md",
         "line": first,
@@ -154,10 +155,9 @@ def test_mv_passes_the_checks(tmp_path: Path) -> None:
 def test_mv_reports_what_it_did_as_json(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
-    result = _mv(root, OLD_ID, NEW_ID, "--json")
+    result = _mv(root, OLD_ID, NEW_ID)
 
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout) == {
+    assert result == {
         "old": OLD_ID,
         "new": NEW_ID,
         "path": NEW,
@@ -178,39 +178,13 @@ def test_mv_reports_what_it_did_as_json(tmp_path: Path) -> None:
     }
 
 
-def test_mv_prints_the_mentions_and_the_next_step(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
-
-    result = _mv(root)
-
-    lines = result.stdout.splitlines()
-    assert lines[0] == f"moved {OLD_ID} to {NEW_ID} ({NEW})"
-    assert (
-        "not rewritten  AGENTS.md:3  The stream rule is "
-        ".okf/decisions/0003-use-a-stream.md." in lines
-    )
-    assert lines[-1] == (
-        "Next: fix or keep each line listed as not rewritten, then kmctl check"
-    )
-
-
 def test_mv_renames_a_prototype_folder(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    created = _invoke(
-        "new",
-        "prototype",
-        "Parser speed",
-        "--description",
-        "Speed.",
-        "--path",
-        str(root),
-    )
-    assert created.exit_code == 0, created.output
+    new_concept(root, "prototype", "Parser speed", "Speed.")
     (root / ".okf/prototypes/parser-speed/results.csv").write_text("n,ms\n")
 
-    result = _mv(root, "prototypes/parser-speed", "prototypes/parser-timing")
+    _mv(root, "prototypes/parser-speed", "prototypes/parser-timing")
 
-    assert result.exit_code == 0, result.output
     assert (root / ".okf/prototypes/parser-timing/results.csv").is_file()
     assert not (root / ".okf/prototypes/parser-speed").exists()
     assert (
@@ -223,9 +197,8 @@ def test_mv_renames_a_prototype_folder(tmp_path: Path) -> None:
 def test_mv_keeps_the_number_when_only_the_name_changes(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
-    result = _mv(root, OLD_ID, "decisions/0003-use-an-event-stream")
+    _mv(root, OLD_ID, "decisions/0003-use-an-event-stream")
 
-    assert result.exit_code == 0, result.output
     path = root / ".okf/decisions/0003-use-an-event-stream.md"
     assert front_matter(path)["title"] == "ADR 0003: Use a stream"
 
@@ -251,12 +224,11 @@ def test_mv_refuses_and_writes_nothing(
     root = _repo(tmp_path)
     snapshot = {p: p.read_text() for p in root.rglob("*") if p.is_file()}
 
-    result = _mv(root, old, new)
+    with pytest.raises(ToolError) as refused:
+        _mv(root, old, new)
 
-    assert result.exit_code == 1, result.output
-    assert result.stderr.startswith("kmctl mv: refused: ")
-    assert says in result.stderr
-    assert result.stdout == ""
+    assert str(refused.value).startswith("Error executing tool mv: refused: ")
+    assert says in str(refused.value)
     assert {p: p.read_text() for p in root.rglob("*") if p.is_file()} == snapshot
 
 
@@ -266,10 +238,8 @@ def test_mv_cuts_a_long_mention_around_the_match(tmp_path: Path) -> None:
         '{"a": "' + "x" * 300 + f" see {OLD_ID} here " + "y" * 300 + '"}\n'
     )
 
-    result = _mv(root, OLD_ID, NEW_ID, "--json")
-
     [mention] = [
-        m for m in json.loads(result.stdout)["mentions"] if m["file"] == "events.jsonl"
+        m for m in _mv(root, OLD_ID, NEW_ID)["mentions"] if m["file"] == "events.jsonl"
     ]
     assert mention["text"] == (
         "..." + "x" * 35 + f" see {OLD_ID} here " + "y" * 87 + "..."
@@ -288,9 +258,8 @@ def test_mv_stages_a_tracked_rename_and_skips_loop_history(tmp_path: Path) -> No
         check=True,
     )
 
-    result = _mv(root, OLD_ID, NEW_ID, "--json")
+    result = _mv(root, OLD_ID, NEW_ID)
 
-    assert result.exit_code == 0, result.output
     staged = subprocess.run(
         [*git, "diff", "--cached", "--name-status", "-M"],
         capture_output=True,
@@ -301,6 +270,6 @@ def test_mv_stages_a_tracked_rename_and_skips_loop_history(tmp_path: Path) -> No
         line.split("\t")[1:] for line in staged.splitlines() if line.startswith("R")
     ]
     assert [OLD, NEW] in renames
-    files = {m["file"] for m in json.loads(result.stdout)["mentions"]}
+    files = {m["file"] for m in result["mentions"]}
     assert "AGENTS.md" in files
     assert not any(f.startswith(".loop/") for f in files)

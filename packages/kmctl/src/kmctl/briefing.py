@@ -32,7 +32,7 @@ RULES = [
     (
         "due-is-a-lead",
         (
-            "Treat a page kmctl review due lists (a source changed after the "
+            "Treat a page kmctl's review_due tool lists (a source changed after the "
             "page's last commit, or its stale_after passed) as a lead to check, "
             "not a fact."
         ),
@@ -52,8 +52,9 @@ Knowledge in this repository:
 Verbs: read with okf's MCP tools search_concepts, read_concept, get_neighbors;
 find open drafts with kmctl's decisions tool; write with kmctl's tools new,
 check when done (fix writes indexes; never edit one), mv and supersede;
-accept asks the person. CLI: kmctl new, kmctl check --fix, kmctl mv,
-kmctl schema KIND; each takes --help."""
+accept asks the person; schema gives a kind's shape, candidates the changes
+no decision may cover, review_due and handoffs what is due and live. People
+run kmctl check --fix and kmctl accept N."""
 
 #: ROUTING for a bundle with no .okf/summary.md yet (kmctl update writes one).
 ROUTING_NO_SUMMARY = ROUTING.replace(

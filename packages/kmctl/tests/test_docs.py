@@ -79,19 +79,19 @@ def test_readme_install_and_links() -> None:
     )
 
     assert INSTALL in text
-    assert "kmctl plugin install" in text
     for words in (
         "git: https://github.com/JasperHG90/kmctl.git",
         "path: packages/kmctl/apm",
         "#### Claude Code",
         "#### Antigravity",
-        "#### OpenCode",
-        "#### More than one",
+        "#### Both",
         "### Upgrade",
         "### Remove",
-        "kmctl plugin patch --undo",
+        "kmctl update",
     ):
         assert words in flat, words
+    assert "kmctl plugin" not in flat
+    assert "opencode" not in flat.lower()
     assert pages
     assert [str(p) for p in pages if p not in links] == []
     assert [str(p) for p in links if not p.exists()] == []
@@ -152,7 +152,7 @@ def _summary_rows(text: str) -> dict[str, str]:
 
 
 def test_reference_rows_quote_the_help_they_summarize() -> None:
-    """The review due and briefing rows quote their help, which names what each covers."""
+    """The briefing row quotes its help, which names what it covers."""
     rows = _summary_rows(_reference())
     helps = {
         f"kmctl {' '.join(words)}": (command.help or "").strip().splitlines()[0]
@@ -160,22 +160,21 @@ def test_reference_rows_quote_the_help_they_summarize() -> None:
         if command.help
     }
 
-    for name in ("kmctl review due", "kmctl briefing"):
+    for name in ("kmctl briefing",):
         assert rows[name].replace("`", "") == helps[name], name
-    assert "docs/" in helps["kmctl review due"]
     assert "the rule for reading knowledge" in helps["kmctl briefing"]
 
 
-def test_reference_new_json_keys_match_the_help() -> None:
-    """kmctl new --json lists the same keys in the reference and in its help."""
-    keys = "(id, path, created_section, updated)"
-    [command] = [c for w, c in _commands(get_command(app)) if w == ("new", "decision")]
-    [json_help] = [p.help for p in command.params if "--json" in getattr(p, "opts", [])]
+def test_reference_new_keys_match_the_tool() -> None:
+    """The new tool's returned keys for a concept are the same in its description and the MCP tools reference."""
+    from kmctl.mcp_server import new
 
-    assert keys in (json_help or "")
-    assert (
-        keys.replace("(", "(`").replace(", ", "`, `").replace(")", "`)") in _reference()
-    )
+    keys = ("id", "path", "created_section", "updated")
+    flat = " ".join((new.__doc__ or "").split())
+    text = (DOCS / "reference" / "mcp-tools.md").read_text()
+
+    assert "id, path, created_section and updated" in flat
+    assert all(f"`{key}`" in text for key in keys)
 
 
 def _install_lines(root: Path) -> dict[str, tuple[str, str, bool]]:
@@ -328,7 +327,7 @@ EXPLAINER = DOCS / "explanation" / "what-you-do-and-when.md"
 EXPLAINER_STEPS = (
     ("session starts", ("nothing",)),
     ("agent writes", ("pages", "draft")),
-    ("accept", ("kmctl decision accept", "once")),
+    ("accept", ("kmctl accept", "once")),
     ("pull request", ("structure", "draft", "ready")),
     ("merge", ()),
     ("later", ("ask your agent", "due for review")),
@@ -413,7 +412,7 @@ def test_explainer_is_in_the_folder_index() -> None:
 MCP_TOOLS = DOCS / "reference" / "mcp-tools.md"
 #: The warning Antigravity users get wherever accepting is described.
 ANTIGRAVITY_WARNING = re.compile(
-    r"> \[!WARNING\]\n> Antigravity shows no dialog.*?kmctl decision accept N.*?suggestion",
+    r"> \[!WARNING\]\n> Antigravity shows no dialog.*?kmctl accept N.*?suggestion",
     re.DOTALL,
 )
 

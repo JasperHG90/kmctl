@@ -4,18 +4,15 @@
 nothing, so the CLI, the tests and the CI action can all call it. It reads
 files and runs one command, APM's ``--version`` at the pinned release from
 uv's cache (``uv tool run --offline``), which opens no connection and writes
-nothing (spike:kmctl-doctor/4). It never runs ``claude plugin list``: that
-command goes online and writes ``.claude.json``, so the old claude plugin is
-read from ``enabledPlugins`` in the settings files instead. Only with
+nothing (spike:kmctl-doctor/4). Only with
 ``online`` does it fetch okf's MCP script URL.
 
 It finds the harnesses installed here from what an install leaves, never
 from what is missing: the targets in apm.yml, the paths apm.lock.yaml lists
-for the kmctl package and its sub-packages, the kmctl hook or an old kmctl
-plugin in settings.json, ``.agents/plugins/kmctl/`` and OpenCode's briefing
-plugin. Any one marks the harness, so a deleted piece is reported by name
-instead of hiding the harness. A skill in ``.agents/skills/``, which serves
-both Antigravity and OpenCode, marks neither.
+for the kmctl package and its sub-packages, and the kmctl hook in Claude
+Code's settings.json or in ``.agents/hooks.json``. Any one marks the
+harness, so a deleted piece is reported by name instead of hiding the
+harness.
 """
 
 import hashlib
@@ -26,13 +23,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from kmctl import antigravity, opencode
+from kmctl import antigravity
 from kmctl.plugin import (
     APM_CLI,
     HARNESSES,
     KMCTL_MCP_NAME,
     MCP_NAME,
-    OLD_PLUGIN,
     PACKAGE_PATHS,
     Lock,
     LockDependency,
@@ -64,24 +60,13 @@ from kmctl.plugin import (
 
 #: The command doctor runs to see that APM runs at the pinned release without the network.
 APM_VERSION_ARGS = ("tool", "run", "--offline", "--from", APM_CLI, "apm", "--version")
-#: The claude plugins the install route before ADR 0014 enabled.
-OLD_PLUGINS = (OLD_PLUGIN, "okf@scaccogatto")
 #: Where APM's lock names okf's skills package.
 OKF_REPO = "scaccogatto/okf-skills"
-#: The folder each harness's files go in, relative to the repository; OpenCode's
-#: skills go in Antigravity's ``.agents/skills/`` (``harnesses_of_path``).
-FOLDERS = {"claude": ".claude", "antigravity": ".agents", "opencode": ".opencode"}
+#: The folder each harness's files go in, relative to the repository.
+FOLDERS = {"claude": ".claude", "antigravity": ".agents"}
 #: The agy CLI settings file under HOME that lists the trusted folders.
 AGY_SETTINGS = Path(".gemini") / "antigravity-cli" / "settings.json"
 TRUST_FIX = 'run agy in this folder and choose "Yes, I trust this folder"'
-#: The steps ``remove_old_plugin`` runs for kmctl@kmctl at user scope
-#: (spike:apm-only-install/7); ``kmctl plugin patch --scope user`` refuses
-#: without a user-scope lock, so a project-scope run names these instead.
-USER_PLUGIN_FIX = (
-    f"run claude plugin uninstall {OLD_PLUGIN} --scope user, "
-    "claude plugin prune --scope user --yes, "
-    "claude plugin marketplace remove kmctl --scope user"
-)
 UV_FIX = "install uv (https://docs.astral.sh/uv/)"
 #: The most problems one check line names before it counts the rest.
 SHOWN_PROBLEMS = 5
@@ -156,9 +141,9 @@ def _warn(cid: str, harness: str | None, detail: str, fix: str) -> Check:
     return Check(cid, harness, "warn", detail, fix)
 
 
-def _suffix(scope: Scope) -> str:
-    """The flag a fix adds so it acts at ``scope``."""
-    return " --scope user" if scope == "user" else ""
+def _then_update(scope: Scope) -> str:
+    """What follows apm install: ``kmctl update`` in a repository; nothing at user scope, which it does not tidy."""
+    return "" if scope == "user" else ", then kmctl update"
 
 
 def _install_fix(harness: str, scope: Scope) -> str:
@@ -166,7 +151,7 @@ def _install_fix(harness: str, scope: Scope) -> str:
     g = " -g" if scope == "user" else ""
     return (
         f"run apm install{g} --target {harness} (kmctl's package must be in "
-        f"apm.yml), then kmctl plugin patch{_suffix(scope)}"
+        f"apm.yml){_then_update(scope)}"
     )
 
 
@@ -179,7 +164,7 @@ def _update_fix(harness: str, scope: Scope) -> str:
     g = " -g" if scope == "user" else ""
     return (
         f"set kmctl's entry in apm.yml to {json.dumps(new_entry())}, run apm install{g} "
-        f"--target {harness}, then kmctl plugin patch{_suffix(scope)}"
+        f"--target {harness}{_then_update(scope)}"
     )
 
 
@@ -210,44 +195,18 @@ def _manifest_targets(cwd: Path, scope: Scope) -> list[str]:
     return [str(t) for t in targets] if isinstance(targets, list) else []
 
 
-def _settings_files(cwd: Path, scope: Scope) -> list[Path]:
-    """The Claude Code settings files that can enable a plugin at ``scope``."""
-    if scope == "user":
-        return [settings_path(cwd, scope)]
-    return [settings_path(cwd, scope), cwd / ".claude" / "settings.local.json"]
-
-
-def _old_plugins(
-    cwd: Path, scope: Scope, files: list[Path] | None = None
-) -> list[tuple[Path, str]]:
-    """Each (settings file, plugin) where an old claude plugin is enabled.
-
-    ``files`` defaults to ``_settings_files``, the files that mark a harness at
-    ``scope``.
-    """
-    found = []
-    for path in _settings_files(cwd, scope) if files is None else files:
-        enabled = _load(path)[0].get("enabledPlugins")
-        if isinstance(enabled, dict):
-            found += [(path, p) for p in OLD_PLUGINS if enabled.get(p) is True]
-    return found
-
-
 def _kmctl_mark(cwd: Path, scope: Scope, harness: str) -> bool:
-    """Whether a piece kmctl itself writes for ``harness`` is there: the hook, the old kmctl plugin, or the plugin folder."""
+    """Whether kmctl's SessionStart hook for ``harness`` is there."""
     if harness == "claude":
-        old = any(name == OLD_PLUGIN for _, name in _old_plugins(cwd, scope))
-        return bool(kmctl_hooks(settings_path(cwd, scope)) or old)
-    if harness == "opencode":
-        return (cwd / opencode.PLUGIN).exists()
-    return antigravity.plugin_dir(cwd).exists()
+        return bool(kmctl_hooks(settings_path(cwd, scope)))
+    return antigravity.hook_present(cwd)
 
 
 def harnesses_found(cwd: Path, scope: Scope = "project") -> list[str]:
     """The harnesses kmctl is installed for at ``scope``, from what an install leaves.
 
-    Antigravity and OpenCode are patched per repository only, so at user
-    scope only ``claude`` can be found. apm.yml's ``targets`` count only when the lock
+    Antigravity installs per repository only, so at user scope only
+    ``claude`` can be found. apm.yml's ``targets`` count only when the lock
     lists no kmctl package: a target in apm.yml may be one other packages
     use, so once the lock exists it is the record of where kmctl's package
     went.
@@ -334,15 +293,6 @@ def _dependencies(cwd: Path, found: list[str]) -> list[Check]:
                 "install the Antigravity CLI so agy is on PATH",
             )
         )
-    if "opencode" in found:
-        checks.append(
-            _tool(
-                "dep.opencode",
-                "opencode",
-                "opencode",
-                "install OpenCode (https://opencode.ai/docs/)",
-            )
-        )
     return checks
 
 
@@ -399,23 +349,14 @@ def _deployed(
     cid: str,
     what: str,
     package: LockDependency | None,
-    skip: frozenset[str] = frozenset(),
 ) -> Check:
-    """Whether every file the lock lists for ``package`` for ``harness`` is there unchanged.
-
-    ``skip`` names files kmctl rewrites after APM, such as OpenCode's agents,
-    which ``opencode.agents`` checks instead.
-    """
+    """Whether every file the lock lists for ``package`` for ``harness`` is there unchanged."""
     install = _install_fix(harness, scope)
     folder = FOLDERS[harness]
     if package is None:
         return _fail(cid, harness, f"apm.lock.yaml does not list {what}", install)
     root = apm_root(cwd, scope)
-    paths = [
-        p
-        for p in package.deployed_files
-        if harness in harnesses_of_path(p) and p not in skip
-    ]
+    paths = [p for p in package.deployed_files if harness in harnesses_of_path(p)]
     if not paths:
         detail = f"apm.lock.yaml lists no {what} files under {folder}/"
         return _fail(cid, harness, detail, install)
@@ -536,88 +477,16 @@ def _claude_kmctl_mcp(cwd: Path, scope: Scope) -> Check:
     )
 
 
-def _old_plugin_fix(path: Path, names: list[str], cwd: Path, scope: Scope) -> str:
-    """The fix for the old plugins ``names`` enabled in settings file ``path``."""
-    user = settings_path(cwd, "user")
-    if OLD_PLUGIN in names:
-        if scope == "project" and path == user:
-            return USER_PLUGIN_FIX
-        return f"run kmctl plugin patch{_suffix(scope)}"
-    # The install removes okf only as kmctl@kmctl's dependency; on its own it
-    # needs its own uninstall, at the scope of the file that enables it.
-    at = (
-        "user"
-        if path == user
-        else "local"
-        if path.name == "settings.local.json"
-        else "project"
-    )
-    return f"run claude plugin uninstall {names[0]} --scope {at}"
-
-
-def _claude_old_plugin(cwd: Path, scope: Scope) -> Check:
-    """Whether a settings file still enables the claude plugin route before ADR 0014.
-
-    At project scope it also reads the user settings.json: a plugin enabled
-    there loads in this repository too. That file does not mark the harness
-    here (``_kmctl_mark``).
-    """
-    files = _settings_files(cwd, scope)
-    if scope == "project":
-        files.append(settings_path(cwd, "user"))
-    # In HOME without CLAUDE_CONFIG_DIR the project file is the user file.
-    found = _old_plugins(cwd, scope, list(dict.fromkeys(files)))
-    if not found:
-        detail = f"no settings file enables {' or '.join(OLD_PLUGINS)}"
-        return _pass("claude.old-plugin", "claude", detail)
-    named = ", ".join(f"{name} in {shown_path(path, cwd)}" for path, name in found)
-    by_file: dict[Path, list[str]] = {}
-    for path, name in found:
-        by_file.setdefault(path, []).append(name)
-    fixes = list(
-        dict.fromkeys(
-            _old_plugin_fix(path, names, cwd, scope) for path, names in by_file.items()
-        )
-    )
-    return _fail(
-        "claude.old-plugin",
-        "claude",
-        f"the old claude plugin is enabled: {named}",
-        ", then ".join(fixes),
-    )
-
-
 # Antigravity -------------------------------------------------------------------
 
 
-def _antigravity_plugin(cwd: Path) -> Check:
-    """Whether every file under .agents/plugins/kmctl/ is the one this kmctl writes."""
-    cid = "antigravity.plugin"
-    shown = antigravity.PLUGIN_PATH.as_posix()
-    try:
-        problems = antigravity.plugin_problems(cwd)
-    except PluginError as error:
-        detail, _, fix = str(error).rpartition("; ")
-        if not detail:
-            detail, fix = fix, antigravity.FIX
-        return _fail(cid, "antigravity", detail, fix)
-    if not antigravity.plugin_dir(cwd).is_dir():
-        return _fail(cid, "antigravity", f"{shown}/ is missing", antigravity.FIX)
-    if problems:
-        shown_problems = problems[:SHOWN_PROBLEMS]
-        if len(problems) > SHOWN_PROBLEMS:
-            shown_problems.append(f"and {len(problems) - SHOWN_PROBLEMS} more")
-        return _fail(cid, "antigravity", ", ".join(shown_problems), antigravity.FIX)
-    return _pass(cid, "antigravity", f"{shown}/ holds what this kmctl writes")
-
-
 def _antigravity_hook(cwd: Path) -> Check:
-    """Whether APM's .agents/hooks.json holds the SessionStart hook and okf Stop check kmctl's package ships."""
+    """Whether APM's .agents/hooks.json holds the SessionStart hook kmctl's package ships."""
     shown = antigravity.APM_HOOKS.as_posix()
     if antigravity.hook_present(cwd):
-        detail = f"{shown} holds kmctl's SessionStart hook and okf's Stop check"
+        detail = f"{shown} holds kmctl's SessionStart hook"
         return _pass("antigravity.hook", "antigravity", detail)
-    detail = f"{shown} lacks kmctl's SessionStart hook or okf's Stop check"
+    detail = f"{shown} lacks kmctl's SessionStart hook"
     return _fail("antigravity.hook", "antigravity", detail, antigravity.APM_FIX)
 
 
@@ -633,7 +502,7 @@ def _antigravity_apm_hooks(cwd: Path) -> Check:
         return _fail(cid, "antigravity", detail, fix)
     if present:
         detail = (
-            f"{shown} still runs okf-stop-check.sh, which fails at the end of every "
+            f"{shown} holds APM's okf Stop handler, which fails at the end of every "
             "turn in Antigravity"
         )
         return _fail(cid, "antigravity", detail, antigravity.FIX)
@@ -703,65 +572,12 @@ def _antigravity_fetch() -> Check:
     return _pass("antigravity.okf-mcp-url", "antigravity", f"{url} can be fetched")
 
 
-# OpenCode ----------------------------------------------------------------------
-
-
-def _listed(cid: str, problems: list[str], fix: str, passed: str) -> Check:
-    """A check that fails naming up to ``SHOWN_PROBLEMS`` of ``problems``, or passes."""
-    if not problems:
-        return _pass(cid, "opencode", passed)
-    shown = problems[:SHOWN_PROBLEMS]
-    if len(problems) > SHOWN_PROBLEMS:
-        shown.append(f"and {len(problems) - SHOWN_PROBLEMS} more")
-    return _fail(cid, "opencode", ", ".join(shown), fix)
-
-
-def _opencode_agents(cwd: Path) -> Check:
-    """Whether the agents in .opencode/agents/ are kmctl's translation, not APM's Claude-format copies."""
-    try:
-        problems = opencode.agent_problems(cwd)
-    except PluginError as error:
-        detail, _, fix = str(error).rpartition("; ")
-        return _fail("opencode.agents", "opencode", detail or fix, fix)
-    passed = f"{opencode.AGENTS.as_posix()}/ holds the agents in OpenCode's format"
-    return _listed("opencode.agents", problems, opencode.FIX, passed)
-
-
-def _opencode_rules(cwd: Path) -> Check:
-    """Whether .opencode/rules/ and opencode.json's instructions entry are what this kmctl writes."""
-    passed = (
-        f"{opencode.RULES.as_posix()}/ holds kmctl's rules and "
-        f"{opencode.CONFIG.as_posix()} lists them"
-    )
-    return _listed("opencode.rules", opencode.rule_problems(cwd), opencode.FIX, passed)
-
-
-def _opencode_mcp(cwd: Path) -> Check:
-    """Whether opencode.json declares okf's MCP server as APM writes it from kmctl's package."""
-    shown = opencode.CONFIG.as_posix()
-    if opencode.mcp_present(cwd):
-        detail = f"{shown} declares okf's MCP server {MCP_NAME}"
-        return _pass("opencode.okf-mcp", "opencode", detail)
-    detail = (
-        f"{shown} is missing okf's MCP server {MCP_NAME} as kmctl's package declares it"
-    )
-    return _fail("opencode.okf-mcp", "opencode", detail, opencode.APM_FIX)
-
-
-def _opencode_hook(cwd: Path) -> Check:
-    """Whether the briefing plugin is the one this kmctl writes."""
-    passed = f"{opencode.PLUGIN.as_posix()} is the briefing plugin this kmctl writes"
-    return _listed("opencode.hook", opencode.hook_problems(cwd), opencode.FIX, passed)
-
-
 # One harness, and all of it ------------------------------------------------------
 
 
 def _harness(cwd: Path, scope: Scope, harness: str, online: bool) -> list[Check]:
     """Every check of one harness installed at ``scope``."""
     lock_check, lock = _lock(cwd, scope, harness)
-    # OpenCode's agents are rewritten by patch, so they cannot match the lock.
-    rewritten = opencode.agent_paths(cwd) if harness == "opencode" else frozenset()
     checks = [
         lock_check,
         _deployed(
@@ -771,7 +587,6 @@ def _harness(cwd: Path, scope: Scope, harness: str, online: bool) -> list[Check]
             f"{harness}.files",
             "kmctl",
             kmctl_files(lock),
-            rewritten,
         ),
         _deployed(
             cwd,
@@ -780,7 +595,6 @@ def _harness(cwd: Path, scope: Scope, harness: str, online: bool) -> list[Check]
             f"{harness}.okf-skills",
             "okf-skills",
             _okf_package(lock),
-            rewritten,
         ),
     ]
     if harness == "claude":
@@ -788,18 +602,9 @@ def _harness(cwd: Path, scope: Scope, harness: str, online: bool) -> list[Check]
             _claude_hook(cwd, scope),
             _claude_mcp(cwd, scope),
             _claude_kmctl_mcp(cwd, scope),
-            _claude_old_plugin(cwd, scope),
         ]
         return checks
-    if harness == "opencode":
-        return checks + [
-            _opencode_agents(cwd),
-            _opencode_rules(cwd),
-            _opencode_mcp(cwd),
-            _opencode_hook(cwd),
-        ]
     checks += [
-        _antigravity_plugin(cwd),
         _antigravity_hook(cwd),
         _antigravity_apm_hooks(cwd),
         _antigravity_mcp(cwd),
@@ -852,20 +657,17 @@ def run_doctor(
     """Run every check for the repository at ``cwd``, or for the user-scope install.
 
     In order: this kmctl's version (``kmctl.version``); the tools
-    (``dep.uv``, ``dep.git``, ``dep.apm``, and ``dep.claude``, ``dep.agy`` or
-    ``dep.opencode`` for each harness found, which warn rather than fail
-    when missing); at project scope, the ``kmctl init`` files
-    (``init.okf``, ``init.docs``); which harnesses are installed
-    (``kmctl.harness``, or ``claude.scope`` when only a user-scope install
-    exists); then each harness's checks: ``HARNESS.lock``, ``.files``,
-    ``.okf-skills``, ``.okf-mcp``, ``.kmctl-mcp`` (claude and antigravity
-    only), and for claude ``claude.hook`` and
-    ``claude.old-plugin``, for antigravity ``antigravity.plugin``,
-    ``antigravity.hook``, ``antigravity.trust`` (when agy is on PATH; it
-    warns rather than fails) and,
-    with ``online``, ``antigravity.okf-mcp-url``, for opencode
-    ``opencode.agents``, ``opencode.rules`` and ``opencode.hook``. ``dep.opencode``
-    checks opencode is on PATH when OpenCode is installed.
+    (``dep.uv``, ``dep.git``, ``dep.apm``, and ``dep.claude`` or
+    ``dep.agy`` for each harness found, which warn rather than fail when
+    missing); at project scope, the ``kmctl init`` files (``init.okf``,
+    ``init.docs``); which harnesses are installed (``kmctl.harness``, or
+    ``claude.scope`` when only a user-scope install exists); then each
+    harness's checks: ``HARNESS.lock``, ``.files``, ``.okf-skills``,
+    ``.okf-mcp`` and ``.kmctl-mcp``, and for claude ``claude.hook``, for
+    antigravity ``antigravity.hook``, ``antigravity.apm-hooks`` (APM's okf
+    Stop handler, which ``kmctl update`` takes out), ``antigravity.trust``
+    (when agy is on PATH; it warns rather than fails) and, with ``online``,
+    ``antigravity.okf-mcp-url``.
 
     Parameters
     ----------

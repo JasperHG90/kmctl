@@ -14,8 +14,8 @@ verified:
 
 # Accept or drop draft decisions before review
 
-Your coding agent writes a decision record as a draft
-(`kmctl new decision --draft`) when it records a choice for you. A draft is
+Your coding agent writes a decision record as a draft (the `new` tool of
+kmctl's MCP server, with `draft` set) when it records a choice for you. A draft is
 fine while the pull request is a draft too. Before review, you say yes or
 no to each one, and the agent asks you to accept it in a dialog, or you
 accept it on the pull request with **Commit suggestion**. kmctl's CI action fails a pull request
@@ -49,7 +49,7 @@ the base branch never fails it (ADR 0072).
      your `gh api user` login. Press **Accept**. The record's `status`
      becomes `stable`, and a `verified` entry names you and the time. The
      agent cannot answer the dialog for you. In a terminal,
-     `kmctl decision accept 12` does the same.
+     `kmctl accept 12` does the same.
    - **Change.** Tell the agent what to change. It edits the record, and
      you answer again.
    - **Drop.** The agent deletes the record's file and its line in
@@ -59,7 +59,7 @@ the base branch never fails it (ADR 0072).
 
    > [!WARNING]
    > Antigravity shows no dialog, so the `accept` tool writes nothing
-   > there. Run `kmctl decision accept 12` in a terminal, or commit the
+   > there. Run `kmctl accept 12` in a terminal, or commit the
    > suggestion on the pull request, below.
 
 3. Push, then mark the pull request ready for review.

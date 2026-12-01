@@ -1,9 +1,9 @@
 """The document kinds kmctl knows, with their front matter and body sections, and their JSON Schema.
 
-``KINDS`` is the one definition: ``kmctl new`` and ``kmctl new doc`` take their
-skeletons from it, ``kmctl init`` the manifesto's and the summary's sections, ``kmctl decision
-supersede`` the deprecated status, and ``kmctl schema`` prints a schema built
-from it, so the schema is what kmctl writes. Field names come only from
+``KINDS`` is the one definition: the MCP ``new`` tool takes its skeletons
+from it, ``kmctl init`` the manifesto's and the summary's sections, the
+``supersede`` tool the deprecated status, and the ``schema`` tool returns a
+schema built from it, so the schema is what kmctl writes. Field names come only from
 ``ALLOWED_FIELDS`` (invariant I4).
 """
 
@@ -30,7 +30,7 @@ SUMMARY_SECTIONS = [
     "Where it stands",
 ]
 
-#: The heading ``kmctl decision supersede`` appends to a record, before its date,
+#: The heading the ``supersede`` tool appends to a record, before its date,
 #: and the old form of a record's corrections.
 CORRECTION = "Correction"
 #: A decision's optional last sections, in this order: what it replaces, which
@@ -45,14 +45,14 @@ BODY_CAPS = (200, 400)
 DESCRIPTION_CAPS = (25, 40)
 
 #: How a decision record reads, word for word as the okf-bundle rule and the
-#: comment ``kmctl new decision`` writes state it.
+#: comment the ``new`` tool writes on a decision state it.
 PLAIN_RULE = (
     "Write for a teammate who has 30 seconds. Use short words and the active "
     "voice. Use a plain word where one works, not jargon. Do not hedge. Put one "
     "idea in each sentence."
 )
 
-#: The comments ``kmctl new decision`` writes: one above the sections, then
+#: The comments the ``new`` tool writes on a decision: one above the sections, then
 #: one under each section. Words in comments do not count toward the caps.
 DECISION_GUIDE = {
     "": (
@@ -143,11 +143,11 @@ _WRITTEN = ("type", "title", "description", "tags", "generated")
 def _concept(
     kind: str, where: str, purpose: str, detail: str, sections: list[str]
 ) -> DocumentKind:
-    """A concept ``kmctl new KIND`` writes, which may name its sources."""
+    """A concept the ``new`` tool writes, which may name its sources."""
     return DocumentKind(
         where=where,
         purpose=purpose,
-        detail=f"{detail} kmctl new {kind} writes it.",
+        detail=f"{detail} kmctl's new tool writes it (kind {kind}).",
         fields=(*_CONCEPT, *_REVIEWED, "sources"),
         required=_WRITTEN,
         type=kind,
@@ -180,9 +180,9 @@ def _doc_page(where: str, purpose: str, sections: Body) -> DocumentKind:
         where=where,
         purpose=purpose,
         detail=(
-            "Its front matter is optional: kmctl new doc writes description, "
-            "stale_after three months ahead and an empty sources, never "
-            "verified. kmctl review due lists it once stale_after passes or a "
+            "Its front matter is optional: kmctl's new tool (kind doc) writes "
+            "description, stale_after three months ahead and an empty sources, "
+            "never verified. The review_due tool lists it once stale_after passes or a "
             "source changes; it is not an OKF concept."
         ),
         fields=_DOC_FIELDS,
@@ -209,8 +209,8 @@ KINDS: dict[str, DocumentKind] = {
             "comments. An accepted record's existing text is never rewritten: "
             f"a stale fact gets a dated line under ## {CORRECTIONS}, one line "
             "per stale fact, and a changed decision gets a superseding record, "
-            "for which kmctl decision supersede sets status deprecated. kmctl "
-            "new decision writes it, as status draft with --draft until it is "
+            "for which kmctl's supersede tool sets status deprecated. kmctl's "
+            "new tool writes it, as status draft with draft=true until it is "
             "accepted."
         ),
         fields=(*_CONCEPT, *_REVIEWED, "sources"),
@@ -253,9 +253,9 @@ KINDS: dict[str, DocumentKind] = {
         where=".okf/handoffs/SLUG.md",
         purpose="where work stopped, for the next session",
         detail=(
-            "It is live until its stale_after (14 days unless set), then kmctl "
-            "review due lists it as expired. It names no sources. kmctl new "
-            "handoff writes it, and with --key updates it in place."
+            "It is live until its stale_after (14 days unless set), then kmctl's "
+            "review_due tool lists it as expired. It names no sources. kmctl's "
+            "new tool writes it, and with a key updates it in place."
         ),
         fields=(*_CONCEPT, *_REVIEWED, "handoff_key"),
         required=(*_WRITTEN, "stale_after"),
@@ -406,7 +406,7 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
     "verified": {
         "anyOf": [{"type": "array", "items": _BY_AT}, _BY_AT],
         "description": (
-            "Who accepted it and when, newest last: kmctl decision accept "
+            "Who accepted it and when, newest last: kmctl accept "
             "writes one on a decision. One mapping also reads as a list of one."
         ),
     },
@@ -433,8 +433,8 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
             ]
         },
         "description": (
-            "What it describes; kmctl review due lists it when one changes in a "
-            "commit after its own last commit. kmctl new writes --source as resource mappings."
+            "What it describes; the review_due tool lists it when one changes in a "
+            "commit after its own last commit. The new tool writes sources as resource mappings."
         ),
     },
     "status": {
@@ -443,11 +443,11 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "stale_after": {
         **_DATE,
-        "description": "When kmctl review due lists it as due, or a handoff as expired.",
+        "description": "When the review_due tool lists it as due, or a handoff as expired.",
     },
     "handoff_key": {
         "type": "string",
-        "description": "The session key kmctl new handoff --key updates it by.",
+        "description": "The session key the new tool's key updates a handoff by.",
     },
     "checked": {
         "type": "object",
@@ -466,7 +466,7 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
         },
         "description": (
             "An agent's word that the summary still held, which kmctl wrote "
-            "before ADR 0048. Nothing reads it since ADR 0069; kmctl mv still "
+            "before ADR 0048. Nothing reads it since ADR 0069; the mv tool still "
             "rewrites a renamed id in it so it names no dead id. A summary may "
             "drop it."
         ),

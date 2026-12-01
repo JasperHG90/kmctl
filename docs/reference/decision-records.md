@@ -11,9 +11,10 @@ sources:
 ## Summary
 
 A decision record in `.okf/decisions/` has a fixed, short shape.
-`kmctl new decision` writes it with a comment under each section that says
-what goes there, and `kmctl check` holds the records a change adds to length
-caps. `kmctl schema decision` prints the same shape. Which choices need a
+The `new` tool of kmctl's MCP server writes it with a comment under each
+section that says what goes there, and `kmctl check` holds the records a
+change adds to length caps. The `schema` tool returns the same shape for
+kind `decision`. Which choices need a
 record at all is in
 [Decide whether a choice needs a decision record](../how-to/decide-whether-a-choice-needs-a-decision-record.md).
 
@@ -69,8 +70,8 @@ What does not count:
 
 - `## Supersedes`, `## Corrections` and older `## Correction` sections, and
   everything after the first of them.
-- HTML comments, so the comments `kmctl new decision` writes count for
-  nothing until you replace them.
+- HTML comments, so the comments the `new` tool writes count for nothing
+  until you replace them.
 
 ### Which records are checked
 

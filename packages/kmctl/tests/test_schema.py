@@ -1,18 +1,22 @@
-"""kmctl schema prints the shape of each document kind, built from the table the writers use."""
+"""kmctl's schema tool returns the shape of each document kind, built from the table the writers use."""
 
 import ast
-import json
 import re
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
+from fixtures.tools import tool
 from jsonschema import Draft202012Validator
-from typer.testing import CliRunner, Result
+from mcp.server.mcpserver.exceptions import ToolError
 
-from kmctl import app
+from kmctl.briefing import build_briefing, render
+from kmctl.concepts import new_concept
+from kmctl.docs import new_doc
 from kmctl.okf import ALLOWED_FIELDS, front_matter
+from kmctl.scaffold import scaffold
+from kmctl.supersede import supersede
 
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / "packages" / "kmctl" / "src" / "kmctl"
@@ -45,14 +49,9 @@ NO_FRONT_MATTER = (
 DOC_PAGES = ("tutorial", "how-to", "reference", "explanation")
 
 
-def _invoke(*args: str) -> Result:
-    return CliRunner().invoke(app, list(args))
-
-
 def _schema(kind: str) -> dict[str, Any]:
-    result = _invoke("schema", kind)
-    assert result.exit_code == 0, result.output
-    return json.loads(result.stdout)
+    """The schema kmctl's schema tool returns for ``kind``."""
+    return tool("schema", kind=kind)
 
 
 def _json_ready(value: Any) -> Any:
@@ -122,23 +121,17 @@ def _property_paths(schema: dict[str, Any], prefix: str = "") -> list[tuple[str,
 
 
 def test_schema_lists_every_kind() -> None:
-    result = _invoke("schema")
+    listed = tool("schema")
 
-    assert result.exit_code == 0, result.output
-    listed = {line.split()[0]: line for line in result.stdout.splitlines() if line}
-    assert set(listed) == set(KINDS)
-    assert all(len(line.split()) > 2 for line in listed.values())
-    as_json = json.loads(_invoke("schema", "--json").stdout)
-    assert set(as_json) == set(KINDS) and all(as_json.values())
+    assert set(listed) == set(KINDS) and all(listed.values())
 
 
 def test_schema_lists_kinds_when_refusing_an_unknown_one() -> None:
-    result = _invoke("schema", "nonsense")
+    with pytest.raises(ToolError) as refused:
+        tool("schema", kind="nonsense")
 
-    assert result.exit_code == 1
-    assert "nonsense" in result.stderr
-    assert all(kind in result.stderr for kind in KINDS)
-    assert result.stdout == ""
+    assert "nonsense" in str(refused.value)
+    assert all(kind in str(refused.value) for kind in KINDS)
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -192,7 +185,7 @@ def test_schema_is_valid_root_index_only_okf_version() -> None:
 
 
 def test_schema_matches_what_kmctl_writes(tmp_path: Path) -> None:
-    assert _invoke("init", "--path", str(tmp_path)).exit_code == 0
+    scaffold(tmp_path)
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "app.py").write_text("")
     written: dict[str, str] = {
@@ -211,37 +204,32 @@ def test_schema_matches_what_kmctl_writes(tmp_path: Path) -> None:
         ("prototype", "prototypes"),
         ("handoff", "handoffs"),
     ):
-        args = ["new", kind, f"A {kind}", "--description", "One sentence."]
-        args += ["--stale-after", "30d", "--path", str(tmp_path)]
-        if kind != "handoff":
-            args += ["--source", "src/app.py"]
-        result = _invoke(*args)
-        assert result.exit_code == 0, result.output
-        written[result.stdout.split()[1]] = kind
+        result = new_concept(
+            tmp_path,
+            kind,
+            f"A {kind}",
+            "One sentence.",
+            stale_after="30d",
+            sources=None if kind == "handoff" else ["src/app.py"],
+        )
+        written[result.path] = kind
         written[f".okf/{folder}/index.md"] = "section-index"
     for doc_type in ("tutorial", "how-to", "reference", "explanation"):
-        result = _invoke("new", "doc", doc_type, "A page", "--path", str(tmp_path))
-        assert result.exit_code == 0, result.output
-        written[result.stdout.split()[1]] = doc_type
-        written[str(Path(result.stdout.split()[1]).parent / "README.md")] = (
-            "docs-folder-index"
-        )
+        page = new_doc(tmp_path, doc_type, "A page").path
+        written[page] = doc_type
+        written[str(Path(page).parent / "README.md")] = "docs-folder-index"
 
     for rel, kind in written.items():
         _check(tmp_path / rel, kind)
 
 
 def test_schema_matches_what_kmctl_writes_on_supersede(tmp_path: Path) -> None:
-    assert _invoke("init", "--path", str(tmp_path)).exit_code == 0
-    new = _invoke(
-        "new", "decision", "Later", "--description", "One.", "--path", str(tmp_path)
-    )
-    assert new.exit_code == 0, new.output
+    scaffold(tmp_path)
+    new_concept(tmp_path, "decision", "Later", "One.")
     decisions = tmp_path / ".okf" / "decisions"
     (first,) = decisions.glob("0001-*.md")
     (second,) = decisions.glob("0002-*.md")
-    result = _invoke("decision", "supersede", "1", "--by", "2", "--path", str(tmp_path))
-    assert result.exit_code == 0, result.output
+    supersede(tmp_path, "1", "2", "the new record replaces it")
     assert "\n## Corrections\n\n- " in first.read_text(encoding="utf-8")
     assert "\n## Supersedes\n\n- [ADR 0001]" in second.read_text(encoding="utf-8")
 
@@ -266,14 +254,11 @@ def test_schema_matches_what_kmctl_writes_on_this_architecture_page() -> None:
 
 
 def test_schema_is_documented() -> None:
-    help_text = " ".join(_invoke("schema", "--help").stdout.split())
+    from kmctl.mcp_server import schema
 
-    assert "built from kmctl's own table" in help_text
-    assert "what kmctl writes" in help_text
-    assert "kmctl check" not in help_text
-    assert "validator" not in help_text
-    assert "kmctl schema" in " ".join(
-        _invoke("briefing", "--path", str(ROOT)).stdout.split()
+    assert "JSON Schema" in (schema.__doc__ or "")
+    assert "schema gives a kind's shape" in " ".join(
+        render(build_briefing(ROOT)).split()
     )
 
 
@@ -326,18 +311,16 @@ def test_schema_tables_have_one_definition() -> None:
 
 
 def test_schema_decision_correction_is_one_line_per_stale_fact() -> None:
-    """kmctl schema decision says a Correction holds one line per stale fact and a changed decision gets a superseding record."""
-    result = _invoke("schema", "decision")
-    description = " ".join(json.loads(result.stdout)["description"].split())
+    """The decision schema says a Correction holds one line per stale fact and a changed decision gets a superseding record."""
+    description = " ".join(_schema("decision")["description"].split())
 
-    assert result.exit_code == 0, result.output
     assert "one line per stale fact" in description
     assert "superseding record" in description
     assert "never rewritten" in description
 
 
 def test_schema_decision_short_shape_and_caps() -> None:
-    """kmctl schema decision names the short shape and the 200/400 body and 25/40 description caps."""
+    """The decision schema names the short shape and the 200/400 body and 25/40 description caps."""
     description = " ".join(_schema("decision")["description"].split())
 
     assert "The title is the decision as a sentence." in description

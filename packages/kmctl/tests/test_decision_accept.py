@@ -1,4 +1,4 @@
-"""kmctl decision accept: status stable and a verified entry naming the person, through one library function (ADR 0068)."""
+"""kmctl accept: status stable and a verified entry naming the person, through one library function (ADR 0068)."""
 
 import json
 import os
@@ -12,7 +12,7 @@ from typer.testing import CliRunner, Result
 
 from kmctl import app
 from kmctl.accept import accept, accepted_text
-from kmctl.concepts import ConceptError
+from kmctl.concepts import ConceptError, new_concept
 from kmctl.okf import front_matter
 
 DRAFT = ".okf/decisions/0002-use-a-queue.md"
@@ -29,17 +29,7 @@ def _repo(root: Path) -> Path:
     """A git repository with init's decision 0001 and a draft decision 0002."""
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     assert _invoke("init", "--path", str(root)).exit_code == 0
-    result = _invoke(
-        "new",
-        "decision",
-        "Use a queue",
-        "--description",
-        "Use a queue.",
-        "--draft",
-        "--path",
-        str(root),
-    )
-    assert result.exit_code == 0, result.output
+    new_concept(root, "decision", "Use a queue", "Use a queue.", draft=True)
     return root
 
 
@@ -57,7 +47,7 @@ def _gh(tmp_path: Path, login: str | None) -> dict[str, str]:
 
 
 def _accept(root: Path, *extra: str, env: dict[str, str] | None = None) -> Result:
-    return _invoke("decision", "accept", "2", "--path", str(root), *extra, env=env)
+    return _invoke("accept", "2", "--path", str(root), *extra, env=env)
 
 
 def test_accept_changes_only_the_status_line_and_adds_one_verified_entry(
@@ -200,9 +190,7 @@ def test_cli_refuses_an_agent_as_the_person(tmp_path: Path) -> None:
 def test_cli_refuses_a_missing_record(tmp_path: Path) -> None:
     root = _repo(tmp_path / "repo")
 
-    result = _invoke(
-        "decision", "accept", "9", "--by", "human:ada", "--path", str(root)
-    )
+    result = _invoke("accept", "9", "--by", "human:ada", "--path", str(root))
 
     assert result.exit_code == 1
     assert "no decision 0009" in result.stderr
@@ -221,7 +209,7 @@ def test_check_no_drafts_fails_until_the_draft_is_accepted(tmp_path: Path) -> No
     [finding] = [f for f in json.loads(strict.stdout) if f["check"] == "draft"]
     assert finding["file"] == DRAFT
     assert finding["level"] == "error"
-    assert "kmctl decision accept 2" in finding["message"]
+    assert "kmctl accept 2" in finding["message"]
     assert after.exit_code == 0, after.output
 
 
@@ -252,3 +240,15 @@ def test_accepted_text_refuses_what_accept_refuses(tmp_path: Path) -> None:
     stable = accepted_text(raw, "human:ada", NOW)
     with pytest.raises(ConceptError, match="has status stable, not draft"):
         accepted_text(stable, "human:ada", NOW)
+
+
+def test_cli_accept_writes_the_bytes_the_library_writes(tmp_path: Path) -> None:
+    """kmctl accept N writes what kmctl decision accept N wrote: accepted_text at the time it reports."""
+    root = _repo(tmp_path / "repo")
+    raw = (root / DRAFT).read_text()
+
+    result = _accept(root, "--by", "human:ada", "--json")
+
+    assert result.exit_code == 0, result.output
+    at = datetime.fromisoformat(json.loads(result.stdout)["at"])
+    assert (root / DRAFT).read_text() == accepted_text(raw, "human:ada", at)

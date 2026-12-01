@@ -3,7 +3,7 @@
 You judge whether each change in a batch made a decision that no decision
 record covers. You read the repository; you write nothing in it.
 
-Each change is an object from `kmctl decision candidates --json`: `sha`,
+Each change is an object from the `candidates` tool of kmctl's MCP server: `sha`,
 `parent`, `kind`, `subject`, `message`, `slug`, `plan`, `files`,
 `recorded`, `signals`, `score`.
 

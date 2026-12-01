@@ -6,7 +6,7 @@ tags: [adr, decision, install, apm, opencode]
 generated:
   by: process:kmctl/0.4.1
   at: 2026-10-18T04:28:18Z
-status: stable
+status: deprecated
 sources:
   - resource: "packages/kmctl/src/kmctl/opencode.py"
   - resource: "packages/kmctl/src/kmctl/plugin.py"
@@ -139,3 +139,7 @@ Rejected:
 - Removing kmctl from an OpenCode install takes `kmctl plugin patch --undo`
   before `apm uninstall`.
 - The manifesto names OpenCode as a harness.
+
+## Corrections
+
+- 2026-11-30: superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

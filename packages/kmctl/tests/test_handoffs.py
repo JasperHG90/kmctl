@@ -1,9 +1,11 @@
-import json
+"""kmctl's handoffs tool, and live_handoffs, the library function it calls."""
+
 from pathlib import Path
 
-from typer.testing import CliRunner
+from fixtures.tools import tool
 
-from kmctl import app
+from kmctl.handoffs import live_handoffs
+from kmctl.review_due import review_due
 
 
 def _handoff(root: Path, name: str, at: str, stale_after: str | None = None) -> None:
@@ -16,12 +18,13 @@ def _handoff(root: Path, name: str, at: str, stale_after: str | None = None) -> 
     )
 
 
-def _list(root: Path, *args: str):
-    return CliRunner().invoke(app, ["handoffs", "--path", str(root), *args])
+def _list(root: Path) -> list[dict]:
+    """The JSON kmctl's handoffs tool returns for ``root``."""
+    return tool("handoffs", path=str(root))
 
 
 def _ids(root: Path) -> list[str]:
-    return [h["id"] for h in json.loads(_list(root, "--json").stdout)]
+    return [h["id"] for h in _list(root)]
 
 
 def test_handoffs_order(tmp_path: Path) -> None:
@@ -50,8 +53,8 @@ def test_handoffs_filtering(tmp_path: Path) -> None:
 def test_handoffs_json(tmp_path: Path) -> None:
     _handoff(tmp_path, "one", "2026-10-03T09:00:00Z")
 
-    [entry] = json.loads(_list(tmp_path, "--json").stdout)
-    empty = json.loads(_list(tmp_path / ".okf" / "handoffs", "--json").stdout)
+    [entry] = _list(tmp_path)
+    empty = live_handoffs(tmp_path / ".okf" / "handoffs")
 
     assert entry == {
         "id": "handoffs/one",
@@ -63,33 +66,23 @@ def test_handoffs_json(tmp_path: Path) -> None:
     assert empty == []
 
 
-def test_handoffs_none(tmp_path: Path) -> None:
-    result = _list(tmp_path)
-
-    assert result.exit_code == 0, result.output
-    assert "no live handoffs" in result.stdout
-
-
 def test_handoffs_skip_bad_front_matter_with_a_warning(tmp_path: Path) -> None:
     _handoff(tmp_path, "good", "2026-10-03T09:00:00Z")
     folder = tmp_path / ".okf" / "handoffs"
     (folder / "broken.md").write_text("---\ntitle: [bad\n---\n")
     (folder / "odd.md").write_text("---\ntitle: Odd\ngenerated: yesterday\n---\n")
 
-    result = _list(tmp_path, "--json")
+    warnings: list[str] = []
+    found = live_handoffs(tmp_path, warnings=warnings)
 
-    assert result.exit_code == 0, result.output
-    assert [h["id"] for h in json.loads(result.stdout)] == [
-        "handoffs/good",
-        "handoffs/odd",
-    ]
-    assert "broken.md" in result.stderr
+    assert [h.id for h in found] == ["handoffs/good", "handoffs/odd"]
+    assert any("broken.md" in w for w in warnings)
 
 
 def test_handoffs_dates_are_converted_to_utc(tmp_path: Path) -> None:
     _handoff(tmp_path, "offset", "2026-10-03T09:00:00+02:00")
 
-    [entry] = json.loads(_list(tmp_path, "--json").stdout)
+    [entry] = _list(tmp_path)
 
     assert entry["date"] == "2026-10-03T07:00:00Z"
 
@@ -100,11 +93,11 @@ def test_handoffs_skip_non_utf8_file_with_a_warning(tmp_path: Path) -> None:
         b"---\ntitle: caf\xe9\n---\n"
     )
 
-    result = _list(tmp_path, "--json")
+    warnings: list[str] = []
+    found = live_handoffs(tmp_path, warnings=warnings)
 
-    assert result.exit_code == 0, result.output
-    assert [h["id"] for h in json.loads(result.stdout)] == ["handoffs/good"]
-    assert "latin.md" in result.stderr
+    assert [h.id for h in found] == ["handoffs/good"]
+    assert any("latin.md" in w for w in warnings)
 
 
 def test_has_passed_at_the_exact_instant() -> None:
@@ -121,10 +114,5 @@ def test_has_passed_at_the_exact_instant() -> None:
 def test_overflowing_timestamp_does_not_crash(tmp_path: Path) -> None:
     _handoff(tmp_path, "edge", "0001-01-01T00:00:00+01:00")
 
-    listed = _list(tmp_path, "--json")
-    due = CliRunner().invoke(app, ["review", "due", "--path", str(tmp_path), "--json"])
-
-    assert listed.exit_code == 0, listed.output
-    assert listed.exception is None
-    assert due.exit_code == 0, due.output
-    assert due.exception is None
+    assert [h.id for h in live_handoffs(tmp_path)] == ["handoffs/edge"]
+    review_due(tmp_path)

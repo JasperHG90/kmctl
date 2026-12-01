@@ -14,7 +14,7 @@ A docs/ page's id is its path without ``.md``, such as
 ``docs/how-to/install``, so it cannot clash with a concept id. README.md
 files in docs/ are indexes and are left out.
 
-With a base (``kmctl review due --base origin/main``) the list keeps only
+With a base (the ``review_due`` tool with ``base="origin/main"``) the list keeps only
 what the branch made due, by the files it changed since it split from the
 base (``git diff BASE...HEAD``): a source changed reason for a source the
 branch changed, and another reason for a page the branch added or edited.

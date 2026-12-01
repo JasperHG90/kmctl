@@ -13,6 +13,10 @@ from typer.testing import CliRunner, Result
 
 from kmctl import app, plugin
 from kmctl.briefing import RULES, TOKEN_BUDGET, estimate_tokens
+from kmctl.concepts import new_concept
+from kmctl.handoffs import live_handoffs
+from kmctl.review_due import review_due
+from kmctl.scaffold import scaffold
 
 
 def _invoke(*args: str) -> Result:
@@ -21,18 +25,9 @@ def _invoke(*args: str) -> Result:
 
 def _repo(root: Path) -> Path:
     """A repository with a bundle and two live handoffs."""
-    assert _invoke("init", "--path", str(root)).exit_code == 0
+    scaffold(root)
     for title in ("Earlier work", "Latest work"):
-        result = _invoke(
-            "new",
-            "handoff",
-            title,
-            "--description",
-            f"Where {title} stands.",
-            "--path",
-            str(root),
-        )
-        assert result.exit_code == 0, result.output
+        new_concept(root, "handoff", title, f"Where {title} stands.")
     return root
 
 
@@ -81,12 +76,12 @@ def test_briefing_routes_decisions_by_the_decision_bar(tmp_path: Path) -> None:
 
 def test_briefing_state_counts(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    live = json.loads(_invoke("handoffs", "--path", str(root), "--json").stdout)
+    live = live_handoffs(root)
 
     state = json.loads(_briefing(root, "--json").stdout)["state"]
 
     assert state["live_handoffs"] == len(live) == 2
-    assert state["newest_handoff"] == live[0]["title"]
+    assert state["newest_handoff"] == live[0].title
     assert "manifesto" not in json.dumps(state)
 
 
@@ -95,7 +90,7 @@ def test_briefing_lead_rule_follows_review_due() -> None:
     [(name, text)] = RULES
 
     assert name == "due-is-a-lead"
-    assert "kmctl review due" in text and "lead to check, not a fact" in text
+    assert "review_due tool" in text and "lead to check, not a fact" in text
     assert "unverified" not in name and "no verified entry" not in text
 
 
@@ -149,16 +144,8 @@ def test_briefing_json(tmp_path: Path) -> None:
 
 
 def test_briefing_state_line_reads_right_for_one(tmp_path: Path) -> None:
-    assert _invoke("init", "--path", str(tmp_path)).exit_code == 0
-    _invoke(
-        "new",
-        "handoff",
-        "Only one",
-        "--description",
-        "Where it stands.",
-        "--path",
-        str(tmp_path),
-    )
+    scaffold(tmp_path)
+    new_concept(tmp_path, "handoff", "Only one", "Where it stands.")
 
     out = _briefing(tmp_path).stdout
 
@@ -166,7 +153,7 @@ def test_briefing_state_line_reads_right_for_one(tmp_path: Path) -> None:
 
 
 def _due_repo(root: Path) -> Path:
-    """``_repo`` with the manifesto past its stale_after, so kmctl review due lists it."""
+    """``_repo`` with the manifesto past its stale_after, so review_due lists it."""
     _repo(root)
     manifesto = root / ".okf/manifesto.md"
     manifesto.write_text(
@@ -174,22 +161,22 @@ def _due_repo(root: Path) -> Path:
             "\n---\n", "\nstale_after: 2020-01-01T00:00:00Z\n---\n", 1
         )
     )
-    due = json.loads(_invoke("review", "due", "--path", str(root), "--json").stdout)
-    assert due["due"], due
+    due = review_due(root)
+    assert due.due, due
     return root
 
 
 def test_briefing_shows_no_due_count(tmp_path: Path) -> None:
     """Review due is on demand: the briefing carries no due count, in text or JSON."""
     root = _due_repo(tmp_path)
-    newest = json.loads(_invoke("handoffs", "--path", str(root), "--json").stdout)[0]
+    newest = live_handoffs(root)[0]
 
     state = _state_line(_briefing(root).stdout)
     data = json.loads(_briefing(root, "--json").stdout)["state"]
 
-    assert state == f"State: 2 live handoffs, newest: {newest['title']}."
+    assert state == f"State: 2 live handoffs, newest: {newest.title}."
     assert "due" not in state
-    assert data == {"live_handoffs": 2, "newest_handoff": newest["title"]}
+    assert data == {"live_handoffs": 2, "newest_handoff": newest.title}
 
 
 def test_briefing_module_does_not_call_review_due() -> None:
@@ -342,10 +329,7 @@ def test_briefing_setup_reads_crlf_front_matter(tmp_path: Path) -> None:
 def test_briefing_long_handoff_title_keeps_the_budget(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     title = " ".join(["ab"] * 40)
-    result = _invoke(
-        "new", "handoff", title, "--description", "x.", "--path", str(root)
-    )
-    assert result.exit_code == 0, result.output
+    new_concept(root, "handoff", title, "x.")
 
     out = _briefing(root).stdout
 
@@ -401,7 +385,7 @@ def test_briefing_without_a_summary_starts_at_the_index(tmp_path: Path) -> None:
 def test_briefing_carries_no_summary_state(tmp_path: Path) -> None:
     """ADR 0069: the summary is best-effort, so the briefing says nothing of its freshness."""
     root = _git_repo(tmp_path)
-    _invoke("new", "decision", "One", "--description", "One.", "--path", str(root))
+    new_concept(root, "decision", "One", "One.")
 
     state = _state_line(_briefing(root).stdout)
     data = json.loads(_briefing(root, "--json").stdout)["state"]
@@ -702,6 +686,9 @@ def test_briefing_refresh_leaves_the_cache_on_failure(
 #: The tools the briefing routes to: okf's to read, kmctl's to find drafts and to write.
 READ_TOOLS = ("search_concepts", "read_concept", "get_neighbors")
 WRITE_TOOLS = ("new", "check", "mv", "supersede", "accept")
+#: The other kmctl tools the Verbs line names, and the two CLI verbs it gives people.
+OTHER_TOOLS = ("schema", "candidates", "review_due", "handoffs")
+CLI_VERBS = ("kmctl check", "kmctl accept N")
 
 
 def test_briefing_routing_names_the_read_and_write_tools(tmp_path: Path) -> None:
@@ -728,3 +715,15 @@ def test_briefing_routing_tools_are_the_server_s(tmp_path: Path) -> None:
         return {t.name for t in await server.list_tools()}
 
     assert {"decisions", *WRITE_TOOLS} <= asyncio.run(names())
+
+
+def test_briefing_routing_names_every_tool_and_only_kept_verbs(tmp_path: Path) -> None:
+    """The Verbs line names the other MCP tools and, for people, only the CLI verbs kmctl keeps."""
+    routing = json.loads(_briefing(_repo(tmp_path), "--json").stdout)["routing"]
+    verbs = " ".join(routing.split("Verbs:", 1)[1].split())
+
+    for tool in OTHER_TOOLS:
+        assert re.search(rf"\b{tool}\b", verbs), tool
+    for verb in CLI_VERBS:
+        assert verb in verbs, verb
+    assert not re.search(r"\bkmctl (new|mv|schema|review|handoffs|decision)\b", verbs)

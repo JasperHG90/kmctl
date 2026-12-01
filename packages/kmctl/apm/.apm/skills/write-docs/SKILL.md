@@ -13,7 +13,8 @@ the folder's link in `docs/README.md`); you write the prose.
 ## 1. Check this belongs in docs/
 
 A decision, a proposal, a design note, a spike's results or a handoff is not a
-docs/ page. Those go in `.okf/` with `kmctl new decision|proposal|prototype|handoff`.
+docs/ page. Those go in `.okf/`, through the `new` tool of kmctl's MCP server
+with `kind` `decision`, `proposal`, `prototype` or `handoff`.
 A page about a feature that does not exist yet waits until the feature does.
 
 ## 2. Pick the type from what the reader is trying to do
@@ -31,18 +32,17 @@ reference file for the type you picked before writing.
 
 ## 3. Create the page with kmctl
 
-```
-kmctl new doc TYPE 'Title' --description 'One line for the index.'
-```
+Call the `new` tool of kmctl's MCP server with `kind: doc`, `doc_type` set
+to the type, a `title`, and a `description` (one line for the index).
 
-It prints the path it wrote. It refuses when `docs/README.md` is missing (run
+It returns the path it wrote. It refuses when `docs/README.md` is missing (run
 `kmctl init` first) or the page already exists (pick another title, or edit the
 existing page instead). Do not create the file, the folder or the index entry
 yourself: kmctl's format is what `kmctl check` reads.
 
 The page starts with front matter: `description` (its index entry), a
 `stale_after` three months ahead and an empty `sources`. List in `sources` the
-files the page describes (`- src/cli.py`), so `kmctl review due` flags the page
+files the page describes (`- src/cli.py`), so kmctl's `review_due` tool flags the page
 when they change. Never add `verified` yourself, and never edit a folder's
 `README.md` index: it is generated. If you change a page's title or
 description, run `kmctl check --fix` to write the index again.

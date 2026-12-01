@@ -16,7 +16,8 @@ def test_write_docs_skill_layout() -> None:
     assert text.startswith("---\nname: write-docs\n")
     for doc_type in ("tutorial", "how-to", "reference", "explanation"):
         assert (skill / "references" / f"{doc_type}.md").is_file(), doc_type
-    assert "kmctl new doc" in text
+    assert "Call the `new` tool of kmctl's MCP server with `kind: doc`" in text
+    assert "kmctl new" not in text
     assert (skill / "evals" / "evals.json").is_file()
 
 
@@ -30,7 +31,8 @@ def test_handoff_and_continue_skills_exist() -> None:
     assert "Call the `new` tool of kmctl's MCP server with `kind: handoff`" in handoff
     assert "Leave `key` out." in handoff
     assert "kmctl new handoff" not in handoff
-    assert "kmctl handoffs --json" in resume
+    assert "Call the `handoffs` tool of kmctl's MCP server" in resume
+    assert "kmctl handoffs" not in resume
     assert "multiSelect: true" in resume
 
 

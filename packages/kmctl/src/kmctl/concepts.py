@@ -33,10 +33,10 @@ SECTIONS: dict[str, str] = {
     "handoff": "handoffs",
 }
 
-#: How long a new handoff stays live before kmctl review due lists it as expired.
+#: How long a new handoff stays live before the review_due tool lists it as expired.
 HANDOFF_DAYS = 14
 
-#: The kinds that take ``--source``; kmctl review due never reads a handoff's sources.
+#: The kinds that take ``sources``; the review_due tool never reads a handoff's sources.
 SOURCE_KINDS = ("decision", "practice", "proposal", "prototype")
 
 _STAMP = "%Y-%m-%dT%H:%M:%SZ"
@@ -112,7 +112,7 @@ def _add_months(when: datetime, months: int) -> datetime:
 
 
 def stale_after_time(value: str, now: datetime) -> datetime:
-    """The UTC time ``--stale-after`` names, which must be after ``now``.
+    """The UTC time ``stale_after`` names, which must be after ``now``.
 
     Parameters
     ----------
@@ -146,19 +146,19 @@ def stale_after_time(value: str, now: datetime) -> datetime:
                 when = _add_months(now, count * (12 if unit == "y" else 1))
         except (OverflowError, ValueError) as error:
             raise ConceptError(
-                f"--stale-after {value!r} is too far in the future"
+                f"stale_after {value!r} is too far in the future"
             ) from error
     else:
         parsed = as_datetime(value) if re.match(r"\d{4}-\d{2}-\d{2}", value) else None
         if parsed is None:
             raise ConceptError(
-                f"--stale-after {value!r} is not a duration (30d, 12w, 6m, 1y) "
+                f"stale_after {value!r} is not a duration (30d, 12w, 6m, 1y) "
                 "or a date (2027-01-15, or 2027-01-15T08:00:00Z)"
             )
         when = parsed
     if when <= now:
         raise ConceptError(
-            f"--stale-after {value!r} is not in the future; give a later date or a duration"
+            f"stale_after {value!r} is not in the future; give a later date or a duration"
         )
     return when.astimezone(UTC)
 
@@ -168,7 +168,7 @@ def _check_sources(
 ) -> list[str]:
     """``sources`` stripped, each one checked to exist on disk inside ``root``.
 
-    The lookup is the one kmctl review due uses, so the two never disagree;
+    The lookup is the one the review_due tool uses, so the two never disagree;
     git is not needed, so a file not yet added is accepted.
 
     Raises
@@ -184,7 +184,7 @@ def _check_sources(
             for rel in source_candidates(root, okf, concept, clean)
         ):
             raise ConceptError(
-                f"--source {resource!r} names no file or folder in the repository; "
+                f"source {resource!r} names no file or folder in the repository; "
                 "give a path from the repository root, or one starting with / from .okf/"
             )
         checked.append(clean)
@@ -314,13 +314,13 @@ def new_concept(
         handoff with this key exists, it is updated in place: same file and
         index entry, new title, description, body skeleton and dates.
     stale_after : str | None
-        When kmctl review due lists the concept as due (expired, for a
+        When the review_due tool lists the concept as due (expired, for a
         handoff): a duration or a date, read by ``stale_after_time``. A
         handoff gets ``HANDOFF_DAYS`` when omitted; other kinds get none.
     sources : list[str] | None
         Not for handoffs: the files or folders the concept describes, written
-        in order as its ``sources``. Each must exist, found the way kmctl
-        review due finds sources, so a change to one makes the concept due.
+        in order as its ``sources``. Each must exist, found the way the
+        ``review_due`` tool finds sources, so a change to one makes the concept due.
     draft : bool
         Decisions only: write ``status: draft`` instead of ``stable``, for a
         choice written down but not yet accepted (ADR 0031).
@@ -350,20 +350,18 @@ def new_concept(
         description.split()
     )  # one line, so the index entry stays one line
     if not description:
-        raise ConceptError(
-            "--description is empty; give one sentence about the concept"
-        )
+        raise ConceptError("description is empty; give one sentence about the concept")
     if key is not None and kind != "handoff":
-        raise ConceptError("--key is for handoffs only; leave it out")
+        raise ConceptError("key is for handoffs only; leave it out")
     if draft and kind != "decision":
-        raise ConceptError("--draft is for decisions only; leave it out")
+        raise ConceptError("draft is for decisions only; leave it out")
     if key is not None and not key.strip():
         raise ConceptError(
-            "--key is empty; pass a session id, or leave --key out when there is none"
+            "key is empty; pass a session id, or leave key out when there is none"
         )
     if sources and kind not in SOURCE_KINDS:
         raise ConceptError(
-            "--source is not for handoffs: kmctl review due never reads a handoff's "
+            "sources is not for handoffs: the review_due tool never reads a handoff's "
             "sources; leave it out"
         )
     when = stale_after_time(stale_after, now) if stale_after is not None else None

@@ -1,6 +1,6 @@
 """List the changes since the newest decision record that may hold an unrecorded decision (ADR 0047).
 
-``kmctl decision candidates`` calls no model and writes nothing. It splits
+The ``candidates`` MCP tool calls no model and writes nothing. It splits
 git history into changes, one per ticket merge, pull request or plain
 commit, and gives each what a judge needs to say whether it made a decision
 no record covers. The decision-gaps skill does the judging; the user
@@ -130,7 +130,7 @@ def _commit(root: Path, ref: str) -> str:
     )
     if proc.returncode != 0:
         raise ConceptError(
-            f"--since {ref!r} names no commit; give a sha, tag or branch, e.g. --since v0.13.0"
+            f"since {ref!r} names no commit; give a sha, tag or branch, e.g. v0.13.0"
         )
     return proc.stdout.strip()
 
@@ -282,7 +282,7 @@ def candidates(root: Path, since: str | None = None) -> list[Candidate]:
     )
     if top.returncode:
         raise ConceptError(
-            f"{root} is not a git repository; run it inside one or pass --path"
+            f"{root} is not a git repository; run it inside one or pass path"
         )
     root = Path(top.stdout.strip())
     if subprocess.run(

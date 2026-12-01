@@ -33,7 +33,7 @@ it.
 kmctl-starter, the [copier](https://copier.readthedocs.io/) template in this
 repository (`copier.yml` and `starter/`), sets one up with `docs/`, `.okf/`
 and kmctl's package for your agent harness (Claude Code, Antigravity or
-OpenCode). It needs [uv](https://docs.astral.sh/uv/) and
+both). It needs [uv](https://docs.astral.sh/uv/) and
 [just](https://just.systems/):
 
 ```
@@ -58,8 +58,7 @@ old kmctl-starter repository.
 - [uv](https://docs.astral.sh/uv/) and `git`. uv installs the kmctl CLI and
   runs APM (Agent Package Manager), so you need not install APM. Keep uv
   installed: okf's MCP server, which the package adds, runs with `uv run`.
-- Claude Code, Antigravity (the IDE or the `agy` CLI), OpenCode, or more
-  than one.
+- Claude Code, Antigravity (the IDE or the `agy` CLI), or both.
 - While the kmctl repository is private: a GitHub account with access to it,
   and a GitHub token APM can use; see
   [Install kmctl with APM](../../docs/how-to/install-kmctl-with-apm.md#before-you-start).
@@ -131,36 +130,33 @@ okf's MCP server (`bundle`), which lets the agent search `.okf/`, and
 kmctl's own MCP server (`kmctl`), through which the agent writes knowledge
 and asks you to accept a decision
 ([MCP tools](../../docs/reference/mcp-tools.md)). `uvx` runs kmctl's server
-at the package's release tag, and `kmctl doctor` checks it.
-For OpenCode, `kmctl plugin patch` writes the session hook into kmctl's
-plugin instead.
-`kmctl plugin patch` then adds what APM cannot install yet. Run it after
-every `apm install`.
+at the package's release tag, and `kmctl doctor` checks it. Run
+`kmctl update` after every `apm install`: it refreshes the kmctl block and
+takes out the one piece APM writes broken for Antigravity.
 
 #### Claude Code
 
 ```
 uvx --from apm-cli==0.33.0 apm install --target claude
-kmctl plugin patch
+kmctl update
 ```
 
 Start a new Claude Code session. To install for every repository instead,
 put the entry in `~/.apm/apm.yml` and run
-`uvx --from apm-cli==0.33.0 apm install -g --target claude`, then
-`kmctl plugin patch --scope user`.
+`uvx --from apm-cli==0.33.0 apm install -g --target claude`.
 
 #### Antigravity
 
 ```
 uvx --from apm-cli==0.33.0 apm install --target antigravity
-kmctl plugin patch
+kmctl update
 ```
 
-APM writes the skills, rules, hook and MCP server into `.agents/`.
-`kmctl plugin patch` adds kmctl's audit agent and okf's two agents in
-`.agents/plugins/kmctl/` (APM does not install agents for Antigravity yet)
-and removes a copy of okf's Stop hook that APM writes but Antigravity cannot
-run.
+APM writes the skills, rules, hook and MCP servers into `.agents/`. It
+writes no agents for Antigravity, so the audit skill does its review step
+itself there. It also writes a copy of okf's Stop hook that Antigravity
+cannot run; `kmctl update` takes it out, and `kmctl doctor` reports it when
+an `apm install` puts it back.
 
 Antigravity loads `.agents/` only from a folder you trust, so trust the
 repository root once:
@@ -173,31 +169,14 @@ Antigravity installs per repository only; there is no user-scope install.
 
 > [!WARNING]
 > Antigravity shows no dialog, so the agent cannot ask you to accept a
-> decision there. Accept with `kmctl decision accept N` in a terminal, or
-> commit the suggestion on the pull request.
+> decision there. Accept with `kmctl accept N` in a terminal, or commit the
+> suggestion on the pull request.
 
-#### OpenCode
-
-```
-uvx --from apm-cli==0.33.0 apm install --target opencode
-kmctl plugin patch
-```
-
-APM writes the skills into `.agents/skills/`, the agents into
-`.opencode/agents/` and okf's MCP server into `opencode.json`.
-`kmctl plugin patch` rewrites the agents into OpenCode's format (APM copies
-them in Claude Code's, which OpenCode skips), writes the four rules to
-`.opencode/rules/` and lists them in `opencode.json`'s `instructions`, and
-adds `.opencode/plugins/kmctl.js`, which adds the briefing to each
-session's system prompt. kmctl supports OpenCode 2.x only. OpenCode has no rules scoped to paths, so all four load in every
-session. Start a new OpenCode session afterwards. Like Antigravity, OpenCode
-installs per repository only.
-
-#### More than one
+#### Both
 
 ```
-uvx --from apm-cli==0.33.0 apm install --target claude,antigravity,opencode
-kmctl plugin patch
+uvx --from apm-cli==0.33.0 apm install --target claude,antigravity
+kmctl update
 ```
 
 Then trust the folder in Antigravity, as above. `kmctl doctor` checks the
@@ -206,7 +185,7 @@ install; each `fail` line names its fix.
 ### Upgrade
 
 Set `ref` in `apm.yml` to the new tag and run your `apm install` line and
-`kmctl plugin patch` again; the kmctl on PATH then runs the new pinned
+`kmctl update` again; the kmctl on PATH then runs the new pinned
 release. Install a newer CLI only for its own fixes, except when you move
 from v0.12.2 or older, as below. A project made from the starter does all
 of it with `just upgrade vX.Y.Z`.
@@ -230,7 +209,7 @@ From v0.12.2 or older to a later release, kmctl moved into the repository's
      ref: vX.Y.Z
    ```
 
-3. Run your `apm install` line, then `kmctl plugin patch`.
+3. Run your `apm install` line, then `kmctl update`.
 4. Run `kmctl doctor` to check the install. It runs the release the lock
    names, so run it last, after `apm install` has moved the lock.
 
@@ -244,23 +223,18 @@ want it.
 ### Remove
 
 ```
-kmctl plugin patch --undo
 uvx --from apm-cli==0.33.0 apm uninstall github.com/JasperHG90/kmctl/packages/kmctl/apm
 ```
 
 The name ends with the entry's `path`: for a release at v0.12.2 or older it
-is `github.com/JasperHG90/kmctl/apm`.
-
-`--undo` deletes what patch wrote: `.agents/plugins/kmctl/`, and for
-OpenCode the rewritten agents, the rules, their `instructions` entry and
-the plugin. Run it first: `apm uninstall` stops on an agent patch rewrote. For
-a user-scope install, run `apm uninstall -g` with the same name, then
+is `github.com/JasperHG90/kmctl/apm`. For a user-scope install, run
+`apm uninstall -g` with the same name, then
 `claude mcp remove bundle --scope user`, because APM leaves okf's MCP
 server in your user `.claude.json`.
 
-Installed kmctl with `kmctl plugin install`, which kmctl 0.3.0 had? Follow
-the steps above: `kmctl plugin patch` removes what the old command wrote, or
-names the `apm uninstall` to run first. The steps with the CI action are in
+An install an older kmctl patched also holds `.agents/plugins/kmctl/`, and
+files for a harness kmctl no longer supports; `kmctl update` removes them.
+The steps with the CI action are in
 [Install the plugin and the CI action](../../docs/how-to/install-the-plugin-and-the-ci-action.md).
 
 </details>
@@ -286,19 +260,25 @@ still true; that takes judgment. So kmctl does two things instead:
 | Docs for people who use the project | `docs/`, sorted into `tutorials/`, `how-to/`, `reference/` and `explanation/` | users |
 | Decisions, architecture, practices, proposals, handoffs | `.okf/`, an OKF v0.2 bundle | people and agents working on the project |
 | Repeatable tasks | skills | agents |
-| Standing guidance | rules in `.claude/rules/`, `.agents/rules/` or `.opencode/rules/`, by harness | agents |
+| Standing guidance | rules in `.claude/rules/` or `.agents/rules/`, by harness | agents |
 
 ## What you get
 
-- **The `kmctl` CLI** sets a repository up, creates new decisions, docs pages
-  and other concepts with their index entries, checks that indexes and links
-  agree, and lists what is due for review.
-- **An APM package** for Claude Code, Antigravity and OpenCode, which
+- **The `kmctl` CLI**, for people and scripts, with seven commands: `init`
+  and `update` set a repository up and refresh it after `apm install`,
+  `check` checks that indexes and links agree, `briefing` prints the session
+  briefing, `accept` accepts a draft decision, `doctor` checks the install,
+  and `mcp` serves kmctl's MCP server.
+- **An MCP server**, `kmctl mcp`, through which the agent creates decisions,
+  docs pages and other concepts with their index entries, renames and
+  supersedes them, checks its work, lists what is due for review, the live
+  handoffs, the open drafts and the changes no decision may cover, and asks
+  you to accept a decision ([MCP tools](../../docs/reference/mcp-tools.md)).
+- **An APM package** for Claude Code and Antigravity, which
   [APM](https://microsoft.github.io/apm) installs: an audit agent, a skill
   for writing `docs/` pages, `/handoff` and `/continue` to save and resume
-  work between sessions, and the knowledge rules, plus one SessionStart hook
-  that prints the briefing. `kmctl plugin patch` adds the few pieces APM
-  cannot install yet.
+  work between sessions, the knowledge rules, both MCP servers, and one
+  SessionStart hook that prints the briefing.
 - **A GitHub Action** that runs `kmctl check` on every pull request for free,
   and an opt-in audit that, on a pull request, rereads each `.okf/` and
   `docs/` page whose sources the pull request changed and posts one comment.
@@ -323,24 +303,24 @@ the block. Then ask in plain words:
 - "Fill in the manifesto from the code." The agent drafts
   `.okf/manifesto.md`: what the project is for, its invariants and values.
   The values are yours; check them.
-- "Record that we store data in SQLite, and why." The agent runs
-  `kmctl new decision`, which writes the front matter and index entry; the
-  agent writes the prose. A choice like this one, about how the project is
+- "Record that we store data in SQLite, and why." The agent calls the `new`
+  tool of kmctl's MCP server, which writes the front matter and index entry;
+  the agent writes the prose. A choice like this one, about how the project is
   built, gets a record; a product feature does not
   ([Decide whether a choice needs a decision record](../../docs/how-to/decide-whether-a-choice-needs-a-decision-record.md)).
 - "Write a how-to for backing up the database." The `write-docs` skill files
-  it under `docs/how-to/` with `kmctl new doc`, which lists it in that
-  folder's generated `README.md`.
+  it under `docs/how-to/` with the `new` tool, and `check` with `fix` lists it
+  in that folder's generated `README.md`.
 - `/audit` reports knowledge that has drifted from the code. It changes
   nothing; you decide what to fix.
 - "Which decisions since v0.13.0 never got a record?" The `decision-gaps`
-  skill judges each change `kmctl decision candidates` lists and reports the
+  skill judges each change kmctl's `candidates` tool lists and reports the
   ones that made a decision no record covers. It writes nothing; you decide
   which become records
   ([Find unrecorded decisions](../../docs/how-to/find-unrecorded-decisions.md)).
 - "Which draft decisions are on this branch?" before you mark a pull request
   ready. The agent explains each draft, and on your yes asks you to accept it
-  in a dialog, or you run `kmctl decision accept N` or click Commit
+  in a dialog, or you run `kmctl accept N` or click Commit
   suggestion on the pull request; CI fails a ready pull request while a draft it adds is left
   ([Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)).
 - `/handoff` at the end of a session saves where the work stands; `/continue`
@@ -350,19 +330,20 @@ the block. Then ask in plain words:
 
 ```
 kmctl init                       # docs/, a starter .okf/ bundle and a CLAUDE.md block
-kmctl update                     # after upgrading kmctl: refresh the block
-kmctl new decision 'Store data in SQLite' --description 'One SQLite file, no database server.'
-kmctl new doc how-to 'Back up the database' --description 'Copy the SQLite file safely.'
+kmctl update                     # after apm install: refresh the block, tidy the install
 kmctl check                      # indexes agree with their folders, links resolve
 kmctl check --fix                # also rewrite the generated docs/ folder indexes
-kmctl review due                 # pages whose sources changed, or past stale_after
-kmctl decision candidates        # changes since the newest decision, for the decision-gaps skill
+kmctl check --no-drafts          # also fail on draft decisions
+kmctl accept 12                  # accept draft decision 12, as yourself
+kmctl doctor                     # check the tools and the install
 ```
 
 `kmctl init` keeps files that already exist, except the kmctl block, which it
 replaces with this release's, and `.gitattributes`, to which it adds only the
 union merge lines for the `.okf/` log and indexes that it lacks;
-`kmctl update` is the same command. The
+`kmctl update` does the same, then tidies the APM install. New decisions,
+docs pages and other concepts come from the agent, through kmctl's MCP
+server. The
 knowledge rules come with kmctl's APM package. Every command takes `--help`,
 and most take `--json` for scripts and agents. The
 [tutorial](../../docs/tutorials/get-started-with-kmctl.md) walks through this in one

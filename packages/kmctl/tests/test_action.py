@@ -143,7 +143,7 @@ def test_checks_mode_runs_no_review_due_on_a_pull_request(tmp_path: Path) -> Non
     """On a pull request, a due concept passes and the summary holds only kmctl check's report.
 
     The kmctl here crashes on any review verb, so a pass also shows the
-    script never ran kmctl review due.
+    script never ran a review verb.
     """
     repo = _repo(tmp_path / "r", due=True)
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
@@ -778,22 +778,11 @@ def _draft_repo(path: Path) -> Path:
 
     path.mkdir(parents=True)
     _git(path, "init", "-q", "-b", "main")
+    from kmctl.concepts import new_concept
+
     runner = CliRunner()
     assert runner.invoke(app, ["init", "--path", str(path)]).exit_code == 0
-    made = runner.invoke(
-        app,
-        [
-            "new",
-            "decision",
-            "Use a queue",
-            "--description",
-            "Use a queue.",
-            "--draft",
-            "--path",
-            str(path),
-        ],
-    )
-    assert made.exit_code == 0, made.output
+    new_concept(path, "decision", "Use a queue", "Use a queue.", draft=True)
     _git(path, "add", "-A")
     _git(path, "commit", "-q", "-m", "c")
     return path
@@ -1020,28 +1009,23 @@ def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
     from typer.testing import CliRunner
 
     from kmctl import app
+    from kmctl.concepts import new_concept
 
     repo = _draft_repo(tmp_path / "r")
     runner = CliRunner()
-    accepted = runner.invoke(app, ["decision", "accept", "2", "--path", str(repo)])
+    accepted = runner.invoke(
+        app, ["accept", "2", "--by", "human:ada", "--path", str(repo)]
+    )
     assert accepted.exit_code == 0, accepted.output
     _git(repo, "commit", "-qam", "accept")
     _git(repo, "branch", "topic")
     for title in ("Use a stream", "Use a log"):
-        made = runner.invoke(
-            app,
-            ["new", "decision", title, "--description", "Why.", "--path", str(repo)],
-        )
-        assert made.exit_code == 0, made.output
+        new_concept(repo, "decision", title, "Why.")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "main")
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
     _git(repo, "checkout", "-q", "topic")
-    made = runner.invoke(
-        app,
-        ["new", "decision", "Use a file", "--description", "Why.", "--path", str(repo)],
-    )
-    assert made.exit_code == 0, made.output
+    new_concept(repo, "decision", "Use a file", "Why.")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "branch")
     event = tmp_path / "event.json"
@@ -1059,7 +1043,11 @@ def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
     )
 
     assert proc.returncode != 0
-    assert "kmctl mv decisions/0003-use-a-file decisions/0005-use-a-file" in summary
+    assert (
+        "kmctl's mv tool (old decisions/0003-use-a-file, new decisions/0005-use-a-file)"
+        in summary
+    )
+    assert "kmctl mv" not in summary
 
 
 def test_script_shows_a_rewritten_decision_warning_and_passes(tmp_path: Path) -> None:
@@ -1124,13 +1112,13 @@ def test_summary_untouched_by_a_ready_pull_request_that_accepts_a_decision(
     repo = _draft_repo(tmp_path / "r")
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
     _git(repo, "switch", "-q", "-c", "feature")
-    runner = CliRunner()
-    for words in (
-        ["new", "practice", "Pin tools", "--description", "Pin tools."],
-        ["decision", "accept", "2", "--by", "human:ada"],
-    ):
-        made = runner.invoke(app, [*words, "--path", str(repo)])
-        assert made.exit_code == 0, made.output
+    from kmctl.concepts import new_concept
+
+    new_concept(repo, "practice", "Pin tools", "Pin tools.")
+    made = CliRunner().invoke(
+        app, ["accept", "2", "--by", "human:ada", "--path", str(repo)]
+    )
+    assert made.exit_code == 0, made.output
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "a concept and an accept, summary untouched")
     payload = tmp_path / "event.json"
@@ -1192,7 +1180,9 @@ def test_draft_base_fails_only_the_added_draft_on_a_ready_pull_request(
 ) -> None:
     """The script passes --base origin/BASE, so only the draft the pull request adds fails."""
     repo = _branch_off_a_draft(tmp_path)
-    _kmctl(repo, "new", "decision", "Use a log", "--description", "Why.", "--draft")
+    from kmctl.concepts import new_concept
+
+    new_concept(repo, "decision", "Use a log", "Why.", draft=True)
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "add a draft")
 
@@ -1233,14 +1223,16 @@ def test_base_draft_never_blocks_an_unrelated_pull_request(tmp_path: Path) -> No
 def test_base_draft_never_blocks_a_pull_request_that_runs_kmctl_mv(
     tmp_path: Path,
 ) -> None:
-    """kmctl mv rewrites a link inside the base draft; the ready pull request still passes."""
+    """The mv tool rewrites a link inside the base draft; the ready pull request still passes."""
     repo = _branch_off_a_draft(tmp_path)
     [first] = (repo / ".okf" / "decisions").glob("0001-*.md")
     draft = repo / ".okf" / "decisions" / "0002-use-a-queue.md"
     draft.write_text(draft.read_text() + f"\nSee [ADR 0001]({first.name}).\n")
     _git(repo, "commit", "-qam", "link")
     _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-    _kmctl(repo, "mv", f"decisions/{first.stem}", "decisions/0001-kept")
+    from kmctl.mv import mv
+
+    mv(repo, f"decisions/{first.stem}", "decisions/0001-kept")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "mv")
     assert "(0001-kept.md)" in draft.read_text()

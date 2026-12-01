@@ -1,15 +1,15 @@
-"""kmctl review due: each page against its own last commit, with no verified entry in play (ADR 0067)."""
+"""The review_due library function (kmctl's review_due MCP tool): each page against its own last commit, with no verified entry in play (ADR 0067)."""
 
 import json
 import os
 import subprocess
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner, Result
 
-from kmctl import app
 from kmctl.accept import accept
+from kmctl.review_due import review_due
 
 OLD = "2026-01-01T00:00:00+00:00"
 VERIFIED = "2026-06-01T00:00:00Z"
@@ -58,12 +58,9 @@ def _commit(root: Path, date: str = OLD) -> None:
     _git(root, "commit", "-q", "-m", "c", date=date)
 
 
-def _due(root: Path, *args: str) -> Result:
-    return CliRunner().invoke(app, ["review", "due", "--path", str(root), *args])
-
-
-def _data(root: Path) -> dict:
-    return json.loads(_due(root, "--json").stdout)
+def _data(root: Path, base: str | None = None) -> dict:
+    """What review_due returns, as the JSON the MCP tool gives."""
+    return json.loads(json.dumps(asdict(review_due(root, base=base))))
 
 
 def _reasons(root: Path) -> dict[str, list[str]]:
@@ -182,11 +179,9 @@ def test_shallow_clone_skips_history(tmp_path: Path) -> None:
     )
 
     data = _data(clone)
-    text = _due(clone).stdout
 
     assert data["due"] == []
-    assert data["history_skipped"]
-    assert "shallow" in text
+    assert "shallow" in data["history_skipped"]
 
 
 def test_exit_and_json(tmp_path: Path) -> None:
@@ -194,12 +189,8 @@ def test_exit_and_json(tmp_path: Path) -> None:
     _concept(tmp_path, "new.md", "stale_after: 2020-01-01T00:00:00Z\n", verified=False)
     _commit(tmp_path)
 
-    result = _due(tmp_path)
-    as_json = _due(tmp_path, "--json")
-    data = json.loads(as_json.stdout)
+    data = _data(tmp_path)
 
-    assert result.exit_code == 0
-    assert as_json.exit_code == 0
     assert [d["id"] for d in data["due"]] == ["new"]
     assert {"due", "notices", "expired_handoffs", "history_skipped"} <= data.keys()
 
@@ -300,33 +291,6 @@ def test_docs_page_without_okf(tmp_path: Path) -> None:
     _commit(tmp_path)
 
     assert _reasons(tmp_path) == {"docs/how-to/old": ["stale_after passed"]}
-
-
-def test_next_line_names_no_kmctl_verify(tmp_path: Path) -> None:
-    _repo(tmp_path)
-    _concept(tmp_path, "old.md", "stale_after: 2020-01-01T00:00:00Z\n")
-    _commit(tmp_path)
-
-    out = _due(tmp_path).stdout
-    last = out.strip().splitlines()[-1]
-
-    assert last.startswith("Next: ")
-    assert last.endswith("kmctl review due")
-    assert "verify" not in out
-
-
-def test_nothing_due_names_no_verify(tmp_path: Path) -> None:
-    _repo(tmp_path)
-    _concept(tmp_path, "checked.md")
-    _concept(
-        tmp_path,
-        "handoffs/old.md",
-        "stale_after: 2020-01-01T00:00:00Z\n",
-        verified=False,
-    )
-    _commit(tmp_path)
-
-    assert "verify" not in _due(tmp_path).stdout
 
 
 def test_json_keys_unchanged(tmp_path: Path) -> None:
@@ -503,10 +467,7 @@ def test_docs_page_with_a_spaced_path_deleted_in_history(tmp_path: Path) -> None
     _git(tmp_path, "checkout", "HEAD~2", "--", rel)
     _commit(tmp_path)
 
-    result = _due(tmp_path, "--json")
-
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout)["due"] == []
+    assert _data(tmp_path)["due"] == []
 
 
 # The summary is a page like any other: no concepts changed reason ------------
@@ -532,9 +493,7 @@ def test_summary_never_listed_with_concepts_changed(tmp_path: Path, base: bool) 
     _commit(tmp_path, date=NEW)
     _concept(tmp_path, "decisions/newer.md")  # and one in the working tree
 
-    data = json.loads(
-        _due(tmp_path, *(["--base", "main"] if base else []), "--json").stdout
-    )
+    data = _data(tmp_path, "main" if base else None)
 
     assert data["due"] == []
     assert "concepts changed" not in json.dumps(data)
@@ -577,7 +536,7 @@ def test_base_lists_only_what_the_branch_made_due(tmp_path: Path) -> None:
     _commit(tmp_path, date=NEW)
 
     every = _reasons(tmp_path)
-    data = json.loads(_due(tmp_path, "--base", "main", "--json").stdout)
+    data = _data(tmp_path, "main")
 
     assert set(every) == {"old", "new", "watched"}
     assert {d["id"]: d["reasons"] for d in data["due"]} == {
@@ -596,11 +555,8 @@ def test_base_leaves_out_what_main_made_due(tmp_path: Path) -> None:
     _write(tmp_path, "notes.txt", "unrelated\n")
     _commit(tmp_path, date=NEW)
 
-    result = _due(tmp_path, "--base", "main")
-
     assert "watched" in _reasons(tmp_path)
-    assert result.exit_code == 0
-    assert "nothing this branch changed since main is due for review" in result.stdout
+    assert _data(tmp_path, "main")["due"] == []
 
 
 def test_base_an_edit_on_the_branch_clears_a_page(tmp_path: Path) -> None:
@@ -611,19 +567,17 @@ def test_base_an_edit_on_the_branch_clears_a_page(tmp_path: Path) -> None:
     _edit(tmp_path, ".okf/watched.md")
     _commit(tmp_path, date=NEW)
 
-    data = json.loads(_due(tmp_path, "--base", "main", "--json").stdout)
+    data = _data(tmp_path, "main")
 
     assert data["due"] == []
     assert "watched" not in _reasons(tmp_path)
 
 
-def test_base_that_git_cannot_compare_exits_2(tmp_path: Path) -> None:
+def test_base_that_git_cannot_compare_is_refused(tmp_path: Path) -> None:
     _branch_repo(tmp_path)
 
-    result = _due(tmp_path, "--base", "no-such-branch")
-
-    assert result.exit_code == 2
-    assert "no-such-branch" in result.output
+    with pytest.raises(ValueError, match="no-such-branch"):
+        review_due(tmp_path, base="no-such-branch")
 
 
 def test_this_repository_lists_only_source_changed_or_stale() -> None:

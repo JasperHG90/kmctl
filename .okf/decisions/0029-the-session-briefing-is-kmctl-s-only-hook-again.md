@@ -70,3 +70,7 @@ Supersedes [ADR 0028](0028-two-hooks-the-session-briefing-and-the-summary-nudge.
 ## Correction, 2026-11-30
 
 Superseded by [ADR 0070](0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md).
+
+## Corrections
+
+- 2026-11-30: the kmctl review due mention is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).

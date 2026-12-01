@@ -27,15 +27,15 @@ and CI enforces.
 ## How it works
 
 Two parties act. The **author** of the pull request decides. Their **coding
-agent**, in the author's local session, runs every kmctl command but one:
+agent**, in the author's local session, calls every kmctl tool but one:
 to accept a draft, the agent's `accept` tool asks the author in a dialog,
 and only the author's **Accept** writes it. CI only checks.
 
 | Step | Decides | Runs it | Where | How |
 |---|---|---|---|---|
-| Draft | Coding agent | Coding agent | Local | `kmctl new decision --draft` |
+| Draft | Coding agent | Coding agent | Local | kmctl's `new` tool with `draft` set |
 | List open drafts | | Coding agent | Local | kmctl's `decisions` tool, or `kmctl check --no-drafts` |
-| Accept or drop | Author | Author, in the agent's dialog | Local | kmctl's `accept` tool, which asks the author; `kmctl decision accept NUMBER` in a terminal; or delete the file |
+| Accept or drop | Author | Author, in the agent's dialog | Local | kmctl's `accept` tool, which asks the author; `kmctl accept NUMBER` in a terminal; or delete the file |
 | Mark ready | Author | Author | GitHub | Ready for review |
 | Block drafts | | kmctl's action | CI | `kmctl check --no-drafts` |
 | Review and merge | Reviewer | Reviewer | GitHub | Normal code review |
@@ -84,7 +84,7 @@ sequenceDiagram
 ## Why it is this way
 
 **A person says yes.** `stable` has to mean somebody chose it. So only a
-person accepts (ADR 0050): `kmctl decision accept` refuses a `--by` that is
+person accepts (ADR 0050): `kmctl accept` refuses a `--by` that is
 not `human:<id>`, the agent's `accept` tool writes only when the author
 presses Accept in its dialog (ADR 0074), and CI never runs it. kmctl adds no log line for it (ADR 0066), and
 the commit's author may be the agent, so until accept writes a `verified`
@@ -100,8 +100,8 @@ checks only once the pull request is ready for review. Set `drafts: fail` to
 check on every run.
 
 **Accepting names the person.** Accepting answers "did we choose this?"
-once, and the record keeps the answer: `kmctl decision accept` writes a
+once, and the record keeps the answer: `kmctl accept` writes a
 `verified` entry with the person's id and the time (ADR 0068). Whether a
 record still holds as the code changes is a different question, which
-`kmctl review due` raises when a source changed after the record's last
+the `review_due` tool raises when a source changed after the record's last
 commit (ADR 0067).

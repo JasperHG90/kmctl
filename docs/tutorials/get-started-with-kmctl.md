@@ -14,7 +14,7 @@ decision records in it, and a clean `kmctl check`. Along the way you will see
 `kmctl check` catch a docs folder with no index, and `kmctl check --fix` write
 it. It takes about ten minutes.
 
-Every command in the steps below was run in a scratch folder with the kmctl
+Every shell command in the steps below was run in a scratch folder with the kmctl
 release this page ships with, and the output shown is what it printed.
 
 ## Before you start
@@ -32,7 +32,10 @@ release this page ships with, and the output shown is what it printed.
   `kmctl --version` then prints `kmctl` followed by the version you
   installed.
 
-You do not need Claude Code or the plugin for this tutorial.
+Steps 1 to 3 need only the `kmctl` CLI. From step 4 on, a coding agent
+writes the decision through kmctl's MCP server, so you need Claude Code or
+Antigravity with kmctl's package installed
+([Install kmctl with APM](../how-to/install-kmctl-with-apm.md)).
 
 ## Steps
 
@@ -64,7 +67,7 @@ created CLAUDE.md
 created .okf/decisions/index.md
 created .okf/decisions/0001-keep-project-knowledge-in-an-okf-bundle.md
 created .gitattributes
-Next: install kmctl's package with APM for the skills and the knowledge rules (the kmctl README's install section: an apm.yml entry, apm install, kmctl plugin patch), then fill the purpose and invariants in .okf/manifesto.md (its values are the operator's to write), then add a diagram page to .okf/architecture/ once there is code, then record a choice that changes how the team builds with kmctl new decision
+Next: install kmctl's package with APM for the skills, the knowledge rules and kmctl's MCP server (the kmctl README's install section: an apm.yml entry, apm install, kmctl update), then fill the purpose and invariants in .okf/manifesto.md (its values are the operator's to write), then add a diagram page to .okf/architecture/ once there is code, then record a choice that changes how the team builds with the new tool of kmctl's MCP server
 ```
 
 `docs/README.md` is the index of the docs for people who use your project. It
@@ -101,16 +104,14 @@ all checks passed
 
 ### 4. Record a decision
 
-```
-kmctl new decision 'Store data in SQLite' --description 'The app keeps its data in one SQLite file, not a database server.'
-```
+Start an agent session in `my-project` and ask:
 
-You should see:
+> Record a decision: Store data in SQLite. The app keeps its data in one
+> SQLite file, not a database server.
 
-```
-created .okf/decisions/0002-store-data-in-sqlite.md
-Next: write the sections of .okf/decisions/0002-store-data-in-sqlite.md, then kmctl check
-```
+The agent calls the `new` tool of kmctl's MCP server with kind `decision`,
+that title and that description. The tool returns JSON naming the new file,
+`.okf/decisions/0002-store-data-in-sqlite.md`.
 
 kmctl numbered the record after decision 0001 and listed it in
 `.okf/decisions/index.md`. The record has front matter, three empty sections
@@ -134,10 +135,10 @@ A comment at the top asks for plain words and gives the length caps.
 [Decision records](../reference/decision-records.md) lists the shape and the
 caps.
 
-When a record describes code, name that code with `--source`, for example
-`--source src/db.py`, and `kmctl review due` lists the record once a commit
-changes the file. Give anything that goes out of date on a known day a
-`--stale-after`, such as `6m` or `2027-01-15`.
+When a record describes code, the agent names that code in the tool's
+`sources`, for example `src/db.py`, and kmctl's `review_due` tool lists the
+record once a commit changes the file. Anything that goes out of date on a
+known day gets a `stale_after`, such as `6m` or `2027-01-15`.
 
 ### 5. Write the decision
 
@@ -218,16 +219,17 @@ kmctl check
 all checks passed
 ```
 
-To add a page the right way, `kmctl new doc` writes it, its folder's index and
-the folder's link in `docs/README.md` together.
+To add a page the right way, ask your agent: kmctl's `new` tool with kind
+`doc` writes it, its folder's index and the folder's link in
+`docs/README.md` together.
 
 ## What you learned
 
 - `kmctl init` sets up `docs/`, `.okf/` and a `CLAUDE.md` block, and keeps a
   file that is already there, apart from its block in `CLAUDE.md`. After
   upgrading kmctl, `kmctl update` refreshes the block.
-- `kmctl new decision` writes the structure of a record (number, front matter,
-  index entry) and you write the prose.
+- The agent writes the structure of a record (number, front matter, index
+  entry) with kmctl's `new` tool, and you write the prose.
 - `kmctl check` fails when an index and its folder disagree, and
   `kmctl check --fix` writes the docs folder indexes for you.
 

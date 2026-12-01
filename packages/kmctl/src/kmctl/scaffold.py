@@ -34,7 +34,6 @@ AGENTS_IMPORT = "@AGENTS.md\n"
 RULES_FOLDERS = {
     "claude": "`.claude/rules/` (Claude Code)",
     "antigravity": "`.agents/rules/` (Antigravity)",
-    "opencode": "`.opencode/rules/` (OpenCode)",
 }
 #: The bookkeeping files that pull requests append to at the same place: the
 #: indexes, and a log people still keep by hand (kmctl writes none, ADR 0066).
@@ -67,10 +66,10 @@ Start at `.okf/summary.md`, which links down to the rest. The rules for writing 
 
 Your duties while you work:
 
-1. A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself. Write one when you make such a choice: `kmctl new decision 'Title' --description 'One sentence.'`, then its Context, Decision ("We chose X over Y because Z") and Consequences, kept short as its comments say. Never rewrite an accepted record: give a stale fact a dated line under `## Corrections`, or write a superseding record.
-2. When a concept describes code, name that code with `--source PATH` (repeat it for more) so `kmctl review due` lists the concept once the code changes; give anything time-bound a `--stale-after` (`30d`, `6m`, or a date like `2027-01-15`).
+1. A decision record is written only when a choice changes how the team builds software (process, architecture, conventions, the toolchain) and no code or lint already enforces it. A product feature, or a detail of one, is not a decision by itself. Write one when you make such a choice with the `new` tool of kmctl's MCP server (kind `decision`, a title and a one-sentence description), then its Context, Decision ("We chose X over Y because Z") and Consequences, kept short as its comments say. Never rewrite an accepted record: give a stale fact a dated line under `## Corrections`, or write a superseding record.
+2. When a concept describes code, name that code in `sources` so the `review_due` tool lists the concept once the code changes; give anything time-bound a `stale_after` (`30d`, `6m`, or a date like `2027-01-15`).
 3. Keep `.okf/architecture/` matching the code: add or update a page when the design changes.
-4. A `docs/` page may carry `description`, `stale_after` and `sources` front matter; `kmctl new doc` writes them. Never edit a folder `README.md` index: run `kmctl check --fix`.
+4. A `docs/` page may carry `description`, `stale_after` and `sources` front matter; the `new` tool (kind `doc`) writes them. Never edit a folder `README.md` index: run `kmctl check --fix`.
 5. Update `.okf/summary.md` when a change makes it wrong. It distils what the knowledge says as a whole in 500 words at most, citing concepts as evidence (the indexes list the concepts). Nothing checks that it is current.
 6. Run `kmctl check` before you finish.
 {BLOCK_END}
@@ -267,7 +266,7 @@ def _write_gitattributes(root: Path, result: ScaffoldResult) -> None:
 
 
 def block(harnesses: list[str]) -> str:
-    """The kmctl block, naming the rules folder of each harness in ``harnesses``, or of all three when it is empty."""
+    """The kmctl block, naming the rules folder of each harness in ``harnesses``, or of both when it is empty."""
     folders = [RULES_FOLDERS[h] for h in harnesses or RULES_FOLDERS]
     rules = ", ".join(folders[:-1]) + " and " if len(folders) > 1 else ""
     return BLOCK.replace(RULES_MARK, rules + folders[-1])
@@ -452,7 +451,7 @@ def _link_new_pages(root: Path, result: ScaffoldResult) -> None:
 
 
 def _write_first_decision(root: Path, now: datetime, result: ScaffoldResult) -> None:
-    """Record the first decision through ``kmctl new decision``'s writer, then fill its sections.
+    """Record the first decision through the decision writer the ``new`` tool uses, then fill its sections.
 
     It writes nothing when .okf/decisions/ or a folder in it holds any
     ``*.md`` file other than ``index.md``, whatever its title and even when
@@ -511,7 +510,7 @@ def scaffold(root: Path, now: datetime | None = None) -> ScaffoldResult:
     README.md index is written when missing, or rewritten when kmctl
     generated it and it is out of date. A CLAUDE.md that imports
     ``@AGENTS.md`` gets no block. The block names the rules folder of each
-    harness ``harnesses_found`` reports, or all three when it finds none.
+    harness ``harnesses_found`` reports, or both when it finds none.
     A CLAUDE.md or AGENTS.md symlink that is dangling or points outside the
     repository is left alone with a warning; when AGENTS.md is such a link and
     there is no CLAUDE.md, no CLAUDE.md is written.

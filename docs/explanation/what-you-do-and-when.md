@@ -39,19 +39,19 @@ Read each draft decision your agent wrote. If you agree with it, tell your
 agent so. The agent asks you in a dialog: Claude Code shows the decision and
 your name, and only your click on **Accept** marks the record as accepted
 and adds your name to it. The agent cannot answer the dialog for you. In a
-terminal, `kmctl decision accept N` does the same, where `N` is the
+terminal, `kmctl accept N` does the same, where `N` is the
 record's number.
 
 > [!WARNING]
 > Antigravity shows no dialog, so the agent cannot ask you there. Accept
-> with `kmctl decision accept N` in a terminal, or commit the suggestion on
+> with `kmctl accept N` in a terminal, or commit the suggestion on
 > the pull request, as below.
 
 Or accept it on the pull request. When CI runs kmctl's `suggest` job, each
 draft your pull request adds gets a review comment that quotes the
 decision and links the whole record. Read it, and if you agree, click
 **Commit suggestion**. GitHub commits the accepted record under your name,
-the same change `kmctl decision accept` makes.
+the same change `kmctl accept` makes.
 
 You accept each draft once. If you do not agree, ask your agent to change
 the record or to delete it.
