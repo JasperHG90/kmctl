@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "accept-only-filled-decisions",
-  "plan_hash": "ce5940fbfd88532a278790b161def25ca2f8c61c986ec388c651ef987d12adcf",
+  "plan_hash": "71936f27be645206cc9ff7a8a0bf97d22f70b60bbcbf3a9199815c59b64b3e1f",
   "problems": [
     {
       "id": "P1",
@@ -31,7 +31,7 @@
         "packages/kmctl/tests/test_decision_accept.py",
         "packages/kmctl/tests/test_mcp_server.py"
       ],
-      "checked_by": "tests that the verb and the MCP tool refuse a record with an empty section and one with a TODO, naming each, writing nothing and, for the tool, showing no dialog; a TODO inside backticks or a code block does not count",
+      "checked_by": "tests that the verb and the MCP tool refuse a record with an empty section and one with a TODO, naming each, writing nothing and, for the tool, refusing in the dialog step before any dialog shows; a lowercase todo, a TODO in a code span (one wrapped across lines too) or a code block, and a missing section do not count",
       "seen_by": "operator"
     },
     {
@@ -52,7 +52,7 @@
         "action/agent.py",
         "tests/test_agent.py"
       ],
-      "checked_by": "a test that suggest posts a comment naming what is missing and no suggestion block for an unfilled draft, and a suggestion as today for a filled one",
+      "checked_by": "tests that suggest posts one unfilled-marked comment and no suggestion block for an unfilled draft, does not repost it on a second run, edits it when what is missing changes, and deletes it and posts the suggestion once the record is filled",
       "seen_by": "operator"
     },
     {
@@ -75,7 +75,7 @@
         "docs/reference/decision-records.md",
         "docs/reference/commands.md"
       ],
-      "checked_by": "a test that check reports decision-unfilled for each unfilled form and passes this repository's records",
+      "checked_by": "tests that check reports decision-unfilled on an unfilled draft and on an unfilled record a change adds, not on an unfilled accepted record the change does not add, and passes this repository's records",
       "seen_by": "operator"
     }
   ]
