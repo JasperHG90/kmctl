@@ -480,7 +480,9 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   the install lines in its README and `docs/reference/kmaudit-commands.md`) on `release/TAG`, for kmctl with this repository's
   `.mcp.json` and `apm.lock.yaml` from an `apm install` rerun after it, and opens the version pull
   request. A notes job, in dry runs too, drafts the package's notes with
-  `scripts/release_notes.py`; the version pull request commits them as
+  `scripts/release_notes.py`, whose Upgrade section gives the standard steps and
+  links `docs/how-to/upgrade-from-vA-B-to-vX-Y.md` when a new minor or major
+  version has that migration guide; the version pull request commits them as
   `.github/release-notes/TAG.md` with a `Drafted-From` trailer and carries
   them as its body.
 - `.github/workflows/release-tag.yml` runs when a push to `main` changes

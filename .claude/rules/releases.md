@@ -3,7 +3,7 @@
 A release goes through CI (ADR 0012). The release skill,
 `.claude/skills/release/SKILL.md` (`/release kmctl` or `/release kmaudit`),
 walks the steps and says why `release.yml` and `release-tag.yml` both exist.
-This rule keeps the two constraints that hold even when nobody runs it.
+This rule keeps the three constraints that hold even when nobody runs it.
 
 <constraint name="no-admin-merge">
 WHY: merging the version pull request approves the version and its notes,
@@ -30,4 +30,15 @@ reviewed text: to the published Release with
 draft missed a change it should have listed, also fix
 `scripts/release_notes.py`. Published notes are never regenerated from the
 script, which would throw away the reviewed text.
+</constraint>
+
+<constraint name="a-breaking-release-has-a-guide">
+WHY: kmctl 1.0.0 removed CLI verbs and action inputs, and its notes said
+nothing about what a user had to change; the guide came after the release.
+
+A release that changes something a user must act on (a removed verb, an
+action input or mode, a config key) ships a migration guide in
+`docs/how-to/` named upgrade-from-vA-B-to-vX-Y.md (kmaudit's start with
+kmaudit-), from the last final release A.B. Merge it to main before the real release run;
+`scripts/release_notes.py` links it in the notes' Upgrade section.
 </constraint>
