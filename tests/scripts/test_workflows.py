@@ -1671,6 +1671,70 @@ def test_knowledge_audit_comment_gets_an_eyes_reaction(tmp_path: Path) -> None:
     ]
 
 
+def test_knowledge_audit_comment_gets_the_outcome_as_a_reaction(
+    tmp_path: Path,
+) -> None:
+    """A /audit comment's run ends with rocket when the audit and publish succeeded, confused otherwise; no checkout, no secrets."""
+    job = _load(KNOWLEDGE_AUDIT)["jobs"]["outcome"]
+    [step] = job["steps"]
+
+    assert job["needs"] == ["comment", "audit", "publish"]
+    assert job["if"] == (
+        "${{ always() && github.event_name == 'issue_comment'"
+        " && needs.comment.outputs.run == 'true' }}"
+    )
+    assert job["permissions"] == {"pull-requests": "write"}
+    text = yaml.safe_dump(job)
+    assert "actions/checkout" not in text and "secrets." not in text
+    assert step["env"] == {
+        "GH_TOKEN": "${{ github.token }}",
+        "ID": "${{ github.event.comment.id }}",
+        "AUDIT": "${{ needs.audit.result }}",
+        "PUBLISH": "${{ needs.publish.result }}",
+    }
+    assert "github.event.comment" not in step["run"], "the id comes through env"
+    for audit, publish, content in (
+        ("success", "success", "rocket"),
+        ("failure", "skipped", "confused"),
+        ("success", "failure", "confused"),
+        ("cancelled", "skipped", "confused"),
+    ):
+        bin_dir = tmp_path / audit / publish / "bin"
+        bin_dir.mkdir(parents=True)
+        calls = bin_dir.parent / "gh.json"
+        (bin_dir / "gh").write_text(
+            f"#!{sys.executable}\nimport json, sys\njson.dump(sys.argv[1:], open({str(calls)!r}, 'w'))\n"
+        )
+        (bin_dir / "gh").chmod(0o755)
+        subprocess.run(
+            [
+                "bash",
+                "--noprofile",
+                "--norc",
+                "-eo",
+                "pipefail",
+                "-c",
+                step["run"].replace("${{ github.repository }}", "o/r"),
+            ],
+            env={
+                **os.environ,
+                "PATH": f"{bin_dir}:{os.environ['PATH']}",
+                "ID": "77",
+                "AUDIT": audit,
+                "PUBLISH": publish,
+            },
+            check=True,
+        )
+        assert json.loads(calls.read_text()) == [
+            "api",
+            "-X",
+            "POST",
+            "repos/o/r/issues/comments/77/reactions",
+            "-f",
+            f"content={content}",
+        ], (audit, publish)
+
+
 def test_knowledge_audit_previous_runs_per_event() -> None:
     """Previous runs on ready_for_review and dispatch, and on a comment only after the comment job says run."""
     previous = _load(KNOWLEDGE_AUDIT)["jobs"]["previous"]

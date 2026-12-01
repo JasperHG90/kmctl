@@ -177,3 +177,24 @@ jobs:
         uses: JasperHG90/kmctl@{{ kmctl_ref }}
       # Add your own steps below this line. just upgrade rewrites the pin
       # above, and content added directly below it would conflict.
+
+  # Tells a /audit comment's author how the run ended: rocket when the audit
+  # and publish succeeded, confused when either failed, was refused or was
+  # cancelled. GitHub has no check mark reaction. No checkout, no secrets.
+  outcome:
+    needs: [comment, audit, publish]
+    if: {% raw %}${{ always() && github.event_name == 'issue_comment' && needs.comment.outputs.run == 'true' }}{% endraw %}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: React with the outcome
+        env:
+          GH_TOKEN: {% raw %}${{ github.token }}{% endraw %}
+          ID: {% raw %}${{ github.event.comment.id }}{% endraw %}
+          AUDIT: {% raw %}${{ needs.audit.result }}{% endraw %}
+          PUBLISH: {% raw %}${{ needs.publish.result }}{% endraw %}
+        run: |
+          content=confused
+          if [ "$AUDIT" = success ] && [ "$PUBLISH" = success ]; then content=rocket; fi
+          gh api -X POST "repos/{% raw %}${{ github.repository }}{% endraw %}/issues/comments/$ID/reactions" -f content="$content"

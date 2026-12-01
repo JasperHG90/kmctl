@@ -825,6 +825,65 @@ def test_pr_audit_comment_runs_only_on_slash_audit(
     assert output.read_text() == f"run={str(run).lower()}\n"
 
 
+@pytest.mark.parametrize(
+    ("audit", "publish", "content"),
+    [
+        ("success", "success", "rocket"),
+        ("failure", "skipped", "confused"),
+        ("success", "failure", "confused"),
+    ],
+)
+def test_pr_audit_comment_gets_the_outcome_as_a_reaction(
+    template: Path, tmp_path: Path, audit: str, publish: str, content: str
+) -> None:
+    """A /audit comment's run ends with rocket when the audit and publish succeeded, confused otherwise."""
+    out = tmp_path / "demo"
+    assert _copier(template, out, "pr_audit=true").returncode == 0
+    job = yaml.safe_load((out / AUDIT_WF).read_text())["jobs"]["outcome"]
+    [step] = job["steps"]
+
+    assert job["needs"] == ["comment", "audit", "publish"]
+    assert job["if"] == (
+        "${{ always() && github.event_name == 'issue_comment'"
+        " && needs.comment.outputs.run == 'true' }}"
+    )
+    assert job["permissions"] == {"pull-requests": "write"}
+    text = yaml.safe_dump(job)
+    assert "actions/checkout" not in text and "secrets." not in text
+    assert step["env"]["ID"] == "${{ github.event.comment.id }}"
+    assert step["env"]["AUDIT"] == "${{ needs.audit.result }}"
+    assert step["env"]["PUBLISH"] == "${{ needs.publish.result }}"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "gh.json"
+    (bin_dir / "gh").write_text(
+        f"#!{sys.executable}\nimport json, sys\njson.dump(sys.argv[1:], open({str(calls)!r}, 'w'))\n"
+    )
+    (bin_dir / "gh").chmod(0o755)
+    subprocess.run(
+        [
+            "bash",
+            "--noprofile",
+            "--norc",
+            "-eo",
+            "pipefail",
+            "-c",
+            step["run"].replace("${{ github.repository }}", "o/r"),
+        ],
+        env={
+            **os.environ,
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "ID": "77",
+            "AUDIT": audit,
+            "PUBLISH": publish,
+        },
+        check=True,
+    )
+    call = json.loads(calls.read_text())
+    assert call[-2:] == ["-f", f"content={content}"]
+    assert call[:4] == ["api", "-X", "POST", "repos/o/r/issues/comments/77/reactions"]
+
+
 def test_pr_audit_runs_one_at_a_time_per_pull_request(
     template: Path, tmp_path: Path
 ) -> None:

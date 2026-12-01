@@ -559,6 +559,25 @@ Publish mode takes two more:
              pr: ${{ needs.previous.outputs.pr }}
              head: ${{ needs.previous.outputs.head }}
              audit_result: ${{ needs.audit.result }}
+
+     # A /audit comment's run ends with rocket when the audit and publish
+     # succeeded, confused otherwise. No checkout, no secrets.
+     outcome:
+       needs: [comment, audit, publish]
+       if: ${{ always() && github.event_name == 'issue_comment' && needs.comment.outputs.run == 'true' }}
+       runs-on: ubuntu-latest
+       permissions:
+         pull-requests: write
+       steps:
+         - env:
+             GH_TOKEN: ${{ github.token }}
+             ID: ${{ github.event.comment.id }}
+             AUDIT: ${{ needs.audit.result }}
+             PUBLISH: ${{ needs.publish.result }}
+           run: |
+             content=confused
+             if [ "$AUDIT" = success ] && [ "$PUBLISH" = success ]; then content=rocket; fi
+             gh api -X POST "repos/${{ github.repository }}/issues/comments/$ID/reactions" -f content="$content"
    ```
 
 A project made from the copier template gets this workflow by answering
@@ -571,7 +590,9 @@ run cannot hold the runner for GitHub's six-hour default.
 **It runs when the pull request is ready.** Marking a pull request ready
 for review starts the audit on its head commit. To run it again, after a
 push or to retry, comment `/audit` on the pull request, on the comment's
-first line; the comment gets an eyes reaction when the run starts. Runs on
+first line. The comment gets an eyes reaction when the run starts, then a
+rocket when the audit and publish succeed, or a confused face when the
+audit fails or is refused (GitHub has no check mark reaction). Runs on
 one pull request go one at a time. Only an owner, member or collaborator
 can start it this way. As a fallback, start it by hand on the pull
 request's branch:
