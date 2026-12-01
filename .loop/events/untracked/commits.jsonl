@@ -143,3 +143,4 @@
 {"at": "2026-12-01T18:44:31+00:00", "branch": "main", "kind": "commit", "schema_version": "1.0", "sha": "9b1059ef2b2ae1997a3e3a2e581de2a8dc7773fa", "subject": "operator: manual commits"}
 {"at": "2026-12-01T20:07:30+00:00", "branch": "release/v1.0.0", "kind": "commit", "schema_version": "1.0", "sha": "74c2fcb410d1fc22ed966baa8461ca52b201f36d", "subject": "docs: fix the seven gaps the knowledge audit found"}
 {"at": "2026-12-01T20:37:30+00:00", "branch": "release/v1.0.0", "kind": "commit", "schema_version": "1.0", "sha": "830ee3d4996ff8fdb5f77fa2aae60cd548c3eed9", "subject": "Merge main into release/v1.0.0; the APM tests expect kmctl's local package"}
+{"at": "2026-12-01T20:49:35+00:00", "branch": "release/v1.0.0", "kind": "commit", "schema_version": "1.0", "sha": "77771e398536f7f815d938ba48f71cdb25ffe7d2", "subject": "chore(apm): reinstall at 1.0.0 and check the local package's okf pin"}
