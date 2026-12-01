@@ -3,7 +3,7 @@
   "slug": "accept-only-filled-decisions",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -54,7 +54,26 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "ce5940fbfd88532a278790b161def25ca2f8c61c986ec388c651ef987d12adcf",
+    "started_at": "2026-12-01T08:50:37+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
   "plan_hash": "ce5940fbfd88532a278790b161def25ca2f8c61c986ec388c651ef987d12adcf",
   "intent": {
     "epic": "kmctl-structure-only",
@@ -70,5 +89,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:50:33+00:00"
+  "at": "2026-12-01T08:50:37+00:00"
 }
