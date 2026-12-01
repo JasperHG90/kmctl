@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "slug": "decision-recall-under-the-bar",
-  "plan_hash": "0ca4fe35c7328f1076eaa45a9efdb9cb72970c975d577d11597017b64f47c034",
+  "plan_hash": "ce7fda5a4c12d2f8d547f6f199eef2d6e459f0e7ef3cc2e2bc06853e08523126",
   "problems": [
     {
       "id": "P1",
-      "text": "No instruction tells an agent to write a decision's draft record unasked, in the same change, so since the bar agents record about half the team-level choices they make"
+      "text": "Since the bar, the first thing an agent reads about decisions is when not to write one, and agents record about half the team-level choices they make"
     },
     {
       "id": "P2",
@@ -43,7 +43,7 @@
     },
     {
       "id": "O2",
-      "change": "The block, the rule and the briefing say to write the draft unasked, after the unchanged bar sentence",
+      "change": "The block and the rule lead with writing the draft unasked, then the unchanged bar sentence; the briefing says the same",
       "kind": "behaviour",
       "goal": "G1",
       "goal_index": 0,
@@ -61,7 +61,7 @@
         "packages/kmctl/tests/test_init.py",
         "packages/kmctl/tests/test_briefing.py"
       ],
-      "checked_by": "tests that the block and both rule copies hold the bar sentence word for word followed by the timing sentence, the briefing's new entry says to write a draft when a choice meets the bar, the briefing stays under 500 tokens, the same-bar-sentence test still passes, and the Antigravity copies are in sync",
+      "checked_by": "tests that the block's duty 1 and the first line of each rule copy's Decisions section open with the lead sentence followed by the bar sentence word for word, the block no longer holds \"Write one when you make such a choice\", the briefing's new entry says to write a draft when a choice meets the bar, the briefing stays under 500 tokens, the same-bar-sentence test still passes, and the Antigravity copies are in sync",
       "seen_by": "operator"
     }
   ]
