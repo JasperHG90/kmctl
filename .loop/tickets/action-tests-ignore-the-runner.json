@@ -3,7 +3,7 @@
   "slug": "action-tests-ignore-the-runner",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -40,7 +40,26 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "1cdb6589ccf62c1f89e586dd4789b48b3062d22001454c74add0a3b92356bec6",
+    "started_at": "2026-12-01T09:38:06+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
   "plan_hash": "1cdb6589ccf62c1f89e586dd4789b48b3062d22001454c74add0a3b92356bec6",
   "intent": {
     "epic": "kmctl-structure-only",
@@ -56,5 +75,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:38:03+00:00"
+  "at": "2026-12-01T09:38:06+00:00"
 }
