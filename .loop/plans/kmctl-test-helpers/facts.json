@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-test-helpers",
-  "plan_hash": "eb8262802a97a92efe8112ec605332bf90a2eb39ecc7956e46e83f866ebb89b3",
+  "plan_hash": "0de5883717a7f84e69d352daaed33a9755aa50f5c2a4c1779967ef2d0ff33dd6",
   "problems": [
     {
       "id": "P1",
@@ -30,6 +30,8 @@
         "new:packages/kmctl/tests/helpers.py",
         "conftest.py",
         "new:tests/conftest.py",
+        "new:packages/kmaudit/tests/conftest.py",
+        "packages/kmctl/tests/test_network_retry.py",
         "pyproject.toml",
         "packages/kmctl/tests/test_adr_audit_fixes.py",
         "packages/kmctl/tests/test_antigravity.py",
