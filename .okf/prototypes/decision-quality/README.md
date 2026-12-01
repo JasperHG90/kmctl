@@ -1,7 +1,7 @@
 ---
 type: prototype
 title: "Decision quality"
-description: "How good kmctl's decision records are against an operator-labelled gold set of 30 real changes: bar precision and recall, Decision match, length, shape, readability and cost, for a baseline arm on today's rules and an after arm once kmctl-structure-only lands; the baseline arm has run against the operator's labels (bar precision 0.58, recall 0.96, 73% of bodies over 200 words) and the after arm on the new rules: no body over 200 words, but recall 0.53 and shape compliance 0.29."
+description: "How good kmctl's decision records are against an operator-labelled gold set of 30 real changes: bar precision and recall, Decision match, length, shape, readability and cost, for a baseline arm on today's rules and an after arm once kmctl-structure-only lands; the baseline arm has run against the operator's labels (bar precision 0.58, recall 0.96, 73% of bodies over 200 words); the after arm on the new rules: no body over 200 words, but recall 0.53 and shape compliance 0.29; and arm after2, with the instructions leading with writing the draft unasked: recall 0.64, within noise of the after arm."
 tags: [prototype, decisions]
 generated:
   by: process:kmctl/0.18.0
@@ -325,14 +325,77 @@ Read:
 - **Not used to compare.** The Decision match rate rose from 0.17 to 0.35,
   but its judge is still unvalidated (agreement 0.72, under 0.85).
 
+### After2 arm
+
+The same as the after arm, at main after `decision-recall-under-the-bar`
+landed (commit in `results/after2/arm.json`): the CLAUDE.md block's duty 1
+and the rule's Decisions section now lead with "When a choice meets this
+bar, write its draft record in the same change, without being asked:",
+then the unchanged bar sentence. `results/after2/context.md.txt` holds that
+sentence and differs from the after arm's. 90 samples, 0 unparsed, 0
+revise calls; run on 2026-12-01.
+
+| Metric | Baseline | After | After2 |
+|---|---|---|---|
+| Bar precision, 95% interval* | 0.58 [0.47, 0.69] | 0.62 [0.46, 0.75] | 0.69 [0.54, 0.81] |
+| Bar recall, 95% interval* | 0.96 [0.85, 0.99] | 0.53 [0.39, 0.67] | 0.64 [0.5, 0.77] |
+| Records written | 109 | 41 | 42 |
+| Records per change | 1.21 | 0.46 | 0.47 |
+| Body words, median | 281 | 156 | 159.5 |
+| Bodies over 200 words / over 400 | 0.73 / 0.07 | 0.0 / 0.0 | 0.0 / 0.0 |
+| Description words, median | 28 | 19 | 19.0 |
+| Descriptions over 25 words / over 40 | 0.62 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 |
+| Shape compliance | 0.0 | 0.29 | 0.55 |
+| Decision match rate (unvalidated) | 0.17 | 0.35 | 0.28 |
+| Judge agreement with the delegated (4) labels (36 answers) | 0.72 | 0.72 | 0.72 |
+| Readability, model rating median (rho 0.67 with the operator's 20 ratings) | 4 | 4 | 4.0 |
+| Flesch reading ease median (rho -0.18: dropped) | 61.6 | 58.3 | 59.3 |
+| Ratings used to validate readability | 20 | 20 | 20 |
+| Cost of the run (writer and judge) | $6.46 | $5.42 | $5.39 |
+
+\* As above, the intervals are too narrow.
+
+`scripts/recall_split.py` on the three arms:
+
+| Gold "yes" changes | Baseline | After | After2 |
+|---|---|---|---|
+| The 9 the bar plainly covers | 25/27 = 0.93 | 14/27 = 0.52 | 17/27 = 0.63 |
+| The 6 product features | 18/18 = 1.0 | 10/18 = 0.56 | 12/18 = 0.67 |
+
+Read:
+
+- **Leading with the instruction is not enough.** Recall rose from 0.53 to
+  0.64, short of the 0.85 the follow-up aimed for and far below the
+  baseline's 0.96. Its interval [0.5, 0.77] overlaps the after arm's
+  [0.39, 0.67], so even the rise may be noise. On the 9 changes the bar
+  plainly covers, the writer still skips 10 of 27 samples (0.63, against
+  the baseline's 0.93). What is left untested, for the operator to choose
+  from: the bar's own scope (ADR 0071, still a draft), and how the writer
+  reads "no code or lint already enforces it", which can exclude a choice
+  that some file in the change merely reflects.
+- **Precision and shape moved up, within noise for precision.** Precision
+  went from 0.62 to 0.69, but the intervals overlap widely ([0.46, 0.75]
+  and [0.54, 0.81]), so the gain is not shown. Shape compliance went from
+  0.29 to 0.55; it has no interval, and 3 samples on 30 changes make it
+  noisy too. The writer wrote about as many records as before (42, against
+  41).
+- **Length stays fixed.** No body over 200 words; median 159.5.
+- **Not used to compare.** The Decision match rate (0.28) still rests on an
+  unvalidated judge.
+
 ## Conclusion
 
 The baseline showed the complaint is real: too many records (precision
 0.58) and too long (73% over 200 words). After the epic, records are short
 (none over 200 words) and fewer (41, not 109), but the bar now misses half
 the operator's "needs a record" changes (recall 0.53), and most records do
-not follow the short shape (0.29). Two follow-ups take those on:
-`decision-recall-under-the-bar` and `decision-shape-compliance`.
+not follow the short shape (0.29). With the instructions leading with
+writing the draft unasked (`decision-recall-under-the-bar`, arm after2),
+recall was 0.64 and shape compliance 0.55: not enough to close the gap,
+and within noise of the after arm for recall. Two levers are left, both
+the operator's to choose: the bar's own scope (ADR 0071, still a draft),
+and how the writer reads "no code or lint already enforces it".
+`decision-shape-compliance` still takes on the shape.
 
 Limits known now: the writer sees file lists and the plan's intent, not
 diffs, as decision-gaps' judge did. The scratch repository holds none of
