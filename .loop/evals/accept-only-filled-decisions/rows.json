@@ -3,20 +3,20 @@
   "rows": [
     {
       "id": "r1",
-      "behavior": "kmctl accept and the MCP accept tool refuse a decision with an empty Context, Decision or Consequences section, or a TODO, TBD or FIXME outside code, naming each; nothing is written and the tool shows no dialog. A TODO in backticks or a code block does not count; a filled record is accepted as before.",
-      "fails_when": "an unfilled record is accepted on either route, the message omits a section or TODO line, a file changes, the dialog shows, or a TODO in code is refused",
+      "behavior": "kmctl accept and the MCP accept tool refuse a decision with an empty Context, Decision or Consequences section, or an uppercase TODO, TBD or FIXME outside code, naming each; nothing is written and the MCP tool refuses in its dialog step before any dialog shows. A lowercase todo, a TODO in a code span (wrapped across lines too) or block, and a missing section do not count; a filled record is accepted as before.",
+      "fails_when": "an unfilled record is accepted on either route, the message omits a section or TODO line, a file changes, a dialog shows for an unfilled record, or a lowercase todo, code TODO or missing section is refused",
       "command": "uv run pytest -q packages/kmctl/tests/test_decision_accept.py packages/kmctl/tests/test_mcp_server.py -k 'unfilled or todo'"
     },
     {
       "id": "r2",
-      "behavior": "For an unfilled draft, the action's suggest posts a comment naming what is missing and no suggestion block; a filled draft gets its suggestion as before.",
-      "fails_when": "an unfilled draft gets a suggestion block, or its comment does not name what is missing",
+      "behavior": "For an unfilled draft, suggest posts one comment with its own unfilled mark naming what is missing and no suggestion block; a second run does not repost it, edits it when what is missing changes, and once the record is filled deletes it and posts the Commit suggestion.",
+      "fails_when": "an unfilled draft gets a suggestion block, the comment is reposted on an unchanged run, it is not edited when what is missing changes, or a filled record keeps the unfilled comment or gets no suggestion",
       "command": "uv run pytest -q tests/test_agent.py -k 'unfilled'"
     },
     {
       "id": "r3",
-      "behavior": "kmctl check reports decision-unfilled for each unfilled form and fails; this repository's records pass.",
-      "fails_when": "an unfilled record passes check, or a record on main fails it",
+      "behavior": "kmctl check reports decision-unfilled on an unfilled draft and on an unfilled record a change adds, not on an accepted record the change does not add; this repository's records pass.",
+      "fails_when": "an unfilled draft or added record passes, an untouched accepted record fails, or a record on main fails",
       "command": "uv run pytest -q packages/kmctl/tests/test_check.py -k 'unfilled' && uv run kmctl check"
     }
   ]
