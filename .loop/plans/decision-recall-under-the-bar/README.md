@@ -30,33 +30,43 @@ changes the bar plainly covers (25/27 = 0.93 to 14/27 = 0.52) as on the 6
 product-feature ones (18/18 = 1.0 to 10/18 = 0.56), so the gold labels do
 not explain it.
 
-The likely cause is that no instruction says when to write. Before the
-epic, duty 1 of the CLAUDE.md block (`packages/kmctl/src/kmctl/scaffold.py`)
-began "Record each choice as a decision when you make it". ADR 0071 (the
-decision bar, a draft) rejected recording each choice in favour of the bar
-sentence ("A decision record is written only when a choice changes how the
-team builds software ..."), which now opens duty 1 and the Decisions section
-of the okf-bundle rule. The bar says which choices; nothing says to write
-the record unasked, in the same change.
+The likely cause is the lead. Before the epic, duty 1 of the CLAUDE.md
+block (`packages/kmctl/src/kmctl/scaffold.py`) opened with an instruction:
+"Record each choice as a decision when you make it". kmctl-decision-bar
+made it open with a limit: "A decision record is written only when a
+choice changes how the team builds software ...", and the Decisions section
+of the okf-bundle rule opens with the same limit. Timing is not what is
+missing: the after arm's context already said "A decision gets its record
+at the moment it is made, in the same change that acts on it" (rule) and
+"Write one when you make such a choice" (block). What changed between the
+baseline and after arms is that the first thing an agent reads about
+decisions now tells it when not to write one.
 
-Keep the bar sentence word for word, so ADR 0071 and the tests that pin it
-(`test_apm_package.py`'s same-bar-sentence test, which also bans "record
-each choice"; `test_init.py`'s block test; `judging.md`; the how-to; the
-prototype's `BAR`) stay as they are. Add, right after it, one sentence on
-timing in the CLAUDE.md block's duty 1 and in the rule's Decisions section
-(both package copies and this repository's `.claude/rules/okf-bundle.md`,
-Antigravity regenerated): "When you make such a choice, write its draft
-record in the same change, without being asked." In the briefing, which is
-at 486 of its 500 estimated tokens, replace words rather than add a line:
-the `new` entry of its Verbs line says to write a draft decision when a
-choice meets the bar. ADR 0071 needs no change: this adds when to write,
-not which choices.
+Lead with the instruction again, without reopening which choices count:
+ADR 0071 (the decision bar, a draft) rejected recording each choice, and
+the tests that pin the bar sentence (`test_apm_package.py`'s
+same-bar-sentence test, which also bans "record each choice";
+`test_init.py`'s block test; `judging.md`; the how-to; the prototype's
+`BAR`) stay as they are. The new lead sentence, in the CLAUDE.md block's
+duty 1 and as the first line of the rule's Decisions section (both package
+copies and this repository's `.claude/rules/okf-bundle.md`, Antigravity
+regenerated), is: "When a choice meets this bar, write its draft record in
+the same change, without being asked:", followed by the bar sentence word
+for word. In the block it replaces the existing "Write one when you make
+such a choice" clause (which becomes "Write it with the `new` tool ..."),
+so nothing says the same thing twice. In the briefing, which is at 486 of
+its 500 estimated tokens, replace words rather than add a line: the `new`
+entry of its Verbs line says to write a draft decision unasked when a
+choice meets the bar. ADR 0071 needs no change: this changes the order of
+the instruction, not which choices count.
 
 Also add `new:.okf/prototypes/decision-quality/scripts/recall_split.py`, which prints bar recall per arm on the
 covered and the product-feature "yes" changes, taking the product-feature
 set the way `label_stats.py` does (from the decision-gaps labels, so 6 and
 9, not 5 and 10), so the split above is reproducible. It prints recall
-only: precision on a set of "yes" changes alone is always 1.0.
+only: precision on a set of "yes" changes alone is always 1.0. Its test
+checks the baseline and after lines by arm name, so a later arm does not
+break it.
 
 The effect is measured by `decision-quality-after2`, which reruns the arm at
 a main that holds this change: `run_arm.py` reads a committed ref, never the
@@ -66,7 +76,7 @@ Not in scope: the bar's scope, ADR 0071, the gold labels or the scorer.
 
 ## Problems
 
-- P1: No instruction tells an agent to write a decision's draft record unasked, in the same change, so since the bar agents record about half the team-level choices they make
+- P1: Since the bar, the first thing an agent reads about decisions is when not to write one, and agents record about half the team-level choices they make
 - P2: The recall split by kind of change exists only as a by-hand count
 
 ## Goals
@@ -85,13 +95,13 @@ Not in scope: the bar's scope, ADR 0071, the gold labels or the scorer.
 - checked by: the script reproduces covered 0.93 to 0.52 and product features 1.0 to 0.56 from the committed results
 - seen by: operator
 
-### O2: The block, the rule and the briefing say to write the draft unasked, after the unchanged bar sentence
+### O2: The block and the rule lead with writing the draft unasked, then the unchanged bar sentence; the briefing says the same
 - kind: behaviour
 - goal: G1
 - fixes: P1
 - needs: none
 - touches: `packages/kmctl/src/kmctl/scaffold.py`, `packages/kmctl/src/kmctl/briefing.py`, `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md`, `.claude/rules/okf-bundle.md`, `packages/kmctl/tests/test_apm_package.py`, `packages/kmctl/tests/test_init.py`, `packages/kmctl/tests/test_briefing.py`
-- checked by: tests that the block and both rule copies hold the bar sentence word for word followed by the timing sentence, the briefing's new entry says to write a draft when a choice meets the bar, the briefing stays under 500 tokens, the same-bar-sentence test still passes, and the Antigravity copies are in sync
+- checked by: tests that the block's duty 1 and the first line of each rule copy's Decisions section open with the lead sentence followed by the bar sentence word for word, the block no longer holds "Write one when you make such a choice", the briefing's new entry says to write a draft when a choice meets the bar, the briefing stays under 500 tokens, the same-bar-sentence test still passes, and the Antigravity copies are in sync
 - seen by: operator
 
 ## Could invalidate this plan

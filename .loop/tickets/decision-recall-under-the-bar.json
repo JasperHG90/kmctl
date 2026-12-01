@@ -3,7 +3,7 @@
   "slug": "decision-recall-under-the-bar",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 2,
+  "plan_rounds": 3,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -89,9 +89,9 @@
   "overrides": [],
   "round": {
     "kind": "plan",
-    "n": 2,
-    "binds": "0ca4fe35c7328f1076eaa45a9efdb9cb72970c975d577d11597017b64f47c034",
-    "started_at": "2026-12-01T08:56:32+00:00",
+    "n": 3,
+    "binds": "ce7fda5a4c12d2f8d547f6f199eef2d6e459f0e7ef3cc2e2bc06853e08523126",
+    "started_at": "2026-12-01T08:59:16+00:00",
     "passes": [
       "plan-reviewer"
     ],
@@ -104,10 +104,10 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": true,
-    "outcome": "fail"
+    "closed": false,
+    "outcome": null
   },
-  "plan_hash": "0ca4fe35c7328f1076eaa45a9efdb9cb72970c975d577d11597017b64f47c034",
+  "plan_hash": "ce7fda5a4c12d2f8d547f6f199eef2d6e459f0e7ef3cc2e2bc06853e08523126",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [
@@ -124,5 +124,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:59:11+00:00"
+  "at": "2026-12-01T08:59:16+00:00"
 }
