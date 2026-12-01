@@ -579,6 +579,12 @@ def test_adversarial_review_off_writes_neither(
 
 AUDIT_WF = Path(".github") / "workflows" / "knowledge-audit.yml"
 PENDING_WF = Path(".github") / "workflows" / "knowledge-audit-pending.yml"
+# The events that start the audit: marked ready, a /audit comment, by hand.
+AUDIT_EVENTS = {"pull_request", "issue_comment", "workflow_dispatch"}
+# Where the previous job takes the pull request's number from, per event.
+PR_EXPR = (
+    "${{ inputs.pr || github.event.pull_request.number || github.event.issue.number }}"
+)
 # What a project adds below each kmctl pin in the audit workflow.
 OWN_AUDIT_STEP = "      - name: Our audit step\n        run: echo ours\n"
 
@@ -611,7 +617,7 @@ def test_pr_audit_on_writes_the_audit_workflow(template: Path, tmp_path: Path) -
     assert res.returncode == 0, res.stderr
     assert _files(out) == GENERATED | {AUDIT_WF.as_posix(), PENDING_WF.as_posix()}
     wf = yaml.safe_load((out / AUDIT_WF).read_text())
-    assert set(wf[True]) == {"workflow_dispatch"}
+    assert set(wf[True]) == AUDIT_EVENTS
     assert wf["permissions"] == {"contents": "read"}
     audit, publish = wf["jobs"]["audit"], wf["jobs"]["publish"]
     assert "permissions" not in audit
@@ -625,7 +631,11 @@ def test_pr_audit_on_writes_the_audit_workflow(template: Path, tmp_path: Path) -
         for s in _audit_steps(wf, "audit")
         if str(s.get("uses", "")).startswith("actions/checkout")
     ]
-    assert checkout["with"] == {"fetch-depth": 0, "persist-credentials": False}
+    assert checkout["with"] == {
+        "ref": "${{ needs.previous.outputs.head }}",
+        "fetch-depth": 0,
+        "persist-credentials": False,
+    }
     run = _kmctl_step(_audit_steps(wf, "audit"))
     assert run["uses"] == f"JasperHG90/kmctl@{TAG}"
     assert run["with"] == {
@@ -679,11 +689,10 @@ def test_pr_audit_fetches_the_previous_report(template: Path, tmp_path: Path) ->
         "pull-requests": "read",
         "actions": "read",
     }
-    assert "if" not in previous
     assert _kmctl_step(previous["steps"]) == {
         "id": "kmctl",
         "uses": f"JasperHG90/kmctl@{TAG}",
-        "with": {"mode": "previous", "pr": "${{ inputs.pr }}"},
+        "with": {"mode": "previous", "pr": PR_EXPR},
     }
     assert audit["needs"] == "previous"
     assert "permissions" not in audit
@@ -735,15 +744,19 @@ def test_pr_audit_writes_the_pending_workflow(
     assert publish["permissions"]["statuses"] == "write"
 
 
-def test_pr_audit_runs_on_dispatch(template: Path, tmp_path: Path) -> None:
-    """The rendered workflow runs on dispatch only and wires the previous job's outputs on."""
+def test_pr_audit_runs_when_ready_on_a_comment_or_by_hand(
+    template: Path, tmp_path: Path
+) -> None:
+    """The rendered workflow runs when marked ready, on a /audit comment or by dispatch, and wires the previous job's outputs on."""
     out = tmp_path / "demo"
     assert _copier(template, out, "pr_audit=true").returncode == 0
     text = (out / AUDIT_WF).read_text()
     wf = yaml.safe_load(text)
     jobs = wf["jobs"]
 
-    assert set(wf[True]) == {"workflow_dispatch"}
+    assert set(wf[True]) == AUDIT_EVENTS
+    assert wf[True]["pull_request"] == {"types": ["ready_for_review"]}
+    assert wf[True]["issue_comment"] == {"types": ["created"]}
     assert wf[True]["workflow_dispatch"]["inputs"]["pr"]["required"] is True
     assert "head.repo.full_name" not in text
     assert "gh workflow run knowledge-audit.yml --ref BRANCH -f pr=NUMBER" in text
@@ -758,7 +771,135 @@ def test_pr_audit_runs_on_dispatch(template: Path, tmp_path: Path) -> None:
     post = _kmctl_step(jobs["publish"]["steps"])
     assert post["with"]["pr"] == "${{ needs.previous.outputs.pr }}"
     fetch = _kmctl_step(jobs["previous"]["steps"])
-    assert fetch["with"]["pr"] == "${{ inputs.pr }}"
+    assert fetch["with"]["pr"] == PR_EXPR
+    assert jobs["previous"]["needs"] == "comment"
+    assert jobs["previous"]["if"] == (
+        "${{ !cancelled() && (github.event_name != 'issue_comment'"
+        " || needs.comment.outputs.run == 'true') }}"
+    )
+    assert jobs["audit"]["name"] != "audit"
+
+
+@pytest.mark.parametrize(
+    ("body", "run"),
+    [
+        ("/audit", True),
+        (" /audit\n", True),
+        ("/audit please", True),
+        ("/audit\nthe docs too", True),
+        ("/auditing", False),
+        ("please /audit", False),
+        ("hi\n/audit", False),
+    ],
+)
+def test_pr_audit_comment_runs_only_on_slash_audit(
+    template: Path, tmp_path: Path, body: str, run: bool
+) -> None:
+    """A member's comment on a pull request whose first line, trimmed, is /audit or starts with "/audit " starts the audit and gets an eyes reaction."""
+    out = tmp_path / "demo"
+    assert _copier(template, out, "pr_audit=true").returncode == 0
+    job = yaml.safe_load((out / AUDIT_WF).read_text())["jobs"]["comment"]
+    read, react = job["steps"]
+
+    assert job["if"] == (
+        "github.event_name == 'issue_comment' &&"
+        " github.event.issue.pull_request &&"
+        ' contains(fromJSON(\'["OWNER","MEMBER","COLLABORATOR"]\'),'
+        " github.event.comment.author_association) &&"
+        " contains(github.event.comment.body, '/audit')"
+    )
+    assert job["permissions"] == {"pull-requests": "write"}
+    assert "actions/checkout" not in yaml.safe_dump(job)
+    assert read["env"]["BODY"] == "${{ github.event.comment.body }}"
+    assert react["if"] == "steps.read.outputs.run == 'true'"
+    assert react["env"]["ID"] == "${{ github.event.comment.id }}"
+    assert "/issues/comments/$ID/reactions" in react["run"]
+    assert "content=eyes" in react["run"]
+    output = tmp_path / "output"
+    output.write_text("")
+    subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", read["run"]],
+        env={**os.environ, "BODY": body, "GITHUB_OUTPUT": str(output)},
+        check=True,
+    )
+    assert output.read_text() == f"run={str(run).lower()}\n"
+
+
+@pytest.mark.parametrize(
+    ("audit", "publish", "content"),
+    [
+        ("success", "success", "rocket"),
+        ("failure", "skipped", "confused"),
+        ("success", "failure", "confused"),
+    ],
+)
+def test_pr_audit_comment_gets_the_outcome_as_a_reaction(
+    template: Path, tmp_path: Path, audit: str, publish: str, content: str
+) -> None:
+    """A /audit comment's run ends with rocket when the audit and publish succeeded, confused otherwise."""
+    out = tmp_path / "demo"
+    assert _copier(template, out, "pr_audit=true").returncode == 0
+    job = yaml.safe_load((out / AUDIT_WF).read_text())["jobs"]["outcome"]
+    [step] = job["steps"]
+
+    assert job["needs"] == ["comment", "audit", "publish"]
+    assert job["if"] == (
+        "${{ always() && github.event_name == 'issue_comment'"
+        " && needs.comment.outputs.run == 'true' }}"
+    )
+    assert job["permissions"] == {"pull-requests": "write"}
+    text = yaml.safe_dump(job)
+    assert "actions/checkout" not in text and "secrets." not in text
+    assert step["env"]["ID"] == "${{ github.event.comment.id }}"
+    assert step["env"]["AUDIT"] == "${{ needs.audit.result }}"
+    assert step["env"]["PUBLISH"] == "${{ needs.publish.result }}"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "gh.json"
+    (bin_dir / "gh").write_text(
+        f"#!{sys.executable}\nimport json, sys\njson.dump(sys.argv[1:], open({str(calls)!r}, 'w'))\n"
+    )
+    (bin_dir / "gh").chmod(0o755)
+    subprocess.run(
+        [
+            "bash",
+            "--noprofile",
+            "--norc",
+            "-eo",
+            "pipefail",
+            "-c",
+            step["run"].replace("${{ github.repository }}", "o/r"),
+        ],
+        env={
+            **os.environ,
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "ID": "77",
+            "AUDIT": audit,
+            "PUBLISH": publish,
+        },
+        check=True,
+    )
+    call = json.loads(calls.read_text())
+    assert call[-2:] == ["-f", f"content={content}"]
+    assert call[:4] == ["api", "-X", "POST", "repos/o/r/issues/comments/77/reactions"]
+
+
+def test_pr_audit_runs_one_at_a_time_per_pull_request(
+    template: Path, tmp_path: Path
+) -> None:
+    """Runs on one pull request queue in one group, never cancelled; a comment that is not /audit gets its own."""
+    out = tmp_path / "demo"
+    assert _copier(template, out, "pr_audit=true").returncode == 0
+    wf = yaml.safe_load((out / AUDIT_WF).read_text())
+
+    assert wf["concurrency"] == {
+        "group": "knowledge-audit-${{ (github.event_name != 'issue_comment'"
+        " || startsWith(github.event.comment.body, '/audit'))"
+        " && (inputs.pr || github.event.pull_request.number"
+        " || github.event.issue.number)"
+        " || format('comment-{0}', github.event.comment.id) }}",
+        "cancel-in-progress": False,
+    }
 
 
 def test_pr_audit_refusal_fails_the_audit_check(template: Path, tmp_path: Path) -> None:
@@ -771,8 +912,11 @@ def test_pr_audit_refusal_fails_the_audit_check(template: Path, tmp_path: Path) 
     gate = steps[0]
     [key] = [s for s in steps if s.get("id") == "key"]
 
-    assert audit["if"] == "${{ !cancelled() }}"
-    assert publish["if"] == "${{ !cancelled() && needs.previous.result == 'success' }}"
+    assert audit["if"] == (
+        "${{ !cancelled() && (needs.previous.result == 'failure'"
+        " || needs.previous.outputs.head != '') }}"
+    )
+    assert publish["if"] == "${{ !cancelled() && needs.previous.outputs.head != '' }}"
     assert gate["env"]["RESULT"] == "${{ needs.previous.result }}"
 
     def code(step: dict, **env: str) -> int:

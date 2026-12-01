@@ -82,6 +82,7 @@ the agent where the notes live and what to write.
 | The agent shows a draft decision | Read it. Say accept, change or drop. To accept in Claude Code, the agent opens a dialog: click **Accept**. In Antigravity, which has no dialog, run `kmctl accept N` in a terminal. |
 | You open a pull request as a draft | Nothing. kmctl checks the notes' structure and stays quiet otherwise. |
 | You mark the pull request ready for review | Each draft decision the pull request adds gets a comment quoting it. Read it, and click **Commit suggestion** to accept it. The check fails until every draft the pull request adds is accepted or deleted. Drafts already on `main` never fail your pull request. |
+| You mark it ready, in a repository with the knowledge audit | Nothing. The audit starts, and comments when a page the pull request touched may no longer hold. After a push, comment `/audit` on the pull request to run it again. The Actions tab's **Run workflow** form is the fallback. |
 | You merge | Nothing more. |
 | Before a release, or any time | Ask your agent what is due for review, and to bring those notes up to date. Nothing reminds you. |
 

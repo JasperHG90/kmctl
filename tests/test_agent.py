@@ -1658,6 +1658,124 @@ def test_previous_refuses_what_it_must_not_audit(
     assert all(c[:2] == ["pr", "view"] for c in made), "nothing fetched after a refusal"
 
 
+def test_previous_with_an_empty_resolve_takes_the_pull_request_s_head(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An issue_comment run sits on the default branch, so it compares no head and hands on the pull request's own."""
+    _pr_view_gh(tmp_path, monkeypatch, {**READY, "headRefOid": "feed42"})
+    output = tmp_path / "github-output"
+    output.write_text("")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 0
+    assert output.read_text() == "pr=12\nbase=main\nhead=feed42\n"
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"state": "CLOSED"}, "is closed, not open"),
+        ({"isDraft": True}, "is a draft"),
+        ({"isCrossRepository": True}, "comes from a fork"),
+    ],
+)
+def test_previous_with_an_empty_resolve_still_refuses(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    change: dict,
+    reason: str,
+) -> None:
+    """Without a head to compare, a closed, draft or fork pull request is still refused."""
+    _pr_view_gh(tmp_path, monkeypatch, {**READY, **change})
+    output = tmp_path / "github-output"
+    output.write_text("")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 2
+    assert reason in capsys.readouterr().err
+    assert output.read_text() == ""
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [({"isDraft": True}, "is a draft"), ({"isCrossRepository": True}, "from a fork")],
+)
+def test_previous_skips_a_draft_or_fork_on_a_pull_request_event(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    change: dict,
+    reason: str,
+) -> None:
+    """On a pull_request event a draft or a fork gets a notice and no outputs, and the job passes."""
+    calls = _pr_view_gh(tmp_path, monkeypatch, {**READY, **change})
+    output = tmp_path / "github-output"
+    output.write_text("")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "abc123", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 0
+    out = capsys.readouterr().out
+    assert out.startswith("::notice::") and reason in out
+    assert output.read_text() == "", "no head output, so the audit job skips"
+    made = [json.loads(line) for line in calls.read_text().splitlines()]
+    assert all(c[:2] == ["pr", "view"] for c in made), "nothing fetched after a skip"
+
+
+@pytest.mark.parametrize("event", ["workflow_dispatch", "issue_comment"])
+@pytest.mark.parametrize("change", [{"isDraft": True}, {"isCrossRepository": True}])
+def test_previous_refuses_a_draft_or_fork_someone_asked_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, event: str, change: dict
+) -> None:
+    """A dispatch or a /audit comment was asked for, so a draft or a fork still fails it."""
+    _pr_view_gh(tmp_path, monkeypatch, {**READY, **change})
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "github-output"))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 2
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [({"state": "CLOSED"}, "is closed"), ({"headRefOid": "zzz999"}, "head is zzz999")],
+)
+def test_previous_still_refuses_a_closed_or_moved_pull_request_on_its_event(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    change: dict,
+    reason: str,
+) -> None:
+    """Only a draft or a fork is skipped on a pull_request event; anything else still fails."""
+    _pr_view_gh(tmp_path, monkeypatch, {**READY, **change})
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "github-output"))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+
+    code = agent.main(
+        ["previous", "--pr", "12", "--resolve", "abc123", "--out", str(tmp_path / "p")]
+    )
+
+    assert code == 2
+    assert reason in capsys.readouterr().err
+
+
 # the audit commit status ---------------------------------------------------
 
 

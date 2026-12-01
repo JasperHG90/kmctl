@@ -1387,12 +1387,14 @@ def test_release_kmaudit_bump_stages_what_set_writes() -> None:
         assert rel.as_posix() in line.split()
 
 
-def test_knowledge_audit_runs_on_dispatch() -> None:
-    """Dispatch only, with a required pr input; only previous and publish hold a token."""
+def test_knowledge_audit_runs_when_ready_on_a_comment_or_by_hand() -> None:
+    """Marked ready, a /audit comment, or a dispatch with a required pr input; the audit job holds no token."""
     data = _load(KNOWLEDGE_AUDIT)
     jobs = data["jobs"]
 
-    assert set(data["on"]) == {"workflow_dispatch"}
+    assert set(data["on"]) == {"pull_request", "issue_comment", "workflow_dispatch"}
+    assert data["on"]["pull_request"] == {"types": ["ready_for_review"]}
+    assert data["on"]["issue_comment"] == {"types": ["created"]}
     assert data["on"]["workflow_dispatch"]["inputs"]["pr"]["required"] is True
     assert data["permissions"] == {"contents": "read"}
     assert "LANGFUSE" not in KNOWLEDGE_AUDIT.read_text()
@@ -1413,15 +1415,22 @@ def test_knowledge_audit_runs_on_dispatch() -> None:
         assert "GH_TOKEN" not in text and "github.token" not in text, step
 
 
+AUDIT_IF = (
+    "${{ !cancelled() && (needs.previous.result == 'failure'"
+    " || needs.previous.outputs.head != '') }}"
+)
+PUBLISH_IF = "${{ !cancelled() && needs.previous.outputs.head != '' }}"
+
+
 def test_knowledge_audit_refusal_fails_the_audit_check(tmp_path: Path) -> None:
-    """A refused dispatch fails the audit job, which never skips; publish waits for a resolved one."""
+    """A refusal fails the audit job; a skip, with no head, skips it; publish waits for a resolved head."""
     jobs = _load(KNOWLEDGE_AUDIT)["jobs"]
     audit, publish = jobs["audit"], jobs["publish"]
 
-    assert audit["if"] == "${{ !cancelled() }}"
+    assert audit["if"] == AUDIT_IF
     assert audit["needs"] == "previous"
     assert publish["needs"] == ["previous", "audit"]
-    assert publish["if"] == "${{ !cancelled() && needs.previous.result == 'success' }}"
+    assert publish["if"] == PUBLISH_IF
     gate = audit["steps"][0]
     assert gate["env"]["RESULT"] == "${{ needs.previous.result }}"
     for result, code in (
@@ -1508,9 +1517,7 @@ def test_knowledge_audit_commands_parse_with_the_agent(tmp_path: Path) -> None:
     audit = _steps(KNOWLEDGE_AUDIT, "audit")
     publish = _steps(KNOWLEDGE_AUDIT, "publish")
     previous = _steps(KNOWLEDGE_AUDIT, "previous")
-    [checkout] = [
-        s for s in audit if str(s.get("uses", "")).startswith("actions/checkout")
-    ]
+    [checkout] = [s for s in audit if s.get("name") == "Check out the pull request"]
     [agent] = [s for s in audit if "agent.py" in str(s.get("run", ""))]
     [post] = [s for s in publish if "agent.py publish" in str(s.get("run", ""))]
     [fetch] = [s for s in previous if "agent.py previous" in str(s.get("run", ""))]
@@ -1519,22 +1526,33 @@ def test_knowledge_audit_commands_parse_with_the_agent(tmp_path: Path) -> None:
     assert checkout["with"]["fetch-depth"] == 0
     for step in (agent, post, fetch):
         assert "uv run --no-config --script action/agent.py" in step["run"]
-    parsed = parser.parse_args(_agent_args(agent, tmp_path / "run"))
+    parsed = parser.parse_args(
+        _agent_args(agent, tmp_path / "run", GITHUB_WORKSPACE="/w")
+    )
     assert parsed.command == "run" and parsed.base == "origin/main"
+    assert parsed.repo == "/w/pr"
     assert parsed.head == "abc123" and parsed.previous is None
     assert agent["env"]["AUDIT_API_KEY"] == "${{ secrets.AUDIT_API_KEY }}"
     report = tmp_path / "with" / "runner" / "previous-report" / "report.json"
     report.parent.mkdir(parents=True)
     report.write_text("{}")
-    parsed = parser.parse_args(_agent_args(agent, tmp_path / "with"))
+    parsed = parser.parse_args(
+        _agent_args(agent, tmp_path / "with", GITHUB_WORKSPACE="/w")
+    )
     assert parsed.previous == str(report)
     parsed = parser.parse_args(_agent_args(post, tmp_path / "publish"))
     assert parsed.command == "publish" and parsed.pr == 12
     assert parsed.min_severity == "low", "the comment lists every finding but notes"
     assert post["env"]["GH_TOKEN"] == "${{ github.token }}"
-    parsed = parser.parse_args(_agent_args(fetch, tmp_path / "previous"))
+    parsed = parser.parse_args(
+        _agent_args(fetch, tmp_path / "previous", PR="12", HEAD_SHA="abc123")
+    )
     assert parsed.command == "previous" and parsed.pr == 12
     assert parsed.resolve == "abc123"
+    parsed = parser.parse_args(
+        _agent_args(fetch, tmp_path / "comment", PR="12", HEAD_SHA="")
+    )
+    assert parsed.resolve == "", "a comment's run compares no head"
 
 
 def test_knowledge_audit_fetches_the_previous_report() -> None:
@@ -1567,6 +1585,244 @@ def test_knowledge_audit_fetches_the_previous_report() -> None:
     for step in audit["steps"]:
         text = yaml.safe_dump(step)
         assert "GH_TOKEN" not in text and "github.token" not in text, step
+
+
+AUDIT_COMMENT_IF = (
+    "github.event_name == 'issue_comment' &&"
+    " github.event.issue.pull_request &&"
+    ' contains(fromJSON(\'["OWNER","MEMBER","COLLABORATOR"]\'),'
+    " github.event.comment.author_association) &&"
+    " contains(github.event.comment.body, '/audit')"
+)
+
+
+def _read_command(job: dict, body: str, tmp_path: Path) -> str:
+    """Run the comment job's Read the command step on ``body``; return its run output."""
+    [read] = [s for s in job["steps"] if s.get("id") == "read"]
+    assert read["env"]["BODY"] == "${{ github.event.comment.body }}"
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    out = tmp_path / "output"
+    out.write_text("")
+    subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", read["run"]],
+        env={**os.environ, "BODY": body, "GITHUB_OUTPUT": str(out)},
+        check=True,
+    )
+    return out.read_text()
+
+
+@pytest.mark.parametrize(
+    ("body", "run"),
+    [
+        ("/audit", True),
+        ("  /audit\n", True),
+        ("/audit please", True),
+        ("\n/audit again\n", True),
+        ("/auditing", False),
+        ("please /audit", False),
+        ("/Audit", False),
+        ("/audit\nmore", True),
+        ("/audit please\r\nthanks", True),
+        ("hi\n/audit", False),
+    ],
+)
+def test_knowledge_audit_comment_runs_only_on_slash_audit(
+    tmp_path: Path, body: str, run: bool
+) -> None:
+    """A member's comment on a pull request whose first line, trimmed, is /audit or starts with "/audit " starts the audit."""
+    job = _load(KNOWLEDGE_AUDIT)["jobs"]["comment"]
+
+    assert job["if"] == AUDIT_COMMENT_IF
+    assert job["permissions"] == {"pull-requests": "write"}
+    assert job["outputs"] == {"run": "${{ steps.read.outputs.run }}"}
+    assert "actions/checkout" not in yaml.safe_dump(job)
+    assert "secrets." not in yaml.safe_dump(job)
+    assert _read_command(job, body, tmp_path) == f"run={str(run).lower()}\n"
+
+
+def test_knowledge_audit_comment_gets_an_eyes_reaction(tmp_path: Path) -> None:
+    """A /audit comment gets an eyes reaction, and a failed reaction never stops the audit."""
+    job = _load(KNOWLEDGE_AUDIT)["jobs"]["comment"]
+    [react] = [s for s in job["steps"] if s.get("name") == "React to the comment"]
+
+    assert react["if"] == "steps.read.outputs.run == 'true'"
+    assert react["continue-on-error"] is True
+    assert react["env"]["ID"] == "${{ github.event.comment.id }}"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "gh.json"
+    (bin_dir / "gh").write_text(
+        f"#!{sys.executable}\nimport json, sys\njson.dump(sys.argv[1:], open({str(calls)!r}, 'w'))\n"
+    )
+    (bin_dir / "gh").chmod(0o755)
+    script = react["run"].replace("${{ github.repository }}", "o/r")
+    subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "ID": "77"},
+        check=True,
+    )
+    assert json.loads(calls.read_text()) == [
+        "api",
+        "-X",
+        "POST",
+        "repos/o/r/issues/comments/77/reactions",
+        "-f",
+        "content=eyes",
+    ]
+
+
+def test_knowledge_audit_comment_gets_the_outcome_as_a_reaction(
+    tmp_path: Path,
+) -> None:
+    """A /audit comment's run ends with rocket when the audit and publish succeeded, confused otherwise; no checkout, no secrets."""
+    job = _load(KNOWLEDGE_AUDIT)["jobs"]["outcome"]
+    [step] = job["steps"]
+
+    assert job["needs"] == ["comment", "audit", "publish"]
+    assert job["if"] == (
+        "${{ always() && github.event_name == 'issue_comment'"
+        " && needs.comment.outputs.run == 'true' }}"
+    )
+    assert job["permissions"] == {"pull-requests": "write"}
+    text = yaml.safe_dump(job)
+    assert "actions/checkout" not in text and "secrets." not in text
+    assert step["env"] == {
+        "GH_TOKEN": "${{ github.token }}",
+        "ID": "${{ github.event.comment.id }}",
+        "AUDIT": "${{ needs.audit.result }}",
+        "PUBLISH": "${{ needs.publish.result }}",
+    }
+    assert "github.event.comment" not in step["run"], "the id comes through env"
+    for audit, publish, content in (
+        ("success", "success", "rocket"),
+        ("failure", "skipped", "confused"),
+        ("success", "failure", "confused"),
+        ("cancelled", "skipped", "confused"),
+    ):
+        bin_dir = tmp_path / audit / publish / "bin"
+        bin_dir.mkdir(parents=True)
+        calls = bin_dir.parent / "gh.json"
+        (bin_dir / "gh").write_text(
+            f"#!{sys.executable}\nimport json, sys\njson.dump(sys.argv[1:], open({str(calls)!r}, 'w'))\n"
+        )
+        (bin_dir / "gh").chmod(0o755)
+        subprocess.run(
+            [
+                "bash",
+                "--noprofile",
+                "--norc",
+                "-eo",
+                "pipefail",
+                "-c",
+                step["run"].replace("${{ github.repository }}", "o/r"),
+            ],
+            env={
+                **os.environ,
+                "PATH": f"{bin_dir}:{os.environ['PATH']}",
+                "ID": "77",
+                "AUDIT": audit,
+                "PUBLISH": publish,
+            },
+            check=True,
+        )
+        assert json.loads(calls.read_text()) == [
+            "api",
+            "-X",
+            "POST",
+            "repos/o/r/issues/comments/77/reactions",
+            "-f",
+            f"content={content}",
+        ], (audit, publish)
+
+
+def test_knowledge_audit_previous_runs_per_event() -> None:
+    """Previous runs on ready_for_review and dispatch, and on a comment only after the comment job says run."""
+    previous = _load(KNOWLEDGE_AUDIT)["jobs"]["previous"]
+
+    assert previous["needs"] == "comment"
+    assert previous["if"] == (
+        "${{ !cancelled() && (github.event_name != 'issue_comment'"
+        " || needs.comment.outputs.run == 'true') }}"
+    )
+
+
+def test_knowledge_audit_resolves_the_pull_request_per_event() -> None:
+    """The number comes from the event or the input; the head to compare is the dispatch's commit, the event's head, or none for a comment."""
+    [fetch] = [
+        s
+        for s in _steps(KNOWLEDGE_AUDIT, "previous")
+        if "agent.py previous" in str(s.get("run", ""))
+    ]
+
+    assert fetch["env"]["PR"] == (
+        "${{ inputs.pr || github.event.pull_request.number"
+        " || github.event.issue.number }}"
+    )
+    assert fetch["env"]["HEAD_SHA"] == (
+        "${{ github.event_name == 'workflow_dispatch' && github.sha"
+        " || github.event.pull_request.head.sha }}"
+    )
+    assert '--pr "$PR"' in fetch["run"] and '--resolve "$HEAD_SHA"' in fetch["run"]
+    assert "${{ inputs.pr }}" not in fetch["run"]
+
+
+def test_knowledge_audit_checks_out_the_resolved_head() -> None:
+    """The audit job checks out the head previous resolved into pr/, since a comment's run sits on the default branch; it is not named audit."""
+    audit = _load(KNOWLEDGE_AUDIT)["jobs"]["audit"]
+    checkouts = {
+        s.get("name"): s["with"]
+        for s in audit["steps"]
+        if str(s.get("uses", "")).startswith("actions/checkout")
+    }
+
+    assert set(checkouts) == {"Check out the agent", "Check out the pull request"}
+    assert checkouts["Check out the pull request"] == {
+        "ref": "${{ needs.previous.outputs.head }}",
+        "path": "pr",
+        "fetch-depth": 0,
+        "persist-credentials": False,
+    }
+    assert audit["name"] != "audit", "its check run would count for the required check"
+
+
+def test_knowledge_audit_never_runs_the_pull_request_s_code() -> None:
+    """The agent comes from the workflow's own commit in trusted/, and runs there; the pull request's checkout is only read."""
+    audit = _load(KNOWLEDGE_AUDIT)["jobs"]["audit"]
+    [trusted] = [s for s in audit["steps"] if s.get("name") == "Check out the agent"]
+    agent = _step(KNOWLEDGE_AUDIT, "audit", "Run the agent")
+    names = [s.get("name") for s in audit["steps"]]
+
+    assert trusted["with"] == {
+        "ref": "${{ github.event_name == 'pull_request'"
+        " && github.event.pull_request.base.sha || github.sha }}",
+        "path": "trusted",
+        "sparse-checkout": "action",
+        "persist-credentials": False,
+    }
+    assert agent["working-directory"] == "trusted"
+    assert "uv run --no-config --script action/agent.py" in agent["run"]
+    assert '--repo "$GITHUB_WORKSPACE/pr"' in agent["run"]
+    # Only steps in trusted/ run uv, and no step names a file under pr/.
+    for step in audit["steps"]:
+        run = str(step.get("run", ""))
+        assert "pr/" not in run.replace('"$GITHUB_WORKSPACE/pr"', ""), step
+        if "uv run" in run:
+            assert step.get("working-directory") == "trusted", step
+    assert names.index("Check out the agent") < names.index("Run the agent")
+
+
+def test_knowledge_audit_runs_one_at_a_time_per_pull_request() -> None:
+    """Runs on one pull request queue in one group, never cancelled; a comment that is not /audit gets its own."""
+    data = _load(KNOWLEDGE_AUDIT)
+
+    assert data["concurrency"] == {
+        "group": "knowledge-audit-${{ (github.event_name != 'issue_comment'"
+        " || startsWith(github.event.comment.body, '/audit'))"
+        " && (inputs.pr || github.event.pull_request.number"
+        " || github.event.issue.number)"
+        " || format('comment-{0}', github.event.comment.id) }}",
+        "cancel-in-progress": False,
+    }
 
 
 def test_pending_workflow_posts_audit_pending(tmp_path: Path) -> None:

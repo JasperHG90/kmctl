@@ -127,10 +127,8 @@ ticket lands, its records go here.
   prototype now says "do not build". Rerunning `judge.py` with the bar in its
   prompt (about $3) and the skill's evals through skill-creator (paid agent
   sessions) would say whether the skill earns its place again.
-- **Accept ADR 0071.** The decision bar's record lands as a draft for the
-  operator to accept. The decision-gaps skill's eval grader 02 now follows
-  the bar (a choice its own change enforces with a test needs no record);
-  if you reject the bar, that grader goes back with it.
+- **Accept ADR 0071.** Settled: the operator accepted it on 2026-12-01, so
+  the decision-gaps skill's eval grader 02 keeps following the bar.
 
 - **Release before anyone installs from main.** kmctl's APM package pins the
   MCP server to the current release tag (v0.18.0), which has no `kmctl mcp`.
