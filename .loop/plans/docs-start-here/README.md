@@ -33,7 +33,11 @@ person accepts; only a filled-in record can be accepted). It links down to
 the explainer, the decision-records reference and the MCP tools reference.
 
 `docs/README.md` lists any page outside the four Diataxis folders (the
-docs-layout rule); it links this page first. The page carries
+docs-layout rule); it links this page first. kmctl's README
+(`packages/kmctl/README.md`) links it too, because `test_docs.py`'s
+`test_readme_install_and_links` requires that README to link every
+non-kmaudit page in `docs/`. Step 6 says the CI workflow's pull_request
+types must include `ready_for_review`. The page carries
 `description`, `stale_after` and `sources` front matter naming the code
 whose behaviour it states, so review_due lists it when that code changes.
 
@@ -56,7 +60,7 @@ claim matches current behaviour.
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `new:docs/start-here.md`, `docs/README.md`
+- touches: `new:docs/start-here.md`, `docs/README.md`, `packages/kmctl/README.md`
 - checked by: kmctl check passes; a test that docs/README.md links start-here.md and that the page names only existing CLI verbs; a reviewer reads each claim against the code
 - seen by: operator
 
