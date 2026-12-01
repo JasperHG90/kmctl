@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/kmctl-test-helpers",
   "branch": "loop/kmctl-test-helpers",
-  "stamps": [],
+  "stamps": [
+    "c2cdad369a4993847525ac2fb09f96d5a37ec242dc0b149eeb14f3e6c531e2e9"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
     "hash": "ae63d6ecac360557e8243d03f30d952a0b146973da43f3a16e8fafa2902320de",
@@ -119,5 +121,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T02:07:56+00:00"
+  "at": "2026-12-01T02:29:19+00:00"
 }
