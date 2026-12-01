@@ -1,7 +1,7 @@
 ---
 type: prototype
 title: "Decision quality"
-description: "How good kmctl's decision records are against an operator-labelled gold set of 30 real changes: bar precision and recall, Decision match, length, shape, readability and cost, for a baseline arm on today's rules and an after arm once kmctl-structure-only lands; the baseline arm has run against the operator's labels (bar precision 0.58, recall 0.96, 73% of bodies over 200 words) and the after arm is still to come."
+description: "How good kmctl's decision records are against an operator-labelled gold set of 30 real changes: bar precision and recall, Decision match, length, shape, readability and cost, for a baseline arm on today's rules and an after arm once kmctl-structure-only lands; the baseline arm has run against the operator's labels (bar precision 0.58, recall 0.96, 73% of bodies over 200 words) and the after arm on the new rules: no body over 200 words, but recall 0.53 and shape compliance 0.29."
 tags: [prototype, decisions]
 generated:
   by: process:kmctl/0.18.0
@@ -269,14 +269,65 @@ on every baseline run; that is expected.
 
 ### After arm
 
-_Pending: kmctl-decision-quality-after._
+The rules at main after kmctl-structure-only's code tickets landed (the
+decision bar, the short shape and its caps, the MCP server and the thin
+CLI), the same 30 changes, 3 samples each, 90 samples in all, 0 unparsed,
+1 revise call. Same writer, judge and gold as the baseline. Run on
+2026-12-01; `results/after/arm.json` records the commit. This measures the
+epic's whole writing context at that ref, not the bar and the shape alone.
+
+| Metric | Baseline | After |
+|---|---|---|
+| Bar precision, 95% interval* | 0.58 [0.47, 0.69] | 0.62 [0.46, 0.75] |
+| Bar recall, 95% interval* | 0.96 [0.85, 0.99] | 0.53 [0.39, 0.67] |
+| Records written | 109 | 41 |
+| Records per change | 1.21 | 0.46 |
+| Body words, median | 281 | 156 |
+| Bodies over 200 words / over 400 | 0.73 / 0.07 | 0.0 / 0.0 |
+| Description words, median | 28 | 19 |
+| Descriptions over 25 words / over 40 | 0.62 / 0.0 | 0.0 / 0.0 |
+| Shape compliance | 0.0 | 0.29 |
+| Decision match rate (unvalidated) | 0.17 | 0.35 |
+| Judge agreement with the delegated (4) labels (36 answers) | 0.72 | 0.72 |
+| Readability, model rating median (rho 0.67 with the operator's 20 ratings) | 4 | 4 |
+| Flesch reading ease median (rho -0.18: dropped) | 61.6 | 58.3 |
+| Ratings used to validate readability | 20 | 20 |
+| Cost of the run (writer and judge) | $6.46 | $5.42 |
+
+\* As above, the intervals are too narrow: 3 samples on each of 30 changes
+are not independent.
+
+Read:
+
+- **Length is fixed.** No body is over 200 words (was 73%), the median body
+  fell from 281 to 156 words, and no description is over 25 words (was
+  62%).
+- **Fewer records, but recall fell.** The writer wrote 41 records, not 109.
+  Precision barely moved (0.58 to 0.62; the intervals overlap), and recall
+  fell from 0.96 to 0.53: the writer now skips about half the changes the
+  operator labelled "needs a record". The cause is not known. It is not the
+  label conflict above: a by-hand count in review found recall fell about
+  as far on the 9 "yes" changes the bar plainly covers as on the 6
+  product-feature ones. Follow-up `decision-recall-under-the-bar` turns that
+  count into a script here, then finds out why the writer skips changes the
+  bar covers.
+- **The shape is mostly not followed.** 29% of records follow the short
+  shape, up from none. The caps are code (`kmctl check`); the shape is
+  still prose. Follow-up `decision-shape-compliance` measures which part
+  breaks and whether the check should enforce it.
+- **Readability is unchanged.** The model's rating, validated against the
+  operator's (rho 0.67), held at a median of 4.
+- **Not used to compare.** The Decision match rate rose from 0.17 to 0.35,
+  but its judge is still unvalidated (agreement 0.72, under 0.85).
 
 ## Conclusion
 
-Pending the after arm (`kmctl-decision-quality-after`), which runs once
-`kmctl-decision-bar` and `kmctl-short-decisions` land. The baseline shows the
-complaint is real: too many records (precision 0.58) and too long (73% over
-200 words).
+The baseline showed the complaint is real: too many records (precision
+0.58) and too long (73% over 200 words). After the epic, records are short
+(none over 200 words) and fewer (41, not 109), but the bar now misses half
+the operator's "needs a record" changes (recall 0.53), and most records do
+not follow the short shape (0.29). Two follow-ups take those on:
+`decision-recall-under-the-bar` and `decision-shape-compliance`.
 
 Limits known now: the writer sees file lists and the plan's intent, not
 diffs, as decision-gaps' judge did. The scratch repository holds none of
