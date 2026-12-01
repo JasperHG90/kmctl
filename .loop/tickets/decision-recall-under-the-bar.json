@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "slug": "decision-recall-under-the-bar",
+  "stage": "stub",
+  "attempts": 0,
+  "plan_rounds": 0,
+  "review_rounds": 0,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": null,
+  "split": null,
+  "split_plan_hash": null,
+  "split_hold": false,
+  "commit_sha": null,
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": null,
+  "branch": null,
+  "stamps": [],
+  "signoff": null,
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": null,
+  "plan_hash": "06f05db22b4fd201b38882f6c2965883b8b1c91eb055d6a25492aed577430a7f",
+  "intent": {
+    "epic": "kmctl-structure-only",
+    "depends_on": [
+      "kmctl-decision-quality-after"
+    ],
+    "priority": null
+  },
+  "history": [],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T01:08:25+00:00"
+}
