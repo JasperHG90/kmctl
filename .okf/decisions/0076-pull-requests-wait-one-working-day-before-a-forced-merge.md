@@ -6,7 +6,10 @@ tags: [decision]
 generated:
   by: process:kmctl/0.18.0
   at: 2026-12-01T09:23:49Z
-status: draft
+status: stable
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-01T09:30:03Z
 ---
 
 # ADR 0076: Pull requests wait one working day before a forced merge
