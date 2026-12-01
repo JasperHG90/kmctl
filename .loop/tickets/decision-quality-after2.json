@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "decision-quality-after2",
-  "stage": "planning",
+  "stage": "ready",
   "attempts": 0,
   "plan_rounds": 2,
   "review_rounds": 0,
@@ -121,8 +121,14 @@
       "to": "planning",
       "at": "2026-12-01T08:55:59+00:00",
       "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-01T09:00:43+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:00:41+00:00"
+  "at": "2026-12-01T09:00:43+00:00"
 }
