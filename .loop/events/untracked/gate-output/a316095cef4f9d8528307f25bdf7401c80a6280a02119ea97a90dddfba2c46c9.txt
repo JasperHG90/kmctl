@@ -1,0 +1,241 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/claude-1000/-home-vscode-workspace/084eb4e9-37c5-4099-935f-0f08a819d9ec/scratchpad/mig
+configfile: pyproject.toml
+plugins: respx-0.23.1, platformdirs-4.13.4, anyio-4.15.1, langsmith-0.14.17
+collected 2097 items / 16 deselected / 2081 selected
+
+packages/kmaudit/tests/test_apm_package.py .......                       [  0%]
+packages/kmaudit/tests/test_audit_coverage.py ........                   [  0%]
+packages/kmaudit/tests/test_audit_feedback.py .....................      [  1%]
+packages/kmaudit/tests/test_audit_settings.py ........                   [  2%]
+packages/kmaudit/tests/test_audit_ui.py ..............................   [  3%]
+packages/kmaudit/tests/test_briefing.py ...........                      [  4%]
+packages/kmaudit/tests/test_checks_verbs.py ...........................  [  5%]
+packages/kmaudit/tests/test_claims_check_store.py ........               [  5%]
+packages/kmaudit/tests/test_claims_lines.py ......                       [  6%]
+packages/kmaudit/tests/test_claims_mutate.py .....                       [  6%]
+packages/kmaudit/tests/test_claims_sections.py ................          [  7%]
+packages/kmaudit/tests/test_claims_steps.py ............................ [  8%]
+....                                                                     [  8%]
+packages/kmaudit/tests/test_claims_store.py .......                      [  8%]
+packages/kmaudit/tests/test_claims_verbs.py ........................     [ 10%]
+packages/kmaudit/tests/test_cli_slim.py ................................ [ 11%]
+                                                                         [ 11%]
+packages/kmaudit/tests/test_independent.py ..                            [ 11%]
+packages/kmaudit/tests/test_judge.py ................................    [ 13%]
+packages/kmaudit/tests/test_mcp.py ......                                [ 13%]
+packages/kmaudit/tests/test_namespaces.py ....................           [ 14%]
+packages/kmctl/tests/test_action.py .................................... [ 16%]
+........................                                                 [ 17%]
+packages/kmctl/tests/test_adr_audit_fixes.py ....                        [ 17%]
+packages/kmctl/tests/test_antigravity.py ...........................     [ 18%]
+packages/kmctl/tests/test_apm_package.py ............................... [ 20%]
+........................................................................ [ 23%]
+........................                                                 [ 24%]
+packages/kmctl/tests/test_briefing.py .................................. [ 26%]
+................                                                         [ 27%]
+packages/kmctl/tests/test_candidates.py ...................              [ 28%]
+packages/kmctl/tests/test_check.py ..................................... [ 30%]
+........................................................................ [ 33%]
+                                                                         [ 33%]
+packages/kmctl/tests/test_cli.py ..                                      [ 33%]
+packages/kmctl/tests/test_decision_accept.py ........................... [ 34%]
+......                                                                   [ 35%]
+packages/kmctl/tests/test_decision_gaps_skill.py ........                [ 35%]
+packages/kmctl/tests/test_docs.py F....................                  [ 36%]
+packages/kmctl/tests/test_docs_frontmatter.py .......................... [ 37%]
+                                                                         [ 37%]
+packages/kmctl/tests/test_doctor.py .................................... [ 39%]
+.........................................                                [ 41%]
+packages/kmctl/tests/test_handoff_key.py .......                         [ 41%]
+packages/kmctl/tests/test_handoffs.py ........                           [ 42%]
+packages/kmctl/tests/test_help.py ...................................... [ 44%]
+.F....                                                                   [ 44%]
+packages/kmctl/tests/test_history.py .                                   [ 44%]
+packages/kmctl/tests/test_init.py ...................................... [ 46%]
+.................................................                        [ 48%]
+packages/kmctl/tests/test_mcp_server.py ................................ [ 50%]
+...............                                                          [ 50%]
+packages/kmctl/tests/test_mv.py .....................                    [ 51%]
+packages/kmctl/tests/test_network_retry.py ...............               [ 52%]
+packages/kmctl/tests/test_new_concept.py ............................... [ 54%]
+..                                                                       [ 54%]
+packages/kmctl/tests/test_new_doc.py ......                              [ 54%]
+packages/kmctl/tests/test_no_audit.py ..F.                               [ 54%]
+packages/kmctl/tests/test_okf_fields.py .......                          [ 55%]
+packages/kmctl/tests/test_pin.py ...............................         [ 56%]
+packages/kmctl/tests/test_plugin.py .............................        [ 57%]
+packages/kmctl/tests/test_repo_name.py ...                               [ 58%]
+packages/kmctl/tests/test_review_due.py ................................ [ 59%]
+...........                                                              [ 60%]
+packages/kmctl/tests/test_schema.py .................................... [ 61%]
+..                                                                       [ 61%]
+packages/kmctl/tests/test_starter.py ................................... [ 63%]
+....................................                                     [ 65%]
+packages/kmctl/tests/test_summary.py ....................                [ 66%]
+packages/kmctl/tests/test_supersede.py ................                  [ 67%]
+packages/kmctl/tests/test_verified.py .................................. [ 68%]
+.......                                                                  [ 69%]
+tests/scripts/test_check_wheel.py ...........                            [ 69%]
+tests/scripts/test_hermes_release_notes.py ......................        [ 70%]
+tests/scripts/test_hermes_triage.py ........                             [ 71%]
+tests/scripts/test_next_release_version.py ............................. [ 72%]
+..                                                                       [ 72%]
+tests/scripts/test_release.py .......................................... [ 74%]
+.....................                                                    [ 75%]
+tests/scripts/test_release_docs.py .............                         [ 76%]
+tests/scripts/test_release_notes.py .................................... [ 77%]
+..                                                                       [ 77%]
+tests/scripts/test_release_paths.py .........................            [ 79%]
+tests/scripts/test_smoke_wheel.py ...........                            [ 79%]
+tests/scripts/test_workflows.py ........................................ [ 81%]
+....................................................................     [ 84%]
+tests/test_agent.py .................................................... [ 87%]
+........................................................................ [ 90%]
+..                                                                       [ 90%]
+tests/test_audit.py ......                                               [ 91%]
+tests/test_ci.py ....................                                    [ 92%]
+tests/test_decision_gaps_prototype.py ....                               [ 92%]
+tests/test_decision_quality_prototype.py ............................... [ 93%]
+........                                                                 [ 94%]
+tests/test_readmes.py .................                                  [ 95%]
+tests/test_release_skill.py ....F..........                              [ 95%]
+tests/test_repo_apm.py ...........                                       [ 96%]
+tests/test_rules.py ........F.....................F...                   [ 97%]
+tests/test_skills.py ..............................                      [ 99%]
+tests/test_workspace_layout.py ............                              [100%]
+
+=================================== FAILURES ===================================
+________________________ test_readme_install_and_links _________________________
+
+    def test_readme_install_and_links() -> None:
+        """kmctl's README holds its install and use and links every kmctl docs page, each link resolving."""
+        text = README.read_text()
+        flat = " ".join(text.split())
+        links = {
+            (README.parent / link).resolve()
+            for link in _links(text)
+            if link and "://" not in link
+        }
+        pages = sorted(
+            p.resolve()
+            for p in DOCS.rglob("*.md")
+            if (p.parent == DOCS or p.name != "README.md")
+            and not p.name.startswith("kmaudit-")
+        )
+    
+        assert INSTALL in text
+        for words in (
+            "git: https://github.com/JasperHG90/kmctl.git",
+            "path: packages/kmctl/apm",
+            "#### Claude Code",
+            "#### Antigravity",
+            "#### Both",
+            "### Upgrade",
+            "### Remove",
+            "kmctl update",
+        ):
+            assert words in flat, words
+        assert "kmctl plugin" not in flat
+        assert "opencode" not in flat.lower()
+        assert pages
+>       assert [str(p) for p in pages if p not in links] == []
+E       AssertionError: assert ['/tmp/claude...8-to-v1-0.md'] == []
+E         
+E         Left contains one more item: '/tmp/claude-1000/-home-vscode-workspace/084eb4e9-37c5-4099-935f-0f08a819d9ec/scratchpad/mig/docs/how-to/upgrade-from-v0-18-to-v1-0.md'
+E         Use -v to get more diff
+
+packages/kmctl/tests/test_docs.py:96: AssertionError
+__________________ test_no_removed_verb_on_a_shipped_surface ___________________
+
+    def test_no_removed_verb_on_a_shipped_surface() -> None:
+        """No shipped file names a removed verb as a command, kmctl plugin patch included."""
+        found = [
+            f"{path.relative_to(ROOT)}:{n}: {line.strip()}"
+            for path in _shipped()
+            for n, line in enumerate(
+                path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1
+            )
+            if REMOVED_VERB.search(line)
+        ]
+    
+>       assert found == []
+E       AssertionError: assert ['docs/how-to...kf/.acks/` |'] == []
+E         
+E         Left contains 6 more items, first extra item: 'docs/how-to/upgrade-from-v0-18-to-v1-0.md:38: `kmctl plugin patch` to `kmctl update`, installs the v1.0.0 CLI, and runs'
+E         Use -v to get more diff
+
+packages/kmctl/tests/test_help.py:174: AssertionError
+______________ test_no_file_mentions_kmctl_audit_outside_history _______________
+
+    def test_no_file_mentions_kmctl_audit_outside_history() -> None:
+        found = subprocess.run(
+            [
+                "git",
+                "grep",
+                "-n",
+                "-e",
+                "kmctl audit",
+                "-e",
+                "kmctl\\[audit\\]",
+                "--",
+                ".",
+                *ALLOWED,
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+    
+>       assert found == ""
+E       AssertionError: assert 'docs/how-to/...for event`.\n' == ''
+E         
+E         + docs/how-to/upgrade-from-v0-18-to-v1-0.md:135:  with `kmctl audit: refused for event`.
+
+packages/kmctl/tests/test_no_audit.py:60: AssertionError
+______________________ test_skill_cites_paths_that_exist _______________________
+
+    def test_skill_cites_paths_that_exist() -> None:
+>       assert not _missing_paths(SKILL.read_text())
+E       AssertionError: assert not ['docs/how-to/upgrade-from-vA-B-to-vX-Y.md', 'docs/how-to/kmaudit-upgrade-from-vA-B-to-vX-Y.md']
+E        +  where ['docs/how-to/upgrade-from-vA-B-to-vX-Y.md', 'docs/how-to/kmaudit-upgrade-from-vA-B-to-vX-Y.md'] = _missing_paths('---\nname: release\ndescription: Release kmctl or kmaudit through CI - a dry run of the Release workflow, the real ru...ript. That would replace the\nreviewed prose with the raw draft and leave the committed file saying\nsomething else.\n')
+E        +    where '---\nname: release\ndescription: Release kmctl or kmaudit through CI - a dry run of the Release workflow, the real ru...ript. That would replace the\nreviewed prose with the raw draft and leave the committed file saying\nsomething else.\n' = read_text()
+E        +      where read_text = PosixPath('/tmp/claude-1000/-home-vscode-workspace/084eb4e9-37c5-4099-935f-0f08a819d9ec/scratchpad/mig/.claude/skills/release/SKILL.md').read_text
+
+tests/test_release_skill.py:127: AssertionError
+__________________ test_no_loop_harness_history[releases.md] ___________________
+
+rule = PosixPath('/tmp/claude-1000/-home-vscode-workspace/084eb4e9-37c5-4099-935f-0f08a819d9ec/scratchpad/mig/.claude/rules/releases.md')
+
+    @pytest.mark.parametrize("rule", _own_rules(), ids=lambda p: p.name)
+    def test_no_loop_harness_history(rule: Path) -> None:
+        text = rule.read_text()
+        found = re.findall(r"loop_harness|loop-harness|\bv[12]\b", text, re.IGNORECASE)
+>       assert not found, f"{rule.name} still names {sorted(set(found))}"
+E       AssertionError: releases.md still names ['v1']
+E       assert not ['v1']
+
+tests/test_rules.py:90: AssertionError
+______________ test_cited_paths_exist_or_are_planned[releases.md] ______________
+
+rule = PosixPath('/tmp/claude-1000/-home-vscode-workspace/084eb4e9-37c5-4099-935f-0f08a819d9ec/scratchpad/mig/.claude/rules/releases.md')
+
+    @pytest.mark.parametrize("rule", _own_rules(), ids=lambda p: p.name)
+    def test_cited_paths_exist_or_are_planned(rule: Path) -> None:
+        bad = [p for p in _cited_paths(rule.read_text()) if not _resolves(p)]
+>       assert not bad, f"{rule.name} cites paths that neither exist nor are planned: {bad}"
+E       AssertionError: releases.md cites paths that neither exist nor are planned: ['docs/how-to/upgrade-from-vA-B-to-vX-Y.md', 'docs/how-to/kmaudit-upgrade-from-vA-B-to-vX-Y.md']
+E       assert not ['docs/how-to/upgrade-from-vA-B-to-vX-Y.md', 'docs/how-to/kmaudit-upgrade-from-vA-B-to-vX-Y.md']
+
+tests/test_rules.py:109: AssertionError
+=========================== short test summary info ============================
+FAILED packages/kmctl/tests/test_docs.py::test_readme_install_and_links - Ass...
+FAILED packages/kmctl/tests/test_help.py::test_no_removed_verb_on_a_shipped_surface
+FAILED packages/kmctl/tests/test_no_audit.py::test_no_file_mentions_kmctl_audit_outside_history
+FAILED tests/test_release_skill.py::test_skill_cites_paths_that_exist - Asser...
+FAILED tests/test_rules.py::test_no_loop_harness_history[releases.md] - Asser...
+FAILED tests/test_rules.py::test_cited_paths_exist_or_are_planned[releases.md]
+========== 6 failed, 2075 passed, 16 deselected in 175.51s (0:02:55) ===========
