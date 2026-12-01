@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "slug": "decision-recall-under-the-bar",
+  "plan_hash": "38b005bac512ef87fc4dc380819fecdf1f071eb8ece2dda7728bd947c79a7410",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "Since the decision bar, agents record only about half the team-level choices they make, because the instruction leads with when not to record and the briefing never says to record"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Agents record each team-level choice as a draft when they make it, and still skip what the bar excludes"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "The recall split is a committed script",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "new:.okf/prototypes/decision-quality/scripts/recall_split.py",
+        ".okf/prototypes/decision-quality/README.md"
+      ],
+      "checked_by": "the script reproduces the review's split (covered 0.93 to 0.52, product features 1.0 to 0.56) from the committed results",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "The record-decisions duty leads with the order, in the CLAUDE.md block, the rule and the briefing",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/scaffold.py",
+        "packages/kmctl/src/kmctl/briefing.py",
+        "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
+        "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md",
+        ".claude/rules/okf-bundle.md",
+        "packages/kmctl/tests/test_apm_package.py",
+        "packages/kmctl/tests/test_briefing.py"
+      ],
+      "checked_by": "tests that the block's duty 1, the rule's Decisions section and the briefing each say to record each team-level choice as a draft when it is made, the briefing stays under 500 tokens, and the Antigravity copies are in sync",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "A third arm on the new wording recovers recall",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O2"
+      ],
+      "needs_index": [
+        1
+      ],
+      "touches": [
+        "new:.okf/prototypes/decision-quality/results/after2/records.jsonl",
+        "new:.okf/prototypes/decision-quality/results/after2/matches.jsonl",
+        "new:.okf/prototypes/decision-quality/results/after2/scores.json",
+        ".okf/prototypes/decision-quality/README.md"
+      ],
+      "checked_by": "after2's bar recall at least 0.85 and precision at least 0.62, reported beside the baseline and after arms",
+      "seen_by": "operator"
+    }
+  ]
+}
