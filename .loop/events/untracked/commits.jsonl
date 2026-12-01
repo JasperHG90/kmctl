@@ -142,3 +142,4 @@
 {"at": "2026-12-01T16:03:51+00:00", "branch": "audit-on-ready", "kind": "commit", "schema_version": "1.0", "sha": "9d16d185a7679c8c1e518f8a33d3c726ca280624", "subject": "A /audit comment gets a rocket when its audit succeeds, a confused face when not"}
 {"at": "2026-12-01T18:44:31+00:00", "branch": "main", "kind": "commit", "schema_version": "1.0", "sha": "9b1059ef2b2ae1997a3e3a2e581de2a8dc7773fa", "subject": "operator: manual commits"}
 {"at": "2026-12-01T20:07:30+00:00", "branch": "release/v1.0.0", "kind": "commit", "schema_version": "1.0", "sha": "74c2fcb410d1fc22ed966baa8461ca52b201f36d", "subject": "docs: fix the seven gaps the knowledge audit found"}
+{"at": "2026-12-01T20:37:30+00:00", "branch": "release/v1.0.0", "kind": "commit", "schema_version": "1.0", "sha": "830ee3d4996ff8fdb5f77fa2aae60cd548c3eed9", "subject": "Merge main into release/v1.0.0; the APM tests expect kmctl's local package"}
