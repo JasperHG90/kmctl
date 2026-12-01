@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "decision-bar-levels",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
@@ -90,8 +90,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "0ed3a77410fc59355b811e5fca03a95cfe2ecdaf901036a24b1e9b603d49b0cd",
   "intent": {
@@ -123,8 +123,14 @@
       "to": "verifying",
       "at": "2026-12-01T11:56:12+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-01T12:08:39+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T11:56:14+00:00"
+  "at": "2026-12-01T12:08:39+00:00"
 }
