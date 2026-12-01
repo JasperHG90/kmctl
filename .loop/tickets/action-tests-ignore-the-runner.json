@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "action-tests-ignore-the-runner",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 1,
   "review_rounds": 1,
@@ -13,7 +13,7 @@
   "split": "j-20261201T093757+0000-c09eab09",
   "split_plan_hash": "1cdb6589ccf62c1f89e586dd4789b48b3062d22001454c74add0a3b92356bec6",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "135ec7bcaaba7e3c42af3e28fe747c7ccfa7459a",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -92,8 +92,14 @@
       "to": "verifying",
       "at": "2026-12-01T09:50:45+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T10:08:12+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:08:02+00:00"
+  "at": "2026-12-01T10:08:12+00:00"
 }
