@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "packages/kmctl/tests/test_action.py passes with the runner's pull request variables set in the outer environment, as it does without them.",
+      "fails_when": "any test in the file fails with GITHUB_EVENT_NAME=pull_request, GITHUB_BASE_REF=e2e-base and GITHUB_EVENT_PATH pointing at a pull request payload set, or fails without them",
+      "command": "uv run pytest -q packages/kmctl/tests/test_action.py && printf '{\"pull_request\": {\"draft\": false, \"number\": 1}}' > /tmp/kmctl-runner-event.json && GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=e2e-base GITHUB_HEAD_REF=e2e-head GITHUB_EVENT_PATH=/tmp/kmctl-runner-event.json uv run pytest -q packages/kmctl/tests/test_action.py tests/test_agent.py"
+    }
+  ]
+}
