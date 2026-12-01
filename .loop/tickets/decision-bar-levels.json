@@ -22,8 +22,8 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "4d90fb0df8e8c2250544a43c5d2ff537f2f37a6020eae3445c3b4f29b7896259",
-    "at": "2026-12-01T11:38:29+00:00"
+    "hash": "90d3f5b1ea65cf2230536310417d12bd5240b21e8ec532fab7c1266578f2e053",
+    "at": "2026-12-01T11:41:51+00:00"
   },
   "delegation": null,
   "budget_base": null,
@@ -37,9 +37,9 @@
     },
     {
       "id": "r2",
-      "behavior": "No live surface still holds the old clause 'no code or lint already enforces it'; the frozen prototype copies and history (.loop/, .okf/prototypes/, .okf/proposals/) may.",
-      "fails_when": "a grep outside .loop/, .okf/prototypes/ and .okf/proposals/ finds the old clause",
-      "command": "! grep -rln 'no code or lint already enforces it' --include=*.md --include=*.py packages docs .claude .okf/decisions tests | grep -v 'tests/test_decision_quality_prototype.py'",
+      "behavior": "No live surface still states or paraphrases the old exemption: a search that joins lines finds 'code or lint' or 'code or a lint' in no .md or .py file under packages/, docs/, .claude/, .okf/decisions/ or tests/ other than the frozen prototype test.",
+      "fails_when": "the search finds the old exemption on a live surface, split across lines or not",
+      "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py -k no_old_bar_exemption",
       "judgment": false
     },
     {
@@ -50,7 +50,24 @@
       "judgment": true
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan round 1: two more surfaces and the paraphrases of the old exemption change too; r2 runs a test that searches across line breaks",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r2": [
+            "behavior",
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-01T11:41:51+00:00"
+    }
+  ],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
@@ -89,5 +106,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T11:41:41+00:00"
+  "at": "2026-12-01T11:41:51+00:00"
 }

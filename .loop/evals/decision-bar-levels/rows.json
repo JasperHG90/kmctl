@@ -9,9 +9,9 @@
     },
     {
       "id": "r2",
-      "behavior": "No live surface still holds the old clause 'no code or lint already enforces it'; the frozen prototype copies and history (.loop/, .okf/prototypes/, .okf/proposals/) may.",
-      "fails_when": "a grep outside .loop/, .okf/prototypes/ and .okf/proposals/ finds the old clause",
-      "command": "! grep -rln 'no code or lint already enforces it' --include=*.md --include=*.py packages docs .claude .okf/decisions tests | grep -v 'tests/test_decision_quality_prototype.py'"
+      "behavior": "No live surface still states or paraphrases the old exemption: a search that joins lines finds 'code or lint' or 'code or a lint' in no .md or .py file under packages/, docs/, .claude/, .okf/decisions/ or tests/ other than the frozen prototype test.",
+      "fails_when": "the search finds the old exemption on a live surface, split across lines or not",
+      "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py -k no_old_bar_exemption"
     },
     {
       "id": "r3",
