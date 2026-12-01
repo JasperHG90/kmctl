@@ -19,7 +19,9 @@
   "archived": false,
   "worktree": "/home/vscode/workspace.worktrees/draft-prs-stay-quiet",
   "branch": "loop/draft-prs-stay-quiet",
-  "stamps": [],
+  "stamps": [
+    "d94de2c40016fd126583dd0a4ba4b908504526c40db160cde72ad76a985c9456"
+  ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
     "hash": "df18050e1618313b3f7d160479f4cbf0d48922ad5f10659786ad035a11632f62",
@@ -114,5 +116,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:53:32+00:00"
+  "at": "2026-12-01T09:09:02+00:00"
 }
