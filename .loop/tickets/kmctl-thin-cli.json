@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-thin-cli",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 2,
   "plan_rounds": 2,
   "review_rounds": 4,
@@ -30,7 +30,7 @@
   "split": "j-20261130T133632+0000-4b5b5be1",
   "split_plan_hash": "f3fb32690beb5360b9bac9b33e2234939297397a1851fd7894244e0d637666d3",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "bae9d0389caf61a7489bfa24df6a4d88a95d1cc3",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -257,8 +257,14 @@
       "to": "verifying",
       "at": "2026-12-01T00:45:42+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T00:52:25+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T00:52:17+00:00"
+  "at": "2026-12-01T00:52:25+00:00"
 }
