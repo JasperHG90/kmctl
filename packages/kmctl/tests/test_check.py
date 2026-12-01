@@ -1350,7 +1350,10 @@ def _length_repo(root: Path) -> Path:
     """main holds 0001 and a 900-word accepted decision 0002; the checkout is branch topic, split from main."""
     _good_repo(root)
     _write(root, LONG_FILE, _sized("ADR 0002: Use a queue", 900))
-    assert _check(root, "--fix").exit_code == 1  # outside git, every record is new
+    fixed = _check(root, "--fix")
+    # Outside git every record is new, so 0002 warns; length never fails.
+    assert fixed.exit_code == 0, fixed.output
+    assert f"warning  decision-length  {LONG_FILE}" in fixed.output
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "first")
@@ -1383,8 +1386,8 @@ def _commit(root: Path, message: str = "change") -> None:
     _git(root, "commit", "-q", "-m", message)
 
 
-def test_decision_length_new_record_over_400_body_words_errors(tmp_path: Path) -> None:
-    """A new 450-word record fails, and the message names the count, the cap and the fix."""
+def test_decision_length_new_record_over_400_body_words_warns(tmp_path: Path) -> None:
+    """A new 450-word record warns without failing, and the message names the count, the 400-word cap and the fix."""
     _length_repo(tmp_path)
     _add_record(tmp_path, 450)
     _commit(tmp_path)
@@ -1392,8 +1395,9 @@ def test_decision_length_new_record_over_400_body_words_errors(tmp_path: Path) -
     result = _check(tmp_path, "--base", "main")
     [finding] = _length_findings(tmp_path, "--base", "main")
 
-    assert result.exit_code == 1
-    assert finding["level"] == "error"
+    assert result.exit_code == 0, result.output
+    assert _check(tmp_path, "--base", "main", "--strict").exit_code == 1
+    assert finding["level"] == "warning"
     assert finding["file"] == NEW_FILE
     assert finding["message"] == (
         f"body has 450 words, over the 400-word cap for a new decision record; {CUT}"
@@ -1425,20 +1429,18 @@ def test_decision_length_new_record_within_the_caps_passes(tmp_path: Path) -> No
     assert _length_findings(tmp_path, "--base", "main") == []
 
 
-@pytest.mark.parametrize(
-    ("words", "level", "cap"), [(45, "error", 40), (30, "warning", 25)]
-)
+@pytest.mark.parametrize(("words", "cap"), [(45, 40), (30, 25)])
 def test_decision_length_new_record_long_description(
-    tmp_path: Path, words: int, level: str, cap: int
+    tmp_path: Path, words: int, cap: int
 ) -> None:
-    """A new record's 45-word description fails and a 30-word one warns, at the description's line."""
+    """A new record's 45-word and 30-word descriptions both warn, at the description's line, naming the cap they pass."""
     _length_repo(tmp_path)
     record = _add_record(tmp_path, 100, description_words=words)
     _commit(tmp_path)
 
     [finding] = _length_findings(tmp_path, "--base", "main")
 
-    assert finding["level"] == level
+    assert finding["level"] == "warning"
     assert (
         finding["line"]
         == record.read_text()
@@ -1502,7 +1504,7 @@ def test_decision_length_existing_record_edits_never_count(
 
 
 def test_decision_length_existing_record_beside_a_new_long_one(tmp_path: Path) -> None:
-    """The plan's outcome: a branch adds a 450-word record and accepts, supersedes and edits the old one; one error, on the new record."""
+    """The plan's outcome: a branch adds a 450-word record and accepts, supersedes and edits the old one; one warning, on the new record."""
     record = _length_repo(tmp_path)
     _add_record(tmp_path, 450)
     record.write_text(
@@ -1515,7 +1517,7 @@ def test_decision_length_existing_record_beside_a_new_long_one(tmp_path: Path) -
 
     findings = _length_findings(tmp_path, "--base", "main")
 
-    assert [(f["level"], f["file"]) for f in findings] == [("error", NEW_FILE)]
+    assert [(f["level"], f["file"]) for f in findings] == [("warning", NEW_FILE)]
     _git(tmp_path, "checkout", "-q", "main")
     assert _length_findings(tmp_path) == []
 
@@ -1554,25 +1556,26 @@ def test_decision_length_counting(tmp_path: Path, extra: str, words: int) -> Non
         assert finding["message"].startswith(f"body has {words} words"), finding
 
 
-def test_decision_length_without_base_untracked_record_errors(tmp_path: Path) -> None:
-    """Without --base, an untracked long record is new."""
+def test_decision_length_without_base_untracked_record_warns(tmp_path: Path) -> None:
+    """Without --base, an untracked long record is new: it warns, and fails only with --strict."""
     _length_repo(tmp_path)
     _add_record(tmp_path, 450)
 
     [finding] = _length_findings(tmp_path)
 
-    assert (finding["level"], finding["file"]) == ("error", NEW_FILE)
-    assert _check(tmp_path).exit_code == 1
+    assert (finding["level"], finding["file"]) == ("warning", NEW_FILE)
+    assert _check(tmp_path).exit_code == 0
+    assert _check(tmp_path, "--strict").exit_code == 1
 
 
-def test_decision_length_without_base_staged_record_errors(tmp_path: Path) -> None:
+def test_decision_length_without_base_staged_record_warns(tmp_path: Path) -> None:
     """Without --base, a long record staged but not committed is new."""
     _length_repo(tmp_path)
     _add_record(tmp_path, 450)
     _git(tmp_path, "add", "-A")
 
     assert [(f["level"], f["file"]) for f in _length_findings(tmp_path)] == [
-        ("error", NEW_FILE)
+        ("warning", NEW_FILE)
     ]
 
 
@@ -1608,10 +1611,10 @@ def test_decision_length_without_base_outside_git_every_record_counts(
     """Outside a git repository every record is new."""
     _good_repo(tmp_path)
     _write(tmp_path, LONG_FILE, _sized("ADR 0002: Use a queue", 450))
-    assert _check(tmp_path, "--fix").exit_code == 1
+    assert _check(tmp_path, "--fix").exit_code == 0
 
     assert [(f["level"], f["file"]) for f in _length_findings(tmp_path)] == [
-        ("error", LONG_FILE)
+        ("warning", LONG_FILE)
     ]
 
 

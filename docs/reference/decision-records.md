@@ -52,13 +52,14 @@ the same thing:
 
 `kmctl check` reports each one as check `decision-length`.
 
-| What | Warning over | Error over |
+| What | Warning over | Warning naming the higher cap over |
 |---|---|---|
 | Body | 200 words | 400 words |
 | `description` | 25 words | 40 words |
 
-A warning prints but passes, unless you give `--strict`. An error fails the
-check. Each finding names the count, the cap and the fix.
+Both are warnings: they print but pass, unless you give `--strict`. The
+GitHub Action never passes `--strict`, so length never fails a pull request.
+Each finding names the count, the cap and the fix.
 
 What counts in the body:
 

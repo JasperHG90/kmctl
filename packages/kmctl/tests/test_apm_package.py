@@ -124,7 +124,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "e7fdd5aafe044cf938dddb9484c9315653f15e4f939c750811f9186ce5e6b16d",
+        "0a64cd7df535679462771dab12a5126e13834dcdca6b26c11d91d4558c6e91cf",
     ),
 }
 
@@ -1042,7 +1042,7 @@ def test_plain_language_rule_in_every_okf_bundle_copy_and_the_template(
         assert '"Also rejected: A, because ...; B, because ..."' in flat, path
         assert "Consequences holds at most three bullets." in flat, path
         assert "body over 200 words or a `description` over 25" in flat, path
-        assert "fails over 400 or 40" in flat, path
+        assert "and again over 400 or 40, failing only with `--strict`" in flat, path
         assert "an edit to an existing record is never checked" in flat, path
 
 

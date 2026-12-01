@@ -306,9 +306,10 @@ check only with `--strict`.
 
 A decision record a change adds is held to length caps (check
 `decision-length`): a body over 200 words or a `description` over 25 words
-is a `warning`, and a body over 400 words or a `description` over 40 words
-is an error. The body counts the words outside the front matter, up to the
-first `## Supersedes`, `## Corrections` or older `## Correction` heading,
+is a `warning`, and so is a body over 400 words or a `description` over 40
+words, whose message names that higher cap. Like any warning, length fails
+the check only with `--strict`. The body counts the words outside the front
+matter, up to the first `## Supersedes`, `## Corrections` or older `## Correction` heading,
 without HTML comments. The caps check new records only: with `--base REF`, a
 record whose file the branch added since it split from REF; without
 `--base`, an untracked record or one added since HEAD; outside a git

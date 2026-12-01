@@ -152,8 +152,9 @@ sentences. Decision is one sentence, "We chose X over Y because Z", and may
 add one line, "Also rejected: A, because ...; B, because ...", with a short
 reason for each. Consequences holds at most three bullets. Detail goes in a
 linked prototype or the pull request. `kmctl check` warns when a record a
-change adds has a body over 200 words or a `description` over 25, and fails
-over 400 or 40; an edit to an existing record is never checked.
+change adds has a body over 200 words or a `description` over 25, and again
+over 400 or 40, failing only with `--strict`; an edit to an existing record
+is never checked.
 </constraint>
 
 <constraint name="drafts-are-settled-before-review">
