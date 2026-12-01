@@ -1,14 +1,31 @@
 {
   "schema_version": "1.0",
   "slug": "decision-quality-after2",
-  "stage": "fixing",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 2,
-  "review_rounds": 2,
+  "review_rounds": 3,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 2,
+    "fingerprint": "1fabd9e041df33ed8184d0d9171c95f514f8d37182d8569f82a14ea2282a1895",
+    "tree": "858622277fc191b033c1f918c082197a84276b91",
+    "decisions": [
+      {
+        "finding": "reviewer:f4",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          ".okf/prototypes/decision-quality/README.md",
+          ".okf/prototypes/index.md"
+        ]
+      }
+    ],
+    "at": "2026-12-01T10:56:03+00:00"
+  },
   "ask": null,
   "split": "j-20261201T085903+0000-c5e2d495",
   "split_plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
@@ -21,7 +38,8 @@
   "branch": "loop/decision-quality-after2",
   "stamps": [
     "cf76656c20410475fbd46e4e80c090973a38ec28fb16c96ca994b786b8f895e0",
-    "ab49b864c82e55e048d69443e137b4a0201d74f08270a378ab503aa69eb08af4"
+    "ab49b864c82e55e048d69443e137b4a0201d74f08270a378ab503aa69eb08af4",
+    "1fabd9e041df33ed8184d0d9171c95f514f8d37182d8569f82a14ea2282a1895"
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -92,13 +110,13 @@
   "overrides": [],
   "round": {
     "kind": "review",
-    "n": 2,
-    "binds": "ab49b864c82e55e048d69443e137b4a0201d74f08270a378ab503aa69eb08af4",
-    "started_at": "2026-12-01T10:38:09+00:00",
+    "n": 3,
+    "binds": "1fabd9e041df33ed8184d0d9171c95f514f8d37182d8569f82a14ea2282a1895",
+    "started_at": "2026-12-01T10:56:05+00:00",
     "passes": [
       "reviewer"
     ],
-    "tree": "cc4f8be993f9a94826dde1f670087322c93ac705",
+    "tree": "858622277fc191b033c1f918c082197a84276b91",
     "plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
     "eval_hash": "25bc56403827b0a7dace37b0e6a3a5257a336c6bc5549e3b9c7d28c6d1eb11ad",
     "scope": "full",
@@ -107,8 +125,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": true,
-    "outcome": "fail"
+    "closed": false,
+    "outcome": null
   },
   "plan_hash": "a6509a8506021424a85a937e3e36258a9af213abc49bc47a4aca44a9d5f9a885",
   "intent": {
@@ -160,8 +178,14 @@
       "to": "fixing",
       "at": "2026-12-01T10:47:51+00:00",
       "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-01T10:56:03+00:00",
+      "by": "review fixed"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:47:51+00:00"
+  "at": "2026-12-01T10:56:05+00:00"
 }
