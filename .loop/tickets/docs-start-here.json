@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "docs-start-here",
-  "stage": "verifying",
+  "stage": "fixing",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
@@ -83,8 +83,8 @@
     "returned": {},
     "chosen": {},
     "skipped": [],
-    "closed": false,
-    "outcome": null
+    "closed": true,
+    "outcome": "fail"
   },
   "plan_hash": "c43c222cddc2f715e15a50a7b60033074bc26ee6f09213d4c1adafa1be2b9d5c",
   "intent": {
@@ -116,8 +116,14 @@
       "to": "verifying",
       "at": "2026-12-01T11:16:31+00:00",
       "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-01T11:29:17+00:00",
+      "by": "review close"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T11:16:33+00:00"
+  "at": "2026-12-01T11:29:17+00:00"
 }
