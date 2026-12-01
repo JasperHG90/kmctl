@@ -21,7 +21,8 @@
   "branch": "loop/kmctl-thin-cli",
   "stamps": [
     "68627a7600ddfb21fae12bd1d4b0588646c19874ab435f0da6f5ec23f3d983cf",
-    "b072c645a1351b3602bb5b4f89453461f6c1740f71a14fb1f7b4c5ad2b7af6eb"
+    "b072c645a1351b3602bb5b4f89453461f6c1740f71a14fb1f7b4c5ad2b7af6eb",
+    "a215678c0ef44025b7806eac34c6d67cdb88f42ecc5edc4da99edbda62d0d8bf"
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -198,5 +199,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T00:24:14+00:00"
+  "at": "2026-12-01T00:29:10+00:00"
 }
