@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "kmctl-test-helpers",
-  "stage": "planning",
+  "stage": "ready",
   "attempts": 0,
   "plan_rounds": 2,
   "review_rounds": 0,
@@ -104,8 +104,14 @@
       "to": "planning",
       "at": "2026-12-01T02:03:39+00:00",
       "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-01T02:07:50+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T02:07:48+00:00"
+  "at": "2026-12-01T02:07:50+00:00"
 }
