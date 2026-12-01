@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "ADR 0071 Context read as the first bar causing the recall fall from 0.96 to 0.64",
+      "anchor": ".okf/decisions/0071-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md:28",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the DECISION_BAR comment said the gold set was labelled against the new sentence",
+      "anchor": "packages/kmctl/tests/helpers.py:25",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "30a3614b3bf2b400ee50fd7db87575587a545a8a8379c29119834d9526d54da8",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T12:21:15+00:00",
+  "checklist": null
+}
