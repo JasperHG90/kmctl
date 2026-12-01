@@ -22,15 +22,15 @@
   "stamps": [],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
-    "hash": "7049f8e2ef77a8e9683d253d01bd0b27a8dc1c68ac659ae250c79080847b160a",
-    "at": "2026-12-01T08:56:27+00:00"
+    "hash": "93214e2b735f0fcdb1a9bba7807214f12506bfd93bcf352b326e7403756cc168",
+    "at": "2026-12-01T08:59:13+00:00"
   },
   "delegation": null,
   "budget_base": null,
   "signed_rows": [
     {
       "id": "r1",
-      "behavior": "Arm after2 ran at a commit that holds the timing sentence: results/after2/ holds context.md.txt, records.jsonl, matches.jsonl, scores.json and arm.json; its samples equal the baseline's; its context holds 'without being asked' and differs from the after arm's.",
+      "behavior": "Arm after2 ran at a commit that holds the lead sentence: results/after2/ holds context.md.txt, records.jsonl, matches.jsonl, scores.json and arm.json; its samples equal the baseline's; its context holds 'without being asked' and differs from the after arm's.",
       "fails_when": "a file is missing, the samples differ, the context lacks the timing sentence, or it equals the after arm's context",
       "command": "for f in context.md.txt records.jsonl matches.jsonl scores.json arm.json; do test -s .okf/prototypes/decision-quality/results/after2/$f || exit 1; done && grep -q 'without being asked' .okf/prototypes/decision-quality/results/after2/context.md.txt && ! cmp -s .okf/prototypes/decision-quality/results/after2/context.md.txt .okf/prototypes/decision-quality/results/after/context.md.txt && python3 -c \"import json; a=json.load(open('.okf/prototypes/decision-quality/results/after2/arm.json')); b=json.load(open('.okf/prototypes/decision-quality/results/baseline/arm.json')); assert a['samples']==b['samples']\"",
       "judgment": false
@@ -44,13 +44,32 @@
     },
     {
       "id": "r3",
-      "behavior": "The README reads after2 honestly: whether recall reached 0.85 with precision at least 0.62 and no body over 400 words, and if not, that the wording is not the cause and the bar's scope is the operator's next lever; cost recorded; the unvalidated judge kept out of the comparison.",
-      "fails_when": "the README claims a recovery the numbers do not show, hides a miss, omits the cost, or uses the unvalidated match rate to compare",
+      "behavior": "The README reads after2 honestly: whether recall reached 0.85 with precision at least 0.62 and no body over 400 words, and if not, only that leading with the instruction is not enough, listing what is left untested for the operator; cost recorded; the unvalidated judge kept out of the comparison.",
+      "fails_when": "the README claims a recovery the numbers do not show, hides a miss, concludes more than a flat result shows, omits the cost, or uses the unvalidated match rate to compare",
       "command": null,
       "judgment": true
     }
   ],
-  "resigns": [],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan round 1: follows the lead-sentence wording and narrows what a flat result shows",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior"
+          ],
+          "r3": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-01T08:59:13+00:00"
+    }
+  ],
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
@@ -91,5 +110,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:59:03+00:00"
+  "at": "2026-12-01T08:59:13+00:00"
 }
