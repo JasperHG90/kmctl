@@ -3,7 +3,7 @@
   "slug": "decision-recall-under-the-bar",
   "stage": "planning",
   "attempts": 0,
-  "plan_rounds": 0,
+  "plan_rounds": 1,
   "review_rounds": 0,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
@@ -61,8 +61,27 @@
   "accepted_risks": [],
   "waivers": [],
   "overrides": [],
-  "round": null,
-  "plan_hash": "06f05db22b4fd201b38882f6c2965883b8b1c91eb055d6a25492aed577430a7f",
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "38b005bac512ef87fc4dc380819fecdf1f071eb8ece2dda7728bd947c79a7410",
+    "started_at": "2026-12-01T08:51:39+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": false,
+    "outcome": null
+  },
+  "plan_hash": "38b005bac512ef87fc4dc380819fecdf1f071eb8ece2dda7728bd947c79a7410",
   "intent": {
     "epic": "kmctl-structure-only",
     "depends_on": [
@@ -79,5 +98,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T08:51:35+00:00"
+  "at": "2026-12-01T08:51:39+00:00"
 }
