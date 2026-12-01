@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "decision-recall-under-the-bar",
-  "stage": "planning",
+  "stage": "ready",
   "attempts": 0,
   "plan_rounds": 3,
   "review_rounds": 0,
@@ -121,8 +121,14 @@
       "to": "planning",
       "at": "2026-12-01T08:30:44+00:00",
       "by": "promote"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-01T09:00:45+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T09:00:38+00:00"
+  "at": "2026-12-01T09:00:45+00:00"
 }
