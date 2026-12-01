@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "r7's skill eval reruns were missing.",
+      "anchor": "packages/kmctl/apm/.apm/skills/decision-gaps/evals/results.md:108",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "The fix covers the five flags round 1 named but misses the same defect in stale_after_time. The new MCP tool's stale_after refusals still say \"--stale-after 'x' is not a duration ...\" (concepts.py:149, 155, 161; docstring at 115), a flag no caller can pass now that kmctl new is gone. test_new_stale_after_refused (test_new_concept.py, the assert on f\"--stale-after {value!r}\") pins the stale wording on the tool error, as the since test did in round 1. Say stale_after in the messages, docstring and test.",
+      "anchor": "packages/kmctl/src/kmctl/concepts.py:149",
+      "category": "design",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "An unasked kmctl block was added to AGENTS.md.",
+      "anchor": "AGENTS.md",
+      "category": "design",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "Doubled \"the\" in ADRs 0075 and 0008, and a stale Node/OpenCode comment in devcontainer.json.",
+      "anchor": ".devcontainer/devcontainer.json:42",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "open",
+      "claim": "The decision-gaps results table says \"3 of 3\" labelled gaps for known-range. After the grader change, two labelled gaps remain (MIT licence, collector tests job). The third finding, the release rule 64137973, is unlabelled, so the count should be 2 of 2 plus one unlabelled finding. Separately, grading.json in the scratch transcript still holds the old grader's 7-of-8 result. Only results.md records the regrade, which is fine as long as the text is right.",
+      "anchor": "packages/kmctl/apm/.apm/skills/decision-gaps/evals/results.md:134",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "b072c645a1351b3602bb5b4f89453461f6c1740f71a14fb1f7b4c5ad2b7af6eb",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T00:23:55+00:00",
+  "checklist": null
+}
