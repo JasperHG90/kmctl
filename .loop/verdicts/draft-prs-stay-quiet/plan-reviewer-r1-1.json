@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "This repository's own .github/workflows/knowledge-audit-pending.yml does not call the action: its one step posts the pending audit status with gh api directly, and tests/scripts/test_workflows.py pins that shape (one step, no checkout). A draft-skip in action.yml therefore never reaches it, and every push to a draft pull request in this repository keeps posting the pending audit status, which is what the operator asked to stop. The plan says the check in the action reaches 'every repository on the action' and names this repo's ci.yml and the starter's pending workflow, but O1's touches list neither this repo's pending workflow nor its test. Add a draft guard there (e.g. `&& !github.event.pull_request.draft` on the mark job's if, or switch the step to the action with mode pending) and add the workflow and tests/scripts/test_workflows.py to touches, with an eval row that fails while this repo's pending workflow still posts on a draft.",
+      "anchor": ".github/workflows/knowledge-audit-pending.yml:17",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "f8cd4a0a688c2424940a1c108bc3402b090b5764485dbf7780ded8532c3c00d6"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T08:51:37+00:00",
+  "checklist": null
+}
