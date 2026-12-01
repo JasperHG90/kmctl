@@ -20,7 +20,8 @@
   "worktree": "/home/vscode/workspace.worktrees/accept-only-filled-decisions",
   "branch": "loop/accept-only-filled-decisions",
   "stamps": [
-    "5c23ee7771fa1f2a8225637947ed21b4bc3e0e5785e81cf4ccd96e3a95dc3e00"
+    "5c23ee7771fa1f2a8225637947ed21b4bc3e0e5785e81cf4ccd96e3a95dc3e00",
+    "ec63cb178274383179d5d0207b3abc4476f17b41d233d78e4e20ba4c7cfbf994"
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -139,5 +140,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:16:58+00:00"
+  "at": "2026-12-01T10:24:31+00:00"
 }
