@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "draft-prs-stay-quiet",
-  "plan_hash": "f8cd4a0a688c2424940a1c108bc3402b090b5764485dbf7780ded8532c3c00d6",
+  "plan_hash": "4a9ebdd88ed1e2b3effe24d63db4995ea0a6421b36119e2eac02201d66d45c7c",
   "problems": [
     {
       "id": "P1",
@@ -28,6 +28,8 @@
       "touches": [
         "action.yml",
         "action/agent.py",
+        ".github/workflows/knowledge-audit-pending.yml",
+        "tests/scripts/test_workflows.py",
         "tests/test_agent.py",
         "packages/kmctl/tests/test_action.py",
         "docs/how-to/install-the-plugin-and-the-ci-action.md"
