@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 from fixtures.tools import tool
-from helpers import HAND_LOG, okf_validate
+from helpers import HAND_LOG, fill, okf_validate
 from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
@@ -33,6 +33,8 @@ def _repo(root: Path) -> Path:
     scaffold(root)
     for title in ("Use a queue", "Use a stream"):
         new_concept(root, "decision", title, f"{title}.")
+    for record in (root / ".okf/decisions").glob("000[23]-*.md"):
+        fill(record)
     new_doc(root, "how-to", "Pick a queue")
     queue = root / ".okf/decisions/0002-use-a-queue.md"
     queue.write_text(

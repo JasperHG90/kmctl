@@ -4,7 +4,8 @@ Only a person accepts (ADR 0068). An agent runs this only when the person it
 names has said yes to the record; CI never does. In the front matter the
 ``status`` line changes and one ``verified`` entry is added; the body and
 every other key stay as they were. Every way to accept a decision builds
-its text with ``accepted_text``, so each one writes the same bytes.
+its text with ``accepted_text``, so each one writes the same bytes, and
+none accepts a record that ``unfilled`` says is not filled in.
 """
 
 import re
@@ -14,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from kmctl.concepts import _STAMP, ConceptError
-from kmctl.kinds import DRAFT, STABLE
+from kmctl.kinds import DRAFT, KINDS, STABLE
 from kmctl.okf import BadFrontMatter, field, split_front_matter
 from kmctl.supersede import _number, _record
 from kmctl.verified import _PERSON, with_entry
@@ -28,6 +29,77 @@ class Accepted:
     path: str
     by: str
     at: str
+
+
+#: The sections a record must fill when it has them: the decision kind's own.
+SECTIONS = KINDS["decision"].sections
+#: A placeholder word left for later; uppercase only, so the ``todo`` verb is not one.
+_PLACEHOLDER = re.compile(r"\b(?:TODO|TBD|FIXME)\b")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+#: A code span: a run of backticks closed by a run of the same length, within one paragraph.
+_CODE_SPAN = re.compile(
+    r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n).)+?)(?<!`)\1(?!`)", re.DOTALL
+)
+_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+_HEADING = re.compile(r"^#{1,2} ")
+
+
+def _blank(text: str) -> str:
+    """``text`` with every character but a newline turned into a space."""
+    return re.sub(r"[^\n]", " ", text)
+
+
+def _without_code(lines: list[str]) -> list[str]:
+    """``lines`` with fenced code blocks and code spans blanked; the line count stays."""
+    out, fence = [], ""
+    for line in lines:
+        opener = _FENCE.match(line)
+        if fence:
+            out.append("")
+            closer = opener.group(1) if opener else ""
+            if closer.startswith(fence) and not line[opener.end() :].strip():
+                fence = ""
+        elif opener:
+            fence = opener.group(1)
+            out.append("")
+        else:
+            out.append(line)
+    text = _CODE_SPAN.sub(lambda m: _blank(m.group(0)), "\n".join(out))
+    return text.split("\n")
+
+
+def unfilled(text: str) -> list[str]:
+    """What the decision record ``text`` leaves unfilled, one line each; empty when it is filled in.
+
+    A ``## Context``, ``## Decision`` or ``## Consequences`` section the
+    record has is empty when it holds only blank lines and HTML comments,
+    as the ``new`` template leaves it; a missing section is not empty. Each
+    line that holds ``TODO``, ``TBD`` or ``FIXME`` as an uppercase word
+    outside the front matter, a code span and a fenced code block is named
+    with its line number. Code spans are found over the whole body, so one
+    that wraps across lines still counts as code.
+    """
+    lines = text.replace("\r\n", "\n").split("\n")
+    start = 0
+    if lines and lines[0] == "---":
+        start = next((i + 1 for i, row in enumerate(lines[1:], 1) if row == "---"), 0)
+    plain = [""] * start + _without_code(lines[start:])
+    found = []
+    section, content = "", []
+    for row, raw in zip([*plain, "# end"], [*lines, ""], strict=True):
+        if _HEADING.match(row):
+            if section in SECTIONS and not _COMMENT.sub("", "\n".join(content)).strip():
+                found.append(f"## {section} is empty")
+            section, content = row.lstrip("#").strip(), []
+        else:
+            content.append(raw)
+    for number, row in enumerate(plain, 1):
+        words = sorted(set(_PLACEHOLDER.findall(row)))
+        if words:
+            found.append(
+                f"line {number} holds {', '.join(words)}: {lines[number - 1].strip()}"
+            )
+    return found
 
 
 def gh_person() -> str | None:
@@ -76,8 +148,8 @@ def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
     ------
     ConceptError
         When ``by`` is not ``human:<id>``, the front matter is unreadable,
-        the status is not draft, or the ``verified`` field is in a form
-        kmctl cannot extend.
+        the status is not draft, ``unfilled`` names anything, or the
+        ``verified`` field is in a form kmctl cannot extend.
     """
     if not _PERSON.fullmatch(by):
         raise ConceptError(
@@ -94,6 +166,11 @@ def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
     if status != DRAFT:
         raise ConceptError(
             f"it has status {status or 'none'}, not {DRAFT}; only a draft is accepted"
+        )
+    missing = unfilled(plain)
+    if missing:
+        raise ConceptError(
+            f"it is not filled in: {'; '.join(missing)}. Fill it in, then accept it"
         )
     at = _stamp(now)
     end = plain.index("\n---", 4)

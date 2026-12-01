@@ -40,7 +40,7 @@ from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, Field, create_model
 
 from kmctl.accept import accept as accept_decision
-from kmctl.accept import gh_person
+from kmctl.accept import gh_person, unfilled
 from kmctl.candidates import candidates as list_candidates
 from kmctl.checks import fix_okf_indexes, run_checks
 from kmctl.concepts import ConceptError, new_concept
@@ -312,7 +312,8 @@ async def _ask(number: str, ctx: Context, path: str = ".") -> Elicit[BaseModel]:
     ------
     ToolError
         When the client declared no elicitation capability, so no person can
-        answer, or the record is missing or not a draft.
+        answer, or the record is missing, not a draft or not filled in
+        (``unfilled``), so no dialog shows.
     """
     short = short_number(number)
     caps = ctx.client_capabilities
@@ -328,6 +329,14 @@ async def _ask(number: str, ctx: Context, path: str = ".") -> Elicit[BaseModel]:
     if status != DRAFT:
         raise ToolError(
             f"refused: {rel} has status {status or 'none'}, not {DRAFT}; only a draft is accepted"
+        )
+    missing = await anyio.to_thread.run_sync(
+        lambda: unfilled((root / rel).read_text(encoding="utf-8"))
+    )
+    if missing:
+        raise ToolError(
+            f"refused: {rel} is not filled in: {'; '.join(missing)}. Fill it in, "
+            "then call accept again"
         )
     quoted = decision_sentence(body) or str(field(meta, "description", "") or "")
     title = str(field(meta, "title", rel))

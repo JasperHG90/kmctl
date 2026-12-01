@@ -89,6 +89,13 @@ When the comment is a file comment with no suggestion, the diff does not show
 the lines that accept the draft. Accept it with the command the comment
 names, as in step 2 above.
 
+When the comment says the draft is not filled in, it lists each empty
+section and each line with a `TODO`, `TBD` or `FIXME`. Fill those in and
+push: the next run deletes that comment. For a draft your pull request
+adds, it also posts the Commit suggestion. A draft that was already on
+`main` gets one only when the diff shows its status line; otherwise accept
+it with `kmctl accept N`.
+
 ## Check it worked
 
 - `kmctl check --no-drafts` prints `all checks passed`.

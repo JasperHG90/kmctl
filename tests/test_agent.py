@@ -2261,16 +2261,28 @@ def _kmctl(repo: Path, *words: str) -> None:
     assert done.exit_code == 0, done.output
 
 
-def _draft(repo: Path, title: str, decision: str = "") -> Path:
-    """Write draft decision ``title`` with kmctl's library, its Decision section ``decision``; return its path."""
+def _draft(repo: Path, title: str, decision: str = "", filled: bool = True) -> Path:
+    """Write draft decision ``title`` with kmctl's library and return its path.
+
+    Its Decision section holds ``decision``; when ``filled``, each section
+    still empty gets a line, so the record can be accepted.
+    """
     from kmctl.concepts import new_concept
 
     new_concept(repo, "decision", title, f"{title}.", draft=True)
     [path] = sorted((repo / ".okf" / "decisions").glob("0*.md"))[-1:]
+    text = path.read_text()
     if decision:
-        path.write_text(
-            path.read_text().replace("## Decision\n", f"## Decision\n\n{decision}\n")
-        )
+        text = text.replace("## Decision\n", f"## Decision\n\n{decision}\n")
+    if filled:
+        for name, line in (
+            ("Context", "Jobs pile up."),
+            ("Decision", "We chose a queue."),
+            ("Consequences", "- Workers poll."),
+        ):
+            if f"## {name}\n\n<!--" in text:
+                text = text.replace(f"## {name}\n", f"## {name}\n\n{line}\n")
+    path.write_text(text)
     return path
 
 
@@ -2319,11 +2331,20 @@ def _review_gh(
         "args = sys.argv[1:]\n"
         f"store = {str(store)!r}\n"
         "comments = json.load(open(store))\n"
-        "if args[:2] == ['pr', 'view']:\n"
+        "method = args[args.index('-X') + 1] if '-X' in args else 'GET'\n"
+        "url = next((a for a in args if a.startswith('repos/')), '')\n"
+        "if method == 'DELETE':\n"
+        "    n = int(url.rsplit('/', 1)[1])\n"
+        "    comments = [c for c in comments if c['id'] != n]\n"
+        "elif method == 'PATCH':\n"
+        "    payload = json.load(open(args[args.index('--input') + 1]))\n"
+        "    n = int(url.rsplit('/', 1)[1])\n"
+        "    [c.update(payload) for c in comments if c['id'] == n]\n"
+        "elif args[:2] == ['pr', 'view']:\n"
         f"    print(json.dumps({view!r}))\n"
         "elif args[0] == 'api' and '--input' in args:\n"
         "    payload = json.load(open(args[args.index('--input') + 1]))\n"
-        "    n = len(comments) + 1\n"
+        "    n = max([c['id'] for c in comments], default=0) + 1\n"
         "    comments.append({**payload, 'id': n, 'line': payload.get('line'),\n"
         "                     'subject_type': payload.get('subject_type', 'line'),\n"
         "                     'user': {'login': 'github-actions[bot]', 'type': 'Bot'}})\n"
@@ -2579,3 +2600,100 @@ def test_suggest_comment_is_addressed_to_the_author_alone() -> None:
     assert "for ada, the pull request's author" in body
     assert "only ada should click **Commit suggestion**" in body
     assert "If you stand behind it" not in body
+
+
+# suggest on an unfilled draft: one comment that says what is missing ----------
+
+
+def _unfilled_mark(path: Path, repo: Path) -> str:
+    return agent.UNFILLED_MARK.format(path=path.relative_to(repo).as_posix())
+
+
+def test_suggest_unfilled_draft_gets_one_comment_and_no_suggestion(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unfilled draft gets one comment, marked as unfilled, naming each gap; a second run posts nothing."""
+    path = _draft(pr_repo, "Use a stream", "We chose TODO.", filled=False)
+    head = _commit_all(pr_repo, "add an unfilled draft")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    body = comment["body"]
+    assert body.startswith(_unfilled_mark(path, pr_repo))
+    assert not body.startswith(agent.SUGGEST_MARK.split("{")[0])
+    assert "```suggestion" not in body
+    assert "## Context is empty" in body and "## Consequences is empty" in body
+    assert "holds TODO: We chose TODO." in body
+    assert comment["subject_type"] == "file"
+
+
+def test_suggest_unfilled_comment_is_edited_when_what_is_missing_changes(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _draft(pr_repo, "Use a stream", "We chose a stream.", filled=False)
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+    [first] = json.loads(store.read_text())
+    path.write_text(
+        path.read_text().replace("We chose a stream.", "We chose a stream. Also: logs.")
+    )
+    assert _suggest(pr_repo, _commit_all(pr_repo, "same gaps")) == 0
+    assert json.loads(store.read_text()) == [first]
+
+    path.write_text(path.read_text().replace("## Context\n", "## Context\n\nJobs.\n"))
+    assert _suggest(pr_repo, _commit_all(pr_repo, "fill the context")) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["id"] == first["id"]
+    assert "## Context is empty" in first["body"]
+    assert "## Context is empty" not in comment["body"]
+    assert "## Consequences is empty" in comment["body"]
+
+
+@pytest.mark.parametrize("outdated", [False, True])
+def test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_filled(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outdated: bool
+) -> None:
+    """A filled record loses its unfilled comment, current or outdated, and gets the Commit suggestion."""
+    from kmctl.accept import accepted_text
+
+    path = _draft(pr_repo, "Use a stream", "We chose a stream.", filled=False)
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+    if outdated:
+        comments = json.loads(store.read_text())
+        comments[0] |= {"subject_type": "line", "line": None}
+        store.write_text(json.dumps(comments))
+
+    text = path.read_text()
+    for name in ("Context", "Consequences"):
+        text = text.replace(f"## {name}\n", f"## {name}\n\nFilled.\n")
+    path.write_text(text)
+    head = _commit_all(pr_repo, "fill it in")
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["body"].startswith(
+        agent.SUGGEST_MARK.format(path=path.relative_to(pr_repo).as_posix())
+    )
+    assert _apply(text, comment) == accepted_text(text, "human:ada", SUGGEST_TIME)
+
+
+def test_suggest_unfilled_after_a_suggestion_removes_the_stale_suggestion(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A draft that got a suggestion and then a TODO loses the suggestion and gets the unfilled comment."""
+    path = _draft(pr_repo, "Use a stream")
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+    assert "```suggestion" in json.loads(store.read_text())[0]["body"]
+
+    path.write_text(path.read_text() + "\nFIXME: name the owner.\n")
+    assert _suggest(pr_repo, _commit_all(pr_repo, "add a FIXME")) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["body"].startswith(_unfilled_mark(path, pr_repo))
+    assert "holds FIXME: FIXME: name the owner." in comment["body"]

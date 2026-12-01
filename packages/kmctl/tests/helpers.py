@@ -12,6 +12,8 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
+from kmctl.accept import unfilled
+
 ROOT = Path(__file__).resolve().parents[3]
 VALIDATOR = ROOT / "tests" / "vendor" / "okf" / "okf_validate.py"
 
@@ -42,6 +44,23 @@ CORRECTION_FIX = "dated line under `## Corrections`"
 def plain(text: str) -> str:
     """``text`` without ANSI colour codes: what a reader sees."""
     return ANSI.sub("", text)
+
+
+#: A line for each section of the decision template, so a test's draft is filled in.
+FILLER = {
+    "Context": "Jobs pile up when the worker restarts.",
+    "Decision": "We chose a queue over direct calls because jobs must survive a restart.",
+    "Consequences": "- Workers read from the queue.",
+}
+
+
+def fill(path: Path) -> None:
+    """Write a line into each empty section of the decision record at ``path``, so it can be accepted."""
+    text = path.read_text()
+    for name, line in FILLER.items():
+        if f"## {name} is empty" in unfilled(text):
+            text = text.replace(f"## {name}\n", f"## {name}\n\n{line}\n", 1)
+    path.write_text(text)
 
 
 def okf_validate(bundle: Path) -> subprocess.CompletedProcess[str]:

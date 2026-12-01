@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from fixtures.tools import tool
-from helpers import HAND_LOG, okf_validate
+from helpers import HAND_LOG, fill, okf_validate
 from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
@@ -151,6 +151,7 @@ def test_new_indexes_and_validates(tmp_path: Path) -> None:
         "(one-prototype/README.md)"
         in (tmp_path / ".okf/prototypes/index.md").read_text()
     )
+    fill(tmp_path / ".okf/decisions/0002-one-decision.md")
     assert _invoke("check", "--path", str(tmp_path)).exit_code == 0
     check = okf_validate(tmp_path / ".okf")
     assert check.returncode == 0, check.stdout + check.stderr
@@ -224,6 +225,8 @@ def test_new_decision_draft_writes_status_draft(tmp_path: Path) -> None:
     assert front_matter(draft)["status"] == "draft"
     assert draft.read_text().count("status:") == 1
     assert front_matter(accepted)["status"] == "stable"
+    fill(draft)
+    fill(accepted)
     assert _invoke("check", "--path", str(tmp_path)).exit_code == 0
     check = okf_validate(tmp_path / ".okf")
     assert check.returncode == 0, check.stdout + check.stderr
@@ -506,13 +509,14 @@ def test_new_decision_short_shape_has_a_comment_per_section(tmp_path: Path) -> N
 
 
 def test_new_decision_short_shape_template_counts_no_words(tmp_path: Path) -> None:
-    """An unfilled template passes kmctl check: its comments never count toward the caps."""
+    """An unfilled template's comments never count toward the caps; it fails only as unfilled."""
     _repo(tmp_path)
     _path(tmp_path, "decision", "Use a queue")
 
     result = _invoke("check", "--path", str(tmp_path), "--json")
 
-    assert result.exit_code == 0, result.output
+    errors = {f["check"] for f in json.loads(result.stdout) if f["level"] == "error"}
+    assert errors == {"decision-unfilled"}, result.output
     assert [
         f for f in json.loads(result.stdout) if f["check"] == "decision-length"
     ] == []

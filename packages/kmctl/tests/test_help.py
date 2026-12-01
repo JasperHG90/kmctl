@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from helpers import HAND_LOG, plain
+from helpers import HAND_LOG, fill, plain
 from typer.core import TyperGroup, TyperOption
 from typer.main import get_command
 from typer.testing import CliRunner
@@ -88,6 +88,7 @@ def test_json_names_no_log_line(tmp_path: Path) -> None:
         if i == 0:
             (tmp_path / ".okf/log.md").write_bytes(HAND_LOG)
             new_concept(tmp_path, "decision", "Use a queue", "Use a queue.", draft=True)
+            fill(tmp_path / ".okf/decisions/0002-use-a-queue.md")
 
         assert result.exit_code == 0, (words, result.output)
         assert "log" not in result.stdout, (words, result.stdout)

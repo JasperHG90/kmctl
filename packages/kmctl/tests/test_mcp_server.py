@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from helpers import fill
 from mcp import Client, types
 from mcp.client.stdio import StdioServerParameters
 from typer.main import get_command
@@ -84,6 +85,7 @@ def _make_repo(root: Path) -> Path:
             f"## Decision\n\n{SENTENCE}\n\nAlso rejected: polling.\n\n",
         )
     )
+    fill(draft)
     new_concept(root, "decision", "Use a stream", "Use a stream.")
     new_concept(root, "handoff", "Parser work", "Halfway.")
     subprocess.run([*GIT, "-C", str(root), "add", "-A"], check=True)
@@ -615,6 +617,42 @@ def test_accept_elicit_refuses_a_stable_record_without_asking(
 
     assert error and "refused:" in text and "only a draft is accepted" in text
     assert seen == []
+
+
+@pytest.mark.parametrize(
+    ("number", "edit", "named"),
+    [
+        ("4", None, ["## Context is empty", "## Decision is empty"]),
+        ("2", ("restart.", "restart. TODO: check"), ["holds TODO: We chose a queue"]),
+    ],
+)
+def test_accept_elicit_refuses_an_unfilled_record_without_asking(
+    repo: Path,
+    gh_bin: Path,
+    number: str,
+    edit: tuple[str, str] | None,
+    named: list[str],
+) -> None:
+    """An empty section or a TODO is refused in the dialog step, so no dialog shows and nothing is written."""
+    if edit is None:
+        new_concept(repo, "decision", "Use a bus", "Use a bus.", draft=True)
+    else:
+        (repo / DRAFT).write_text((repo / DRAFT).read_text().replace(*edit, 1))
+    before = _tree(repo)
+    seen: list[types.ElicitRequestParams] = []
+
+    error, text = drive(
+        repo,
+        lambda c: call(c, "accept", number=number),
+        answer=_answer("accept", seen=seen),
+        gh_bin=gh_bin,
+    )
+
+    assert error and "refused:" in text and "not filled in" in text
+    for part in named:
+        assert part in text
+    assert seen == []
+    assert _tree(repo) == before
 
 
 def _parse(at: str) -> Any:
