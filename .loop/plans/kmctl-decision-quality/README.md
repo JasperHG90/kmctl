@@ -58,7 +58,7 @@ cost $0.018 median ($3.19 for 161 units, Sonnet through `claude -p`).
 (per `.claude/rules/docs-layout.md`: every number in its README comes from a
 script in the folder):
 
-1. **The 30 changes.** `new:.okf/prototypes/decision-quality/scripts/select.py` picks them from decision-gaps'
+1. **The 30 changes.** `new:.okf/prototypes/decision-quality/scripts/select_units.py` picks them from decision-gaps'
    `units.jsonl` by fixed category and writes `new:.okf/prototypes/decision-quality/results/sample.json`: 10
    hidden positives that stay decisions under the new bar (process,
    architecture, toolchain), 8 hidden positives that are product features
@@ -98,7 +98,7 @@ script in the folder):
    fixed `now`, not the `kmctl new` verb thin-cli removes. Fields that change
    per run (`generated.at`, the version in `generated.by`) are normalised to
    fixed values, so a rebuild from the same ref gives the same bytes. It writes that
-   context to results/ARM/context.md (the frozen copy of the arm's rules;
+   context to results/ARM/context.md.txt (the frozen copy of the arm's rules;
    the baseline's is committed), then, for each change, asks the model what
    records the change needs given that context, three samples per change,
    with the same `claude -p` call decision-gaps' `judge.py` makes (Sonnet, an
@@ -181,8 +181,8 @@ byte for byte.
 - goal: G1
 - fixes: P2
 - needs: none
-- touches: `new:.okf/prototypes/decision-quality/scripts/select.py`, `new:.okf/prototypes/decision-quality/scripts/drafts.py`, `new:tests/test_decision_quality_prototype.py`, `new:.okf/prototypes/decision-quality/results/sample.json`, `new:.okf/prototypes/decision-quality/results/drafts.json`
-- checked by: `new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit that has something to draft from (a hidden ADR, a spike rewrite or a judge claim), taken from the spike rewrite where one exists, and none for the 4 plain negatives; rerunning `select.py` gives the same file
+- touches: `new:.okf/prototypes/decision-quality/scripts/select_units.py`, `new:.okf/prototypes/decision-quality/scripts/drafts.py`, `new:tests/test_decision_quality_prototype.py`, `new:.okf/prototypes/decision-quality/results/sample.json`, `new:.okf/prototypes/decision-quality/results/drafts.json`
+- checked by: `new:.okf/prototypes/decision-quality/results/sample.json` holds 30 units in the stated category counts, including the units of ADRs 0014, 0023, 0042 and 0043; `new:.okf/prototypes/decision-quality/results/drafts.json` has one draft per unit that has something to draft from (a hidden ADR, a spike rewrite or a judge claim), taken from the spike rewrite where one exists, and none for the 4 plain negatives; rerunning `select_units.py` gives the same file
 - seen by: operator
 
 ### O2: A local labelling page writes the operator's gold labels to the prototype
@@ -199,8 +199,8 @@ byte for byte.
 - goal: G1
 - fixes: P3
 - needs: O1
-- touches: `new:.okf/prototypes/decision-quality/scripts/run_arm.py`, `tests/test_decision_quality_prototype.py`, `new:.okf/prototypes/decision-quality/results/baseline/context.md`, `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl`
-- checked by: `new:.okf/prototypes/decision-quality/results/baseline/context.md` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)
+- touches: `new:.okf/prototypes/decision-quality/scripts/run_arm.py`, `tests/test_decision_quality_prototype.py`, `new:.okf/prototypes/decision-quality/results/baseline/context.md.txt`, `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl`
+- checked by: `new:.okf/prototypes/decision-quality/results/baseline/context.md.txt` holds the baseline ref's rule, block, briefing and template, and rebuilding it from the same ref gives the same bytes (test); `new:.okf/prototypes/decision-quality/results/baseline/records.jsonl` holds 3 samples for each of 30 units with a cost each, each with its first answer, the ref's `kmctl check` findings and the revised answer (test on a fixture ref: a record over a cap gets one revise call carrying the finding)
 - seen by: operator
 
 ### O4: Records are scored against gold with a judge and a readability metric validated on the operator's labels

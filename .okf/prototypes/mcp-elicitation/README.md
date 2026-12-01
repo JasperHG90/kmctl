@@ -47,10 +47,20 @@ answer it got to that file.
 - The form shows a checkbox and an Accept button. A person can press
   Accept with the box unticked and send `accept` with `{"accept": false}`.
 
+- Antigravity (agy 1.5.20, 2026-11-30): the same `server.py`, registered
+  with `agy mcp add elicit-spike uv -- run --project <repo> --package
+  kmaudit python server.py`, then an interactive `agy` session asked to
+  "call accept_decision with 0061". agy declared the `elicitation`
+  capability (`form` and `url`), asked the tool twice, and answered
+  `cancel` 1 ms after the second ask, with no dialog shown. The tool's
+  result reached the agent, which reported `action=cancel data=None` to
+  the person (`events-agy.jsonl`). So agy calls the tool back with
+  `cancel`; it never shows the person a form.
+
 ## Conclusion
 
 Elicitation works in Claude Code 2.1.332, and only the person can
-answer it: interactive sessions show a dialog, and headless runs cancel.
+answer it (agy 1.5.20 declares it but cancels at once, without a dialog): interactive sessions show a dialog, and headless runs cancel.
 A kmctl `accept` tool can rely on it, with three conditions:
 
 - It asks through a `Resolve`/`Elicit` resolver, not `ctx.elicit()`, which

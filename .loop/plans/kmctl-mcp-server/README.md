@@ -210,6 +210,7 @@ and the same two routes.
 - P2: Nothing stops an agent from accepting a decision itself: `kmctl decision accept` runs for whoever types it, so only the rule's wording says a person agreed.
 - P3: kmctl's APM package declares only okf's MCP server, and `kmctl doctor` checks only that one, so nothing installs or checks a kmctl server.
 - P4: Neither the briefing nor the shipped rules say that okf's MCP server searches and reads knowledge, nor list the open decisions; they route agents to CLI verbs only, so an agent greps the bundle or parses `kmctl check --no-drafts` output to find what is open.
+- P5: A superseding record says why in three forms: the bare `Supersedes [ADR N](link).` line `kmctl decision supersede` appends, an unlinked hand-written "Supersedes ADR N because ..." in the Decision section (ADRs 0069, 0070), and other wordings (ADR 0066's bullet, ADR 0072's partial line); the operator found it inconsistent on 2026-11-30
 
 ## Goals
 
@@ -217,6 +218,7 @@ and the same two routes.
 - G2: An agent can get a decision accepted only by a person answering a dialog in their client.
 - G3: `apm install` brings the kmctl server at the package's own release, in Claude Code and Antigravity alike, and `kmctl doctor` says when it is missing or differs.
 - G4: Agents use one tool per job: okf's tools to search and read, kmctl's `decisions` to find open decisions, kmctl's tools to write.
+- G5: Every superseding record lists each record it supersedes under one `## Supersedes` heading, with a link and a reason, written by code and checked
 
 ## Outcomes
 
@@ -225,7 +227,7 @@ and the same two routes.
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `kmctl mcp`, `packages/kmctl/apm/.apm/skills/handoff/SKILL.md`, `new:packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/pyproject.toml`, `uv.lock`, `new:packages/kmctl/tests/test_mcp.py`, `packages/kmctl/tests/test_help.py`
+- touches: `kmctl mcp`, `packages/kmctl/apm/.apm/skills/handoff/SKILL.md`, `new:packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/src/kmctl/__init__.py`, `packages/kmctl/pyproject.toml`, `uv.lock`, `new:packages/kmctl/tests/test_mcp_server.py`, `packages/kmctl/tests/test_help.py`
 - checked by: a stdio MCP client test that lists exactly the tools; a test per tool that its result matches the CLI verb's `--json` on the same fixture repository (for `new`, the same file bytes and index line for each of decision, practice, proposal, prototype, handoff and doc; a handoff with the same `key` is updated in place; with no `key` and `CLAUDE_CODE_SESSION_ID` set in the server's environment, a second handoff updates the first; with no `key` and the variable unset, as in Antigravity, each is a new file; an empty key is refused; the `key` argument's description says the server reads the session id in Claude Code and to leave it out in Antigravity); a refusal test that the tool error starts `refused:` and names the fix; the help test that `kmctl --help` does not import `mcp`
 - seen by: calling code
 
@@ -234,7 +236,7 @@ and the same two routes.
 - goal: G2
 - fixes: P2
 - needs: O1
-- touches: `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/src/kmctl/accept.py`, `packages/kmctl/tests/test_mcp.py`, `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md`
+- touches: `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/src/kmctl/accept.py`, `packages/kmctl/tests/test_mcp_server.py`, `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md`
 - checked by: stdio client tests with an elicitation callback: the dialog's message quotes the record's Decision sentence, and the `description` for a record without one; `accept` writes `status: stable` and the `verified` entry and the result names the file, status and entry; `decline` and `cancel` leave the file's bytes unchanged and say nothing was written; the form's schema has the identity field alone, no boolean; the tool's input schema has no identity argument; a by-hand run in interactive Claude Code shows the dialog, recorded in the build notes
 - seen by: operator
 
@@ -252,7 +254,7 @@ and the same two routes.
 - goal: G2
 - fixes: P2
 - needs: O2
-- touches: `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/tests/test_mcp.py`
+- touches: `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/tests/test_mcp_server.py`
 - checked by: a stdio client test that declares no `elicitation` capability: `accept` is a tool error starting `refused:` that names the CLI accept verb with the number and the pull request suggestion, the decision file's bytes are unchanged, and the named verb exists in `kmctl --help`; the same client still gets results from every other tool
 - seen by: operator
 
@@ -261,7 +263,7 @@ and the same two routes.
 - goal: G2
 - fixes: P2
 - needs: O2
-- touches: `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/tests/test_mcp.py`
+- touches: `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/tests/test_mcp_server.py`
 - checked by: a stdio client test whose client declares `elicitation` and answers `cancel` at once, as agy 1.5.20 does (the Antigravity section of `.okf/prototypes/mcp-elicitation/README.md`): the decision file's bytes are unchanged, and the result says nothing was written and, if no dialog showed, to run the CLI accept verb with the number or commit the suggestion on the pull request; `decline` gets a plain "nothing was written"; a test that the `accept` tool's description and the server's instructions name `kmctl decision accept N` (a verb `kmctl --help` lists when this ticket merges) and the pull request suggestion
 - seen by: operator
 
@@ -270,7 +272,7 @@ and the same two routes.
 - goal: G4
 - fixes: P4
 - needs: O1
-- touches: `new:packages/kmctl/src/kmctl/decisions.py`, `packages/kmctl/src/kmctl/mcp_server.py`, `new:packages/kmctl/tests/test_decisions.py`, `packages/kmctl/tests/test_mcp.py`
+- touches: `new:packages/kmctl/src/kmctl/decisions.py`, `packages/kmctl/src/kmctl/mcp_server.py`, `packages/kmctl/tests/test_mcp_server.py`, `packages/kmctl/tests/test_mcp_server.py`
 - checked by: tests on a fixture bundle that `decisions` returns every record's number, title, status and description; that `status: draft` returns only the drafts; and that each draft names the `accept` tool, the CLI accept verb with its number and the pull request suggestion
 - seen by: calling code
 
@@ -288,8 +290,17 @@ and the same two routes.
 - goal: G1
 - fixes: P1
 - needs: O1, O2, O3, O5, O6, O7, O8
-- touches: `new:docs/reference/mcp-tools.md`, `docs/reference/README.md`, `docs/explanation/*.md`, `docs/how-to/install-kmctl-with-apm.md`, `packages/kmctl/README.md`, `new:.okf/decisions/0067-agents-drive-kmctl-through-its-mcp-server.md`, `.okf/decisions/index.md`, `.okf/manifesto.md`, `.okf/architecture/overview.md`
+- touches: `new:docs/reference/mcp-tools.md`, `docs/reference/README.md`, `docs/explanation/*.md`, `docs/how-to/install-kmctl-with-apm.md`, `packages/kmctl/README.md`, `new:.okf/decisions/0074-agents-drive-kmctl-through-its-mcp-server-and-accept-a-decision-only-through-a-dialog.md`, `.okf/decisions/index.md`, `.okf/manifesto.md`, `.okf/architecture/overview.md`
 - checked by: `kmctl check` passes; the new decision record takes the next free number, picked at build time with `kmctl new decision` (0064 and 0065 are taken, and earlier tickets in the epic add records, so 0067 in touches is a placeholder); a docs test that every tool the server lists appears in the reference page; the explainer page names the dialog for accepting a decision; the reference page and the explainer carry the Antigravity warning (no dialog; use the CLI or the pull request suggestion); the overview's Depicts list names `kmctl mcp` and `mcp_server.py` and every id in it resolves
+- seen by: operator
+
+### O9: A superseding record lists what it supersedes under a `## Supersedes` heading, written by code with a required reason
+- kind: behaviour
+- goal: G5
+- fixes: P5
+- needs: O1, O2
+- touches: `packages/kmctl/src/kmctl/supersede.py`, `packages/kmctl/src/kmctl/kinds.py`, `packages/kmctl/src/kmctl/checks.py`, `packages/kmctl/tests/test_supersede.py`, `packages/kmctl/tests/test_check.py`, `.okf/decisions/0066-kmctl-writes-nothing-to-the-log.md`, `.okf/decisions/0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md`, `.okf/decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md`
+- checked by: tests that the library's supersede adds, as the last section of the new record, a `## Supersedes` heading with one bullet per superseded record, `- [ADR N](file): <reason>.` (with a `part`, `- The <part> of [ADR N](file): <reason>.` for a record already superseded); that superseding writes the old record's line `- YYYY-MM-DD: superseded by [ADR N](file).` under its `## Corrections` section (the shape `kmctl-short-decisions` defines) and the `.okf/` index's "(superseded by ADR N)" marker reads that line as well as old records' `Superseded by` line; that the MCP `supersede` tool's input schema marks the reason required and refuses an empty one with the fix; that the decision schema (`kmctl schema decision`) names the section as optional and last; that `kmctl check` fails when a `## Supersedes` bullet's link does not resolve or names a record that is not deprecated, naming the fix; that the CLI verb is unchanged (`kmctl-thin-cli` removes it); and that ADRs 0066 to 0072 each list every record they supersede in that section, with no other "supersedes" wording left in their bodies (the operator chose a heading over a sentence on 2026-11-30)
 - seen by: operator
 
 ## Could invalidate this plan

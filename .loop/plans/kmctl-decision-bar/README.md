@@ -172,8 +172,8 @@ budget test still passes.
 - goal: G1
 - fixes: P1
 - needs: O1, O2, O3, O6
-- touches: `new:.okf/decisions/0066-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md`, `.okf/decisions/index.md`, `.okf/summary.md`
-- checked by: `kmctl check` and strict OKF validation pass; the record names the rejected alternative (keep recording each choice). Its number is the next free one when it is built (0066 if no sibling lands first)
+- touches: `new:.okf/decisions/0071-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md`, `.okf/decisions/index.md`, `.okf/summary.md`
+- checked by: `kmctl check` and strict OKF validation pass; the record names the rejected alternative (keep recording each choice). Its number is the next free one when it is built (0071, after the siblings took 0066 to 0070)
 - seen by: operator
 
 ## Could invalidate this plan

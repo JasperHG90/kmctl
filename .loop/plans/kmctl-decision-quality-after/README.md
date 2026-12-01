@@ -70,7 +70,7 @@ it and opens a follow-up; it does not tune the rules to the gold set.
 - goal: G1
 - fixes: P1
 - needs: none
-- touches: `new:.okf/prototypes/decision-quality/results/after/context.md`, `new:.okf/prototypes/decision-quality/results/after/records.jsonl`, `new:.okf/prototypes/decision-quality/results/after/matches.jsonl`, `new:.okf/prototypes/decision-quality/results/after/scores.json`, `new:.okf/prototypes/decision-quality/README.md`
+- touches: `new:.okf/prototypes/decision-quality/results/after/context.md.txt`, `new:.okf/prototypes/decision-quality/results/after/records.jsonl`, `new:.okf/prototypes/decision-quality/results/after/matches.jsonl`, `new:.okf/prototypes/decision-quality/results/after/scores.json`, `new:.okf/prototypes/decision-quality/README.md`
 - checked by: tests/test_decision_quality_prototype.py, which `kmctl-decision-quality` writes to check every results/ARM/scores.json that exists against the README, now finds the after arm's numbers there (review finding a4, plan round 2); the run's cost recorded beside the baseline's
 - seen by: operator
 

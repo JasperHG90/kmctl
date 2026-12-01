@@ -104,7 +104,7 @@ What changes:
    `docs/how-to/install-the-plugin-and-the-ci-action.md` (the `suggest` job
    and its permissions), and a new decision record (written with
    `kmctl new decision`;
-   `new:.okf/decisions/0066-the-draft-check-covers-the-drafts-a-pull-request-adds.md`,
+   `new:.okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md`,
    whose number the builder picks at build time as the next free one after
    0065, since sibling tickets also add records) that changes ADR 0050
    (`.okf/decisions/0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md`):
@@ -174,7 +174,7 @@ concept that one of those drafts links to.
 - goal: G3
 - fixes: P3
 - needs: O1, O3
-- touches: `docs/how-to/accept-or-drop-draft-decisions-before-review.md`, `docs/how-to/install-the-plugin-and-the-ci-action.md`, `docs/reference/commands.md`, `docs/explanation/*.md`, `new:.okf/decisions/0066-the-draft-check-covers-the-drafts-a-pull-request-adds.md`, `.okf/decisions/0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md`, `.okf/decisions/index.md`
+- touches: `docs/how-to/accept-or-drop-draft-decisions-before-review.md`, `docs/how-to/install-the-plugin-and-the-ci-action.md`, `docs/reference/commands.md`, `docs/explanation/*.md`, `new:.okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md`, `.okf/decisions/0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md`, `.okf/decisions/index.md`
 - checked by: `kmctl check` and strict OKF validation pass; the new record (number picked at build time, next free after 0065) names ADR 0050 and the spike and says the check fails only on drafts a PR adds; the explainer docs/explanation/what-you-do-and-when.md, which `kmctl-briefing-ci-explainer` creates (cited by the `docs/explanation/*.md` glob in touches because it does not exist yet), names the Commit suggestion path
 - seen by: operator
 

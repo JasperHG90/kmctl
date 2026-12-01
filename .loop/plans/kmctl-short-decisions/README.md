@@ -72,8 +72,13 @@ them, so they apply only to records a change adds (operator's call).
    `kmctl-thin-cli`) writes a decision body with one HTML comment per
    section: Context, at most three sentences; Decision, one sentence "We
    chose X over Y because Z", optionally followed by one line
-   "Also rejected: A; B." for further rejected options (the spike's rewrites
-   dropped them in 7 of 10); Consequences, at most three bullets; detail goes
+   "Also rejected: A, because ...; B, because ..." that gives each further
+   rejected option a short reason (the spike's rewrites dropped them in 7 of
+   10, and the operator found while labelling the gold set that records name
+   rejected options without saying why); Consequences, at most three bullets;
+   and, when the record supersedes another, an optional last `## Supersedes`
+   section that the supersede tool writes (`kmctl-mcp-server`), which the
+   template names but does not ask the writer to fill by hand; detail goes
    to a linked prototype or pull request. A comment above the sections holds
    the plain-language rule. The title is the decision as a sentence (the
    comment says so). The decision kind's `detail` in
@@ -93,8 +98,9 @@ them, so they apply only to records a change adds (operator's call).
    in the template comment. It is kmctl's own short version, modelled on
    `.claude/rules/plain-language.md`.
 3. **Caps in `kmctl check`** (check name `decision-length`). Body words
-   count outside the front matter, before the first `## Correction` heading,
-   without HTML comments. A Correction does not count: it is appended later
+   count outside the front matter, before the first `## Supersedes`,
+   `## Corrections` or (old form) `## Correction` heading, without HTML
+   comments. A Correction does not count: it is appended later
    by `kmctl decision supersede` to an accepted record, and the cap judges a
    record as it was first written. Leaving the template comments out keeps unedited
    guidance from counting. The "Also rejected" line counts. So does an
@@ -143,11 +149,13 @@ new record, and `kmctl check` without `--base` on the base commit reports no
 - P2: Neither kmctl's shipped rules nor the template say how a record should read, so records use long words, hedges and several ideas per sentence
 - P3: Nothing checks a record's length: `description` runs to 75 words and bodies to 2,267, and `kmctl check` says nothing
 - P4: No `docs/` page tells a user the shape and length a record must have, and no decision records the choice
+- P5: A record collects any number of dated `## Correction, YYYY-MM-DD` headings, one per fix, so long-lived records end in a pile of headings; the operator asked on 2026-11-30 for one section, as for Supersedes
 
 ## Goals
 
 - G1: A new decision record can be read in 30 seconds: one Decision sentence naming what was chosen over what and why, in plain words
 - G2: A new record that is too long is flagged before merge, and an existing record, edited or not, never blocks a pull request
+- G3: Every decision record has a fixed shape: Context, Decision, Consequences, then the optional `## Supersedes` and `## Corrections` sections, in that order
 
 ## Outcomes
 
@@ -157,7 +165,7 @@ new record, and `kmctl check` without `--base` on the base commit reports no
 - fixes: P1
 - needs: none
 - touches: `packages/kmctl/src/kmctl/concepts.py`, `packages/kmctl/src/kmctl/kinds.py`, `packages/kmctl/tests/test_new_concept.py`, `packages/kmctl/tests/test_schema.py`
-- checked by: a test that a new decision's body holds the three section comments (three sentences, the "We chose X over Y because Z" sentence with the optional "Also rejected: A; B." line, three bullets) and the plain-language comment, and that `kmctl schema decision` names the shape and caps
+- checked by: a test that a new decision's body holds the three section comments (three sentences, the "We chose X over Y because Z" sentence with the optional "Also rejected: A, because ...; B, because ..." line three bullets, and a note that the supersede tool writes an optional last `## Supersedes` section) and the plain-language comment, and that `kmctl schema decision` names the shape and caps
 - seen by: operator
 
 ### O2: kmctl's okf-bundle rule copies carry the short plain-language rule for records
@@ -203,6 +211,15 @@ new record, and `kmctl check` without `--base` on the base commit reports no
 - needs: O1, O3
 - touches: `new:docs/reference/decision-records.md`, `docs/reference/README.md`, `docs/reference/commands.md`, `.okf/decisions/index.md`
 - checked by: the page and the `kmctl check` section say the caps check new records only and never an edit; `kmctl check --fix` regenerates the index and passes, strict OKF validation passes, and the new record has no `decision-length` finding
+- seen by: operator
+
+### O7: A record's corrections go in one `## Corrections` section of dated lines
+- kind: behaviour
+- goal: G3
+- fixes: P5
+- needs: O1
+- touches: `packages/kmctl/src/kmctl/kinds.py`, `packages/kmctl/src/kmctl/checks.py`, `packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md`, `packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md`, `.claude/rules/okf-bundle.md`, `action/prompt.md`, `docs/tutorials/audit-your-repository-with-the-agent.md`, `docs/how-to/install-the-plugin-and-the-ci-action.md`, `docs/reference/commands.md`, `packages/kmctl/tests/test_schema.py`, `packages/kmctl/tests/test_check.py`, `packages/kmctl/tests/test_apm_package.py`
+- checked by: tests that `kmctl schema decision` names the sections Context, Decision, Consequences, then optional `## Supersedes` and `## Corrections` in that order, with `- YYYY-MM-DD: <fact>.` lines under Corrections; that the rule copies, the audit prompt and the three docs pages say a stale fact gets a dated line under `## Corrections` (no new heading); that `kmctl check` accepts old records' dated `## Correction, YYYY-MM-DD` headings as they are; and that the length caps skip `## Supersedes` and `## Corrections`. `kmctl-mcp-server` makes supersede write its line under the old record's `## Corrections`
 - seen by: operator
 
 ## Could invalidate this plan
