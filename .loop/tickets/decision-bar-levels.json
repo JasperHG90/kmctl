@@ -1,14 +1,40 @@
 {
   "schema_version": "1.0",
   "slug": "decision-bar-levels",
-  "stage": "fixing",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 1,
   "extra_plan_rounds": 0,
   "extra_review_rounds": 0,
   "blocker": null,
-  "fix": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "30a3614b3bf2b400ee50fd7db87575587a545a8a8379c29119834d9526d54da8",
+    "tree": "70a24ba82d7afb5035218d9e817511f411342b2f",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          ".okf/decisions/0071-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261201T121401+0000-b67e9714",
+        "paths": [
+          "packages/kmctl/tests/helpers.py",
+          "packages/kmctl/tests/test_apm_package.py"
+        ]
+      }
+    ],
+    "at": "2026-12-01T12:14:01+00:00"
+  },
   "ask": null,
   "split": "j-20261201T114141+0000-7ca54103",
   "split_plan_hash": "0ed3a77410fc59355b811e5fca03a95cfe2ecdaf901036a24b1e9b603d49b0cd",
@@ -130,8 +156,14 @@
       "to": "fixing",
       "at": "2026-12-01T12:08:39+00:00",
       "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-01T12:14:01+00:00",
+      "by": "review fixed"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T12:13:45+00:00"
+  "at": "2026-12-01T12:14:01+00:00"
 }
