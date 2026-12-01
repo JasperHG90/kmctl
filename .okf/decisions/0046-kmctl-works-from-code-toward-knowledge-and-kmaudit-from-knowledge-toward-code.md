@@ -79,3 +79,7 @@ kmaudit has no action of its own.
 [ADR 0057](0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated.md)'s
 2026-11-26 Correction records this placement. If the shipped audit moves
 into kmaudit, it moves with it.
+
+## Corrections
+
+- 2026-12-01: review due and new are the review_due and new tools of kmctl's MCP server, not CLI verbs ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).

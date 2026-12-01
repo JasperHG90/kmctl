@@ -1,9 +1,9 @@
 """This repository installs its upstream rules and skills with APM.
 
 apm.yml lists them, the rules pinned to one jasperhg90/skills commit and
-each skill to its own source commit, and apm.lock.yaml records what
-`apm install` resolved. These tests read those files and the
-installed rules; they make no network calls.
+each skill to its own source commit, plus kmctl's own package from its
+folder here, and apm.lock.yaml records what `apm install` resolved. These
+tests read those files and the installed rules; they make no network calls.
 """
 
 import hashlib
@@ -45,12 +45,20 @@ SKILLS = {
     "anthropics/skills/skills/frontend-design": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
 }
 
+#: Packages installed from a folder in this repository, so they carry no pin:
+#: kmctl's own package, which brings its skills, audit agent and MCP servers.
+LOCAL = {"./packages/kmctl/apm"}
+
 #: sha256 of the AGENTS.md guidelines text as it stood between its old markers.
 GUIDELINES_SHA256 = "a16a4f36531df0ecc8b4f64b6d1dcf04148dcf181bbe794ac4254faec6fb2984"
 
 
+def _load(path: Path) -> dict:
+    return yaml.safe_load(path.read_text())
+
+
 def _manifest() -> dict:
-    return yaml.safe_load((ROOT / "apm.yml").read_text())
+    return _load(ROOT / "apm.yml")
 
 
 def _entries() -> list[str]:
@@ -64,13 +72,15 @@ def _split(entry: str) -> tuple[str, str]:
 
 def test_manifest_lists_every_rule_and_skill() -> None:
     paths = {_split(e)[0] for e in _entries()}
-    want = {f"{SOURCE}/rules/{r}.instructions.md" for r in RULES} | set(SKILLS)
+    want = {f"{SOURCE}/rules/{r}.instructions.md" for r in RULES} | set(SKILLS) | LOCAL
     assert paths == want
 
 
 def test_manifest_pins_every_entry() -> None:
     unpinned = [
-        e for e in _entries() if _split(e)[1] != SKILLS.get(_split(e)[0], PINNED)
+        e
+        for e in _entries()
+        if e not in LOCAL and _split(e)[1] != SKILLS.get(_split(e)[0], PINNED)
     ]
     assert not unpinned, f"entries not pinned to their commit: {unpinned}"
 
@@ -81,14 +91,32 @@ def test_manifest_targets_claude() -> None:
 
 def test_manifest_lock_pins_commit_and_hashes() -> None:
     lock = yaml.safe_load((ROOT / "apm.lock.yaml").read_text())
-    deps = lock["dependencies"]
-    assert len(deps) == len(RULES) + len(SKILLS)
-    for dep in deps:
+    # A local package's own dependencies resolve under it (depth 2) and are
+    # pinned by its apm.yml, not this one; the lock must hold those pins.
+    top = [d for d in lock["dependencies"] if "depth" not in d]
+    local = [d for d in top if d.get("source") == "local"]
+    remote = [d for d in top if d.get("source") != "local"]
+    assert sorted(d["local_path"] for d in local) == sorted(LOCAL)
+    assert len(remote) == len(RULES) + len(SKILLS)
+    for dep in remote:
         path = f"{dep['repo_url']}/{dep.get('virtual_path')}"
         assert dep["resolved_commit"] == SKILLS.get(path, PINNED), dep
         hashes = dep.get("deployed_file_hashes") or {}
         assert hashes, f"{dep.get('virtual_path')} has no file hashes"
         assert all(re.fullmatch(r"sha256:[0-9a-f]{64}", h) for h in hashes.values())
+    for path in LOCAL:
+        pins = dict(
+            _split(e) for e in _load(ROOT / path / "apm.yml")["dependencies"]["apm"]
+        )
+        nested = [
+            d
+            for d in lock["dependencies"]
+            if d.get("resolved_by") == f"_local/{Path(path).name}"
+            and d.get("resolved_commit")
+        ]
+        assert nested, f"no pinned dependency of {path} in the lock"
+        for dep in nested:
+            assert dep["resolved_commit"] == pins[dep["repo_url"]], dep
 
 
 def test_no_aim_files() -> None:

@@ -58,6 +58,12 @@ src = [".", "packages/kmctl/src"]
 addopts = ["--strict-markers", "-p", "pytester", "-m", "not integration"]
 # The repository root, so tests/scripts/ imports the release scripts as scripts.*.
 pythonpath = ["."]
+# pytest's defaults plus apm_modules/, where apm install puts okf-skills and
+# its own tests.
+norecursedirs = [
+    "*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}",
+    "apm_modules",
+]
 markers = [
     "integration: reaches a real external system, such as GitHub through APM; off by default; the integration gate in .loop/config.toml runs it",
 ]

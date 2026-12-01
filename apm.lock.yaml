@@ -5,7 +5,7 @@ manifest_targets:
 dependencies:
 - repo_url: _local/apm
   name: kmctl
-  version: 0.18.0
+  version: 1.0.0
   package_type: apm_package
   deployed_files:
   - .claude/agents/kmctl-auditor.md
@@ -111,7 +111,7 @@ dependencies:
     .claude/skills/write-docs/references/tutorial.md: sha256:3d252e1372d60a7822d8af4ad35e14df02bff1da4853f0927c21bf222c3883f9
   source: local
   local_path: ./packages/kmctl/apm
-  content_hash: sha256:34d78b99917b4377ce514185aca5b70e6b6158d7435730914c00fe8aa1ef7919
+  content_hash: sha256:2a49fbe9fd4950059ba0c84b6259b13b4013a3921b4f6906245a3b9b0d7198ce
 - repo_url: anthropics/skills
   name: frontend-design
   host: github.com
@@ -313,7 +313,7 @@ dependencies:
   content_hash: sha256:42af25909989d6bdafbc9cb5a6ed98130464f5f5f0e3b897cef97003c1cae050
 - repo_url: _local/antigravity
   name: kmctl-antigravity
-  version: 0.18.0
+  version: 1.0.0
   depth: 2
   resolved_by: _local/apm
   package_type: apm_package
@@ -321,12 +321,12 @@ dependencies:
   local_path: ./antigravity
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/antigravity
-  content_hash: sha256:5da25b4da90420fbf33b728965d3adfcab6e541c4af9749fc2c8dff398d8ac94
+  content_hash: sha256:6890b451d25510e965a7cda8c2cc531c3d262b48d2c50ac0ac8007f8bf3672df
   package_targets:
   - antigravity
 - repo_url: _local/claude
   name: kmctl-claude
-  version: 0.18.0
+  version: 1.0.0
   depth: 2
   resolved_by: _local/apm
   package_type: apm_package
@@ -334,7 +334,7 @@ dependencies:
   local_path: ./claude
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/claude
-  content_hash: sha256:616bbbaec4edfb6f702c5bb543e5cca83fcecdc40da3c2d016ad82717625104c
+  content_hash: sha256:6f38ea4a1d8080e9bdd0d823bde9342ca0aeb5848d5b138d2641ebea088490ca
   package_targets:
   - claude
 - repo_url: scaccogatto/okf-skills
@@ -1021,7 +1021,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:de8bcba4559d52970dc8c7b308eced83c8fe3a8dc03c583aea7952a348040df9
+  content_hash: sha256:8f61624c2084069b492ff8832e351a66a096855ac8a629e3d0f770ccefc8e89e
 mcp_servers:
 - bundle
 - kmctl
@@ -1043,7 +1043,7 @@ mcp_configs:
     transport: stdio
     args:
     - --from
-    - git+https://github.com/JasperHG90/kmctl@v0.18.0#subdirectory=packages/kmctl
+    - git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl
     - kmctl
     - mcp
     registry: false
