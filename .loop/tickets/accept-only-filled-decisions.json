@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "accept-only-filled-decisions",
-  "stage": "building",
+  "stage": "verifying",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 0,
@@ -124,8 +124,14 @@
       "to": "building",
       "at": "2026-12-01T09:22:59+00:00",
       "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-01T10:04:09+00:00",
+      "by": "advance"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:04:05+00:00"
+  "at": "2026-12-01T10:04:09+00:00"
 }
