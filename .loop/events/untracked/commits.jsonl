@@ -136,3 +136,4 @@
 {"at": "2026-11-30T11:38:16+00:00", "branch": "spike/accept-by-suggestion", "kind": "commit", "schema_version": "1.0", "sha": "571a793db084335509b1edffc15cfad27d9510d1", "subject": "spike: draft decision to test accepting by a suggested change"}
 {"at": "2026-11-30T13:15:12+00:00", "branch": "main", "kind": "commit", "schema_version": "1.0", "sha": "4f83cb8ac670b2bb6485bc951ea2c3afacfbfc67", "subject": "Merge origin/main into main"}
 {"at": "2026-12-01T02:03:02+00:00", "branch": "main", "kind": "commit", "schema_version": "1.0", "sha": "df0dfff7e47dc2c64db4db24baf7c73ea62bbefd", "subject": "Add kmctl-structure-only's acceptance checks and follow-ups"}
+{"at": "2026-12-01T03:14:41+00:00", "branch": "main", "kind": "commit", "schema_version": "1.0", "sha": "57458eae6f725f3f2880374f3712a3511cffae4b", "subject": "Drop the settled root conftest question from the acceptance page"}
