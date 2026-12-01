@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "slug": "decision-bar-levels",
-  "stage": "verifying",
+  "stage": "done",
   "attempts": 1,
   "plan_rounds": 2,
   "review_rounds": 2,
@@ -39,7 +39,7 @@
   "split": "j-20261201T114141+0000-7ca54103",
   "split_plan_hash": "0ed3a77410fc59355b811e5fca03a95cfe2ecdaf901036a24b1e9b603d49b0cd",
   "split_hold": false,
-  "commit_sha": null,
+  "commit_sha": "e689b3e9b89d3c3d8c69c40110b33cd3588eec5f",
   "closed_outside": false,
   "dropped": false,
   "archived": false,
@@ -162,8 +162,14 @@
       "to": "verifying",
       "at": "2026-12-01T12:14:01+00:00",
       "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-01T12:21:48+00:00",
+      "by": "done"
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T12:21:39+00:00"
+  "at": "2026-12-01T12:21:48+00:00"
 }
