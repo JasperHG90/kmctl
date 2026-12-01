@@ -21,7 +21,8 @@
   "branch": "loop/accept-only-filled-decisions",
   "stamps": [
     "5c23ee7771fa1f2a8225637947ed21b4bc3e0e5785e81cf4ccd96e3a95dc3e00",
-    "ec63cb178274383179d5d0207b3abc4476f17b41d233d78e4e20ba4c7cfbf994"
+    "ec63cb178274383179d5d0207b3abc4476f17b41d233d78e4e20ba4c7cfbf994",
+    "ea5329c35978b68266a405f5e90bfeb2b366ee6464936342447260ffb4f11579"
   ],
   "signoff": {
     "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
@@ -152,5 +153,5 @@
     }
   ],
   "by": "process:loopctl/2.4.0",
-  "at": "2026-12-01T10:35:47+00:00"
+  "at": "2026-12-01T10:44:35+00:00"
 }
