@@ -491,24 +491,33 @@ async def check(
 ) -> CallToolResult:
     """Check indexes, decision numbers and lengths, front matter and links, as kmctl check does.
 
-    Returns fixed (the files fix wrote) and findings, the list kmctl check
-    --json prints (check, file, line, message, level). The change is done
-    when no finding has level error.
+    Returns fixed (the files fix wrote), mentions (with fix and base, each
+    line a renumber left saying a moved record's old number or name, as
+    file, line and text, to change by hand where it means that record) and
+    findings, the list kmctl check --json prints (check, file, line,
+    message, level). The change is done when no finding has level error.
     """
     root = repo_root(path)
 
     def work() -> dict[str, Any]:
         fixed: list[str] = []
+        mentions: list[dict[str, Any]] = []
         if fix:
             if base is not None:
-                fixed += fix_decision_numbers(root, base)
+                renumbered = fix_decision_numbers(root, base)
+                fixed += renumbered.changed
+                mentions = [asdict(m) for m in renumbered.mentions]
             for created, updated in (
                 fix_folder_indexes(root),
                 fix_okf_indexes(root),
             ):
                 fixed += [rel for rel in created + updated if rel not in fixed]
         findings = run_checks(root, no_drafts=no_drafts, base=base)
-        return {"fixed": fixed, "findings": [asdict(f) for f in findings]}
+        return {
+            "fixed": fixed,
+            "mentions": mentions,
+            "findings": [asdict(f) for f in findings],
+        }
 
     return await _run(work)
 

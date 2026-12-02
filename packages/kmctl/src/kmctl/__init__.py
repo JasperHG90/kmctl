@@ -24,7 +24,7 @@ from kmctl.docs_index import fix_folder_indexes
 from kmctl.doctor import as_json as doctor_json
 from kmctl.doctor import render as render_doctor
 from kmctl.doctor import run_doctor
-from kmctl.mv import fix_decision_numbers
+from kmctl.mv import Mention, fix_decision_numbers
 from kmctl.pin import add_notices, briefing_notices, hand_off
 from kmctl.plugin import APM_CLI, Scope, package_installed
 from kmctl.scaffold import AGENT_FILES, ScaffoldResult, scaffold
@@ -189,6 +189,18 @@ def _report_init(result: ScaffoldResult, as_json: bool, installed: bool) -> None
         typer.echo("Nothing to do: every file already exists.")
 
 
+def _echo_left(mentions: list[Mention], as_json: bool) -> None:
+    """Print each line a renumber left saying the old number, as ``left FILE:LINE  TEXT``, then what to do."""
+    for m in mentions:
+        typer.echo(f"left  {m.file}:{m.line}  {m.text}", err=as_json)
+    if mentions:
+        typer.echo(
+            "These lines still say a moved record's old number or name, which kmctl "
+            "cannot rewrite; change each one that means the moved record.",
+            err=as_json,
+        )
+
+
 @app.command(
     epilog=(
         "Examples:\n\n"
@@ -312,18 +324,23 @@ def check(
 ) -> None:
     """Check indexes agree with their folders, decision numbers and lengths, docs front matter, prototype READMEs and links."""
     fixed: list[str] = []
+    left: list[Mention] = []
     try:
         if fix:
             if base is not None:
-                fixed += fix_decision_numbers(path, base)
+                renumbered = fix_decision_numbers(path, base)
+                fixed += renumbered.changed
+                left = renumbered.mentions
             for created, updated in (fix_folder_indexes(path), fix_okf_indexes(path)):
                 fixed += [rel for rel in created + updated if rel not in fixed]
             for rel in fixed:
                 typer.echo(f"fixed {rel}", err=as_json)
+            _echo_left(left, as_json)
         findings = run_checks(path, no_drafts=no_drafts, base=base)
     except (ValueError, ConceptError) as error:
         for rel in getattr(error, "changed", []):
             typer.echo(f"fixed {rel}", err=as_json)
+        _echo_left(getattr(error, "mentions", []), as_json)
         typer.echo(f"kmctl check: refused: {error}", err=True)
         raise typer.Exit(2) from error
     errors = [f for f in findings if f.level == "error"]

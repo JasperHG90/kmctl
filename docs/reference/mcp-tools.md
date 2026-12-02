@@ -142,8 +142,12 @@ name the old id, to fix by hand.
 | `base` | The branch this one merges into, such as `origin/main`. | none |
 | `path` | The repository. | the server's folder |
 
-Returns `fixed`, the files `fix` wrote, and `findings`, the list
-`kmctl check --json` prints (`check`, `file`, `line`, `message`, `level`).
+Returns `fixed`, the files `fix` wrote; `mentions`, with `fix` and `base`,
+each line a renumber left that still says a moved record's old number, id
+or file name (`file`, `line`, `text`), without the lines the base holds as
+they are, to change by hand where it means the moved record; and
+`findings`, the list `kmctl check --json` prints (`check`, `file`, `line`,
+`message`, `level`).
 The change is done when no finding has level `error`.
 
 ### `review_due`
