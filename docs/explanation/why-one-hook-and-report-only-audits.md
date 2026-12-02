@@ -12,15 +12,14 @@ verified:
 kmctl exists to keep a repository's knowledge true. So why does what it
 installs do so little? Its own hook prints a briefing when a session starts
 and never stops anything, and its audit reports what is wrong but fixes
-nothing. (In Antigravity it also relays okf's opt-in Stop check, which is
-okf's, not kmctl's; see below.)
+nothing.
 This page explains why kmctl stops there.
 
 ## How it works
 
 **The briefing.** When a Claude Code session starts, kmctl's own hook, which
-APM installs from kmctl's package, runs
-`kmctl briefing` and passes its output into the session. The briefing
+APM installs from kmctl's package as a small script, `kmctl-briefing.sh`,
+runs `kmctl briefing` and passes its output into the session. The briefing
 says where each kind of knowledge lives (`docs/` for people who use the
 project, `.okf/` for people and agents working on it), lists which handoffs
 are live and the skills, and gives the one rule for reading knowledge. It
@@ -32,21 +31,22 @@ the install puts them.
 The hook always exits 0: if kmctl is missing or fails, it prints a one-line
 note and the session goes on.
 
-Because the hook prints whatever the CLI prints, upgrading kmctl updates the
-briefing. The hook carries no copy of the briefing to drift out of date.
+Because the hook prints whatever the CLI prints, a newer kmctl changes the
+briefing with no reinstall. The hook carries no copy of the briefing to drift out of date.
 
-**The audit.** A separate agent checks the knowledge. In a session, `/audit`
-checks what is due: architecture pages against the code, decisions against
-later decisions and the code, practices against the evidence they cite. That
-auditor has only read and search tools. In CI, turned on as described in
+**The audit.** A separate agent checks the knowledge. In CI, turned on as
+described in
 [Install the plugin and the CI action](../how-to/install-the-plugin-and-the-ci-action.md),
 an agent rereads, on each pull request, every page under `.okf/` and
 `docs/` whose sources the pull request changed, and posts one comment on
 the pull request saying which pages still hold and which the change may
 have outdated
 ([ADR 0060](../../.okf/decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md)).
-It too has only read and search tools. Neither edits `docs/` or `.okf/`,
-and neither marks a concept as verified.
+It has only read and search tools. It never edits `docs/` or `.okf/`, and
+never marks a concept as verified. Outside CI,
+[kmaudit](../../packages/kmaudit/README.md) checks what `.okf/` or `docs/`
+claims against the code
+([ADR 0043](../../.okf/decisions/0043-the-audit-is-its-own-library-kmaudit-served-over-mcp.md)).
 
 **The free checks.** What a script can check, `kmctl check` checks on every
 pull request: indexes agree with their folders, prototypes have a
@@ -98,12 +98,12 @@ current at all. The hook made
 every tool call wait for kmctl to start
 ([ADR 0029](../../.okf/decisions/0029-the-session-briefing-is-kmctl-s-only-hook-again.md)).
 
-One Stop hook does ship, for Antigravity only, and it is okf's, not kmctl's.
-okf's package has an opt-in check that can send the agent back to work at
-the end of a turn while a bundle's `.okf/index.md` sets `upkeep: enforced`.
-APM's copy of it cannot run in Antigravity, so kmctl relays it there and
-changes nothing about what it checks
-([ADR 0018](../../.okf/decisions/0018-kmctl-runs-okf-s-stop-check-for-antigravity.md)).
+No Stop hook ships, not even okf's. okf's own package has an opt-in check
+that can send the agent back to work at the end of a turn while a bundle's
+`.okf/index.md` sets `upkeep: enforced`. kmctl installs okf's skills, not
+its whole package, so that check does not come along in either harness
+([ADR 0075](../../.okf/decisions/0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md),
+[ADR 0079](../../.okf/decisions/0079-kmctl-installs-with-apm-install-then-kmctl-init.md)).
 
 **Why the audit only reports.** An agent that both judges the knowledge and
 edits it can quietly make the knowledge agree with itself. Keeping the audit
@@ -127,8 +127,8 @@ the audit that checks it. A same-repository author could still change the
 workflow itself; review and branch protection guard against that. The audit
 runs on the pull request, not on a schedule, because a scheduled report
 arrives after the change has merged, when the author who could fix the page
-has moved on. To check what is due at any other time, run `/audit` in a
-session.
+has moved on. To see what is due at any other time, ask your agent to call
+kmctl's `review_due` tool, or audit a folder with kmaudit.
 
 **The limits.** Nothing here forces knowledge to stay true. An agent can read
 the briefing and still forget to update a decision; a pull request can pass

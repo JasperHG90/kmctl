@@ -96,3 +96,4 @@ Found by the first `kmctl audit checks` run over the whole bundle
 ## Corrections
 
 - 2026-11-30: superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).
+- 2026-12-02: the install is `apm install` then `kmctl init`; `kmctl update` is gone ([ADR 0079](0079-kmctl-installs-with-apm-install-then-kmctl-init.md)).

@@ -47,12 +47,9 @@ def test_new_name_in_entry_hooks_and_generated_files() -> None:
     install = "git+https://github.com/JasperHG90/kmctl"
 
     assert plugin.new_entry()["git"] == "https://github.com/JasperHG90/kmctl.git"
-    assert plugin.HOOK_COMMAND.count(install) == 2
-    assert OLD_REPO not in plugin.HOOK_COMMAND
-    assert (
-        install
-        in (ROOT / "packages/kmctl/apm/claude/.apm/hooks/hooks.json").read_text()
-    )
+    script = (ROOT / "packages/kmctl/apm/claude" / plugin.HOOK_SCRIPT).read_text()
+    assert script.count(install) == 2
+    assert OLD_REPO not in script
 
 
 def _copy_release_files(dest: Path) -> None:

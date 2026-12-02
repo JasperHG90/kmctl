@@ -1,10 +1,9 @@
-"""The pieces of an APM install of kmctl's package that doctor, update and the CLI share (ADR 0014, ADR 0020).
+"""The pieces of an APM install of kmctl's package that doctor, the briefing and the CLI share (ADR 0014, ADR 0020).
 
-APM installs kmctl's package from a repository's apm.yml: the skills, the
-audit agent, the rules, the SessionStart hooks and the MCP servers. kmctl
-writes nothing of its own into an install. ``tidy``, which ``kmctl update``
-runs after ``apm install``, takes out the one piece APM writes broken for
-Antigravity, and what the removed patch verb wrote.
+APM installs kmctl's package from a repository's apm.yml: the skills,
+okf's agents, the rules, the SessionStart hooks, okf's four
+skill folders and the MCP servers. kmctl writes nothing of its own into an
+install (ADR 0079).
 
 Each function prints nothing, so ``kmctl doctor`` and the Antigravity module
 can reuse the hook entry, the MCP entries and the lock readers.
@@ -13,7 +12,6 @@ can reuse the hook entry, the MCP entries and the lock readers.
 import json
 import os
 import re
-import shutil
 from collections.abc import Sequence
 from importlib.metadata import version
 from importlib.resources import files
@@ -27,7 +25,7 @@ Scope = Literal["project", "user"]
 #: The harnesses kmctl's package installs for, in the order doctor lists them.
 HARNESSES = ("claude", "antigravity")
 #: The APM release kmctl's docs and doctor name, run through uvx.
-APM_CLI = "apm-cli==0.33.0"
+APM_CLI = "apm-cli==0.39.3"
 #: kmctl's GitHub repository.
 REPO = "JasperHG90/kmctl"
 #: Where kmctl's package comes from: the git URL of the apm.yml entry it suggests.
@@ -41,13 +39,32 @@ ROOT_PACKAGE_PATH = "apm"
 PACKAGE_PATHS = (PACKAGE_PATH, ROOT_PACKAGE_PATH)
 #: The okf-skills commit packages/kmctl/apm/apm.yml pins; a test keeps the two equal.
 OKF_COMMIT = "a8b96420de90d102c43cda1693d01ec4f925f2ab"
+#: okf-skills' repository, as apm.yml names it and apm.lock.yaml records it.
+OKF_REPO = "scaccogatto/okf-skills"
+#: okf's skill folders, which kmctl's package depends on one by one at
+#: OKF_COMMIT. APM 0.39 parks the whole okf-skills repository as a Claude Code
+#: plugin, so kmctl names each folder instead (ADR 0079).
+OKF_SKILLS = ("okf", "validate", "backfill", "visualize")
+#: okf's agents, which kmctl's package ships as copies of okf's files at
+#: OKF_COMMIT, for Claude Code only: APM takes no single agent file from okf.
+OKF_AGENTS = ("bundle-weaver", "event-analyzer")
 #: The name kmctl gives okf's MCP server. It is okf's own name for it, so one
 #: direct server holds it and apm audit finds that server in the lock (issue #28).
 MCP_NAME = "bundle"
 #: What marks an MCP server as okf's, under whatever name it was added.
 OKF_MCP_SCRIPT = "okf_mcp.py"
-#: The text that marks a settings.json hook as kmctl's.
-HOOK_MARK = "kmctl briefing"
+#: The script kmctl's SessionStart hook runs, in each harness's sub-package.
+HOOK_SCRIPT = "kmctl-briefing.sh"
+#: What marks the inline hook APM 0.33.0 installed from kmctl up to v1.0.0,
+#: which APM 0.39 refuses; doctor names it so it can be switched.
+INLINE_HOOK_MARK = "kmctl briefing"
+#: The upgrade guide that switches an install made with APM 0.33.0.
+SWITCH_PAGE = "docs/how-to/upgrade-from-v1-0-to-v2-0.md"
+#: The fix for a piece only APM 0.33.0 wrote.
+SWITCH_FIX = (
+    "switch the install to APM 0.39.3 once, as "
+    f"https://github.com/JasperHG90/kmctl/blob/main/{SWITCH_PAGE} says"
+)
 #: The last release built from the repository root; later ones build from
 #: packages/kmctl (ADR 0044). scripts/release.py keeps the same cutoff.
 LAST_ROOT_RELEASE = "v0.12.2"
@@ -94,16 +111,11 @@ def hook_install(cli_version: str) -> str:
     return f"git+https://github.com/{REPO}@{ref}{subdirectory_fragment(ref)}"
 
 
-#: What the hook's hints install: this CLI's own release, as the package's hooks.json names it.
+#: What the hook scripts' hints install: this CLI's own release, as the scripts name it.
 HOOK_INSTALL = hook_install(version("kmctl"))
-HOOK_COMMAND = (
-    "command -v kmctl >/dev/null 2>&1 || { echo '[kmctl] kmctl is not installed, "
-    "so there is no knowledge briefing. Install it with: uv tool install "
-    f"{HOOK_INSTALL}'; exit 0; }}; "
-    "kmctl briefing || echo '[kmctl] kmctl briefing failed; run kmctl briefing in "
-    "a terminal to see why, or upgrade with uv tool install --force "
-    f"{HOOK_INSTALL}.'; exit 0"
-)
+#: The command each harness's hooks.json in the package runs. APM rewrites
+#: the placeholder to where it deploys the script for each harness and scope.
+HOOK_COMMAND = f'sh "${{CLAUDE_PLUGIN_ROOT}}/{HOOK_SCRIPT}"'
 HOOK_DESCRIPTION = (
     "kmctl: print the knowledge briefing (where knowledge lives, the skills, "
     "live handoffs, one reading rule). Never blocks."
@@ -283,11 +295,91 @@ def kmctl_files(lock: Lock | None) -> LockDependency | None:
     )
 
 
+def okf_files(lock: Lock | None) -> LockDependency | None:
+    """okf's skill folders in the lock folded into one entry, or None when there is none.
+
+    APM records each folder dependency as an entry of its own, from the same
+    repository, with its folder as ``virtual_path``.
+    """
+    deps = [d for d in lock.dependencies if d.repo_url == OKF_REPO] if lock else []
+    if not deps:
+        return None
+    files = [f for d in deps for f in d.deployed_files]
+    hashes = {k: v for d in deps for k, v in d.deployed_file_hashes.items()}
+    return deps[0].model_copy(
+        update={"deployed_files": files, "deployed_file_hashes": hashes}
+    )
+
+
+def okf_whole_package(lock: Lock | None) -> bool:
+    """Whether the lock holds okf-skills as one package, as APM 0.33.0 installed it from kmctl up to v1.0.0."""
+    return any(
+        d.repo_url == OKF_REPO and not d.virtual_path
+        for d in (lock.dependencies if lock else [])
+    )
+
+
+def okf_skills_locked(lock: Lock | None) -> list[str]:
+    """The okf skills of OKF_SKILLS that the lock lists as folder dependencies."""
+    folders = {
+        d.virtual_path
+        for d in (lock.dependencies if lock else [])
+        if d.repo_url == OKF_REPO
+    }
+    return [name for name in OKF_SKILLS if f"skills/{name}" in folders]
+
+
+def okf_missing(cwd: Path, harness: str) -> list[str]:
+    """okf's skills, and for Claude Code its agents, that are missing where kmctl's own skills are installed.
+
+    It looks in the repository's harness folder and, for Claude Code, in the
+    user folders too, so okf installed at the other scope counts. When none
+    of those folders holds a kmctl skill, nothing here was installed by APM
+    from kmctl's package, and nothing is reported missing.
+
+    Parameters
+    ----------
+    cwd : Path
+        The repository.
+    harness : str
+        ``claude`` or ``antigravity``.
+
+    Returns
+    -------
+    list[str]
+        Each missing piece as ``skill NAME`` or ``agent NAME``, in OKF_SKILLS
+        then OKF_AGENTS order.
+    """
+    if harness == "claude":
+        roots = [cwd / ".claude", claude_config_dir(), Path.home() / ".claude"]
+    else:
+        roots = [cwd / ".agents"]
+    own = (
+        [p.name for p in skills_dir().iterdir() if p.is_dir()]
+        if skills_dir().is_dir()
+        else []
+    )
+    if not any((r / "skills" / n / "SKILL.md").is_file() for r in roots for n in own):
+        return []
+    missing = [
+        f"skill {n}"
+        for n in OKF_SKILLS
+        if not any((r / "skills" / n / "SKILL.md").is_file() for r in roots)
+    ]
+    if harness == "claude":
+        missing += [
+            f"agent {n}"
+            for n in OKF_AGENTS
+            if not any((r / "agents" / f"{n}.md").is_file() for r in roots)
+        ]
+    return missing
+
+
 # The hook ----------------------------------------------------------------------
 
 
 def hook_entry() -> dict[str, object]:
-    """The one SessionStart hook kmctl writes: relay ``kmctl briefing``, never block (I1)."""
+    """The SessionStart hook kmctl's Claude Code sub-package ships: run the briefing script, never block (I1)."""
     return {
         "type": "command",
         "description": HOOK_DESCRIPTION,
@@ -319,13 +411,26 @@ def read_json(path: Path) -> dict[str, Any]:
     return data
 
 
+def is_script_hook(command: str) -> bool:
+    """Whether a hook ``command`` runs kmctl's shipped script, as APM 0.39 deploys it."""
+    return HOOK_SCRIPT in command
+
+
+def is_inline_hook(command: str) -> bool:
+    """Whether a hook ``command`` is the inline hook APM 0.33.0 installed from kmctl up to v1.0.0."""
+    return INLINE_HOOK_MARK in command and not is_script_hook(command)
+
+
 def _is_kmctl_hook(hook: object) -> bool:
-    """Whether a settings.json hook is kmctl's, which kmctl knows by its command."""
-    return isinstance(hook, dict) and HOOK_MARK in str(hook.get("command", ""))
+    """Whether a settings.json hook is kmctl's: the shipped script or the old inline form."""
+    if not isinstance(hook, dict):
+        return False
+    command = str(hook.get("command", ""))
+    return is_script_hook(command) or is_inline_hook(command)
 
 
 def kmctl_hooks(path: Path) -> list[dict[str, Any]]:
-    """Every SessionStart hook in the settings.json at ``path`` that runs ``kmctl briefing``."""
+    """Every SessionStart hook in the settings.json at ``path`` that is kmctl's, in either form."""
     try:
         data = read_json(path)
     except PluginError:
@@ -478,101 +583,3 @@ def harnesses_of_path(path: str) -> tuple[str, ...]:
 def harnesses_marked(paths: Sequence[str]) -> set[str]:
     """The harnesses that ``paths`` show are installed."""
     return {h for p in paths for h in harnesses_of_path(p)}
-
-
-# What kmctl update tidies --------------------------------------------------------
-#
-# The patch verb, removed in ADR 0075, wrote Antigravity agents and
-# OpenCode files into an install. update removes them, so an install patch
-# touched ends up as APM alone leaves it.
-
-#: The folder of Antigravity agents the patch verb wrote.
-OLD_AGY_PLUGIN = Path(".agents") / "plugins" / "kmctl"
-#: The files the patch verb wrote for OpenCode, which kmctl no longer supports.
-OLD_OC = Path(".opencode")
-OLD_OC_FILES = tuple(
-    OLD_OC / rel
-    for rel in (
-        "plugins/kmctl.js",
-        "rules/diagrams-stay-current.md",
-        "rules/docs-layout.md",
-        "rules/manifesto-invariants.md",
-        "rules/okf-bundle.md",
-    )
-)
-#: The agents the patch verb rewrote for OpenCode, removed only while they still
-#: carry its ``mode: subagent`` line; APM's own copies lack it.
-OLD_OC_AGENTS = tuple(
-    OLD_OC / "agents" / f"{name}.md"
-    for name in ("kmctl-auditor", "bundle-weaver", "event-analyzer")
-)
-OLD_OC_CONFIG = Path("opencode.json")
-#: The entry the patch verb added to OLD_OC_CONFIG's ``instructions`` list.
-OLD_OC_ENTRY = ".opencode/rules/*.md"
-
-
-def _patched_agent(path: Path) -> bool:
-    """Whether the agent at ``path`` is the patch verb's rewrite: front matter with ``mode: subagent``."""
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return False
-    end = text.find("\n---\n", 4)
-    return text.startswith("---\n") and "\nmode: subagent\n" in text[3 : end + 1]
-
-
-def _drop_entry(cwd: Path) -> bool:
-    """Take OLD_OC_ENTRY out of OLD_OC_CONFIG's ``instructions``; delete the file once it is empty."""
-    path = cwd / OLD_OC_CONFIG
-    try:
-        data = read_json(path)
-    except PluginError:
-        return False
-    listed = data.get("instructions")
-    if not isinstance(listed, list) or OLD_OC_ENTRY not in listed:
-        return False
-    listed.remove(OLD_OC_ENTRY)
-    if not listed:
-        del data["instructions"]
-    if data:
-        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    else:
-        path.unlink()
-    return True
-
-
-def tidy(cwd: Path) -> list[str]:
-    """Remove from the install in ``cwd`` what APM writes broken and what the patch verb left; return what went.
-
-    That is APM's okf Stop handler in ``.agents/hooks.json``, which agy
-    cannot run (``antigravity.drop_apm_okf_stop``); ``.agents/plugins/kmctl/``;
-    and the files the patch verb wrote for OpenCode. Nothing else changes, and
-    running it again removes nothing.
-
-    Returns
-    -------
-    list[str]
-        One line per thing removed, by path from the repository.
-    """
-    from kmctl import antigravity  # antigravity imports this module
-
-    removed = []
-    if antigravity.drop_apm_okf_stop(cwd):
-        removed.append(f"{antigravity.APM_HOOKS.as_posix()} (APM's okf Stop handler)")
-    if (cwd / OLD_AGY_PLUGIN).is_dir():
-        shutil.rmtree(cwd / OLD_AGY_PLUGIN)
-        removed.append(f"{OLD_AGY_PLUGIN.as_posix()}/")
-    for rel in OLD_OC_FILES + OLD_OC_AGENTS:
-        path = cwd / rel
-        if path.is_file() and (rel not in OLD_OC_AGENTS or _patched_agent(path)):
-            path.unlink()
-            removed.append(rel.as_posix())
-    if _drop_entry(cwd):
-        removed.append(f"{OLD_OC_CONFIG.as_posix()} ({OLD_OC_ENTRY} entry)")
-    for folder in ("rules", "plugins", "agents"):
-        path = cwd / OLD_OC / folder
-        if path.is_dir() and not any(path.iterdir()):
-            path.rmdir()
-    if (cwd / OLD_OC).is_dir() and not any((cwd / OLD_OC).iterdir()):
-        (cwd / OLD_OC).rmdir()
-    return removed

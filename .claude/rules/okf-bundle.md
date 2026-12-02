@@ -26,7 +26,8 @@ Each section is created with its first concept.
   code site.
 - `.okf/proposals/`: designs not yet built.
 - `.okf/handoffs/`: notes for an agent picking up the work, each with a
-  `stale_after` date, written by `/handoff` (ADR 0008).
+  `stale_after` date, written with kmctl's `new` tool, kind `handoff`
+  (ADR 0008).
 - `.okf/architecture/`: the design as diagrams and implementation design, kept
   current by `.claude/rules/diagrams-stay-current.md`.
 - `.okf/prototypes/`: throwaway spikes that measure an idea before it becomes a
@@ -43,7 +44,7 @@ than giving one bullet per decision; the indexes list the concepts.
 section has its own `index.md` listing its concepts with the description
 from each concept's front matter. Follow links from the summary and the
 indexes rather than grepping the bundle. A bundle with no summary yet
-starts at `.okf/index.md`; `kmctl update` writes one. kmctl neither writes
+starts at `.okf/index.md`; `kmctl init` writes one. kmctl neither writes
 nor checks concept counts.
 
 `index.md` and `log.md` are reserved names. Never use either for a concept.
@@ -181,8 +182,8 @@ pull request that is ready for review while a draft it adds is left.
 <constraint name="okf-changes-are-validated">
 WHY: a malformed concept still renders and still reads as knowledge.
 
-A change to `.okf/` is not done until `Skill(okf:validate)` passes against it
-with `--strict`.
+A change to `.okf/` is not done until okf's `validate` skill passes against
+it with `--strict`.
 </constraint>
 
 <constraint name="okf-indexes-track-their-directory">

@@ -87,7 +87,7 @@ def test_readme_install_and_links() -> None:
         "#### Both",
         "### Upgrade",
         "### Remove",
-        "kmctl update",
+        "kmctl init",
     ):
         assert words in flat, words
     assert "kmctl plugin" not in flat

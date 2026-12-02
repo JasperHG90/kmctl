@@ -34,7 +34,7 @@ APM how-to's CLI install line, at the tag ``vVERSION``, each kmctl install
 line building from ``packages/kmctl`` (ADR 0044), and moves the starter
 template's ``kmctl_ref`` default in ``copier.yml`` to that tag, so the template
 a release tag carries pins that release (ADR 0025). It points the two install
-hints in the Claude Code hook's ``hooks.json`` at the tag too, so the hook a
+hints in the Claude Code hook script, ``kmctl-briefing.sh``, at the tag too, so the hook a
 release tag carries installs that release. It rewrites the tag of kmctl's own MCP
 server, which ``MANIFEST`` declares as ``uvx --from git+...@vVERSION#subdirectory=packages/kmctl
 kmctl mcp``, so the package a release tag carries runs that release's server. This script never
@@ -75,8 +75,8 @@ APM_FILES = (
 APM_DOC = Path("docs/how-to/install-kmctl-with-apm.md")
 #: The starter template's questions, whose ``kmctl_ref`` default ``set`` moves.
 COPIER = Path("copier.yml")
-#: The Claude Code hook, whose two install hints ``set`` points at the release tag.
-HOOKS = Path("packages/kmctl/apm/claude/.apm/hooks/hooks.json")
+#: The Claude Code hook script, whose two install hints ``set`` points at the release tag.
+HOOKS = Path("packages/kmctl/apm/claude/kmctl-briefing.sh")
 #: How many install hints ``HOOKS`` holds.
 HOOK_HINTS = 2
 #: The folder releases after ``LAST_ROOT_RELEASE`` build kmctl from (ADR 0044);

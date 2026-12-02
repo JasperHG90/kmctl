@@ -86,7 +86,11 @@ kmctl_ref:
   default: v1.0.0
   validator: "{% if not (kmctl_ref | regex_search('^v[0-9]+[.][0-9]+[.][0-9]+((a|b|rc)[0-9]+)?$')) %}Pin a release tag such as v0.4.0 or v0.6.0rc1, not a branch: a branch lets the CLI, the package and CI drift apart.{% endif %}"
 
+# Not asked and not stored in the answers file: every copier update takes the
+# APM version the new template pins, so just upgrade moves it with kmctl_ref.
+# --data apm_version=X still overrides it for one run.
 apm_version:
   type: str
   help: The APM (apm-cli) version the justfile runs through uvx.
-  default: "0.33.0"
+  default: "0.39.3"
+  when: false

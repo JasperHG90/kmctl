@@ -11,7 +11,7 @@ _OLDEST = datetime.min.replace(tzinfo=UTC)
 
 @dataclass(frozen=True)
 class Handoff:
-    """One live handoff, with what /continue needs to offer and load it."""
+    """One live handoff, with what the briefing and the handoffs tool show of it."""
 
     id: str
     path: str

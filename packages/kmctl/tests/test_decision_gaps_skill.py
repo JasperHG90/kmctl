@@ -84,16 +84,16 @@ def test_judging_reference_defines_the_answers() -> None:
         assert needle in text, needle
 
 
-def test_install_pages_count_eight_skills() -> None:
-    """Both install pages count eight kmctl skills, and the APM page names decision-gaps."""
+def test_install_pages_count_two_skills() -> None:
+    """Both install pages count two kmctl skills, and the APM page names decision-gaps."""
     apm = (ROOT / "docs" / "how-to" / "install-kmctl-with-apm.md").read_text()
     plugin_page = (
         ROOT / "docs" / "how-to" / "install-the-plugin-and-the-ci-action.md"
     ).read_text()
 
-    assert "seven skills" not in apm + plugin_page
-    assert "kmctl's eight skills" in apm and "`decision-gaps`" in apm
-    assert plugin_page.count("kmctl's eight skills") == 2
+    assert "eight skills" not in apm + plugin_page
+    assert "kmctl's two skills" in apm and "`decision-gaps`" in apm
+    assert plugin_page.count("kmctl's two skills") == 2
 
 
 def test_evals_are_skill_creator_case_folders() -> None:

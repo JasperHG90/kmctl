@@ -160,3 +160,4 @@ to v0.12.2 still have them in `apm/`.
 
 - 2026-11-30: the Antigravity agents and Stop wrapper kmctl writes is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).
 - 2026-12-01: kmctl plugin patch is gone; kmctl update, run after apm install, does the removing ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
+- 2026-12-02: kmctl 2.0's shared package holds decision-gaps, write-docs and okf's two agents, not kmctl-auditor, and depends on okf's four skill folders ([ADR 0079](0079-kmctl-installs-with-apm-install-then-kmctl-init.md)).

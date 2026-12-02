@@ -117,7 +117,9 @@ def test_manifest_lock_pins_commit_and_hashes() -> None:
         ]
         assert nested, f"no pinned dependency of {path} in the lock"
         for dep in nested:
-            assert dep["resolved_commit"] == pins[dep["repo_url"]], dep
+            # A folder dependency's pin is keyed by its repository and folder.
+            key = "/".join(filter(None, (dep["repo_url"], dep.get("virtual_path"))))
+            assert dep["resolved_commit"] == pins[key], dep
 
 
 def test_mcp_json_runs_the_package_kmctl_server() -> None:

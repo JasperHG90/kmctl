@@ -149,3 +149,8 @@ format (`opencode.write` in `src/kmctl/plugin.py`).
 
 Found by the first `kmctl audit checks` run over the whole bundle
 ([ADR 0038](0038-checks-are-step-data-that-kmctl-reruns-and-only-checks-that-notice-a-change-are-stored.md)).
+
+## Corrections
+
+- 2026-12-02: APM no longer writes okf's Stop handler for Antigravity, since kmctl's package installs okf's skills only, and kmctl's SessionStart hook there is a shipped script, `kmctl-briefing.sh` ([ADR 0079](0079-kmctl-installs-with-apm-install-then-kmctl-init.md)).
+- 2026-12-02: kmctl 2.0 ships no auditor agent; `agents/` holds only the copies of okf's `bundle-weaver` and `event-analyzer`.

@@ -1,10 +1,8 @@
 """kmctl's session hook (invariant I1) and okf's MCP launcher, which kmctl's package ships.
 
-The hook tests are invariant I1's: the package's one SessionStart hook exits
-0 when kmctl is missing or fails (ADR 0004). HOME points at a scratch
-folder, so nothing reaches the real one. The patch verb is gone (ADR
-0075): kmctl update's tidy step, which replaced it, is tested in
-test_init.py.
+The package's one SessionStart hook per harness runs a shipped script;
+test_hook_scripts.py runs the scripts (invariant I1). HOME points at a
+scratch folder, so nothing reaches the real one.
 """
 
 from __future__ import annotations
@@ -24,7 +22,7 @@ from kmctl import app, plugin
 ROOT = Path(__file__).resolve().parents[3]
 SKILLS = ROOT / "packages" / "kmctl" / "apm" / ".apm" / "skills"
 REF = f"v{version('kmctl')}"
-APM = ["--from", "apm-cli==0.33.0", "apm"]
+APM = ["--from", "apm-cli==0.39.3", "apm"]
 GITHUB = "https://github.com/JasperHG90/kmctl.git"
 
 
@@ -54,7 +52,7 @@ def _kmctl(*args: str) -> Result:
 
 
 def test_hook_the_package_ships_is_one_sessionstart_entry() -> None:
-    """kmctl's own hook is one SessionStart entry relaying kmctl briefing (I1), shipped in packages/kmctl/apm/claude/."""
+    """kmctl's own hook is one SessionStart entry running the shipped briefing script (I1), in packages/kmctl/apm/claude/."""
     shipped = json.loads(
         (ROOT / "packages/kmctl/apm/claude/.apm/hooks/hooks.json").read_text()
     )
@@ -84,61 +82,14 @@ def test_hook_description_says_nothing_due_and_matches_hooks_json() -> None:
     assert "briefing" in plugin.HOOK_DESCRIPTION
 
 
-def _installed_hook_command(repo: Path) -> str:
-    """The command of the SessionStart hook kmctl's package ships."""
-    return plugin.hook_entry()["command"]
-
-
-def _run_hook(command: str, cwd: Path, path: str) -> subprocess.CompletedProcess[str]:
-    """Run a hook command in ``cwd`` with only ``path`` on PATH."""
-    return subprocess.run(
-        ["/bin/sh", "-c", command],
-        env={"PATH": path, "HOME": str(cwd)},
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-
-def test_hook_without_kmctl_exits_zero_with_hint(repo: Path, tmp_path: Path) -> None:
-    result = _run_hook(_installed_hook_command(repo), tmp_path, "/usr/bin:/bin")
-
-    assert result.returncode == 0
-    assert "uv tool install" in result.stdout
-
-
-def test_hook_exits_zero_when_kmctl_fails(repo: Path, tmp_path: Path) -> None:
-    command = _installed_hook_command(repo)
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    fake = bin_dir / "kmctl"
-    fake.write_text("#!/bin/sh\nexit 3\n")
-    fake.chmod(0o755)
-
-    result = _run_hook(command, tmp_path, f"{bin_dir}:/usr/bin:/bin")
-
-    assert result.returncode == 0
-    assert "kmctl briefing failed" in result.stdout
-
-
-def test_install_hint_names_release(repo: Path, tmp_path: Path) -> None:
-    """Both install hints name the release in packages/kmctl/apm/apm.yml, in hooks.json and hook_entry() alike, and the hook still exits 0."""
+def test_install_hint_names_release() -> None:
+    """Both install hints in Claude Code's hook script name the release in packages/kmctl/apm/apm.yml (test_hook_scripts.py runs it)."""
     manifest = (ROOT / "packages/kmctl/apm/apm.yml").read_text()
     [apm_version] = re.findall(r"(?m)^version: (\S+)$", manifest)
     install = plugin.hook_install(apm_version)
-    shipped = json.loads(
-        (ROOT / "packages/kmctl/apm/claude/.apm/hooks/hooks.json").read_text()
-    )
-    [group] = shipped["hooks"]["SessionStart"]
-    [hook] = group["hooks"]
-    command = plugin.hook_entry()["command"]
+    script = (ROOT / "packages/kmctl/apm/claude" / plugin.HOOK_SCRIPT).read_text()
 
-    assert hook["command"] == command
-    assert command.count(install) == 2
-    result = _run_hook(command, tmp_path, "/usr/bin:/bin")
-    assert result.returncode == 0
-    assert install in result.stdout
+    assert script.count(install) == 2
 
 
 def test_read_manifest_and_read_lock_refuse_non_utf8_as_they_do_bad_yaml(

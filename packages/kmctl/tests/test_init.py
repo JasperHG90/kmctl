@@ -190,15 +190,15 @@ def test_init_json_lists_linked_pages_and_no_warnings(tmp_path: Path) -> None:
     assert ".okf/index.md" in data["updated"]
 
 
-def test_init_update_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
-    """A bundle from before the summary: update writes it, links it, and check passes."""
+def test_init_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
+    """A bundle from before the summary: init writes it, links it, and check passes."""
     _init(tmp_path)
     okf = tmp_path / ".okf"
     fresh_index = (okf / "index.md").read_text()
     (okf / "summary.md").unlink()
     (okf / "index.md").write_text(fresh_index.replace(SUMMARY_ENTRY, ""))
 
-    result = CliRunner().invoke(app, ["update", "--path", str(tmp_path)])
+    result = CliRunner().invoke(app, ["init", "--path", str(tmp_path)])
 
     assert result.exit_code == 0, result.output
     assert "warning" not in result.stderr
@@ -206,7 +206,7 @@ def test_init_update_adds_the_summary_to_an_old_bundle(tmp_path: Path) -> None:
     check = CliRunner().invoke(app, ["check", "--path", str(tmp_path)])
     assert check.exit_code == 0, check.output
     before = _snapshot(tmp_path)
-    again = CliRunner().invoke(app, ["update", "--path", str(tmp_path)])
+    again = CliRunner().invoke(app, ["init", "--path", str(tmp_path)])
     assert again.exit_code == 0, again.output
     assert _snapshot(tmp_path) == before
 
@@ -246,7 +246,7 @@ def test_init_leaves_a_kept_log_that_is_not_utf8_alone(tmp_path: Path) -> None:
     (okf / "index.md").write_text(fresh_index.replace(SUMMARY_ENTRY, ""))
     (okf / "log.md").write_bytes(b"\xff\xfe not utf-8\n")
 
-    result = CliRunner().invoke(app, ["update", "--path", str(tmp_path)])
+    result = CliRunner().invoke(app, ["init", "--path", str(tmp_path)])
 
     assert result.exit_code == 0, result.output
     assert "linked   .okf/summary.md from .okf/index.md\n" in result.stdout
@@ -368,7 +368,7 @@ def test_init_next_line_installs_the_package_with_apm(tmp_path: Path) -> None:
     last = _init(tmp_path).stdout.strip().splitlines()[-1]
 
     assert last.startswith("Next: install kmctl's package with APM")
-    assert "apm install" in last and "kmctl update" in last
+    assert "apm install" in last and "kmctl update" not in last
     assert "plugin patch" not in last
     assert "knowledge rules" in last
     assert "plugin install" not in last
@@ -379,7 +379,7 @@ def test_init_help_says_rules_come_from_plugin_install() -> None:
     flat = " ".join(help_text.split())
 
     assert "It writes no rules" in flat
-    assert "apm install" in flat and "kmctl update" in flat
+    assert "apm install" in flat and "kmctl update" not in flat
     assert "plugin patch" not in flat
 
 
@@ -997,13 +997,13 @@ def _installed_for(root: Path, *harnesses: str) -> None:
     "harnesses",
     [("antigravity",), ("claude",), ("claude", "antigravity")],
 )
-def test_update_block_names_the_rules_folder_of_each_installed_harness(
+def test_init_block_names_the_rules_folder_of_each_installed_harness(
     tmp_path: Path, harnesses: tuple[str, ...]
 ) -> None:
     (tmp_path / "AGENTS.md").write_text("# Agents\n")
     _installed_for(tmp_path, *harnesses)
 
-    result = CliRunner().invoke(app, ["update", "--path", str(tmp_path)])
+    result = CliRunner().invoke(app, ["init", "--path", str(tmp_path)])
 
     assert result.exit_code == 0, result.output
     block = _block((tmp_path / "AGENTS.md").read_text())
@@ -1136,176 +1136,3 @@ def test_init_leaves_a_gitattributes_that_is_not_utf8_alone(tmp_path: Path) -> N
     assert (tmp_path / ".gitattributes").read_bytes() == b"\xff\xfe"
     assert ".gitattributes is not a UTF-8 file" in result.stderr
     assert ".okf/log.md merge=union" in result.stderr
-
-
-# kmctl-thin-cli: kmctl update tidies the install after apm install ------------------
-
-APM_HOOKS = ".agents/hooks.json"
-SESSION = {"type": "command", "command": "echo start", "timeout": 10}
-OKF_STOP = {
-    "type": "command",
-    "command": 'bash ".agents/hooks/okf-skills/hooks/okf-stop-check.sh"',
-    "timeout": 10,
-}
-OTHER_STOP = {"type": "command", "command": "echo stop", "timeout": 10}
-#: An agent in the format the patch verb wrote for that harness, and APM's copy.
-PATCHED_AGENT = (
-    "---\nname: kmctl-auditor\ndescription: d\nmode: subagent\n---\n\nBody.\n"
-)
-APM_AGENT = "---\nname: kmctl-auditor\ndescription: d\ntools: Read\n---\n\nBody.\n"
-#: The harness folder the patch verb wrote into before kmctl dropped that harness.
-OC = ".opencode"
-
-
-def _update(root: Path, *args: str):
-    return CliRunner().invoke(app, ["update", "--path", str(root), *args])
-
-
-def _write(root: Path, files: dict[str, str]) -> None:
-    for rel, text in files.items():
-        (root / rel).parent.mkdir(parents=True, exist_ok=True)
-        (root / rel).write_text(text)
-
-
-def _tree(root: Path) -> dict[str, str]:
-    return {
-        p.relative_to(root).as_posix(): p.read_text()
-        for p in sorted(root.rglob("*"))
-        if p.is_file()
-    }
-
-
-def test_update_removes_apms_okf_stop_handler_and_nothing_else(tmp_path: Path) -> None:
-    hooks = {
-        "kmctl": {"SessionStart": [SESSION]},
-        "okf": {"Stop": [OKF_STOP]},
-        "theirs": {"Stop": [OTHER_STOP, OKF_STOP]},
-    }
-    _write(tmp_path, {APM_HOOKS: json.dumps(hooks)})
-    assert _init(tmp_path).exit_code == 0
-    before = _tree(tmp_path)
-
-    result = _update(tmp_path)
-
-    assert result.exit_code == 0, result.output
-    assert f"removed {APM_HOOKS} (APM's okf Stop handler)" in result.stdout
-    assert json.loads((tmp_path / APM_HOOKS).read_text()) == {
-        "kmctl": {"SessionStart": [SESSION]},
-        "theirs": {"Stop": [OTHER_STOP]},
-    }
-    after = _tree(tmp_path)
-    assert {k for k in after if after[k] != before.get(k)} == {APM_HOOKS}
-    assert _update(tmp_path).stdout.count("removed") == 0
-
-
-def test_update_removes_what_the_patch_verb_left_and_nothing_else(
-    tmp_path: Path,
-) -> None:
-    """.agents/plugins/kmctl/ and the files the patch verb wrote for the dropped harness go; APM's agents and other keys stay."""
-    left = {
-        ".agents/plugins/kmctl/plugin.json": "{}\n",
-        ".agents/plugins/kmctl/agents/kmctl-auditor.md": PATCHED_AGENT,
-        f"{OC}/plugins/kmctl.js": "export default {}\n",
-        f"{OC}/rules/okf-bundle.md": "a rule\n",
-        f"{OC}/rules/docs-layout.md": "a rule\n",
-        f"{OC}/agents/kmctl-auditor.md": PATCHED_AGENT,
-        f"{OC}/agents/bundle-weaver.md": APM_AGENT.replace(
-            "kmctl-auditor", "bundle-weaver"
-        ),
-        f"{OC[1:]}.json": json.dumps(
-            {"mcp": {"bundle": {}}, "instructions": [f"{OC}/rules/*.md", "mine.md"]}
-        ),
-    }
-    kept = {
-        ".agents/plugins/other/plugin.json": "{}\n",
-        f"{OC}/rules/mine.md": "my rule\n",
-        f"{OC}/plugins/mine.js": "export default {}\n",
-    }
-    _write(tmp_path, {**left, **kept})
-    assert _init(tmp_path).exit_code == 0
-    before = _tree(tmp_path)
-
-    result = _update(tmp_path, "--json")
-
-    assert result.exit_code == 0, result.output
-    removed = json.loads(result.stdout)["removed"]
-    assert removed == [
-        ".agents/plugins/kmctl/",
-        f"{OC}/plugins/kmctl.js",
-        f"{OC}/rules/docs-layout.md",
-        f"{OC}/rules/okf-bundle.md",
-        f"{OC}/agents/kmctl-auditor.md",
-        f"{OC[1:]}.json ({OC}/rules/*.md entry)",
-    ]
-    after = _tree(tmp_path)
-    gone = {k for k in before if k not in after}
-    assert gone == set(left) - {f"{OC}/agents/bundle-weaver.md", f"{OC[1:]}.json"}
-    assert all(after[k] == v for k, v in kept.items())
-    assert (
-        after[f"{OC}/agents/bundle-weaver.md"] == left[f"{OC}/agents/bundle-weaver.md"]
-    )
-    assert json.loads(after[f"{OC[1:]}.json"]) == {
-        "mcp": {"bundle": {}},
-        "instructions": ["mine.md"],
-    }
-    assert {k for k in after if after[k] != before.get(k) and k in before} == {
-        f"{OC[1:]}.json"
-    }
-
-
-def test_update_removes_an_empty_config_and_folders_the_patch_verb_left(
-    tmp_path: Path,
-) -> None:
-    _write(
-        tmp_path,
-        {
-            f"{OC}/plugins/kmctl.js": "x\n",
-            f"{OC[1:]}.json": json.dumps({"instructions": [f"{OC}/rules/*.md"]}),
-        },
-    )
-
-    assert _update(tmp_path).exit_code == 0
-
-    assert not (tmp_path / OC).exists()
-    assert not (tmp_path / f"{OC[1:]}.json").exists()
-
-
-def test_update_json_is_inits_plus_removed(tmp_path: Path) -> None:
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    by_init = json.loads(_init(tmp_path / "a", "--json").stdout)
-    by_update = json.loads(_update(tmp_path / "b", "--json").stdout)
-
-    assert by_update.pop("removed") == []
-    assert by_update == by_init
-
-
-def test_update_help_names_the_tidy_step_and_when_it_goes() -> None:
-    result = CliRunner().invoke(app, ["update", "--help"], terminal_width=200)
-    flat = " ".join(result.stdout.replace("│", " ").split())
-
-    assert result.exit_code == 0
-    for words in (
-        "Run it after apm install",
-        "APM's okf Stop handler in .agents/hooks.json",
-        "kmctl doctor reports it when it is back",
-        (
-            "This step goes when APM writes agy hook paths relative to .agents/, "
-            "or okf ships hooks in agy's format"
-        ),
-        ".agents/plugins/kmctl/",
-        "An agent APM wrote is kept",
-    ):
-        assert words in flat, words
-
-
-def test_update_next_line_says_start_a_session_then_doctor(tmp_path: Path) -> None:
-    """update runs after apm install, so its Next: line does not say to install the package again."""
-    (tmp_path / "AGENTS.md").write_text("# Agents\n")
-
-    last = _update(tmp_path).stdout.strip().splitlines()[-1]
-
-    assert last == "Next: start a new agent session, then kmctl doctor"
-    assert _update(tmp_path).stdout.strip().splitlines()[-1] == (
-        "Nothing to do: every file already exists."
-    )

@@ -39,9 +39,9 @@ latest release tag, `vX.Y.Z`, and use it everywhere below.
          ref: vX.Y.Z
    ```
 
-3. Install it, then tidy up, from the repository root:
+3. Install it from the repository root:
    `apm install --target claude` (or `antigravity`, or `claude,antigravity`),
-   then `kmctl update`. Run `kmctl update` after every `apm install`.
+   then `kmctl init` if you have not run it yet.
 4. Start a new session. Claude Code asks once whether to use the `bundle`
    and `kmctl` servers: say yes. In Antigravity, trust the folder.
 5. Run `kmctl doctor`. No line should say `fail`; a `warn` line says what

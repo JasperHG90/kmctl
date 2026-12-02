@@ -108,3 +108,7 @@ hand or on a schedule, and no longer posts an issue. What this record decides
 still holds: audits report only, write no `verified` entry, and a finding
 never fails a check. The `/audit` skill still checks the bundle in a coding
 session.
+
+## Corrections
+
+- 2026-12-02: the audit skill, its three review skills and the kmctl-auditor agent are gone from kmctl's package in kmctl 2.0 (`docs/how-to/upgrade-from-v1-0-to-v2-0.md`); report-only now binds the CI audit and kmaudit.

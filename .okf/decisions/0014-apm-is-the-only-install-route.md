@@ -243,3 +243,5 @@ own package in `packages/kmaudit/apm`.
 - 2026-11-30: the plugin patch install step is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).
 - 2026-12-01: kmctl plugin patch is gone, so the CLI has no plugin command ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
 - 2026-12-01: `tests/test_plugin_patch.py` is gone; the integration test in `packages/kmctl/tests/test_apm_package.py` runs `kmctl update` after `apm install`.
+- 2026-12-02: kmctl's package depends on okf's four skill folders (`scaccogatto/okf-skills/skills/{okf,validate,backfill,visualize}`) at the pinned commit, not the okf-skills package, and the install is `apm install` then `kmctl init`; `kmctl update` is gone ([ADR 0079](0079-kmctl-installs-with-apm-install-then-kmctl-init.md)).
+- 2026-12-02: kmctl 2.0's package holds two skills, decision-gaps and write-docs, and copies of okf's two agents; the other skills and the auditor are gone.

@@ -144,7 +144,7 @@ def test_hand_written_folder_index_is_left_alone(tmp_path: Path) -> None:
 
     fixed = _check(tmp_path, "--fix")
     new_doc(tmp_path, "how-to", "Remove it")
-    CliRunner().invoke(app, ["update", "--path", str(tmp_path)])
+    CliRunner().invoke(app, ["init", "--path", str(tmp_path)])
 
     assert (tmp_path / "docs/how-to/README.md").read_text() == hand
     (tmp_path / "docs/how-to/remove-it.md").unlink()
@@ -181,13 +181,13 @@ def test_new_doc_front_matter(tmp_path: Path) -> None:
     assert _findings(tmp_path, "warning") == []
 
 
-def test_update_folder_indexes(tmp_path: Path) -> None:
+def test_init_folder_indexes(tmp_path: Path) -> None:
     root_index = "# Docs\n\n- [Install](how-to/install.md)\n"
     _write(tmp_path, "docs/README.md", root_index)
     _write(tmp_path, "docs/how-to/install.md", "# Install\n")
     _write(tmp_path, "docs/reference/commands.md", "# Commands\n")
 
-    result = CliRunner().invoke(app, ["update", "--path", str(tmp_path), "--json"])
+    result = CliRunner().invoke(app, ["init", "--path", str(tmp_path), "--json"])
 
     assert result.exit_code == 0, result.output
     created = json.loads(result.stdout)["created"]
@@ -367,8 +367,6 @@ AGENT_INSTRUCTIONS = (
     "packages/kmctl/apm/claude/.apm/instructions/docs-layout.instructions.md",
     "packages/kmctl/apm/antigravity/.apm/instructions/docs-layout.instructions.md",
     "packages/kmctl/apm/.apm/skills/write-docs/SKILL.md",
-    "packages/kmctl/apm/.apm/agents/kmctl-auditor.md",
-    "packages/kmctl/apm/.apm/skills/audit/SKILL.md",
 )
 
 

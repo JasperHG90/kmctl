@@ -1,11 +1,11 @@
 """kmctl doctor: one ok, warn or fail line per check, a fix on every warning and failure, read only and offline.
 
 No test without a marker runs the real APM, claude or agy. ``FakeTools``
-stands in for uvx (whose ``apm install`` writes the files, the lock and okf's
-agents as APM would), uv (whose offline ``apm --version`` doctor runs),
+stands in for uvx (whose ``apm install`` writes the files and the lock as APM
+0.39.3 would), uv (whose offline ``apm --version`` doctor runs),
 claude, git and agy. PATH holds only those fakes, so a test removes one to
 make a tool missing. HOME, CLAUDE_CONFIG_DIR and XDG_DATA_HOME point at
-scratch folders. The ``integration`` test runs the real APM 0.33.0 against
+scratch folders. The ``integration`` test runs the real APM 0.39.3 against
 this tree served from a local git server.
 """
 
@@ -42,18 +42,18 @@ SKILL_NAMES = sorted(p.name for p in SKILLS.iterdir() if p.is_dir())
 COMMANDS = ROOT / "docs" / "reference" / "commands.md"
 INSTALL_HOW_TO = ROOT / "docs" / "how-to" / "install-the-plugin-and-the-ci-action.md"
 REF = f"v{version('kmctl')}"
-OKF_AGENTS = "apm_modules/scaccogatto/okf-skills/agents"
 FOLDERS = {"claude": ".claude", "antigravity": ".agents"}
 AGENT = "---\nname: {name}\ndescription: d\ntools: Read, Bash\n---\n\nYou {name}.\n"
-AG_FIX = (
-    "run apm install --target antigravity (kmctl's package must be in apm.yml), "
-    "then kmctl update"
-)
-CLAUDE_FIX = (
-    "run apm install --target claude (kmctl's package must be in apm.yml), "
-    "then kmctl update"
-)
-UPDATE_FIX = "run kmctl update"
+AG_FIX = "run apm install --target antigravity (kmctl's package must be in apm.yml)"
+CLAUDE_FIX = "run apm install --target claude (kmctl's package must be in apm.yml)"
+SWITCH_FIX = plugin.SWITCH_FIX
+#: kmctl's SessionStart hook command as APM 0.39.3 deploys it (spike:apm-039-compat/5).
+DEPLOYED_HOOK = {
+    "claude": 'sh "${CLAUDE_PROJECT_DIR}/.claude/hooks/claude/kmctl-briefing.sh"',
+    "antigravity": 'sh "./hooks/antigravity/kmctl-briefing.sh"',
+}
+#: The inline hook APM 0.33.0 installed from kmctl up to v1.0.0.
+INLINE_HOOK = "command -v kmctl >/dev/null 2>&1 || exit 0; kmctl briefing; exit 0"
 
 
 KMCTL_GIT = "https://github.com/JasperHG90/kmctl.git"
@@ -65,7 +65,7 @@ def _update_fix(harness: str, entry: dict[str, str] | None = None) -> str:
     """Doctor's update fix: the whole entry for this CLI (``entry``, by default ``new_entry()``)."""
     return (
         f"set kmctl's entry in apm.yml to {json.dumps(entry or plugin.new_entry())}, "
-        f"run apm install --target {harness}, then kmctl update"
+        f"run apm install --target {harness}"
     )
 
 
@@ -84,13 +84,14 @@ ALL_IDS = [
     "claude.files",
     "claude.okf-skills",
     "claude.hook",
+    "claude.okf-agents",
     "claude.okf-mcp",
     "claude.kmctl-mcp",
     "antigravity.lock",
     "antigravity.files",
     "antigravity.okf-skills",
     "antigravity.hook",
-    "antigravity.apm-hooks",
+    "antigravity.okf-stop",
     "antigravity.okf-mcp",
     "antigravity.kmctl-mcp",
     "antigravity.trust",
@@ -117,19 +118,22 @@ def _package(harnesses: tuple[str, ...]) -> tuple[dict[str, str], list[str]]:
                 SKILLS / skill / "SKILL.md"
             ).read_text()
         files[f"{top}/rules/okf-bundle.md"] = "a rule\n"
+        files[f"{top}/hooks/{harness}/kmctl-briefing.sh"] = "a hook script\n"
         if harness == "claude":
             files[f"{top}/agents/kmctl-auditor.md"] = "an agent\n"
+            for name in plugin.OKF_AGENTS:
+                files[f"{top}/agents/{name}.md"] = AGENT.format(name=name)
     return files, folders
 
 
-def _okf(harnesses: tuple[str, ...]) -> tuple[dict[str, str], list[str]]:
-    """okf's skills as APM deploys them for ``harnesses``."""
-    files = {f"{FOLDERS[h]}/skills/okf/SKILL.md": "okf\n" for h in harnesses}
-    return files, [f"{FOLDERS[h]}/skills/okf" for h in harnesses]
+def _okf(harnesses: tuple[str, ...], skill: str) -> tuple[dict[str, str], list[str]]:
+    """okf's ``skill`` folder as APM deploys it for ``harnesses``."""
+    files = {f"{FOLDERS[h]}/skills/{skill}/SKILL.md": f"{skill}\n" for h in harnesses}
+    return files, [f"{FOLDERS[h]}/skills/{skill}" for h in harnesses]
 
 
 def _lock(harnesses: tuple[str, ...], ref: str = REF, path: str | None = None) -> str:
-    """An apm.lock.yaml as APM 0.33.0 writes it for kmctl's package and okf-skills.
+    """An apm.lock.yaml as APM 0.39.3 writes it for kmctl's package and okf's four skill folders.
 
     ``path`` is the package's folder, by default the one ``ref`` keeps it in.
     """
@@ -140,11 +144,12 @@ def _lock(harnesses: tuple[str, ...], ref: str = REF, path: str | None = None) -
         "resolved_ref": ref,
         "virtual_path": path,
     }
-    okf = {"repo_url": "scaccogatto/okf-skills", "name": "okf", "resolved_ref": "a8b9"}
     files, folders = _package(harnesses)
     # APM lists each sub-package's rules under its own entry (spike in review
     # round 1 of apm-hands-back): kmctl-claude at PATH/claude, and so on.
-    shared = {p: t for p, t in files.items() if "/rules/" not in p}
+    shared = {
+        p: t for p, t in files.items() if "/rules/" not in p and "/hooks/" not in p
+    }
     parts = [(kmctl, (shared, folders))]
     for harness in harnesses:
         sub = {
@@ -154,10 +159,22 @@ def _lock(harnesses: tuple[str, ...], ref: str = REF, path: str | None = None) -
             "resolved_by": kmctl["repo_url"],
         }
         rules = {
-            p: t for p, t in files.items() if p.startswith(f"{FOLDERS[harness]}/rules/")
+            p: t
+            for p, t in files.items()
+            if p.startswith(
+                (f"{FOLDERS[harness]}/rules/", f"{FOLDERS[harness]}/hooks/")
+            )
         }
         parts.append((sub, (rules, [])))
-    parts.append((okf, _okf(harnesses)))
+    for skill in plugin.OKF_SKILLS:
+        okf = {
+            "repo_url": plugin.OKF_REPO,
+            "name": skill,
+            "resolved_ref": plugin.OKF_COMMIT,
+            "virtual_path": f"skills/{skill}",
+            "resolved_by": kmctl["repo_url"],
+        }
+        parts.append((okf, _okf(harnesses, skill)))
     deps = []
     for entry, (files, folders) in parts:
         deps.append(
@@ -180,17 +197,16 @@ def _apm_writes(harnesses: tuple[str, ...], scope: str) -> dict[str, str]:
     lock = ".apm/apm.lock.yaml" if scope == "user" else "apm.lock.yaml"
     out = {
         **_package(harnesses)[0],
-        **_okf(harnesses)[0],
+        **{p: t for n in plugin.OKF_SKILLS for p, t in _okf(harnesses, n)[0].items()},
         lock: _lock(harnesses),
-        f"{OKF_AGENTS}/bundle-weaver.md": AGENT.format(name="bundle-weaver"),
-        f"{OKF_AGENTS}/event-analyzer.md": AGENT.format(name="event-analyzer"),
     }
     server = {"type": "stdio", **plugin.okf_mcp_server()}
     kmctl_server = {"type": "stdio", **plugin.kmctl_mcp_server()}
     servers = {plugin.MCP_NAME: server, plugin.KMCTL_MCP_NAME: kmctl_server}
     if "claude" in harnesses:
-        # As APM 0.33.0 writes kmctl's package (spike:apm-hands-back/1, /5).
-        group = {"matcher": "*", "hooks": [plugin.hook_entry()]}
+        # As APM 0.39.3 writes kmctl's package (spike:apm-039-compat/5).
+        deployed = {**plugin.hook_entry(), "command": DEPLOYED_HOOK["claude"]}
+        group = {"matcher": "*", "hooks": [deployed]}
         out[".claude/settings.json"] = json.dumps({"hooks": {"SessionStart": [group]}})
         out[".claude/apm-hooks.json"] = json.dumps(
             {"SessionStart": [{**group, "_apm_source": "kmctl/claude"}]}
@@ -198,11 +214,10 @@ def _apm_writes(harnesses: tuple[str, ...], scope: str) -> dict[str, str]:
         mcp = ".claude/.claude.json" if scope == "user" else ".mcp.json"
         out[mcp] = json.dumps({"mcpServers": servers})
     if "antigravity" in harnesses:
-        # APM writes kmctl's SessionStart hook and okf's own Stop handler,
-        # whose path agy cannot run (spike:kmctl-thin-cli/2).
-        hook = {"SessionStart": [_handler(antigravity.HOOK_COMMAND)]}
-        okf_stop = {"Stop": [_handler(antigravity.APM_OKF_STOP)]}
-        out[".agents/hooks.json"] = json.dumps({"kmctl": hook, "okf": okf_stop})
+        # APM 0.39.3 writes kmctl's SessionStart hook, and no okf Stop
+        # handler: okf's skill folders bring no hooks.
+        hook = {"SessionStart": [_handler(DEPLOYED_HOOK["antigravity"])]}
+        out[".agents/hooks.json"] = json.dumps({"kmctl-antigravity": hook})
         out[".agents/mcp_config.json"] = json.dumps({"mcpServers": servers})
     return out
 
@@ -252,10 +267,10 @@ def _kmctl(*args: str) -> Result:
 def _install(
     s: Setup, harnesses: tuple[str, ...] = ("claude", "antigravity"), *flags: str
 ) -> None:
-    """Write what ``apm install`` leaves for ``harnesses``, then run kmctl update's tidy step (``plugin.tidy``).
+    """Write what ``apm install`` leaves for ``harnesses``.
 
-    ``kmctl update`` also runs ``kmctl init``; ``_complete`` does that, so a
-    test of an install without init files can use this alone.
+    ``_complete`` also runs ``kmctl init``, so a test of an install without
+    init files can use this alone.
     """
     scope = "user" if "user" in flags else "project"
     root = s.home if scope == "user" else s.repo
@@ -275,8 +290,6 @@ def _install(
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    if scope == "project":
-        plugin.tidy(root)
 
 
 def _trust(s: Setup, *folders: Path) -> None:
@@ -421,6 +434,24 @@ def test_kmctl_mcp_passes_for_claude_and_antigravity(complete: Setup) -> None:
         assert check["detail"] == f"{shown} runs kmctl mcp at {REF}"
 
 
+def _drop_okf_entry(lock: Path, skill: str) -> None:
+    """Take okf's ``skill`` folder out of the lock, as an install that lost it would."""
+    data = yaml.safe_load(lock.read_text())
+    data["dependencies"] = [
+        d for d in data["dependencies"] if d.get("virtual_path") != f"skills/{skill}"
+    ]
+    lock.write_text(yaml.safe_dump(data))
+
+
+def _okf_as_one_package(lock: Path) -> None:
+    """Make the lock hold okf-skills as one package, as APM 0.33.0 installed it."""
+    data = yaml.safe_load(lock.read_text())
+    for dep in data["dependencies"]:
+        if dep.get("repo_url") == plugin.OKF_REPO:
+            dep.pop("virtual_path")
+    lock.write_text(yaml.safe_dump(data))
+
+
 SKILL = f".claude/skills/{SKILL_NAMES[0]}/SKILL.md"
 BREAKS: dict[str, tuple[Callable[[Path], None], str, str, str]] = {
     # case: (how to break it, the check, what the line names, the fix)
@@ -454,17 +485,65 @@ BREAKS: dict[str, tuple[Callable[[Path], None], str, str, str]] = {
         "SessionStart hook is missing from .claude/settings.json",
         CLAUDE_FIX,
     ),
-    "hook-changed": (
-        lambda r: _edit(r / ".claude/settings.json", '"timeout": 10', '"timeout": 99'),
+    "hook_form_inline": (
+        lambda r: _edit(
+            r / ".claude/settings.json",
+            json.dumps(DEPLOYED_HOOK["claude"])[1:-1],
+            INLINE_HOOK,
+        ),
         "claude.hook",
-        "is not the one kmctl's package ships",
-        _update_fix("claude"),
+        ".claude/settings.json holds the inline kmctl hook APM 0.33.0 installed",
+        SWITCH_FIX,
+    ),
+    "hook_form_two_scripts": (
+        lambda r: _edit(
+            r / ".claude/settings.json",
+            '"hooks": [{',
+            '"hooks": [{"type": "command", "command": "sh kmctl-briefing.sh"}, {',
+        ),
+        "claude.hook",
+        ".claude/settings.json holds 2 kmctl SessionStart hooks",
+        "keep one of them in .claude/settings.json",
     ),
     "antigravity-hook": (
         lambda r: (r / ".agents" / "hooks.json").write_text("{}\n"),
         "antigravity.hook",
-        ".agents/hooks.json lacks kmctl's SessionStart hook",
+        "the kmctl SessionStart hook is missing from .agents/hooks.json",
         antigravity.APM_FIX,
+    ),
+    "hook_form_inline_antigravity": (
+        lambda r: _edit(
+            r / ".agents" / "hooks.json",
+            json.dumps(DEPLOYED_HOOK["antigravity"])[1:-1],
+            INLINE_HOOK,
+        ),
+        "antigravity.hook",
+        ".agents/hooks.json holds the inline kmctl hook APM 0.33.0 installed",
+        SWITCH_FIX,
+    ),
+    "okf_missing_from_the_lock": (
+        lambda r: _drop_okf_entry(r / "apm.lock.yaml", "validate"),
+        "claude.okf-skills",
+        "apm.lock.yaml lists no okf skill validate",
+        CLAUDE_FIX,
+    ),
+    "okf_missing_from_the_lock_antigravity": (
+        lambda r: _drop_okf_entry(r / "apm.lock.yaml", "backfill"),
+        "antigravity.okf-skills",
+        "apm.lock.yaml lists no okf skill backfill",
+        AG_FIX,
+    ),
+    "okf_missing_agent": (
+        lambda r: (r / ".claude/agents/event-analyzer.md").unlink(),
+        "claude.okf-agents",
+        "okf's agent event-analyzer is missing for Claude Code",
+        CLAUDE_FIX,
+    ),
+    "not_switched_okf_as_one_package": (
+        lambda r: _okf_as_one_package(r / "apm.lock.yaml"),
+        "claude.okf-skills",
+        "apm.lock.yaml holds okf-skills as one package, as APM 0.33.0 installed it",
+        SWITCH_FIX,
     ),
     "antigravity-mcp": (
         lambda r: (r / ".agents" / "mcp_config.json").unlink(),
@@ -621,13 +700,16 @@ def test_old_release_entry_gets_the_whole_new_entry(
 
 
 def test_broken_each_problem_is_listed_once_capped(complete: Setup) -> None:
-    for skill in SKILL_NAMES:
-        (complete.repo / ".claude" / "skills" / skill / "SKILL.md").unlink()
+    files, _ = _package(("claude",))
+    gone = [complete.repo / rel for rel in files]
+    for path in gone:
+        path.unlink()
 
     line = _fail_line(_kmctl("doctor").stdout, "claude.files")
 
+    assert len(gone) > doctor.SHOWN_PROBLEMS
     assert line.count(" is missing") == doctor.SHOWN_PROBLEMS
-    assert f"and {len(SKILL_NAMES) - doctor.SHOWN_PROBLEMS} more" in line
+    assert f"and {len(gone) - doctor.SHOWN_PROBLEMS} more" in line
 
 
 def test_broken_settings_json_is_named(complete: Setup) -> None:
@@ -673,9 +755,9 @@ def test_dependency_apm_not_in_uv_cache_names_the_fetch(complete: Setup) -> None
 
     line = _fail_line(_kmctl("doctor").stdout, "dep.apm")
 
-    assert "APM 0.33.0 is not in uv's cache" in line
+    assert "APM 0.39.3 is not in uv's cache" in line
     assert line.endswith(
-        "; run uvx --from apm-cli==0.33.0 apm --version, which downloads it once"
+        "; run uvx --from apm-cli==0.39.3 apm --version, which downloads it once"
     )
 
 
@@ -884,7 +966,7 @@ def test_readonly_writes_nothing_connects_nowhere_runs_one_command(
         "run",
         "--offline",
         "--from",
-        "apm-cli==0.33.0",
+        "apm-cli==0.39.3",
         "apm",
         "--version",
     )
@@ -974,7 +1056,10 @@ def test_doctor_help_names_checks_exit_codes_and_flags() -> None:
             "fails, 2 for a usage error"
         ),
         "writes nothing and uses no network unless --online",
-        "uv tool run --offline --from apm-cli==0.33.0 apm --version",
+        "uv tool run --offline --from apm-cli==0.39.3 apm --version",
+        "docs/how-to/upgrade-from-v1-0-to-v2-0.md",
+        "okf-agents",
+        "antigravity.okf-stop",
     ):
         assert words in text, words
 
@@ -1002,7 +1087,7 @@ def test_docs_install_how_to_ends_with_doctor() -> None:
     text = INSTALL_HOW_TO.read_text()
 
     assert "kmctl doctor" in text
-    assert "kmctl update" in text and "plugin patch" not in text
+    assert "kmctl update" not in text and "plugin patch" not in text
 
 
 # r6b: Antigravity trust -------------------------------------------------------------
@@ -1047,7 +1132,7 @@ def test_trust_not_checked_without_agy(complete: Setup) -> None:
 def test_doctor_after_a_real_install_exits_zero(
     consumer: Path, served: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The real APM 0.33.0 installs both harnesses; doctor then passes, offline.
+    """The real APM 0.39.3 installs both harnesses; doctor then passes, offline.
 
     claude and agy are fakes on PATH: doctor only looks them up, and the
     install's claude plugin list must not reach the real claude.
@@ -1086,7 +1171,7 @@ def test_hands_back_real_install_twice_then_uninstall(
     assert len(plugin.kmctl_hooks(settings)) == 1
     recorded = json.loads((consumer / ".claude" / "apm-hooks.json").read_text())
     assert any(
-        h["command"] == plugin.HOOK_COMMAND
+        plugin.is_script_hook(h["command"])
         for g in recorded["SessionStart"]
         for h in g["hooks"]
     )
@@ -1117,8 +1202,10 @@ def test_hands_back_real_install_twice_then_uninstall(
     )
     kept = left
     assert plugin.kmctl_hooks(settings) == []
-    hooks = (consumer / ".agents" / "hooks.json").read_text()
-    assert "kmctl briefing" not in hooks and "executionNum" not in hooks
+    # APM 0.39.3 deletes .agents/hooks.json once nothing is left in it.
+    ag_hooks = consumer / ".agents" / "hooks.json"
+    hooks = ag_hooks.read_text() if ag_hooks.exists() else ""
+    assert plugin.HOOK_SCRIPT not in hooks and "executionNum" not in hooks
     for mcp in (consumer / ".mcp.json", consumer / ".agents" / "mcp_config.json"):
         assert plugin.MCP_NAME not in (mcp.read_text() if mcp.exists() else ""), mcp
     assert all(
@@ -1145,10 +1232,10 @@ def test_antigravity_files_cover_kmctls_rules_again(complete: Setup) -> None:
 # antigravity-okf-stop-hook r3: APM's okf Stop handler and kmctl's hooks -----------
 
 
-def test_okf_stop_handler_from_apm_is_reported_with_update_fix(
+def test_not_switched_okf_stop_handler_from_apm_0_33_is_reported_with_the_switch(
     complete: Setup,
 ) -> None:
-    """After a bare apm install, APM's okf Stop handler is back: doctor reports it, and kmctl update takes it out."""
+    """The okf Stop handler APM 0.33.0 wrote is reported with the one-time switch, which takes it out."""
     path = complete.repo / ".agents" / "hooks.json"
     data = json.loads(path.read_text())
     data["okf"] = {"Stop": [_handler(antigravity.APM_OKF_STOP)]}
@@ -1156,25 +1243,28 @@ def test_okf_stop_handler_from_apm_is_reported_with_update_fix(
 
     result, checks = _doctor()
 
-    check = _by_id(checks)["antigravity.apm-hooks"]
+    check = _by_id(checks)["antigravity.okf-stop"]
     assert not check["ok"]
     assert check["detail"] == (
-        ".agents/hooks.json holds APM's okf Stop handler, which fails at the end "
-        "of every turn in Antigravity"
+        ".agents/hooks.json holds the okf Stop handler APM 0.33.0 wrote, which "
+        "fails at the end of every turn in Antigravity"
     )
-    assert check["fix"] == UPDATE_FIX
+    assert check["fix"] == SWITCH_FIX
+    assert "docs/how-to/upgrade-from-v1-0-to-v2-0.md" in check["fix"]
     assert result.exit_code == 1
-    assert _kmctl("update").exit_code == 0
-    assert _by_id(_doctor()[1])["antigravity.apm-hooks"]["ok"]
 
 
-def test_okf_stop_apm_hooks_without_okf_pass(complete: Setup) -> None:
+def test_okf_stop_hooks_without_okf_pass(complete: Setup) -> None:
     path = complete.repo / ".agents" / "hooks.json"
-    path.write_text(json.dumps({"theirs": {"Stop": [{"command": "echo hi"}]}}))
+    data = json.loads(path.read_text())
+    data["theirs"] = {"Stop": [{"command": "echo hi"}]}
+    data["note"] = "okf-stop-check.sh"
+    path.write_text(json.dumps(data))
 
-    _, data = _doctor()
+    _, checks = _doctor()
 
-    assert _by_id(data)["antigravity.apm-hooks"]["ok"]
+    assert _by_id(checks)["antigravity.okf-stop"]["ok"]
+    assert _by_id(checks)["antigravity.hook"]["ok"]
 
 
 def test_okf_stop_handler_gone_and_no_stop_hook_passes_antigravity_hook(
@@ -1189,52 +1279,33 @@ def test_okf_stop_handler_gone_and_no_stop_hook_passes_antigravity_hook(
     assert _by_id(checks)["antigravity.hook"]["ok"]
 
 
-# antigravity-okf-stop-hook-reviewer-f4: doctor reads .agents/hooks.json as install does
-
-
 @pytest.mark.parametrize(
     "content", [b"not json okf-stop-check.sh", b"[]", b"\xff\xfe okf-stop-check.sh"]
 )
-def test_apm_hooks_unparsable_names_the_file_and_the_repair(
+def test_okf_stop_unparsable_names_the_file_and_the_repair(
     complete: Setup, content: bytes
 ) -> None:
     (complete.repo / ".agents" / "hooks.json").write_bytes(content)
 
     result, data = _doctor()
 
-    check = _by_id(data)["antigravity.apm-hooks"]
-    assert not check["ok"]
-    assert ".agents/hooks.json is not a JSON object" in check["detail"]
-    assert check["fix"] == f"repair .agents/hooks.json by hand, then {UPDATE_FIX}"
+    for cid in ("antigravity.okf-stop", "antigravity.hook"):
+        check = _by_id(data)[cid]
+        assert not check["ok"], cid
+        assert ".agents/hooks.json is not a JSON object" in check["detail"]
+        assert check["fix"] == "repair .agents/hooks.json by hand"
     assert result.exit_code == 1
 
 
-def test_apm_hooks_mention_outside_a_handler_passes(complete: Setup) -> None:
-    path = complete.repo / ".agents" / "hooks.json"
-    path.write_text(
-        json.dumps(
-            {"theirs": {"Stop": [{"command": "echo hi"}]}, "note": "okf-stop-check.sh"}
-        )
-    )
-
-    _, data = _doctor()
-
-    assert _by_id(data)["antigravity.apm-hooks"]["ok"]
-
-
-def test_apm_hooks_docs_show_the_check_and_the_note() -> None:
-    how_to = (
-        ROOT / "docs" / "how-to" / "install-the-plugin-and-the-ci-action.md"
-    ).read_text()
+def test_okf_stop_docs_show_the_check() -> None:
+    how_to = INSTALL_HOW_TO.read_text()
     assert (
-        "ok   antigravity.apm-hooks: .agents/hooks.json runs no okf Stop check"
-        in how_to
+        "ok   antigravity.okf-stop: .agents/hooks.json runs no okf Stop check" in how_to
     )
-    assert "removed .agents/hooks.json (APM's okf Stop handler)" in how_to
     assert "not a JSON object" in COMMANDS.read_text()
 
 
-# plugin-patch r4: every fix names apm install, the apm.yml ref or kmctl update
+# plugin-patch r4: every fix names apm install, the apm.yml ref, kmctl init or the switch
 
 
 def test_fix_names_no_old_verb(setup: Setup) -> None:
@@ -1244,10 +1315,9 @@ def test_fix_names_no_old_verb(setup: Setup) -> None:
         _, data = _doctor()
         for check in data["checks"]:
             fix = check.get("fix") or ""
-            assert not re.search(r"plugin (install|update|remove|patch)", fix), (
-                name,
-                fix,
-            )
+            assert not re.search(
+                r"plugin (install|update|remove|patch)|kmctl update", fix
+            ), (name, fix)
 
 
 # drop-summary-nudge r2: no check for a PostToolUse hook --------------------------

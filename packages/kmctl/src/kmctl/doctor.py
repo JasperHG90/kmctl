@@ -29,7 +29,10 @@ from kmctl.plugin import (
     HARNESSES,
     KMCTL_MCP_NAME,
     MCP_NAME,
+    OKF_AGENTS,
+    OKF_SKILLS,
     PACKAGE_PATHS,
+    SWITCH_FIX,
     Lock,
     LockDependency,
     PluginError,
@@ -40,14 +43,17 @@ from kmctl.plugin import (
     cli_version,
     harnesses_marked,
     harnesses_of_path,
-    hook_entry,
     is_okf_server,
+    is_script_hook,
     kmctl_files,
     kmctl_hooks,
     kmctl_package,
     kmctl_server_current,
     new_entry,
+    okf_files,
     okf_mcp_url,
+    okf_skills_locked,
+    okf_whole_package,
     other_okf_server,
     package_ref,
     read_json,
@@ -60,8 +66,6 @@ from kmctl.plugin import (
 
 #: The command doctor runs to see that APM runs at the pinned release without the network.
 APM_VERSION_ARGS = ("tool", "run", "--offline", "--from", APM_CLI, "apm", "--version")
-#: Where APM's lock names okf's skills package.
-OKF_REPO = "scaccogatto/okf-skills"
 #: The folder each harness's files go in, relative to the repository.
 FOLDERS = {"claude": ".claude", "antigravity": ".agents"}
 #: The agy CLI settings file under HOME that lists the trusted folders.
@@ -141,18 +145,10 @@ def _warn(cid: str, harness: str | None, detail: str, fix: str) -> Check:
     return Check(cid, harness, "warn", detail, fix)
 
 
-def _then_update(scope: Scope) -> str:
-    """What follows apm install: ``kmctl update`` in a repository; nothing at user scope, which it does not tidy."""
-    return "" if scope == "user" else ", then kmctl update"
-
-
 def _install_fix(harness: str, scope: Scope) -> str:
     """The commands that put back a missing piece APM installs for ``harness`` (ADR 0021)."""
     g = " -g" if scope == "user" else ""
-    return (
-        f"run apm install{g} --target {harness} (kmctl's package must be in "
-        f"apm.yml){_then_update(scope)}"
-    )
+    return f"run apm install{g} --target {harness} (kmctl's package must be in apm.yml)"
 
 
 def _update_fix(harness: str, scope: Scope) -> str:
@@ -164,7 +160,7 @@ def _update_fix(harness: str, scope: Scope) -> str:
     g = " -g" if scope == "user" else ""
     return (
         f"set kmctl's entry in apm.yml to {json.dumps(new_entry())}, run apm install{g} "
-        f"--target {harness}{_then_update(scope)}"
+        f"--target {harness}"
     )
 
 
@@ -379,36 +375,83 @@ def _deployed(
     return _pass(cid, harness, f"{len(paths)} {what} paths match apm.lock.yaml")
 
 
-def _okf_package(lock: Lock | None) -> LockDependency | None:
-    """okf-skills' entry in the lock, or None."""
-    for dep in lock.dependencies if lock else []:
-        if dep.repo_url == OKF_REPO:
-            return dep
-    return None
+def _okf_skills(cwd: Path, scope: Scope, harness: str, lock: Lock | None) -> Check:
+    """Whether the lock lists okf's four skill folders and every file of theirs for ``harness`` is there.
+
+    A lock that holds okf-skills as one package is an install APM 0.33.0
+    made, which APM 0.39 cannot take over in place.
+    """
+    cid = f"{harness}.okf-skills"
+    if okf_whole_package(lock):
+        detail = (
+            "apm.lock.yaml holds okf-skills as one package, as APM 0.33.0 installed it"
+        )
+        return _fail(cid, harness, detail, SWITCH_FIX)
+    missing = [n for n in OKF_SKILLS if n not in okf_skills_locked(lock)]
+    if missing:
+        detail = f"apm.lock.yaml lists no okf skill {', '.join(missing)}"
+        return _fail(cid, harness, detail, _install_fix(harness, scope))
+    return _deployed(cwd, scope, harness, cid, "okf skill", okf_files(lock))
 
 
 # Claude Code -------------------------------------------------------------------
 
 
+def _hook_check(
+    cid: str, harness: str, shown: str, commands: list[str], install: str
+) -> Check:
+    """One kmctl SessionStart hook that runs the shipped script passes; the old inline hook, none or several fail."""
+    if any(not is_script_hook(c) for c in commands):
+        detail = (
+            f"{shown} holds the inline kmctl hook APM 0.33.0 installed, which APM "
+            "0.39 cannot replace"
+        )
+        return _fail(cid, harness, detail, SWITCH_FIX)
+    if not commands:
+        return _fail(
+            cid,
+            harness,
+            f"the kmctl SessionStart hook is missing from {shown}",
+            install,
+        )
+    if len(commands) > 1:
+        detail = f"{shown} holds {len(commands)} kmctl SessionStart hooks"
+        return _fail(cid, harness, detail, f"keep one of them in {shown}")
+    return _pass(cid, harness, f"{shown} runs kmctl's SessionStart hook script")
+
+
 def _claude_hook(cwd: Path, scope: Scope) -> Check:
-    """Whether settings.json holds exactly the SessionStart hook kmctl's package ships."""
+    """Whether settings.json holds exactly one kmctl SessionStart hook, the shipped script."""
     path = settings_path(cwd, scope)
     shown = shown_path(path, cwd)
-    install = _install_fix("claude", scope)
     _, broken = _load(path)
     if broken:
         return _fail("claude.hook", "claude", f"{shown} {broken}", f"fix {shown}")
-    hooks = kmctl_hooks(path)
-    if hooks == [hook_entry()]:
-        detail = f"{shown} holds the SessionStart hook kmctl's package ships"
-        return _pass("claude.hook", "claude", detail)
-    if not hooks:
-        detail = f"the kmctl SessionStart hook is missing from {shown}"
-        return _fail("claude.hook", "claude", detail, install)
-    detail = (
-        f"the kmctl SessionStart hook in {shown} is not the one kmctl's package ships"
+    commands = [str(h.get("command", "")) for h in kmctl_hooks(path)]
+    return _hook_check(
+        "claude.hook", "claude", shown, commands, _install_fix("claude", scope)
     )
-    return _fail("claude.hook", "claude", detail, _update_fix("claude", scope))
+
+
+def _claude_agents(cwd: Path, scope: Scope, lock: Lock | None) -> Check:
+    """Whether the copies of okf's agents kmctl's package ships for Claude Code are listed and there."""
+    package = kmctl_files(lock)
+    listed = set(package.deployed_files) if package else set()
+    root = apm_root(cwd, scope)
+    missing = [
+        name
+        for name in OKF_AGENTS
+        if f".claude/agents/{name}.md" not in listed
+        or not (root / ".claude" / "agents" / f"{name}.md").is_file()
+    ]
+    if missing:
+        detail = f"okf's agent {', '.join(missing)} is missing for Claude Code"
+        return _fail(
+            "claude.okf-agents", "claude", detail, _install_fix("claude", scope)
+        )
+    return _pass(
+        "claude.okf-agents", "claude", f"okf's agents {', '.join(OKF_AGENTS)} are there"
+    )
 
 
 def _claude_mcp(cwd: Path, scope: Scope) -> Check:
@@ -481,31 +524,37 @@ def _claude_kmctl_mcp(cwd: Path, scope: Scope) -> Check:
 
 
 def _antigravity_hook(cwd: Path) -> Check:
-    """Whether APM's .agents/hooks.json holds the SessionStart hook kmctl's package ships."""
+    """Whether APM's .agents/hooks.json holds exactly one kmctl SessionStart hook, the shipped script."""
     shown = antigravity.APM_HOOKS.as_posix()
-    if antigravity.hook_present(cwd):
-        detail = f"{shown} holds kmctl's SessionStart hook"
-        return _pass("antigravity.hook", "antigravity", detail)
-    detail = f"{shown} lacks kmctl's SessionStart hook"
-    return _fail("antigravity.hook", "antigravity", detail, antigravity.APM_FIX)
+    _, broken = _load(cwd / antigravity.APM_HOOKS)
+    if broken:
+        return _fail(
+            "antigravity.hook",
+            "antigravity",
+            f"{shown} {broken}",
+            f"repair {shown} by hand",
+        )
+    commands = antigravity.kmctl_start_commands(cwd)
+    return _hook_check(
+        "antigravity.hook", "antigravity", shown, commands, antigravity.APM_FIX
+    )
 
 
-def _antigravity_apm_hooks(cwd: Path) -> Check:
-    """Whether APM's hooks.json no longer runs okf's Stop check, which fails in agy."""
+def _antigravity_okf_stop(cwd: Path) -> Check:
+    """Whether APM's hooks.json no longer runs okf's Stop check as APM 0.33.0 wrote it, which fails in agy."""
     shown = antigravity.APM_HOOKS.as_posix()
-    cid = "antigravity.apm-hooks"
+    cid = "antigravity.okf-stop"
     try:
         present = antigravity.apm_okf_stop_present(cwd)
     except PluginError:
         detail = f"{shown} is not a JSON object, so agy cannot load its hooks"
-        fix = f"repair {shown} by hand, then {antigravity.FIX}"
-        return _fail(cid, "antigravity", detail, fix)
+        return _fail(cid, "antigravity", detail, f"repair {shown} by hand")
     if present:
         detail = (
-            f"{shown} holds APM's okf Stop handler, which fails at the end of every "
-            "turn in Antigravity"
+            f"{shown} holds the okf Stop handler APM 0.33.0 wrote, which fails at "
+            "the end of every turn in Antigravity"
         )
-        return _fail(cid, "antigravity", detail, antigravity.FIX)
+        return _fail(cid, "antigravity", detail, SWITCH_FIX)
     return _pass(cid, "antigravity", f"{shown} runs no okf Stop check")
 
 
@@ -588,25 +637,19 @@ def _harness(cwd: Path, scope: Scope, harness: str, online: bool) -> list[Check]
             "kmctl",
             kmctl_files(lock),
         ),
-        _deployed(
-            cwd,
-            scope,
-            harness,
-            f"{harness}.okf-skills",
-            "okf-skills",
-            _okf_package(lock),
-        ),
+        _okf_skills(cwd, scope, harness, lock),
     ]
     if harness == "claude":
         checks += [
             _claude_hook(cwd, scope),
+            _claude_agents(cwd, scope, lock),
             _claude_mcp(cwd, scope),
             _claude_kmctl_mcp(cwd, scope),
         ]
         return checks
     checks += [
         _antigravity_hook(cwd),
-        _antigravity_apm_hooks(cwd),
+        _antigravity_okf_stop(cwd),
         _antigravity_mcp(cwd),
         _antigravity_kmctl_mcp(cwd),
     ]
@@ -662,10 +705,11 @@ def run_doctor(
     missing); at project scope, the ``kmctl init`` files (``init.okf``,
     ``init.docs``); which harnesses are installed (``kmctl.harness``, or
     ``claude.scope`` when only a user-scope install exists); then each
-    harness's checks: ``HARNESS.lock``, ``.files``, ``.okf-skills``,
-    ``.okf-mcp`` and ``.kmctl-mcp``, and for claude ``claude.hook``, for
-    antigravity ``antigravity.hook``, ``antigravity.apm-hooks`` (APM's okf
-    Stop handler, which ``kmctl update`` takes out), ``antigravity.trust``
+    harness's checks: ``HARNESS.lock``, ``.files``, ``.okf-skills`` (okf's
+    four skill folders), ``.okf-mcp`` and ``.kmctl-mcp``, and for claude
+    ``claude.hook`` and ``claude.okf-agents``, for antigravity
+    ``antigravity.hook``, ``antigravity.okf-stop`` (the okf Stop handler APM
+    0.33.0 wrote, which the one-time switch takes out), ``antigravity.trust``
     (when agy is on PATH; it warns rather than fails) and, with ``online``,
     ``antigravity.okf-mcp-url``.
 

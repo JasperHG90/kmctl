@@ -14,7 +14,7 @@ sources:
 the entry kmctl's APM package declares, `uvx --from` kmctl's git URL at the
 package's release tag, then `kmctl mcp`; `kmctl doctor` checks that entry.
 This server is how an agent works with kmctl: the CLI keeps only the verbs
-people and scripts run (`init`, `update`, `check`, `briefing`, `accept`,
+people and scripts run (`init`, `check`, `briefing`, `accept`,
 `doctor` and `mcp`, in the [commands reference](commands.md)). Each tool
 calls a function of kmctl's library and returns JSON. `check` returns what
 `kmctl check --json` prints, and `accept` writes the bytes `kmctl accept`

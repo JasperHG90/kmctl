@@ -336,7 +336,7 @@ jobs:
             git add packages/kmaudit/apm/apm.yml packages/kmaudit/apm/claude/apm.yml packages/kmaudit/README.md docs/reference/kmaudit-commands.md
             WHAT="Sets packages/kmaudit/apm/apm.yml and apm/claude/apm.yml to $VERSION and pins the kmaudit MCP server and the install lines in the README and docs/reference/kmaudit-commands.md (kmaudit[tracing]) to $TAG."
           else
-            git add apm.yml packages/kmctl/apm/apm.yml packages/kmctl/apm/claude/apm.yml packages/kmctl/apm/antigravity/apm.yml packages/kmctl/README.md docs/tutorials/get-started-with-kmctl.md docs/how-to/install-the-plugin-and-the-ci-action.md docs/how-to/install-kmctl-with-apm.md copier.yml packages/kmctl/apm/claude/.apm/hooks/hooks.json .mcp.json apm.lock.yaml
+            git add apm.yml packages/kmctl/apm/apm.yml packages/kmctl/apm/claude/apm.yml packages/kmctl/apm/antigravity/apm.yml packages/kmctl/README.md docs/tutorials/get-started-with-kmctl.md docs/how-to/install-the-plugin-and-the-ci-action.md docs/how-to/install-kmctl-with-apm.md copier.yml packages/kmctl/apm/claude/kmctl-briefing.sh .claude/hooks/claude/kmctl-briefing.sh .mcp.json apm.lock.yaml
             WHAT="Sets the four apm.yml files to $VERSION, pins the docs' install lines to $TAG, defaults the starter template's kmctl_ref to $TAG and reinstalls kmctl's package here, so .mcp.json and apm.lock.yaml name $TAG."
           fi
           git add "$NOTES"

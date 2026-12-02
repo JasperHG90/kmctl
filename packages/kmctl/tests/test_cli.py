@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from helpers import plain
@@ -14,23 +13,22 @@ def test_version_prints_the_package_version() -> None:
     assert result.stdout.startswith("kmctl ")
 
 
-def test_update_does_what_init_does(tmp_path: Path) -> None:
-    """kmctl update writes what kmctl init writes; its JSON adds removed, the tidy step's list."""
-    init_root, update_root = tmp_path / "a", tmp_path / "b"
-    init_root.mkdir()
-    update_root.mkdir()
+def test_update_removed_exits_2_as_an_unknown_command() -> None:
+    """kmctl update is gone: apm install then kmctl init does the job (ADR 0079)."""
     runner = CliRunner()
+    result = runner.invoke(app, ["update"])
 
-    by_init = runner.invoke(app, ["init", "--path", str(init_root), "--json"])
-    by_update = runner.invoke(app, ["update", "--path", str(update_root), "--json"])
+    assert result.exit_code == 2
+    assert "No such command 'update'" in plain(result.output)
+    assert " update " not in plain(runner.invoke(app, ["--help"]).stdout)
 
-    assert by_init.exit_code == by_update.exit_code == 0, by_update.output
-    data = json.loads(by_update.stdout)
-    assert data.pop("removed") == []
-    assert data == json.loads(by_init.stdout)
 
-    def tree(root: Path) -> set[str]:
-        return {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+def test_update_removed_with_its_cleanup_helpers_and_old_check() -> None:
+    """update's helpers, tidy and drop_apm_okf_stop, are gone, and doctor runs no antigravity.apm-hooks check."""
+    from kmctl import antigravity, doctor, plugin
 
-    assert tree(update_root) == tree(init_root)
-    assert " update " in plain(runner.invoke(app, ["--help"]).stdout)
+    assert not hasattr(plugin, "tidy")
+    assert not hasattr(antigravity, "drop_apm_okf_stop")
+    source = Path(doctor.__file__).read_text()
+    assert "antigravity.apm-hooks" not in source
+    assert '"antigravity.okf-stop"' in source or "okf-stop" in source

@@ -40,7 +40,7 @@ than giving one bullet per decision; the indexes list the concepts.
 section has its own `index.md` listing its concepts with the description
 from each concept's front matter. Follow links from the summary and the
 indexes rather than grepping the bundle.
-A bundle with no summary yet starts at `.okf/index.md`; `kmctl update`
+A bundle with no summary yet starts at `.okf/index.md`; `kmctl init`
 writes one.
 
 `index.md` and `log.md` are reserved names. Never use either for a concept.
@@ -179,7 +179,7 @@ pull request that is ready for review while a draft it adds is left.
 WHY: a malformed concept still renders and still reads as knowledge.
 
 A change to `.okf/` is not done until `kmctl check` passes, and, where the
-okf plugin is installed, `Skill(okf:validate)` passes against it with
+okf skills are installed, okf's `validate` skill passes against it with
 `--strict`.
 </constraint>
 
