@@ -1,9 +1,0 @@
-remote: 
-remote: Create a pull request for 'spike/gate-base' on GitHub by visiting:        
-remote:      https://github.com/JasperHG90/kmctl/pull/new/spike/gate-base        
-remote: 
-remote: 
-remote: Create a pull request for 'spike/gate-head' on GitHub by visiting:        
-remote:      https://github.com/JasperHG90/kmctl/pull/new/spike/gate-head        
-remote: 
-✓ Pull request JasperHG90/kmctl#86 is marked as "ready for review"

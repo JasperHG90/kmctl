@@ -1,4 +1,0 @@
-remote: 
-remote: Create a pull request for 'spike/dispatch-check' on GitHub by visiting:        
-remote:      https://github.com/JasperHG90/kmctl/pull/new/spike/dispatch-check        
-remote: 

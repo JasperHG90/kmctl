@@ -1,6 +1,0 @@
-run 45993462202: findings 6, visible 4455 bytes (report.md today: 13805)
-run 45997792761: findings 5, visible 4181 bytes (report.md today: 13101)
-run 46007861559: findings 1, visible 1002 bytes (report.md today: 3678)
-run 46016947512: findings 3, visible 2953 bytes (report.md today: 9210)
-run 46024647635: findings 6, visible 5233 bytes (report.md today: 14264)
-largest visible part: 5233 bytes

@@ -1,2 +1,0 @@
-https://github.com/JasperHG90/kmctl/actions/runs/46172223161
-run 46172223161 on pull request #87: github-actions minimized=true reason=outdated
