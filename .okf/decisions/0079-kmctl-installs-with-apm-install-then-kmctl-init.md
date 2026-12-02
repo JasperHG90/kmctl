@@ -6,10 +6,13 @@ tags: [decision]
 generated:
   by: process:kmctl/1.0.0
   at: 2026-12-02T12:12:13Z
-status: draft
+status: stable
 sources:
   - resource: "packages/kmctl/apm/apm.yml"
   - resource: "packages/kmctl/src/kmctl/doctor.py"
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-02T13:43:51Z
 ---
 
 # ADR 0079: kmctl installs with apm install then kmctl init
