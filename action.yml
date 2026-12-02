@@ -6,7 +6,8 @@ description: >-
   the pull request changed and keep its report as an artifact; with mode:
   publish, in a later job, post that report as one pull request comment.
   With mode: suggest on a pull request, post a Commit suggestion that
-  accepts each draft decision it adds.
+  accepts each draft decision it adds, and a comment on each decision record
+  whose number the base took, saying how to renumber it.
 inputs:
   path:
     description: The repository folder to check, relative to the workspace.
@@ -38,7 +39,11 @@ inputs:
       decision the pull request adds, whose Commit suggestion accepts it as
       the pull request's author with the bytes kmctl accept writes
       (ADR 0072); it posts nothing again for a record whose comment is still
-      current. A draft that is not filled in (an empty section, or a TODO,
+      current. A decision record the pull request adds whose number the base
+      branch gave to another record gets one file comment saying how to
+      renumber it: kmctl check --fix --base origin/BASE from a checkout, or
+      asking a coding agent "Renumber this to NNNN"; a later run edits it when
+      the number to move to changes and deletes it once the clash is gone. A draft that is not filled in (an empty section, or a TODO,
       TBD or FIXME outside code) gets one comment naming what is missing
       instead, until it is. A fork's or a bot's pull request gets a notice
       and nothing. previous,

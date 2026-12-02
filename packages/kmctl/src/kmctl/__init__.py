@@ -322,6 +322,8 @@ def check(
                 typer.echo(f"fixed {rel}", err=as_json)
         findings = run_checks(path, no_drafts=no_drafts, base=base)
     except (ValueError, ConceptError) as error:
+        for rel in getattr(error, "changed", []):
+            typer.echo(f"fixed {rel}", err=as_json)
         typer.echo(f"kmctl check: refused: {error}", err=True)
         raise typer.Exit(2) from error
     errors = [f for f in findings if f.level == "error"]

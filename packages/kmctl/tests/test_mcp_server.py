@@ -765,3 +765,12 @@ def test_accept_elicit_form_asks_for_human_id_and_refuses_another(
     assert "nothing was written" in text
     assert "--by" not in text
     assert _tree(repo) == before
+
+
+def test_instructions_say_how_to_renumber() -> None:
+    """The server instructions map "Renumber this to NNNN" to check with fix and base, or mv."""
+    flat = " ".join(INSTRUCTIONS.split())
+
+    assert '"Renumber this to NNNN"' in flat
+    assert "check with fix and base" in flat
+    assert "mv to the number the person names" in flat

@@ -84,6 +84,12 @@ each. candidates lists the changes since the newest decision that may hold \
 one no record covers. review_due lists pages due for review, and schema a \
 document kind's shape.
 
+A decision number clash, reported by check or by a pull request comment from \
+kmctl's CI action, or a person asking "Renumber this to NNNN": run check with \
+fix and base (origin/ and the branch this one merges into, such as \
+origin/main), which moves the record to the next free number, or mv to the \
+number the person names when it differs.
+
 Only a person accepts a decision. The accept tool asks them in a dialog and \
 writes only when they press Accept. A client that cannot show one gets a \
 refusal; then tell the person to {no_dialog_routes("N")} (N is the \
