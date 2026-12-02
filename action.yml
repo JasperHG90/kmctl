@@ -43,7 +43,8 @@ inputs:
       branch gave to another record gets one file comment saying how to
       renumber it: kmctl check --fix --base origin/BASE from a checkout, or
       asking a coding agent "Renumber this to NNNN"; a later run edits it when
-      the number to move to changes and deletes it once the clash is gone. A draft that is not filled in (an empty section, or a TODO,
+      the number to move to changes, and once the clash is gone marks it
+      resolved and minimizes it (deleting it if GitHub refuses the minimize). A draft that is not filled in (an empty section, or a TODO,
       TBD or FIXME outside code) gets one comment naming what is missing
       instead, until it is. A fork's or a bot's pull request gets a notice
       and nothing. previous,

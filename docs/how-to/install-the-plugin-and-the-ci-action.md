@@ -272,7 +272,9 @@ comment says how to fix it from a checkout of the branch: run
 `git fetch origin` and `kmctl check --fix --base origin/main`, or ask your
 coding agent "Renumber this to NNNN". Both move the record to the next free
 number and rewrite the links to it. A later run edits the comment when the
-number to move to changes, and deletes it once the clash is gone.
+number to move to changes. Once the clash is gone it marks the comment
+resolved and minimizes it, so the pull request keeps the record; if GitHub
+refuses the minimize, it deletes the comment.
 [Keep decision numbers unique](keep-decision-numbers-unique.md) says how to
 stop a duplicate reaching main.
 
