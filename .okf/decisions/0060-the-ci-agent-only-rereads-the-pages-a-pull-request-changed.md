@@ -203,3 +203,4 @@ for its headers; LangSmith is one such collector.
 ## Corrections
 
 - 2026-12-02: kmctl 2.0 ships no `/audit` skill; to audit locally, run kmaudit.
+- 2026-12-02: kmctl 2.1 has no handoffs, so the agent no longer leaves `.okf/handoffs/` out; a leftover page is read like any other.

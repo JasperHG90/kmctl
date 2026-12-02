@@ -194,8 +194,8 @@ git branch -D try-the-audit
 
 - The agent rereads only the pages whose `sources` name a file your branch
   changed: every markdown page under `.okf/` and `docs/`, whatever its kind
-  or status, drafts included. Handoffs, the log, `index.md` pages and
-  deprecated or superseded decisions stay out.
+  or status, drafts included. The log, `index.md` pages and deprecated or
+  superseded decisions stay out.
 - With nothing in scope it writes an empty report and calls no model.
 - Every finding names the claim, the lines that contradict it and a fix, and
   you can check each citation with the file and the line number.

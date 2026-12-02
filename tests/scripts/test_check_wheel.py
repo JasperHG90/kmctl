@@ -20,7 +20,7 @@ COMPLETE = [
     "kmctl/_agents/kmctl-auditor.md",
     "kmctl/_rules/okf-bundle.instructions.md",
     "kmctl/_skills/audit/SKILL.md",
-    "kmctl/_skills/handoff/SKILL.md",
+    "kmctl/_skills/write-docs/SKILL.md",
 ]
 
 

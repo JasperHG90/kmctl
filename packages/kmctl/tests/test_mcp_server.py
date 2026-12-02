@@ -32,7 +32,6 @@ from kmctl.accept import accepted_text
 from kmctl.concepts import new_concept
 from kmctl.decisions import decision_sentence
 from kmctl.docs import new_doc
-from kmctl.handoffs import live_handoffs
 from kmctl.kinds import KINDS
 from kmctl.kinds import schema as kind_schema
 from kmctl.mcp_server import INSTRUCTIONS
@@ -51,7 +50,6 @@ TOOLS = {
     "mv",
     "check",
     "review_due",
-    "handoffs",
     "schema",
     "decisions",
     "candidates",
@@ -63,7 +61,6 @@ STABLE = ".okf/decisions/0003-use-a-stream.md"
 SENTENCE = "We chose a queue over direct calls because jobs must survive a restart."
 #: A time to the second, as kmctl writes generated.at, stale_after and verified at.
 STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
-SESSION = "0b5c3a8e-1111-2222-3333-444455556666"
 
 
 def _lib(value: Any) -> Any:
@@ -74,7 +71,7 @@ def _lib(value: Any) -> Any:
 
 
 def _make_repo(root: Path) -> Path:
-    """A committed git repository: init's bundle, a draft 0002 with a Decision sentence, a stable 0003 and a handoff."""
+    """A committed git repository: init's bundle, a draft 0002 with a Decision sentence, and a stable 0003."""
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     scaffold(root)
     new_concept(root, "decision", "Use a queue", "Use a queue.", draft=True)
@@ -87,7 +84,6 @@ def _make_repo(root: Path) -> Path:
     )
     fill(draft)
     new_concept(root, "decision", "Use a stream", "Use a stream.")
-    new_concept(root, "handoff", "Parser work", "Halfway.")
     subprocess.run([*GIT, "-C", str(root), "add", "-A"], check=True)
     subprocess.run([*GIT, "-C", str(root), "commit", "-qm", "start"], check=True)
     return root
@@ -202,7 +198,7 @@ def _tree(root: Path) -> dict[str, str]:
 # r1: the tools, each matching its library function --------------------------------
 
 
-def test_tools_listed_are_exactly_the_ten(repo: Path) -> None:
+def test_tools_listed_are_exactly_the_nine(repo: Path) -> None:
     async def steps(client: Client) -> Any:
         return {t.name: t.input_schema for t in (await client.list_tools()).tools}
 
@@ -223,7 +219,7 @@ def test_tools_listed_are_exactly_the_ten(repo: Path) -> None:
             ),
             {"kind": kind, "title": "Parser speed", "description": "One sentence."},
         )
-        for kind in ("decision", "practice", "proposal", "prototype", "handoff")
+        for kind in ("decision", "practice", "proposal", "prototype")
     ]
     + [
         (
@@ -315,20 +311,18 @@ def test_check_matches_cli(repo: Path, twin: Path) -> None:
 
 
 def test_read_tools_matches_library(repo: Path) -> None:
-    """review_due, handoffs and schema return what the library gives for the same repository."""
+    """review_due and schema return what the library gives for the same repository."""
 
     async def steps(client: Client) -> Any:
         return [
             await ok(client, "review_due", path=str(repo)),
-            await ok(client, "handoffs", path=str(repo)),
             await ok(client, "schema"),
             await ok(client, "schema", kind="decision"),
         ]
 
-    due, live, kinds, decision = drive(repo, steps)
+    due, kinds, decision = drive(repo, steps)
 
     assert due == _lib(review_due(repo))
-    assert live == _lib(live_handoffs(repo)) and live
     assert kinds == {name: f"{k.where}, {k.purpose}" for name, k in KINDS.items()}
     assert decision == kind_schema("decision")
 
@@ -340,85 +334,6 @@ def test_tools_relative_path_walks_up_to_the_repository(repo: Path) -> None:
     got = _one(start, "decisions", path=".")
 
     assert [d["number"] for d in got] == ["0001", "0002", "0003"]
-
-
-# Handoff keys ----------------------------------------------------------------------
-
-
-def _handoffs(root: Path) -> list[str]:
-    return sorted(
-        p.name for p in (root / ".okf/handoffs").glob("*.md") if p.name != "index.md"
-    )
-
-
-def test_handoff_key_same_key_updates_in_place(repo: Path) -> None:
-    async def steps(client: Client) -> Any:
-        first = await ok(
-            client, "new", kind="handoff", title="A", description="One.", key=SESSION
-        )
-        second = await ok(
-            client, "new", kind="handoff", title="B", description="Two.", key=SESSION
-        )
-        return first, second
-
-    first, second = drive(repo, steps)
-
-    assert second["path"] == first["path"] and second["updated"]
-    assert len(_handoffs(repo)) == 2
-
-
-def test_handoff_key_from_the_session_variable_updates_in_place(repo: Path) -> None:
-    """In Claude Code the server reads CLAUDE_CODE_SESSION_ID, so a second handoff with no key updates the first."""
-
-    async def steps(client: Client) -> Any:
-        first = await ok(client, "new", kind="handoff", title="A", description="One.")
-        second = await ok(client, "new", kind="handoff", title="B", description="Two.")
-        return first, second
-
-    first, second = drive(repo, steps, env={"CLAUDE_CODE_SESSION_ID": SESSION})
-
-    assert second["path"] == first["path"] and second["updated"]
-    page = (repo / first["path"]).read_text()
-    assert f'handoff_key: "{SESSION}"' in page
-
-
-def test_handoff_key_unset_makes_a_new_file_each_time(repo: Path) -> None:
-    """With no key and no session variable, as in Antigravity, each handoff is a new file."""
-
-    async def steps(client: Client) -> Any:
-        first = await ok(client, "new", kind="handoff", title="A", description="One.")
-        second = await ok(client, "new", kind="handoff", title="B", description="Two.")
-        return first, second
-
-    first, second = drive(repo, steps)
-
-    assert first["path"] != second["path"]
-    assert len(_handoffs(repo)) == 3
-
-
-def test_handoff_key_empty_is_refused(repo: Path) -> None:
-    before = _tree(repo)
-
-    error, text = drive(
-        repo,
-        lambda c: call(
-            c, "new", kind="handoff", title="A", description="One.", key=" "
-        ),
-    )
-
-    assert error and "refused:" in text and "key" in text
-    assert _tree(repo) == before
-
-
-def test_handoff_key_description_names_both_harnesses(repo: Path) -> None:
-    async def steps(client: Client) -> Any:
-        [tool] = [t for t in (await client.list_tools()).tools if t.name == "new"]
-        return tool.input_schema["properties"]["key"]["description"]
-
-    text = drive(repo, steps)
-
-    assert "Claude Code" in text and "CLAUDE_CODE_SESSION_ID" in text
-    assert "Antigravity" in text and "leave it out" in text
 
 
 # Refusals --------------------------------------------------------------------------
@@ -694,7 +609,6 @@ def test_no_elicitation_client_gets_every_other_tool(repo: Path) -> None:
     async def steps(client: Client) -> Any:
         return [
             await call(client, "decisions"),
-            await call(client, "handoffs"),
             await call(client, "review_due"),
             await call(client, "schema"),
             await call(client, "check"),

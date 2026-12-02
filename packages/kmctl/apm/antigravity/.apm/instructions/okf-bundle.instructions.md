@@ -22,8 +22,6 @@ kmctl's MCP server.
 - `.okf/practices/`: lessons learned the hard way, each backed by a count or a
   code site.
 - `.okf/proposals/`: designs not yet built.
-- `.okf/handoffs/`: notes for an agent picking up the work, each with a
-  `stale_after` date, written by kmctl's `new` tool.
 - `.okf/architecture/`: the design as diagrams and implementation design, kept
   current by the `diagrams-stay-current` rule.
 - `.okf/prototypes/`: throwaway spikes that measure an idea before it is

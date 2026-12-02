@@ -14,7 +14,6 @@ from typer.testing import CliRunner, Result
 from kmctl import app, plugin
 from kmctl.briefing import RULES, TOKEN_BUDGET, estimate_tokens
 from kmctl.concepts import new_concept
-from kmctl.handoffs import live_handoffs
 from kmctl.review_due import review_due
 from kmctl.scaffold import scaffold
 
@@ -34,10 +33,8 @@ def _invoke(*args: str) -> Result:
 
 
 def _repo(root: Path) -> Path:
-    """A repository with a bundle and two live handoffs."""
+    """A repository with a bundle."""
     scaffold(root)
-    for title in ("Earlier work", "Latest work"):
-        new_concept(root, "handoff", title, f"Where {title} stands.")
     return root
 
 
@@ -50,7 +47,6 @@ def test_briefing_has_three_parts(tmp_path: Path) -> None:
 
     assert "Knowledge in this repository" in out
     assert "Verbs:" in out
-    assert "State: 2 live handoffs" in out
     assert "due-is-a-lead" in out
 
 
@@ -92,17 +88,6 @@ def test_briefing_new_tool_writes_a_draft_unasked(tmp_path: Path) -> None:
         "write with kmctl's tools new (a draft decision unasked when a choice"
         " meets the bar)" in flat
     )
-
-
-def test_briefing_state_counts(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
-    live = live_handoffs(root)
-
-    state = json.loads(_briefing(root, "--json").stdout)["state"]
-
-    assert state["live_handoffs"] == len(live) == 2
-    assert state["newest_handoff"] == live[0].title
-    assert "manifesto" not in json.dumps(state)
 
 
 def test_briefing_lead_rule_follows_review_due() -> None:
@@ -160,16 +145,7 @@ def test_briefing_writes_nothing(tmp_path: Path) -> None:
 def test_briefing_json(tmp_path: Path) -> None:
     data = json.loads(_briefing(_repo(tmp_path), "--json").stdout)
 
-    assert {"routing", "state", "rules"} <= data.keys()
-
-
-def test_briefing_state_line_reads_right_for_one(tmp_path: Path) -> None:
-    scaffold(tmp_path)
-    new_concept(tmp_path, "handoff", "Only one", "Where it stands.")
-
-    out = _briefing(tmp_path).stdout
-
-    assert "1 live handoff," in out
+    assert {"routing", "setup", "rules", "skills"} <= data.keys()
 
 
 def _due_repo(root: Path) -> Path:
@@ -189,14 +165,12 @@ def _due_repo(root: Path) -> Path:
 def test_briefing_shows_no_due_count(tmp_path: Path) -> None:
     """Review due is on demand: the briefing carries no due count, in text or JSON."""
     root = _due_repo(tmp_path)
-    newest = live_handoffs(root)[0]
 
-    state = _state_line(_briefing(root).stdout)
-    data = json.loads(_briefing(root, "--json").stdout)["state"]
+    out = _briefing(root).stdout
+    data = json.loads(_briefing(root, "--json").stdout)
 
-    assert state == f"State: 2 live handoffs, newest: {newest.title}."
-    assert "due" not in state
-    assert data == {"live_handoffs": 2, "newest_handoff": newest.title}
+    assert "State:" not in out and not re.search(r"\d+ \w* ?due", out)
+    assert not [key for key in data if "due" in key or key == "state"]
 
 
 def test_briefing_module_does_not_call_review_due() -> None:
@@ -346,17 +320,6 @@ def test_briefing_setup_reads_crlf_front_matter(tmp_path: Path) -> None:
     assert "manifesto not written" in _briefing(tmp_path).stdout
 
 
-def test_briefing_long_handoff_title_keeps_the_budget(tmp_path: Path) -> None:
-    root = _repo(tmp_path)
-    title = " ".join(["ab"] * 40)
-    new_concept(root, "handoff", title, "x.")
-
-    out = _briefing(root).stdout
-
-    assert estimate_tokens(out) < TOKEN_BUDGET, estimate_tokens(out)
-    assert title not in out
-
-
 # The summary: where to start (ADR 0027), and no freshness state (ADR 0069) ----
 
 
@@ -377,10 +340,6 @@ def _git_repo(root: Path) -> Path:
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "init")
     return root
-
-
-def _state_line(out: str) -> str:
-    return next(line for line in out.splitlines() if line.startswith("State: "))
 
 
 def test_briefing_starts_at_the_summary(tmp_path: Path) -> None:
@@ -407,12 +366,11 @@ def test_briefing_carries_no_summary_state(tmp_path: Path) -> None:
     root = _git_repo(tmp_path)
     new_concept(root, "decision", "One", "One.")
 
-    state = _state_line(_briefing(root).stdout)
-    data = json.loads(_briefing(root, "--json").stdout)["state"]
+    out = _briefing(root).stdout
+    data = json.loads(_briefing(root, "--json").stdout)
 
-    assert "summary" not in state
-    assert not [key for key in data if "summary" in key]
-    assert "summary" not in json.dumps(data)
+    assert "State:" not in out
+    assert not [key for key in data if "summary" in key or key == "state"]
 
 
 # The newer-release line and the not-installed notice (ADR 0026) -----------------
@@ -707,7 +665,7 @@ def test_briefing_refresh_leaves_the_cache_on_failure(
 READ_TOOLS = ("search_concepts", "read_concept", "get_neighbors")
 WRITE_TOOLS = ("new", "check", "mv", "supersede", "accept")
 #: The other kmctl tools the Verbs line names, and the two CLI verbs it gives people.
-OTHER_TOOLS = ("schema", "candidates", "review_due", "handoffs")
+OTHER_TOOLS = ("schema", "candidates", "review_due")
 CLI_VERBS = ("kmctl check", "kmctl accept N")
 
 
@@ -746,19 +704,7 @@ def test_briefing_routing_names_every_tool_and_only_kept_verbs(tmp_path: Path) -
         assert re.search(rf"\b{tool}\b", verbs), tool
     for verb in CLI_VERBS:
         assert verb in verbs, verb
-    assert not re.search(r"\bkmctl (new|mv|schema|review|handoffs|decision)\b", verbs)
-
-
-def test_briefing_says_nothing_about_handoffs_when_none_is_live(tmp_path: Path) -> None:
-    """With no live handoff the briefing has no State line at all."""
-    repo = tmp_path / "r"
-    repo.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-    (repo / ".okf").mkdir()
-    out = _briefing(repo).stdout
-
-    assert "State:" not in out
-    assert "live handoff" not in out
+    assert not re.search(r"\bkmctl (new|mv|schema|review|decision)\b", verbs)
 
 
 # apm-039-compat O6: the briefing says when okf's skills are missing --------------

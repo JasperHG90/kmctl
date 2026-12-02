@@ -6,7 +6,7 @@ generated:
   by: claude-opus/5.5
   at: 2026-10-15
 tags: [adr, decision]
-status: stable
+status: deprecated
 verified:
   - by: human:jasper
     at: 2026-11-27T09:48:51Z
@@ -69,3 +69,4 @@ The record had no Consequences section; this adds it.
 
 - 2026-11-30: the handoffs CLI verb is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).
 - 2026-12-02: kmctl 2.0 ships no /handoff or /continue skill; handoffs stay OKF concepts, written with kmctl's `new` MCP tool (kind `handoff`) and listed with its `handoffs` tool.
+- 2026-12-02: superseded by [ADR 0080](0080-kmctl-drops-handoffs.md).

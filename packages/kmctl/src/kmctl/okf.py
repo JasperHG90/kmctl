@@ -70,7 +70,6 @@ ALLOWED_FIELDS: dict[str, str] = {
     "sources[].resource": "OKF v0.2 section 5.1",
     "status": "OKF v0.2 section 5.4",
     "stale_after": "OKF v0.2 section 5.5",
-    "handoff_key": "kmctl extension, ADR 0009",
     "checked": "kmctl extension, ADR 0027",
     "checked.at": "kmctl extension, ADR 0027",
     "checked.against": "kmctl extension, ADR 0027",
@@ -140,11 +139,7 @@ def as_datetime(value: object) -> datetime | None:
 
 
 def has_passed(stale_after: object, now: datetime) -> bool:
-    """True when ``now`` is at or after ``stale_after`` (OKF §5.5). A missing or unreadable value never passes.
-
-    review-due and handoffs-list both use this, so a handoff is always in
-    exactly one of their lists.
-    """
+    """True when ``now`` is at or after ``stale_after`` (OKF §5.5). A missing or unreadable value never passes."""
     when = as_datetime(stale_after)
     return when is not None and now >= when
 

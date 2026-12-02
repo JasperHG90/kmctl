@@ -13,8 +13,7 @@
 kmctl keeps a repository's knowledge current: `docs/` for people who use the
 project and an `.okf/` knowledge bundle for people and agents working on it.
 At the start of every Claude Code session its plugin gives the agent a
-briefing on where knowledge lives, which handoffs are live and which skills
-to use; the rules for writing knowledge come with its package. Its GitHub Action checks indexes and links on every pull request
+briefing on where knowledge lives and which skills to use; the rules for writing knowledge come with its package. Its GitHub Action checks indexes and links on every pull request
 at no model cost, and an opt-in audit agent rereads the pages each pull request may
 have outdated and comments on them, without changing anything.
 
@@ -195,6 +194,8 @@ of it with `just upgrade vX.Y.Z`. From v0.18 to v1.0, also follow
 From v1.0 to v2.0, an install made with APM 0.33.0 needs a one-time switch
 to APM 0.39.3:
 [Upgrade from v1.0 to v2.0](../../docs/how-to/upgrade-from-v1-0-to-v2-0.md).
+From v2.0 to v2.1, also follow
+[Upgrade from v2.0 to v2.1](../../docs/how-to/upgrade-from-v2-0-to-v2-1.md).
 
 From v0.12.2 or older to a later release, kmctl moved into the repository's
 `packages/kmctl` folder, so the steps change and their order matters:
@@ -267,7 +268,7 @@ still true; that takes judgment. So kmctl does two things instead:
 | Kind | Where | Reader |
 |---|---|---|
 | Docs for people who use the project | `docs/`, sorted into `tutorials/`, `how-to/`, `reference/` and `explanation/` | users |
-| Decisions, architecture, practices, proposals, handoffs | `.okf/`, an OKF v0.2 bundle | people and agents working on the project |
+| Decisions, architecture, practices, proposals | `.okf/`, an OKF v0.2 bundle | people and agents working on the project |
 | Repeatable tasks | skills | agents |
 | Standing guidance | rules in `.claude/rules/` or `.agents/rules/`, by harness | agents |
 
@@ -280,8 +281,8 @@ still true; that takes judgment. So kmctl does two things instead:
   and `mcp` serves kmctl's MCP server.
 - **An MCP server**, `kmctl mcp`, through which the agent creates decisions,
   docs pages and other concepts with their index entries, renames and
-  supersedes them, checks its work, lists what is due for review, the live
-  handoffs, the open drafts and the changes no decision may cover, and asks
+  supersedes them, checks its work, lists what is due for review, the open
+  drafts and the changes no decision may cover, and asks
   you to accept a decision ([MCP tools](../../docs/reference/mcp-tools.md)).
 - **An APM package** for Claude Code and Antigravity, which
   [APM](https://microsoft.github.io/apm) installs: a skill for writing
@@ -297,8 +298,8 @@ still true; that takes judgment. So kmctl does two things instead:
 ### With an agent
 
 Install kmctl's package for Claude Code as in [Claude Code](#claude-code),
-then start a Claude Code session in the repository. The session opens with a `kmctl briefing`: where knowledge lives,
-which handoffs are live and which skills to use. In a repository with no
+then start a Claude Code session in the repository. The session opens with a `kmctl briefing`: where knowledge lives
+and which skills to use. In a repository with no
 `.okf/` yet, the briefing says so and points the agent at `kmctl init`. Until
 the manifesto is written and `.okf/architecture/` has a page, the briefing
 tells the agent to fill them in with you before any other work. Ask:
@@ -330,10 +331,6 @@ the block. Then ask in plain words:
   in a dialog, or you run `kmctl accept N` or click Commit
   suggestion on the pull request; CI fails a ready pull request while a draft it adds is left
   ([Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)).
-- "Write a handoff of where we are." at the end of a session saves where the
-  work stands in `.okf/handoffs/` through the `new` tool; "Pick up the live
-  handoff." at the start of the next has the agent list them with the
-  `handoffs` tool and read one.
 
 ### By hand
 

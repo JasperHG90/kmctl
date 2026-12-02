@@ -71,7 +71,7 @@ the agent where the notes live and what to write.
 - **Docs.** When a change alters what users of your project see, the agent
   updates or adds the page in `docs/`, and names the code the page describes
   so kmctl can tell you later when that code changed.
-- **The rest.** Design notes, lessons and handoffs go to `.okf/`, and the
+- **The rest.** Design notes and lessons go to `.okf/`, and the
   agent keeps each folder's index up to date.
 
 ## What you do, and when
