@@ -3,7 +3,6 @@
 import re
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -162,14 +161,11 @@ def _collected(*args: str) -> list[str]:
 
 
 def test_ci_test_jobs_partition_what_the_gate_collects() -> None:
-    """The loop's tests gate and just test run pytest at the root; CI's test jobs must split that, no more, no less."""
-    gates = tomllib.loads((ROOT / ".loop" / "config.toml").read_text())["gates"]
-    [gate] = [g["command"] for g in gates if g["name"] == "tests"]
+    """just test runs pytest at the root; CI's test jobs must split that, no more, no less."""
     recipe = re.search(
         r"^test:\n\s+(.+)$", (ROOT / "justfile").read_text(), re.MULTILINE
     )
-    assert gate == "uv run pytest"
-    assert recipe and recipe[1] == gate
+    assert recipe and recipe[1] == "uv run pytest"
 
     whole = _collected()
     per_job = {}

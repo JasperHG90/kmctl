@@ -5,6 +5,7 @@ The retry tests run a small generated test file in-process with pytester, with
 """
 
 import ast
+import re
 import subprocess
 import sys
 import time
@@ -70,17 +71,20 @@ def test_tier_registered_and_left_out_of_default_run() -> None:
     assert "--strict-markers" in addopts
     assert addopts[addopts.index("-m") + 1] == "not integration"
     [entry] = [m for m in pytest_cfg["markers"] if m.startswith("integration:")]
-    assert ".loop/config.toml" in entry, "the description says where the tier runs"
+    assert "just integration" in entry, "the description says where the tier runs"
 
 
 def test_tier_default_run_collects_no_network_test() -> None:
     assert _collected() & _tests_that_install() == set()
 
 
-def test_tier_integration_gate_runs_it() -> None:
-    gates = tomllib.loads((ROOT / ".loop" / "config.toml").read_text())["gates"]
+def test_tier_integration_recipe_runs_it() -> None:
+    """The justfile's integration recipe runs the integration tier, so the tier runs somewhere tracked."""
+    recipe = re.search(
+        r"^integration:\n\s+(.+)$", (ROOT / "justfile").read_text(), re.MULTILINE
+    )
 
-    assert {"name": "integration", "command": "uv run pytest -m integration"} in gates
+    assert recipe and recipe[1] == "uv run pytest -m integration"
 
 
 def test_tier_unregistered_marker_fails_collection(tmp_path: Path) -> None:

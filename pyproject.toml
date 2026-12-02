@@ -65,5 +65,5 @@ norecursedirs = [
     "apm_modules",
 ]
 markers = [
-    "integration: reaches a real external system, such as GitHub through APM; off by default; the integration gate in .loop/config.toml runs it",
+    "integration: reaches a real external system, such as GitHub through APM; off by default; just integration runs it, and so does the operator's loop integration gate",
 ]
