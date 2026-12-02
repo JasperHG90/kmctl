@@ -1,6 +1,6 @@
 ---
 type: decision
-title: "ADR 0077: Loop tickets land as pull requests and loop state stays local"
+title: "ADR 0078: Loop tickets land as pull requests and loop state stays local"
 description: "loopctl lands each ticket by pushing land/SLUG and opening a pull request, and .loop/ is gitignored instead of committed to main."
 tags: [decision]
 generated:
@@ -14,7 +14,7 @@ verified:
     at: 2026-12-02T09:09:24Z
 ---
 
-# ADR 0077: Loop tickets land as pull requests and loop state stays local
+# ADR 0078: Loop tickets land as pull requests and loop state stays local
 
 <!-- Write for a teammate who has 30 seconds. Use short words and the active voice. Use a plain word where one works, not jargon. Do not hedge. Put one idea in each sentence. The title is the decision as a sentence. Keep the body to 200 words and the description to 25: kmctl check warns past those, and again past 400 and 40. Put detail in a linked prototype or the pull request. -->
 

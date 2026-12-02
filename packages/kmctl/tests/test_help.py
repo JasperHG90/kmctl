@@ -143,7 +143,11 @@ SURFACES = (
 
 
 def _shipped() -> list[Path]:
-    """Every text file on the shipped surfaces but a skill's dated evals/results.md and kmaudit's pages."""
+    """Every text file on the shipped surfaces but a skill's dated evals/results.md, kmaudit's pages and the upgrade guides.
+
+    An upgrade guide (``docs/how-to/upgrade-from-*.md``) has to name the
+    verbs a release removed, to say what replaces them.
+    """
     files = []
     for surface in SURFACES:
         top = ROOT / surface
@@ -154,6 +158,7 @@ def _shipped() -> list[Path]:
                 or "__pycache__" in path.parts
                 or rel.endswith("evals/results.md")
                 or path.name.startswith("kmaudit-")
+                or re.match(r"docs/how-to/upgrade-from-.*\.md$", rel)
             ):
                 continue
             files.append(path)

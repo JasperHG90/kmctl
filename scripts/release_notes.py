@@ -37,7 +37,11 @@ bullet under Other changes, unless a listed pull request has the same title.
 Loop state commits, release commits, release pull request merges, the syncs
 themselves and manual placeholder commits are left out. The bullets fill
 ``.github/release-notes.md`` (kmaudit's: ``.github/release-notes-kmaudit.md``),
-whose ``$changes``, ``$other``, ``$tag`` and ``$compare`` are replaced.
+whose ``$changes``, ``$other``, ``$tag``, ``$guide`` and ``$compare`` are
+replaced. ``$guide`` links the release's migration guide when it moves to a
+new minor or major version and ``docs/how-to/upgrade-from-vA-B-to-vX-Y.md``
+(kmaudit's: ``docs/how-to/kmaudit-upgrade-from-vA-B-to-vX-Y.md``) exists at
+the commit the notes read; otherwise it says the steps above are enough.
 ``release.yml`` commits the draft as ``.github/release-notes/TAG.md`` in the
 version pull request, and ``release-tag.yml`` publishes that file as the
 GitHub Release's body.
@@ -67,6 +71,10 @@ TEMPLATE = Path(__file__).resolve().parents[1] / ".github" / "release-notes.md"
 KMAUDIT_TEMPLATE = TEMPLATE.with_name("release-notes-kmaudit.md")
 #: Each package's tag prefix and notes layout.
 FAMILIES = {"kmctl": ("v", TEMPLATE), "kmaudit": ("kmaudit-v", KMAUDIT_TEMPLATE)}
+#: Each package's migration guide file name prefix under docs/how-to/; kmaudit's
+#: pages start with kmaudit- (scripts/release_paths.py).
+GUIDE_PREFIX = {"kmctl": "", "kmaudit": "kmaudit-"}
+NO_GUIDE = "These steps are all this version needs."
 REPO_URL = "https://github.com/JasperHG90/kmctl"
 _TICKET = re.compile(r"^Merge loop/(?P<slug>[a-z0-9-]+): (?P<summary>.+)$")
 _PULL = re.compile(r"^Merge pull request #(?P<number>\d+) from \S+$")
@@ -161,6 +169,42 @@ def _resolves(repo: Path, ref: str) -> bool:
     ).returncode
 
 
+def guide(repo: Path, package: str, tag: str, ref: str) -> str:
+    """The Upgrade section's last line: a link to the migration guide, or ``NO_GUIDE``.
+
+    A release that moves from the last final release (users skip release
+    candidates) to a new minor or major version has a guide when
+    ``docs/how-to/[kmaudit-]upgrade-from-vA-B-to-vX-Y.md`` exists at ``ref``,
+    the commit the notes read.
+    """
+    prefix = FAMILIES[package][0]
+    new = Version(tag.removeprefix(prefix))
+    final = re.compile(rf"^{re.escape(prefix)}\d+\.\d+\.\d+$")
+    older = [
+        Version(t.removeprefix(prefix))
+        for t in _git(repo, "tag", "--list", f"{prefix}*").split()
+        if final.match(t) and Version(t.removeprefix(prefix)) < new
+    ]
+    if not older:
+        return NO_GUIDE
+    old = max(older)
+    if (old.major, old.minor) == (new.major, new.minor):
+        return NO_GUIDE
+    span = f"v{old.major}-{old.minor}-to-v{new.major}-{new.minor}"
+    path = f"docs/how-to/{GUIDE_PREFIX[package]}upgrade-from-{span}.md"
+    exists = subprocess.run(
+        ["git", "-C", str(repo), "cat-file", "-e", f"{ref}:{path}"],
+        capture_output=True,
+        check=False,
+    )
+    if exists.returncode:
+        return NO_GUIDE
+    title = f"Upgrade from v{old.major}.{old.minor} to v{new.major}.{new.minor}"
+    return (
+        f"This version also needs the steps in [{title}]({REPO_URL}/blob/{tag}/{path})."
+    )
+
+
 def render(
     repo: Path, tag: str, package: str | None = None, ref: str | None = None
 ) -> str:
@@ -223,6 +267,7 @@ def render(
         changes="\n".join(reversed(changes)) or "None.",
         other="\n".join(reversed(other)) or "None.",
         tag=tag,
+        guide=guide(repo, package or "kmctl", tag, ref or tag),
         compare=compare,
     )
 

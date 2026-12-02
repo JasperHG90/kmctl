@@ -49,6 +49,21 @@ workflow's inputs:
   X.Y.Z{a,b,rc}N (for example 0.2.0rc1), with no v. A package's
   first release needs it; kmaudit had none before its first.
 
+## Before the run: the migration guide
+
+The notes' Upgrade section gives the standard steps and, when the release
+moves to a new minor or major version, links the migration guide in
+`docs/how-to/` named upgrade-from-vA-B-to-vX-Y.md (kmaudit's start with
+kmaudit-), A.B being the last final release, if that page exists on main. Without one it says the steps are all
+the version needs.
+
+For a MINOR or MAJOR release, list what a user on the last final release
+must change: removed or renamed CLI verbs, action inputs or modes, config
+keys, files to delete. Compare `kmctl --help`, `action.yml` and `copier.yml`
+at the last tag with main. When anything is on that list, write the guide
+with the write-docs skill (a how-to) and merge it to main before the real
+run, so the draft links it.
+
 ## 1. Dry run
 
 ```sh
@@ -86,7 +101,9 @@ gh pr diff <number>
 Read `.github/release-notes/<tag>.md` in the diff and the pull request body.
 When Hermes' rewrite was kept, the body ends with the draft's What changed
 section: check each rewritten line against it. Also check that every change
-the release holds has a line.
+the release holds has a line, and that the Upgrade section is true: a
+release that changes something users must act on links its guide, and says
+"These steps are all this version needs." only when it does not.
 
 When the notes miss a change or read badly, edit the file on the release
 branch and push. The file is what release-tag publishes; the body is not

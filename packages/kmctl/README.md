@@ -191,7 +191,8 @@ Set `ref` in `apm.yml` to the new tag and run your `apm install` line and
 `kmctl update` again; the kmctl on PATH then runs the new pinned
 release. Install a newer CLI only for its own fixes, except when you move
 from v0.12.2 or older, as below. A project made from the starter does all
-of it with `just upgrade vX.Y.Z`.
+of it with `just upgrade vX.Y.Z`. From v0.18 to v1.0, also follow
+[Upgrade from v0.18 to v1.0](../../docs/how-to/upgrade-from-v0-18-to-v1-0.md).
 
 From v0.12.2 or older to a later release, kmctl moved into the repository's
 `packages/kmctl` folder, so the steps change and their order matters:
