@@ -1,6 +1,6 @@
 ---
 type: decision
-title: "ADR 0082: Minimize test choice"
+title: "ADR 0083: Minimize test choice"
 description: "A throwaway record to test the renumber comment."
 tags: [decision]
 generated:
@@ -9,7 +9,7 @@ generated:
 status: stable
 ---
 
-# ADR 0082: Minimize test choice
+# ADR 0083: Minimize test choice
 
 ## Context
 
