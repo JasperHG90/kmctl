@@ -159,3 +159,4 @@ to v0.12.2 still have them in `apm/`.
 ## Corrections
 
 - 2026-11-30: the Antigravity agents and Stop wrapper kmctl writes is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).
+- 2026-12-01: kmctl plugin patch is gone; kmctl update, run after apm install, does the removing ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).

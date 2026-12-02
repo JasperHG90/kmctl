@@ -143,9 +143,15 @@ def _split(text: str) -> tuple[dict[str, Any], str]:
 
 
 def _dev_items() -> list[str]:
-    """The names of the dev rules and skills the root apm.yml installs here."""
+    """The names of the dev rules and skills the root apm.yml installs here.
+
+    A local entry (``./packages/kmctl/apm``) is kmctl's own package, which a
+    consumer gets too, so it is not a dev item.
+    """
     names = []
     for entry in _load(ROOT / "apm.yml")["dependencies"]["apm"]:
+        if entry.startswith("./"):
+            continue
         path = entry.partition("#")[0]
         names.append(path.rsplit("/", 1)[1].removesuffix(".instructions.md"))
     return names

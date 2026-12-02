@@ -149,6 +149,19 @@ def test_release_bump_stages_copier_yml() -> None:
     assert COPIER.as_posix() in {path for add in adds for path in add}
 
 
+def test_release_bump_reinstalls_kmctl_after_set() -> None:
+    """For kmctl, the bump reruns apm install after set, so .mcp.json and the lock follow the new version."""
+    runs = _runs(RELEASE, "bump")
+    set_at = runs.index('uv run scripts/release.py --package "$PACKAGE" set "$VERSION"')
+    # --no-frozen: under CI=true apm installs --frozen and refuses the bump.
+    install_at = runs.index("uvx --from apm-cli==0.39.3 apm install --no-frozen")
+    lock = yaml.safe_load((ROOT / "apm.lock.yaml").read_text())
+
+    assert set_at < install_at < runs.index("git add")
+    assert '[ "$PACKAGE" = kmctl ]' in runs[set_at:install_at]
+    assert lock["apm_version"] == "0.39.3"
+
+
 def test_release_bump_opens_the_version_pull_request() -> None:
     """A real run commits ``release.py set`` on release/TAG, staging every file it wrote."""
     job = _load(RELEASE)["jobs"]["bump"]
@@ -177,6 +190,7 @@ def test_release_bump_opens_the_version_pull_request() -> None:
         KMAUDIT_DOCS,
     }
     assert {p.as_posix() for p in written} <= staged
+    assert {".mcp.json", "apm.lock.yaml"} <= staged
     assert not [p for p in staged if p.startswith("apm/") or p.endswith("/VERSION")]
     assert "gh pr create --base main" in runs
     assert "Allow GitHub Actions to create and approve pull requests" in runs

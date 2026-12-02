@@ -1,5 +1,5 @@
 # kmctl's APM package (ADR 0014, ADR 0020). A repository's apm.yml names it as
-# {git: https://github.com/JasperHG90/kmctl.git, path: apm, ref: vVERSION}
+# {git: https://github.com/JasperHG90/kmctl.git, path: packages/kmctl/apm, ref: vVERSION}
 # and apm install brings, for every harness, the skills, the audit agent (Claude
 # Code only: APM writes no agents for Antigravity) and the okf skills, plus
 # okf's MCP server and kmctl's own (kmctl mcp) below; ./claude and ./antigravity add each harness's rules
@@ -7,7 +7,7 @@
 # scripts/release.py set writes it into every kmctl apm.yml, and
 # packages/kmctl/pyproject.toml reads it.
 name: kmctl
-version: 0.18.0
+version: 1.0.0
 description: kmctl's skills, audit agent, knowledge rules, session hooks and MCP server, with the okf skills and MCP server they use.
 dependencies:
   apm:
@@ -37,6 +37,6 @@ dependencies:
       command: uvx
       args:
         - "--from"
-        - "git+https://github.com/JasperHG90/kmctl@v0.18.0#subdirectory=packages/kmctl"
+        - "git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl"
         - "kmctl"
         - "mcp"
