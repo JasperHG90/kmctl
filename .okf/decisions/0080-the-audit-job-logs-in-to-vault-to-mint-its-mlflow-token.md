@@ -6,9 +6,12 @@ tags: [decision]
 generated:
   by: process:kmctl/1.0.0
   at: 2026-12-02T11:05:51Z
-status: draft
+status: stable
 sources:
   - resource: ".github/workflows/knowledge-audit.yml"
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-02T19:14:35Z
 ---
 
 # ADR 0080: The audit job logs in to Vault to mint its MLflow token
