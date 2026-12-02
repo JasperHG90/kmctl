@@ -8,7 +8,7 @@ Do not assume what the project is, which language it uses or how it is laid out.
 
 - `AGENTS.md` or `CLAUDE.md` at the root: what the project is and where each kind of knowledge lives.
 - `.okf/manifesto.md`: the design, its invariants and its values. An issue that conflicts with an invariant is a finding in its own right.
-- `.okf/`: the project's knowledge bundle: decision records (ADRs), practices, architecture, proposals and handoffs. Read it through the `okf` skill (see below).
+- `.okf/`: the project's knowledge bundle: decision records (ADRs), practices, architecture and proposals. Read it through the `okf` skill (see below).
 - `.claude/rules/`: the rules every change must follow. Each rule's `paths:` front matter names the files it governs, so read the rules whose paths match the code the issue touches, plus every rule with no `paths:`, which applies to all files. Rules listed in `apm.yml` come from the shared rules repository, https://github.com/jasperhg90/skills (`rules/`); the copies in `.claude/rules/` are what this repo enforces.
 - `docs/` (start at `docs/README.md`): docs for people who use the project. Use them to judge whether the issue describes a bug, a misunderstanding, or a docs gap.
 

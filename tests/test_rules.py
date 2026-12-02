@@ -20,7 +20,6 @@ PLANNED = (
     ".okf/practices/",
     ".okf/proposals/",
     ".okf/prototypes/",
-    ".okf/handoffs/",
     "docs/",
     "packages/",
     ".github/workflows/",

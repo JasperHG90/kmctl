@@ -25,9 +25,6 @@ Each section is created with its first concept.
 - `.okf/practices/`: lessons learned the hard way, each backed by a count or a
   code site.
 - `.okf/proposals/`: designs not yet built.
-- `.okf/handoffs/`: notes for an agent picking up the work, each with a
-  `stale_after` date, written with kmctl's `new` tool, kind `handoff`
-  (ADR 0008).
 - `.okf/architecture/`: the design as diagrams and implementation design, kept
   current by `.claude/rules/diagrams-stay-current.md`.
 - `.okf/prototypes/`: throwaway spikes that measure an idea before it becomes a
@@ -65,7 +62,7 @@ entity, never a change. Prefer updating a concept to creating a neighbor.
 Every non-reserved `.md` file needs parseable front matter with a non-empty
 `type`. Hand-written concepts also carry `title`, `description`, `tags` and
 `generated`. Quote a `description` that holds a colon. kmctl writes only the
-fields the spec defines plus the extension fields an ADR names (ADR 0009).
+fields the spec defines plus the extension fields an ADR names (ADR 0080).
 
 ## Trust
 

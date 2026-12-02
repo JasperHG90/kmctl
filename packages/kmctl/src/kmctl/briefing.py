@@ -1,4 +1,4 @@
-"""The session briefing: where knowledge lives, which skill to use, live handoffs, and one reading rule (ADR 0002).
+"""The session briefing: where knowledge lives, which skill to use, and one reading rule (ADR 0002).
 
 The SessionStart hook in kmctl's APM package relays it, so it is read
 at the start of every session in every harness. It reads state and writes
@@ -20,7 +20,6 @@ import yaml
 from pydantic import BaseModel, Field, ValidationError
 
 from kmctl import plugin
-from kmctl.handoffs import live_handoffs
 from kmctl.kinds import ARCHITECTURE
 
 #: The most tokens the briefing may take, estimated at CHARS_PER_TOKEN.
@@ -45,15 +44,14 @@ Knowledge in this repository:
 - .okf/: an OKF v0.2 bundle for people and agents working on it. Start at
   .okf/summary.md. manifesto.md is the design; decisions/ records choices on how
   the team builds that no lint enforces; architecture/ the design as diagrams;
-  practices/ lessons; proposals/ designs not yet built; prototypes/ spikes;
-  handoffs/ where work stopped.
+  practices/ lessons; proposals/ designs not yet built; prototypes/ spikes.
 - Skills do repeatable tasks; the rules your tool loads cover writing knowledge.
 Verbs: read with okf's MCP tools search_concepts, read_concept, get_neighbors;
 find open drafts with kmctl's decisions tool; write with kmctl's tools new (a
 draft decision unasked when a choice meets the bar), check when done (fix
 writes indexes; never edit one), mv, supersede; accept asks the person; schema
-gives a kind's shape, candidates changes no decision covers, review_due and
-handoffs what is due and live. People run kmctl check --fix and kmctl accept N."""
+gives a kind's shape, candidates changes no decision covers, review_due what
+is due. People run kmctl check --fix and kmctl accept N."""
 
 #: ROUTING for a bundle with no .okf/summary.md yet (kmctl init writes one).
 ROUTING_NO_SUMMARY = ROUTING.replace(
@@ -63,20 +61,8 @@ ROUTING_NO_SUMMARY = ROUTING.replace(
 EMPTY = "No .okf/ bundle here. Run kmctl init to start docs/ and .okf/."
 
 _FIRST_SENTENCE = re.compile(r"\.\s| - ")
-#: Words kept from a skill's description or the newest handoff's title, so
-#: neither can break TOKEN_BUDGET.
+#: Words kept from a skill's description, so none can break TOKEN_BUDGET.
 _SUMMARY_WORDS = 12
-
-
-@dataclass(frozen=True)
-class State:
-    """Counts only, so the briefing stays the same size however big the bundle grows.
-
-    It carries no due count: review due runs on demand, not at session start.
-    """
-
-    live_handoffs: int
-    newest_handoff: str | None
 
 
 @dataclass(frozen=True)
@@ -104,7 +90,6 @@ class Briefing:
 
     routing: str
     setup: Setup
-    state: State | None
     rules: list[tuple[str, str]]
     skills: list[tuple[str, str]]
     okf_missing: list[str] = field(default_factory=list)
@@ -199,7 +184,7 @@ def build_briefing(root: Path, harness: str = "claude") -> Briefing:
     -------
     Briefing
         Routing (starting at .okf/summary.md, or at .okf/index.md when there
-        is no summary), setup, state (None when there is no .okf/), RULES and
+        is no summary), setup, RULES and
         the package's skills (empty when there is no .okf/), and okf's
         pieces missing from the install (``plugin.okf_missing``).
     """
@@ -209,23 +194,16 @@ def build_briefing(root: Path, harness: str = "claude") -> Briefing:
         return Briefing(
             routing=EMPTY,
             setup=setup,
-            state=None,
             rules=RULES,
             skills=[],
             okf_missing=missing,
         )
-    handoffs = live_handoffs(root)
-    state = State(
-        live_handoffs=len(handoffs),
-        newest_handoff=_clip(handoffs[0].title) if handoffs else None,
-    )
     routing = (
         ROUTING if (root / ".okf" / "summary.md").is_file() else ROUTING_NO_SUMMARY
     )
     return Briefing(
         routing=routing,
         setup=setup,
-        state=state,
         rules=RULES,
         skills=load_skills(),
         okf_missing=missing,
@@ -276,14 +254,6 @@ def render(briefing: Briefing) -> str:
     if briefing.skills:
         lines.append("kmctl skills:")
         lines += [f"- {name}: {summary}" for name, summary in briefing.skills]
-    # No line at all when no handoff is live: an empty count is noise.
-    if briefing.state is not None and briefing.state.live_handoffs:
-        s = briefing.state
-        handoffs = "handoff" if s.live_handoffs == 1 else "handoffs"
-        line = f"State: {s.live_handoffs} live {handoffs}"
-        if s.newest_handoff:
-            line += f", newest: {s.newest_handoff}"
-        lines.append(line + ".")
     lines.append("Reading knowledge:")
     lines += [f"- {name}: {text}" for name, text in briefing.rules]
     return "\n".join(lines)

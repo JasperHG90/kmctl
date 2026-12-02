@@ -1,6 +1,6 @@
 ---
 name: write-docs
-description: Write one page in a repository's docs/ for the people who use the project, filed by Diataxis type (tutorial, how-to, reference or explanation). Use this whenever someone asks to document a feature, write a guide, a getting-started walkthrough, a how-to, a CLI or config reference, or a page explaining why something works the way it does, in a repository with a docs/ folder or a kmctl set-up. Not for decisions, design notes, spikes or handoffs; those go in .okf/.
+description: Write one page in a repository's docs/ for the people who use the project, filed by Diataxis type (tutorial, how-to, reference or explanation). Use this whenever someone asks to document a feature, write a guide, a getting-started walkthrough, a how-to, a CLI or config reference, or a page explaining why something works the way it does, in a repository with a docs/ folder or a kmctl set-up. Not for decisions, design notes or spikes; those go in .okf/.
 ---
 
 # Write a docs/ page
@@ -12,9 +12,9 @@ the folder's link in `docs/README.md`); you write the prose.
 
 ## 1. Check this belongs in docs/
 
-A decision, a proposal, a design note, a spike's results or a handoff is not a
-docs/ page. Those go in `.okf/`, through the `new` tool of kmctl's MCP server
-with `kind` `decision`, `proposal`, `prototype` or `handoff`.
+A decision, a proposal, a design note or a spike's results is not a docs/
+page. Those go in `.okf/`, through the `new` tool of kmctl's MCP server with
+`kind` `decision`, `proposal` or `prototype`.
 A page about a feature that does not exist yet waits until the feature does.
 
 ## 2. Pick the type from what the reader is trying to do

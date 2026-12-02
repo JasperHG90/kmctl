@@ -249,20 +249,6 @@ KINDS: dict[str, DocumentKind] = {
         "Its scripts live in the same folder as the README.",
         ["Question", "Method", "Results", "Conclusion"],
     ),
-    "handoff": DocumentKind(
-        where=".okf/handoffs/SLUG.md",
-        purpose="where work stopped, for the next session",
-        detail=(
-            "It is live until its stale_after (14 days unless set), then kmctl's "
-            "review_due tool lists it as expired. It names no sources. kmctl's "
-            "new tool writes it, and with a key updates it in place."
-        ),
-        fields=(*_CONCEPT, *_REVIEWED, "handoff_key"),
-        required=(*_WRITTEN, "stale_after"),
-        type="handoff",
-        status=None,
-        sections=["Summary", "Where it stands", "Next steps", "Key references"],
-    ),
     "manifesto": DocumentKind(
         where=".okf/manifesto.md",
         purpose="what the project is for, its invariants and values",
@@ -443,11 +429,7 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "stale_after": {
         **_DATE,
-        "description": "When the review_due tool lists it as due, or a handoff as expired.",
-    },
-    "handoff_key": {
-        "type": "string",
-        "description": "The session key the new tool's key updates a handoff by.",
+        "description": "When the review_due tool lists it as due.",
     },
     "checked": {
         "type": "object",

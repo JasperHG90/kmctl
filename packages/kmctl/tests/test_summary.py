@@ -265,8 +265,7 @@ def test_checked_named_in_invariant_i4() -> None:
     manifesto = (ROOT / ".okf" / "manifesto.md").read_text(encoding="utf-8")
     i4 = manifesto[manifesto.index("- **I4.") :].split("\n- **", 1)[0]
 
-    assert "`handoff_key`" in i4 and "`checked`" in i4
-    assert "The only one is" not in i4
+    assert "There is one: `checked` on the summary" in i4
 
 
 # r6: the AGENTS.md block ---------------------------------------------------------

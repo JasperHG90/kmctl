@@ -6,8 +6,7 @@ the page's own last commit (``source changed``). Commit order, not dates,
 decides (ADR 0032). An edit to the page, once committed, clears its source
 changed reasons. A ``verified`` entry plays no part: a page without one is not
 due for that, and a page with one is still compared with its own last commit.
-Handoffs are short-lived notes, so they are left out of those checks and
-listed only once expired. The bundle summary, ``.okf/summary.md``, is a page
+The bundle summary, ``.okf/summary.md``, is a page
 like any other here; ``kmctl check`` says when it is behind its concepts.
 
 A docs/ page's id is its path without ``.md``, such as
@@ -55,18 +54,9 @@ class Notice:
     message: str
 
 
-@dataclass(frozen=True)
-class ExpiredHandoff:
-    """A handoff whose stale_after has passed."""
-
-    id: str
-    path: str
-    title: str
-
-
 @dataclass
 class ReviewDue:
-    """The result of ``review_due``: what is due, what could not be checked, expired handoffs.
+    """The result of ``review_due``: what is due and what could not be checked.
 
     ``history_skipped`` says why the reason that needs git history, source
     changed, was not checked (a shallow clone, or no git repository), or is
@@ -75,7 +65,6 @@ class ReviewDue:
 
     due: list[Due] = dataclasses.field(default_factory=list)
     notices: list[Notice] = dataclasses.field(default_factory=list)
-    expired_handoffs: list[ExpiredHandoff] = dataclasses.field(default_factory=list)
     history_skipped: str | None = None
 
 
@@ -283,7 +272,7 @@ def review_due(
     Returns
     -------
     ReviewDue
-        Due concepts with their reasons, notices, expired handoffs, and why
+        Due concepts with their reasons, notices, and why
         the history check was skipped, if it was.
 
     Raises
@@ -309,9 +298,6 @@ def review_due(
         entries.append(_page(root, root, path, pid, now, tracked, result, checks))
     for path in concept_files(okf) if okf.is_dir() else []:
         cid = path.relative_to(okf).with_suffix("").as_posix()
-        if cid.startswith("handoffs/"):
-            _handoff(root, path, cid, now, result)
-            continue
         entries.append(_page(root, okf, path, cid, now, tracked, result, checks))
     _check_history(root, checks, branch)
     found = [e for e in entries if e is not None]
@@ -321,24 +307,8 @@ def review_due(
     return result
 
 
-def _handoff(
-    root: Path, path: Path, cid: str, now: datetime, result: ReviewDue
-) -> None:
-    """Add the handoff at ``path`` to ``result``'s expired handoffs when its stale_after has passed."""
-    rel = path.relative_to(root).as_posix()
-    try:
-        meta = front_matter(path)
-    except BadFrontMatter as error:
-        result.notices.append(Notice(cid, rel, "", f"front matter unreadable: {error}"))
-        return
-    if has_passed(field(meta, "stale_after"), now):
-        result.expired_handoffs.append(
-            ExpiredHandoff(cid, rel, str(field(meta, "title", cid)))
-        )
-
-
 def _keep_branch(entries: list[Due], result: ReviewDue, changed: set[str]) -> None:
-    """Keep the reasons, notices and expired handoffs that the files in ``changed`` caused.
+    """Keep the reasons and notices that the files in ``changed`` caused.
 
     Source changed was kept by ``_check_history`` already. Any other reason
     is kept for a page in ``changed``.
@@ -349,4 +319,3 @@ def _keep_branch(entries: list[Due], result: ReviewDue, changed: set[str]) -> No
                 r for r in entry.reasons if r.startswith("source changed: ")
             ]
     result.notices = [n for n in result.notices if n.path in changed]
-    result.expired_handoffs = [h for h in result.expired_handoffs if h.path in changed]

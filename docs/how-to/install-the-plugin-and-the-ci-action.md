@@ -328,8 +328,8 @@ It lists every page under `.okf/` and `docs/` with a `resource:` entry in
 its `sources` that names a file the pull request changed, compared with the
 base branch from the commit where the two split. That takes in decisions
 (drafts the pull request adds too), architecture pages, practices and docs
-pages, and leaves out deprecated and superseded decisions, handoffs, the
-log and `index.md` pages. A model then rereads each page against the change.
+pages, and leaves out deprecated and superseded decisions, the log and
+`index.md` pages. A model then rereads each page against the change.
 When no page names a changed file, the agent writes an empty report and
 calls no model, so that run costs nothing.
 

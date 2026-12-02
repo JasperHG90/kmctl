@@ -6,7 +6,7 @@ generated:
   by: claude-opus/5.5
   at: 2026-10-15
 tags: [adr, decision, okf, handoffs]
-status: stable
+status: deprecated
 verified:
   - by: human:jasper
     at: 2026-11-27T09:48:51Z
@@ -60,3 +60,4 @@ Found by the first `kmctl audit checks` run over the whole bundle
 ## Corrections
 
 - 2026-12-02: kmctl 2.0 ships no /handoff skill; kmctl's `new` MCP tool reads the session id and updates one handoff per session the same way.
+- 2026-12-02: superseded by [ADR 0080](0080-kmctl-drops-handoffs.md).

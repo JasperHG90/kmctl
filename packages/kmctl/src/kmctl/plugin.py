@@ -118,7 +118,7 @@ HOOK_INSTALL = hook_install(version("kmctl"))
 HOOK_COMMAND = f'sh "${{CLAUDE_PLUGIN_ROOT}}/{HOOK_SCRIPT}"'
 HOOK_DESCRIPTION = (
     "kmctl: print the knowledge briefing (where knowledge lives, the skills, "
-    "live handoffs, one reading rule). Never blocks."
+    "one reading rule). Never blocks."
 )
 HOOK_TIMEOUT = 10
 

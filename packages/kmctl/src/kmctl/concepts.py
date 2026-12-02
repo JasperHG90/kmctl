@@ -1,7 +1,7 @@
 """Create one OKF concept with its front matter, heading skeleton and index entry.
 
 The agent writes the prose; this writes the structure, following the index
-format in ``kmctl.checks`` and only allowed OKF fields plus `handoff_key` (I4, ADR 0009).
+format in ``kmctl.checks`` and only allowed OKF fields (I4).
 """
 
 import calendar
@@ -15,29 +15,16 @@ from pathlib import Path
 from typing import Literal
 
 from kmctl.kinds import DECISION_GUIDE, DRAFT, KINDS, SUPERSEDES, skeleton
-from kmctl.okf import (
-    BadFrontMatter,
-    as_datetime,
-    field,
-    front_matter,
-    source_candidates,
-)
+from kmctl.okf import as_datetime, source_candidates
 
-Kind = Literal["decision", "practice", "proposal", "prototype", "handoff"]
+Kind = Literal["decision", "practice", "proposal", "prototype"]
 
 SECTIONS: dict[str, str] = {
     "decision": "decisions",
     "practice": "practices",
     "proposal": "proposals",
     "prototype": "prototypes",
-    "handoff": "handoffs",
 }
-
-#: How long a new handoff stays live before the review_due tool lists it as expired.
-HANDOFF_DAYS = 14
-
-#: The kinds that take ``sources``; the review_due tool never reads a handoff's sources.
-SOURCE_KINDS = ("decision", "practice", "proposal", "prototype")
 
 _STAMP = "%Y-%m-%dT%H:%M:%SZ"
 #: ASCII digits only, and at most six, so a huge count is refused rather than crashing int().
@@ -55,7 +42,6 @@ class NewConcept:
     id: str
     path: str
     created_section: bool
-    updated: bool = False
 
 
 def slug(title: str) -> str:
@@ -205,14 +191,12 @@ def _front_matter(
     title: str,
     description: str,
     now: datetime,
-    key: str | None = None,
     stale_after: datetime | None = None,
     sources: list[str] | None = None,
     draft: bool = False,
 ) -> str:
-    """The front matter block for a new or updated concept.
+    """The front matter block for a new concept.
 
-    A handoff without ``stale_after`` gets one ``HANDOFF_DAYS`` from ``now``;
     ``sources`` are written as ``resource`` mappings, in order. ``draft``
     writes ``status: draft`` in place of the kind's own status.
     """
@@ -229,42 +213,12 @@ def _front_matter(
     ]
     if (status := DRAFT if draft else KINDS[kind].status) is not None:
         lines.append(f"status: {status}")
-    if stale_after is None and kind == "handoff":
-        stale_after = now + timedelta(days=HANDOFF_DAYS)
     if stale_after is not None:
         lines.append(f"stale_after: {stale_after.strftime(_STAMP)}")
     if sources:
         lines.append("sources:")
         lines += [f"  - resource: {json.dumps(s)}" for s in sources]
-    if key is not None:
-        lines.append(
-            f"handoff_key: {json.dumps(key)}"
-        )  # the one extension field (ADR 0009)
     return "\n".join([*lines, "---", ""])
-
-
-def _by_key(section: Path, key: str) -> Path | None:
-    """The handoff in ``section`` whose ``handoff_key`` is ``key``, if one exists."""
-    for path in sorted(section.glob("*.md")):
-        if path.name == "index.md":
-            continue
-        try:
-            if field(front_matter(path), "handoff_key") == key:
-                return path
-        except BadFrontMatter:
-            continue
-    return None
-
-
-def _replace_entry(index: Path, rel: str, entry: str) -> None:
-    """Replace the index line that links ``rel`` with ``entry``, or append it."""
-    lines = index.read_text(encoding="utf-8").splitlines()
-    for i, line in enumerate(lines):
-        if f"]({rel})" in line:
-            lines[i] = entry
-            index.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            return
-    _append_entry(index, entry)
 
 
 def _append_entry(index: Path, entry: str) -> None:
@@ -288,7 +242,6 @@ def new_concept(
     title: str,
     description: str,
     now: datetime | None = None,
-    key: str | None = None,
     stale_after: str | None = None,
     sources: list[str] | None = None,
     draft: bool = False,
@@ -309,16 +262,11 @@ def new_concept(
         One sentence for the front matter and the index entry.
     now : datetime | None
         The time written into the concept; the current UTC time when omitted.
-    key : str | None
-        Handoffs only: the session key (``handoff_key``, ADR 0009). When a
-        handoff with this key exists, it is updated in place: same file and
-        index entry, new title, description, body skeleton and dates.
     stale_after : str | None
-        When the review_due tool lists the concept as due (expired, for a
-        handoff): a duration or a date, read by ``stale_after_time``. A
-        handoff gets ``HANDOFF_DAYS`` when omitted; other kinds get none.
+        When the review_due tool lists the concept as due: a duration or a
+        date, read by ``stale_after_time``. None when omitted.
     sources : list[str] | None
-        Not for handoffs: the files or folders the concept describes, written
+        The files or folders the concept describes, written
         in order as its ``sources``. Each must exist, found the way the
         ``review_due`` tool finds sources, so a change to one makes the concept due.
     draft : bool
@@ -335,11 +283,9 @@ def new_concept(
     ------
     ConceptError
         When .okf/index.md is missing, the description is empty, the title
-        names no file, the file already exists, ``key`` is given for a kind
-        other than handoff, ``draft`` is set for a kind other than decision,
-        ``key`` is empty or blank, ``stale_after`` is
-        unreadable or not in the future, ``sources`` is given for a handoff,
-        or a source names nothing. Nothing is written.
+        names no file, the file already exists, ``draft`` is set for a kind
+        other than decision, ``stale_after`` is unreadable or not in the
+        future, or a source names nothing. Nothing is written.
     """
     now = now or datetime.now(UTC)
     title = one_line(title)
@@ -351,40 +297,11 @@ def new_concept(
     )  # one line, so the index entry stays one line
     if not description:
         raise ConceptError("description is empty; give one sentence about the concept")
-    if key is not None and kind != "handoff":
-        raise ConceptError("key is for handoffs only; leave it out")
     if draft and kind != "decision":
         raise ConceptError("draft is for decisions only; leave it out")
-    if key is not None and not key.strip():
-        raise ConceptError(
-            "key is empty; pass a session id, or leave key out when there is none"
-        )
-    if sources and kind not in SOURCE_KINDS:
-        raise ConceptError(
-            "sources is not for handoffs: the review_due tool never reads a handoff's "
-            "sources; leave it out"
-        )
     when = stale_after_time(stale_after, now) if stale_after is not None else None
     name = SECTIONS[kind]
     section = okf / name
-    existing = _by_key(section, key) if key is not None and section.is_dir() else None
-    if existing is not None:
-        slug(title)  # the same title check a new handoff gets
-        rel = existing.relative_to(section).as_posix()
-        body = "\n\n".join(f"## {h}" for h in skeleton(kind))
-        existing.write_text(
-            _front_matter(kind, title, description, now, key, when)
-            + f"\n# {title}\n\n{body}\n",
-            encoding="utf-8",
-        )
-        _replace_entry(section / "index.md", rel, index_entry(title, rel, description))
-        cid = existing.relative_to(okf).with_suffix("").as_posix()
-        return NewConcept(
-            id=cid,
-            path=existing.relative_to(root).as_posix(),
-            created_section=False,
-            updated=True,
-        )
     base = slug(title)
     if kind == "decision":
         number = f"{_next_number(section):04d}" if section.is_dir() else "0001"
@@ -412,7 +329,7 @@ def new_concept(
     path.parent.mkdir(parents=True, exist_ok=True)
     body = _body(kind)
     path.write_text(
-        _front_matter(kind, title, description, now, key, when, written_sources, draft)
+        _front_matter(kind, title, description, now, when, written_sources, draft)
         + f"\n# {title}\n\n{body}\n",
         encoding="utf-8",
     )

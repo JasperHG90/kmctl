@@ -13,7 +13,7 @@ WHY: a diagram nobody updates in the same change is wrong by the next one.
 Each diagram ends with a `## Depicts` section listing what it shows:
 invariant ids such as `I1` from `.okf/manifesto.md`, verbs and modules. It is
 a body section, not front matter, so it adds no OKF extension field
-(ADR 0009). A
+(ADR 0080). A
 change to anything a diagram depicts updates that diagram in the same
 change: an invariant, a CLI verb in a flow, the hook, or a module boundary.
 A new invariant that no diagram depicts gets added to one.

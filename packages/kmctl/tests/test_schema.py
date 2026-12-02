@@ -26,7 +26,6 @@ KINDS = (
     "practice",
     "proposal",
     "prototype",
-    "handoff",
     "manifesto",
     "summary",
     "index",
@@ -202,7 +201,6 @@ def test_schema_matches_what_kmctl_writes(tmp_path: Path) -> None:
         ("practice", "practices"),
         ("proposal", "proposals"),
         ("prototype", "prototypes"),
-        ("handoff", "handoffs"),
     ):
         result = new_concept(
             tmp_path,
@@ -210,7 +208,7 @@ def test_schema_matches_what_kmctl_writes(tmp_path: Path) -> None:
             f"A {kind}",
             "One sentence.",
             stale_after="30d",
-            sources=None if kind == "handoff" else ["src/app.py"],
+            sources=["src/app.py"],
         )
         written[result.path] = kind
         written[f".okf/{folder}/index.md"] = "section-index"

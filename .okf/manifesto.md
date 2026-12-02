@@ -20,9 +20,9 @@ deterministic hook can tell whether an architecture page still matches the
 code. kmctl does not pretend otherwise. It does two things instead:
 
 1. **It puts the right knowledge in front of the agent** at the start of
-   every session: where knowledge lives, the rules for writing it, and the
-   live handoffs. Injecting into context works in every harness; a page
-   the agent has to find does not (ADR 0002). What is due for review is
+   every session: where knowledge lives and the rules for writing it.
+   Injecting into context works in every harness; a page the agent has to
+   find does not (ADR 0002). What is due for review is
    listed on request, not at session start or in CI (ADR 0070).
 2. **It audits.** A separate agent checks, on request or in CI, that
    decisions still hold, the architecture still matches the code and the
@@ -44,7 +44,7 @@ this formalizes so every repository can have it.
 `.okf/` has these sections, each created with its first page: `summary.md`
 (the first page to read, at most 500 words, linking down to the rest;
 ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `practices/`,
-`proposals/`, `prototypes/` and `handoffs/`. A repository may add its own.
+`proposals/` and `prototypes/`. A repository may add its own.
 
 ## Parts
 
@@ -63,7 +63,7 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   `kmctl mcp` serves the bookkeeping to agents. Its tools create a concept
   or page with its index entry (`new`), supersede and rename decisions and
   concepts (`supersede`, `mv`), list what is due for review (`review_due`,
-  ADR 0067), live handoffs (`handoffs`), decisions and open drafts
+  ADR 0067), decisions and open drafts
   (`decisions`), unrecorded-decision candidates (`candidates`) and a kind's
   schema (`schema`), run the checks (`check`), and accept a draft only when
   the person answers a dialog (`accept`, ADR 0074). kmctl holds no audit:
@@ -96,9 +96,8 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   user's `apm.yml` entry (ADR 0014, ADR 0021, ADR 0045). It holds a skill
   for writing Diataxis docs, a skill that reports unrecorded decisions
   (ADR 0047) and the four knowledge rules, and it depends on the okf skills
-  for OKF authoring and validation. Handoffs in `.okf/handoffs/` (ADR 0008)
-  are written with the `new` tool and listed with the `handoffs` tool; no
-  skill wraps them. kmaudit's own APM package, `packages/kmaudit/apm/`, brings
+  for OKF authoring and validation. kmaudit's own APM package,
+  `packages/kmaudit/apm/`, brings
   `/extract-claims`, `/write-checks` and the kmaudit MCP server from one
   kmaudit release. `/extract-claims` hands the bundle's changed sections to
   the `kmaudit-claims-extractor` agent (Haiku, Read and kmaudit's MCP tools,
@@ -147,9 +146,8 @@ Each is `planned` until the test named for it passes, then `enforced`.
   that the line naming okf's missing pieces on a broken install may break. Status: enforced by `packages/kmctl/tests/test_briefing.py::test_briefing_token_budget`.
 - **I4. kmctl reads OKF as it is.** It uses the fields the OKF v0.2 spec
   defines (`stale_after`, `verified`, `sources`, `status`) plus the extension
-  fields an ADR names. There are two: `handoff_key` (ADR 0009) and
-  `checked` on the summary (ADR 0027), which kmctl wrote before ADR 0048
-  and now reads nowhere (the ack went with ADR 0069), though the `mv` tool
+  fields an ADR names. There is one: `checked` on the summary (ADR 0027),
+  which kmctl wrote before ADR 0048 and now reads nowhere (the ack went with ADR 0069), though the `mv` tool
   still rewrites a renamed id in it; a covers
   field is out of scope
   (ADR 0006, ADR 0067). `docs/` pages may carry four of those

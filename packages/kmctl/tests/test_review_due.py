@@ -76,6 +76,27 @@ def test_due_stale_after(tmp_path: Path) -> None:
     assert _reasons(tmp_path) == {"stale": ["stale_after passed"]}
 
 
+def test_has_passed_at_the_exact_instant() -> None:
+    """A stale_after is passed from its exact instant on, not a second before."""
+    from datetime import UTC, datetime
+
+    from kmctl.okf import has_passed
+
+    now = datetime(2026, 10, 15, 12, 0, tzinfo=UTC)
+
+    assert has_passed("2026-10-15T12:00:00Z", now)
+    assert not has_passed("2026-10-15T12:00:01Z", now)
+
+
+def test_overflowing_stale_after_does_not_crash(tmp_path: Path) -> None:
+    """A stale_after that overflows when moved to UTC is unreadable, so never due, and does not crash."""
+    _repo(tmp_path)
+    _concept(tmp_path, "edge.md", "stale_after: 0001-01-01T00:00:00+01:00\n")
+    _commit(tmp_path)
+
+    assert _reasons(tmp_path) == {}
+
+
 def test_page_without_verified_is_not_due_for_that(tmp_path: Path) -> None:
     _repo(tmp_path)
     _concept(tmp_path, "new.md", verified=False)
@@ -141,17 +162,18 @@ def test_sources_urls_and_unresolved(tmp_path: Path) -> None:
     ]
 
 
-def test_handoffs_excluded_and_listed_once(tmp_path: Path) -> None:
+def test_a_repository_s_own_section_is_checked_like_any_other(tmp_path: Path) -> None:
+    """A section kmctl does not write, such as notes/, is listed by stale_after like the rest."""
     _repo(tmp_path)
     _concept(
         tmp_path,
-        "handoffs/live.md",
+        "notes/live.md",
         "stale_after: 2999-01-01T00:00:00Z\n",
         verified=False,
     )
     _concept(
         tmp_path,
-        "handoffs/old.md",
+        "notes/old.md",
         "stale_after: 2020-01-01T00:00:00Z\n",
         verified=False,
     )
@@ -159,8 +181,9 @@ def test_handoffs_excluded_and_listed_once(tmp_path: Path) -> None:
 
     data = _data(tmp_path)
 
-    assert data["due"] == []
-    assert [h["id"] for h in data["expired_handoffs"]] == ["handoffs/old"]
+    assert {d["id"]: d["reasons"] for d in data["due"]} == {
+        "notes/old": ["stale_after passed"]
+    }
 
 
 def test_shallow_clone_skips_history(tmp_path: Path) -> None:
@@ -192,7 +215,7 @@ def test_exit_and_json(tmp_path: Path) -> None:
     data = _data(tmp_path)
 
     assert [d["id"] for d in data["due"]] == ["new"]
-    assert {"due", "notices", "expired_handoffs", "history_skipped"} <= data.keys()
+    assert {"due", "notices", "history_skipped"} <= data.keys()
 
 
 def test_due_source_with_non_ascii_name(tmp_path: Path) -> None:
@@ -235,7 +258,7 @@ def test_docs_page_stale_after(tmp_path: Path) -> None:
         "docs/how-to/old": ["stale_after passed"]
     }
     assert data["due"][0]["path"] == "docs/how-to/old.md"
-    assert set(data) == {"due", "notices", "expired_handoffs", "history_skipped"}
+    assert set(data) == {"due", "notices", "history_skipped"}
 
 
 def test_docs_page_source_changed_after_page_commit(tmp_path: Path) -> None:
@@ -300,7 +323,7 @@ def test_json_keys_unchanged(tmp_path: Path) -> None:
 
     data = _data(tmp_path)
 
-    assert set(data) == {"due", "notices", "expired_handoffs", "history_skipped"}
+    assert set(data) == {"due", "notices", "history_skipped"}
 
 
 # Commit order, not dates, decides (issues #17 and #18). These commit dates

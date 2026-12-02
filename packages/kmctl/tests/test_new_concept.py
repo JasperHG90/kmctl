@@ -23,12 +23,6 @@ SKELETONS = {
     "practice": ["## What happened", "## The lesson", "## Evidence"],
     "proposal": ["## Problem", "## Proposal", "## Open questions"],
     "prototype": ["## Question", "## Method", "## Results", "## Conclusion"],
-    "handoff": [
-        "## Summary",
-        "## Where it stands",
-        "## Next steps",
-        "## Key references",
-    ],
 }
 
 
@@ -88,7 +82,6 @@ def test_new_creates_each_kind(tmp_path: Path) -> None:
         "practice": (".okf/practices/first-practice.md", "First practice"),
         "proposal": (".okf/proposals/first-proposal.md", "First proposal"),
         "prototype": (".okf/prototypes/first-prototype/README.md", "First prototype"),
-        "handoff": (".okf/handoffs/first-handoff.md", "First handoff"),
     }
     for kind, headings in SKELETONS.items():
         path = _path(tmp_path, kind, f"First {kind}")
@@ -113,10 +106,10 @@ def test_new_numbers_and_dates(tmp_path: Path) -> None:
     )
 
     decision = _path(tmp_path, "decision", "Use a queue")
-    handoff = _path(tmp_path, "handoff", "Where the queue stands")
+    practice = _path(tmp_path, "practice", "Measure the queue")
 
     assert decision.name == "0008-use-a-queue.md"
-    assert front_matter(handoff).get("stale_after")
+    assert front_matter(practice).get("stale_after") is None
 
 
 def test_new_numbers_past_9999(tmp_path: Path) -> None:
@@ -159,27 +152,23 @@ def test_new_indexes_and_validates(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("kind", SKELETONS)
 def test_new_concept_no_log_write(tmp_path: Path, kind: str) -> None:
-    """Creating a concept, or updating a handoff by key, leaves a kept log as it was."""
+    """Creating a concept leaves a kept log as it was."""
     _repo(tmp_path)
     log = tmp_path / ".okf/log.md"
     log.write_bytes(HAND_LOG)
-    key = "session-1" if kind == "handoff" else None
 
-    new_concept(tmp_path, kind, f"One {kind}", "One sentence.", key=key)
-    if key:
-        new_concept(tmp_path, kind, f"Two {kind}", "One sentence.", key=key)
+    new_concept(tmp_path, kind, f"One {kind}", "One sentence.")
 
     assert log.read_bytes() == HAND_LOG
 
 
-def test_new_refuses_existing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Without a session key, a second handoff with the same title is refused."""
-    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+def test_new_refuses_existing(tmp_path: Path) -> None:
+    """A second practice with the same title is refused."""
     _repo(tmp_path)
-    _new(tmp_path, "handoff", "Same title")
+    _new(tmp_path, "practice", "Same title")
     before = {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")}
 
-    result = _new(tmp_path, "handoff", "Same title")
+    result = _new(tmp_path, "practice", "Same title")
 
     assert not result.ok
     assert {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")} == before
@@ -232,7 +221,7 @@ def test_new_decision_draft_writes_status_draft(tmp_path: Path) -> None:
     assert check.returncode == 0, check.stdout + check.stderr
 
 
-@pytest.mark.parametrize("kind", ["practice", "proposal", "prototype", "handoff"])
+@pytest.mark.parametrize("kind", ["practice", "proposal", "prototype"])
 def test_new_draft_refused_for_other_kinds(tmp_path: Path, kind: str) -> None:
     _repo(tmp_path)
     before = {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")}
@@ -297,32 +286,13 @@ def test_new_stale_after_leap_day_year() -> None:
     assert stale_after_time("1y", leap) == datetime(2029, 2, 28, tzinfo=UTC)
 
 
-def test_new_handoff_stale_after_replaces_default(tmp_path: Path) -> None:
-    _repo(tmp_path)
-
-    plain = new_concept(tmp_path, "handoff", "Plain", "One.", now=NOW)
-    timed = new_concept(tmp_path, "handoff", "Timed", "One.", now=NOW, stale_after="2d")
-    keyed = new_concept(
-        tmp_path, "handoff", "Keyed", "One.", now=NOW, key="k", stale_after="3d"
-    )
-    again = new_concept(
-        tmp_path, "handoff", "Keyed", "Two.", now=NOW, key="k", stale_after="5d"
-    )
-
-    assert _stale_after(tmp_path / plain.path) == NOW + timedelta(days=14)
-    assert _stale_after(tmp_path / timed.path) == NOW + timedelta(days=2)
-    assert again.updated and again.path == keyed.path
-    assert _stale_after(tmp_path / again.path) == NOW + timedelta(days=5)
-    assert (tmp_path / again.path).read_text().count("stale_after:") == 1
-
-
 def test_new_stale_after_refused(tmp_path: Path) -> None:
     _repo(tmp_path)
     before = {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")}
     today = datetime.now(UTC).date().isoformat()
 
     for value in ("2020-01-01", today, "0d", "soon", "30x", "-3d", "2027-13-01", ""):
-        for kind in ("decision", "handoff"):
+        for kind in ("decision", "practice"):
             result = _new(tmp_path, kind, "Refused", stale_after=value)
 
             assert not result.ok, value
@@ -375,10 +345,6 @@ def test_new_source_refused(tmp_path: Path) -> None:
 
         assert not result.ok, value
         assert f"source {value!r}" in result.error, value
-    handoff = _new(tmp_path, "handoff", "Refused", sources=["src/a.py"])
-
-    assert not handoff.ok
-    assert "handoff" in handoff.error
     assert {p: p.read_text() for p in (tmp_path / ".okf").rglob("*.md")} == before
 
 
@@ -428,8 +394,9 @@ def test_new_freshness_valid(tmp_path: Path) -> None:
     (tmp_path / "src/app.py").write_text("x\n")
 
     for kind in SKELETONS:
-        extra = {"sources": ["src/app.py"]} if kind != "handoff" else {}
-        result = _new(tmp_path, kind, f"Fresh {kind}", stale_after="6m", **extra)
+        result = _new(
+            tmp_path, kind, f"Fresh {kind}", stale_after="6m", sources=["src/app.py"]
+        )
         assert result.ok, result.error
 
     written: set[str] = set()

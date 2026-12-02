@@ -169,11 +169,11 @@ def test_reference_new_keys_match_the_tool() -> None:
     """The new tool's returned keys for a concept are the same in its description and the MCP tools reference."""
     from kmctl.mcp_server import new
 
-    keys = ("id", "path", "created_section", "updated")
+    keys = ("id", "path", "created_section")
     flat = " ".join((new.__doc__ or "").split())
     text = (DOCS / "reference" / "mcp-tools.md").read_text()
 
-    assert "id, path, created_section and updated" in flat
+    assert "id, path and created_section" in flat
     assert all(f"`{key}`" in text for key in keys)
 
 
