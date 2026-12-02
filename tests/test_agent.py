@@ -425,6 +425,43 @@ def test_scope_takes_a_page_whose_source_was_renamed(repo: Path) -> None:
     assert pages == {"docs/reference/old.md": ["lib/old.py"]}
 
 
+def _plain_page(repo: Path, rel: str, sources: list[str]) -> None:
+    """Write a docs page whose sources are plain paths, a form kmctl check accepts."""
+    path = repo / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    listed = "\n".join(f"  - {s}" for s in sources)
+    path.write_text(
+        f"---\ndescription: A guide.\nsources:\n{listed}\n---\n\n# {path.stem}\n"
+    )
+
+
+def test_scope_takes_a_page_with_plain_path_sources(repo: Path) -> None:
+    _plain_page(repo, "docs/how-to/upgrade.md", ["lib/core.py", "lib/other.py"])
+    _git(repo, "branch", "-D", "base")
+    _commit_change(repo, "lib/core.py")
+
+    pages = {p.path: p.files for p in agent.changed_pages(repo, "base")}
+
+    assert pages == {"docs/how-to/upgrade.md": ["lib/core.py"]}
+
+
+def test_pages_touched_takes_a_page_with_plain_path_sources(repo: Path) -> None:
+    _plain_page(repo, "docs/how-to/upgrade.md", ["lib/core.py"])
+    _plain_page(repo, "docs/how-to/other.md", ["lib/other.py"])
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "pages")
+    prev = _git(repo, "rev-parse", "HEAD").strip()
+    (repo / "lib").mkdir(exist_ok=True)
+    (repo / "lib" / "core.py").write_text("changed\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "change core")
+
+    touched = agent.pages_touched(repo, prev, "HEAD")
+
+    assert "docs/how-to/upgrade.md" in touched
+    assert "docs/how-to/other.md" not in touched
+
+
 def test_nothing_in_scope_calls_no_model(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

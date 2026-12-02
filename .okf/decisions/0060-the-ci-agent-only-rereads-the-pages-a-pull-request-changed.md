@@ -208,3 +208,5 @@ for its headers; LangSmith is one such collector.
   commit, or its own commit on a comment, into `trusted/` and runs the agent
   there, so a pull request cannot change the reread's `action/agent.py` or
   `action/prompt.md`, contrary to the 2026-11-27 Correction on scope.
+- 2026-12-03: the audit prompt carries no verify or ack rule; it only reports.
+- 2026-12-03: `kmctl verify` is gone ([ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md)) and `kmctl summary ack` is gone ([ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md)); a page is cleared by editing it and the summary is best-effort.

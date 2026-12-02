@@ -54,3 +54,7 @@ must never fail another person's pull request.
 ## Supersedes
 
 - The draft check of [ADR 0050](0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md): ADR 0050 rejected checking only a branch's drafts, and [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md) kept that check.
+
+## Corrections
+
+- 2026-12-02: the CLI verb is `kmctl accept N`; there is no `kmctl decision accept`.

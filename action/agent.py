@@ -473,6 +473,17 @@ def candidate_pages(repo: Path) -> list[Path]:
     return found
 
 
+def local_sources(meta: dict) -> list[str]:
+    """The repository paths a page's ``sources`` name, written as plain paths or as ``{resource}`` mappings; URLs left out."""
+    found = []
+    for entry in meta.get("sources") or []:
+        resource = entry.get("resource", "") if isinstance(entry, dict) else entry
+        resource = str(resource or "").strip()
+        if resource and "://" not in resource:
+            found.append(resource)
+    return found
+
+
 def changed_pages(repo: Path, base: str) -> list[Page]:
     """Return each page whose ``sources`` name a file changed since ``base``.
 
@@ -498,12 +509,8 @@ def changed_pages(repo: Path, base: str) -> list[Page]:
         if status in RETIRED:
             continue
         files: list[str] = []
-        for entry in meta.get("sources") or []:
-            resource = str(entry.get("resource", "")) if isinstance(entry, dict) else ""
-            if resource and "://" not in resource:
-                files += [
-                    f for f in source_matches(resource, changed) if f not in files
-                ]
+        for resource in local_sources(meta):
+            files += [f for f in source_matches(resource, changed) if f not in files]
         if files:
             rel = path.relative_to(repo).as_posix()
             found.append(
@@ -527,11 +534,8 @@ def pages_touched(repo: Path, since: str, head: str) -> set[str]:
         if rel in files:
             touched.add(rel)
             continue
-        for entry in front_matter(path).get("sources") or []:
-            resource = str(entry.get("resource", "")) if isinstance(entry, dict) else ""
-            if resource and "://" not in resource and source_matches(resource, files):
-                touched.add(rel)
-                break
+        if any(source_matches(r, files) for r in local_sources(front_matter(path))):
+            touched.add(rel)
     return touched
 
 

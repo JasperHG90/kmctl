@@ -436,8 +436,11 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   linking the file at the head. A per-file marker keeps a push from
   reposting while the comment is current; an outdated one is posted again.
   An added draft whose lines the diff does not show gets a file comment
-  naming `kmctl accept`. A fork's or a bot's pull request gets a
-  notice and nothing (ADR 0072).
+  naming `kmctl accept`. A draft that is not filled in gets a comment naming
+  what is missing, and each decision record the pull request adds whose
+  number the base took gets one file comment saying how to renumber it.
+  A fork's or a bot's pull
+  request gets a notice and nothing (ADR 0072).
 
 ## Releases
 
