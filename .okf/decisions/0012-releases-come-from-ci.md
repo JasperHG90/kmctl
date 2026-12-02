@@ -235,3 +235,7 @@ The docs now hold seven install lines for `scripts/release.py set` to point
 at the release tag: the CI how-to's audit workflow gained a third job, which
 uses the action in `mode: previous` to hand the audit the report of its last
 run ([ADR 0060](0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md)).
+
+## Corrections
+
+- 2026-12-02: the CI run on the version pull request and on its merge is superseded by [ADR 0081](0081-a-version-pull-request-carries-the-checks-the-release-run-posts.md).

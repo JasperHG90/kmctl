@@ -48,6 +48,8 @@ def test_ci_per_package_jobs_run_prek_then_knowledge_then_the_tests() -> None:
 
     assert ci["name"] == "CI"
     assert list(jobs) == [
+        "decide",
+        "statuses",
         "prek",
         "knowledge",
         "suggest",
@@ -57,8 +59,9 @@ def test_ci_per_package_jobs_run_prek_then_knowledge_then_the_tests() -> None:
         "starter",
         "tests",
     ]
-    assert "needs" not in jobs["prek"]
-    assert "needs" not in jobs["suggest"]
+    assert "needs" not in jobs["decide"]
+    assert jobs["prek"]["needs"] == "decide"
+    assert jobs["suggest"]["needs"] == "decide"
     assert jobs["knowledge"]["needs"] == "prek"
     for name in [*TEST_JOBS, "starter"]:
         assert jobs[name]["needs"] == "knowledge", name
@@ -111,12 +114,15 @@ def test_ci_per_package_test_jobs_run_the_default_tier_in_their_own_directory() 
 
 
 def test_ci_aggregate_tests_job_needs_every_test_job_and_always_runs() -> None:
-    """main's ruleset requires prek, knowledge and tests; a check takes its job's name, so none has a name:."""
+    """main's ruleset requires prek, knowledge and tests; a check takes its job's name, so none has a name:.
+
+    tests runs always(), unless decide skipped the run (ADR 0081).
+    """
     jobs = _ci()["jobs"]
     tests = jobs["tests"]
 
-    assert sorted(tests["needs"]) == sorted(TEST_JOBS)
-    assert tests["if"] == "always()"
+    assert sorted(tests["needs"]) == sorted(["decide", *TEST_JOBS])
+    assert tests["if"] == "always() && needs.decide.outputs.skip != 'true'"
     for name in ["prek", "knowledge", "tests"]:
         assert "name" not in jobs[name], name
 

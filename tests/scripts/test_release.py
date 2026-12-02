@@ -8,12 +8,14 @@ lines at the release tag. It never commits or tags.
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -935,3 +937,337 @@ def test_release_py_set_refuses_a_manifest_without_the_kmctl_mcp_server(
     assert res.returncode == 1
     assert f"{MANIFEST} declares no kmctl MCP server" in res.stderr
     assert {p: (root / p).read_text() for p in (*APM_FILES, *DOC_FILES)} == before
+
+
+# The shared check (ADR 0081): does a commit range only raise one package's
+# version, or only edit one tag's notes file? release.yml asks it before it
+# posts the required statuses, and CI asks it before it skips its jobs.
+
+#: The files ``apm install`` rewrites here after a kmctl bump.
+APM_INSTALL = (
+    ".mcp.json",
+    "apm.lock.yaml",
+    ".claude/hooks/claude/apm.yml",
+    ".claude/hooks/claude/kmctl-briefing.sh",
+)
+#: The v2.1.0 version pull request's merge, whose first parent is main before it.
+V2_1_0_MERGE = "a85df003"
+
+
+def _git(root: Path, *args: str) -> str:
+    """Run git in ``root`` and return its output, stripped."""
+    return subprocess.run(
+        [*GIT, "-C", str(root), *args], capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def _commit(root: Path, subject: str) -> str:
+    """Stage everything under ``root``, commit it as ``subject`` and return the commit."""
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", subject)
+    return _git(root, "rev-parse", "HEAD")
+
+
+def _release_repo(tmp_path: Path) -> Path:
+    """``_kmaudit_repo`` plus the files ``apm install`` writes, so either package can be bumped."""
+    root = _kmaudit_repo(tmp_path)
+    for rel in APM_INSTALL:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(f"{rel} at 0.1.0\n")
+    _commit(root, "apm install")
+    return root
+
+
+def _next_kmaudit() -> str:
+    """A kmaudit version above the one this repository's kmaudit apm.yml holds."""
+    major = int(_apm_version(ROOT / KMAUDIT_MANIFEST).split(".")[0])
+    return f"{major + 1}.0.0"
+
+
+def _bump(root: Path, package: str, version: str) -> tuple[str, str]:
+    """Commit what release.yml's bump commits for ``package``; return (base, head)."""
+    base = _git(root, "rev-parse", "HEAD")
+    res = _run(root, "--package", package, "set", version)
+    assert res.returncode == 0, res.stderr
+    if package == "kmctl":
+        for rel in APM_INSTALL:
+            (root / rel).write_text(f"{rel} at {version}\n")
+    prefix = "v" if package == "kmctl" else "kmaudit-v"
+    notes = root / ".github" / "release-notes" / f"{prefix}{version}.md"
+    notes.parent.mkdir(parents=True, exist_ok=True)
+    notes.write_text(f"# {prefix}{version}\n")
+    return base, _commit(root, f"release: {prefix}{version}")
+
+
+def test_shared_check_passes_a_kmctl_bump(tmp_path: Path) -> None:
+    """A range holding kmctl's set, the apm install files and v0.2.0's notes passes and prints the tag."""
+    root = _release_repo(tmp_path)
+    base, head = _bump(root, "kmctl", "0.2.0")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 0, res.stderr
+    assert res.stdout == "v0.2.0\n"
+
+
+def test_shared_check_passes_a_kmaudit_bump(tmp_path: Path) -> None:
+    """A range holding kmaudit's set and its tag's notes passes and prints kmaudit's tag."""
+    root = _release_repo(tmp_path)
+    version = _next_kmaudit()
+    base, head = _bump(root, "kmaudit", version)
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 0, res.stderr
+    assert res.stdout == f"kmaudit-v{version}\n"
+
+
+def test_shared_check_passes_a_bump_then_a_notes_edit(tmp_path: Path) -> None:
+    """A merged version pull request with a notes edit on top still passes as one range."""
+    root = _release_repo(tmp_path)
+    base, _ = _bump(root, "kmctl", "0.2.0")
+    notes = root / ".github" / "release-notes" / "v0.2.0.md"
+    notes.write_text(notes.read_text() + "- one more change\n")
+    head = _commit(root, "release: edit the v0.2.0 notes")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 0, res.stderr
+
+
+def _extra_file(root: Path) -> None:
+    """Add a file no bump writes."""
+    (root / "packages" / "kmctl" / "src.py").parent.mkdir(parents=True, exist_ok=True)
+    (root / "packages" / "kmctl" / "src.py").write_text("print('hi')\n")
+
+
+def _hand_edit_in_a_bump_file(root: Path) -> None:
+    """Change a line set never writes in a file it does write."""
+    with (root / COPIER).open("a") as fh:
+        fh.write("# a hand edit\n")
+
+
+def _other_notes(root: Path) -> None:
+    """Add another tag's notes file."""
+    (root / ".github" / "release-notes" / "v0.1.9.md").write_text("# v0.1.9\n")
+
+
+@pytest.mark.parametrize(
+    "spoil", [_extra_file, _hand_edit_in_a_bump_file, _other_notes]
+)
+def test_shared_check_refuses_a_bump_with_more_in_it(
+    tmp_path: Path, spoil: Any
+) -> None:
+    """A bump range that adds another file, edits a bump file by hand or holds another tag's notes is refused."""
+    root = _release_repo(tmp_path)
+    base, _ = _bump(root, "kmctl", "0.2.0")
+    spoil(root)
+    head = _commit(root, "and more")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 1
+    assert "release: refused:" in res.stderr
+
+
+def test_shared_check_refuses_an_install_doc_edit_without_a_raise(
+    tmp_path: Path,
+) -> None:
+    """Pinning an install doc and adding notes, with the version left alone, is refused."""
+    root = _release_repo(tmp_path)
+    base = _git(root, "rev-parse", "HEAD")
+    doc = root / DOC_FILES[0]
+    doc.write_text(INSTALL_RE.sub(lambda m: m.group(0) + "x", doc.read_text()))
+    notes = root / ".github" / "release-notes" / "v0.1.0.md"
+    notes.parent.mkdir(parents=True)
+    notes.write_text("# v0.1.0\n")
+    head = _commit(root, "pin the docs")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 1
+    assert "raises no package's version" in res.stderr
+
+
+def test_shared_check_refuses_a_bump_without_its_notes(tmp_path: Path) -> None:
+    """A bump range that names no notes file for its tag is refused."""
+    root = _release_repo(tmp_path)
+    base, _ = _bump(root, "kmctl", "0.2.0")
+    _git(root, "rm", "-q", ".github/release-notes/v0.2.0.md")
+    head = _commit(root, "drop the notes")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 1
+    assert ".github/release-notes/v0.2.0.md" in res.stderr
+
+
+def test_shared_check_refuses_two_packages_raised(tmp_path: Path) -> None:
+    """A range that raises both packages' versions is refused."""
+    root = _release_repo(tmp_path)
+    base, _ = _bump(root, "kmctl", "0.2.0")
+    _bump(root, "kmaudit", _next_kmaudit())
+    head = _git(root, "rev-parse", "HEAD")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 1
+    assert "raises 2 packages' versions" in res.stderr
+
+
+def test_shared_check_refuses_a_base_that_is_no_ancestor(tmp_path: Path) -> None:
+    """A range whose base is not an ancestor of its head (a force push) is refused in both modes."""
+    root = _release_repo(tmp_path)
+    start = _git(root, "rev-parse", "HEAD")
+    _, head = _bump(root, "kmctl", "0.2.0")
+    _git(root, "checkout", "-q", "-b", "side", start)
+    (root / "side.txt").write_text("side\n")
+    side = _commit(root, "side")
+
+    bump = _run(root, "check-range", side, head)
+    notes = _run(root, "check-range", "--notes", "v0.2.0", side, head)
+
+    for res in (bump, notes):
+        assert res.returncode == 1
+        assert "is not an ancestor of" in res.stderr
+
+
+@pytest.mark.integration
+def test_shared_check_passes_the_real_v2_1_0_version_pull_request() -> None:
+    """The v2.1.0 version pull request's merge, against main before it, passes as kmctl's v2.1.0.
+
+    It reads this repository's real history, so it needs a full clone: CI's
+    starter job checks out with fetch-depth 0 and runs it with the
+    integration tier.
+    """
+    known = subprocess.run(
+        ["git", "-C", str(ROOT), "cat-file", "-e", f"{V2_1_0_MERGE}^{{commit}}"],
+        capture_output=True,
+        check=False,
+    )
+    assert known.returncode == 0, (
+        f"this clone does not hold {V2_1_0_MERGE}; fetch the full history"
+    )
+
+    res = _run(ROOT, "check-range", f"{V2_1_0_MERGE}^1", V2_1_0_MERGE)
+
+    assert res.returncode == 0, res.stderr
+    assert res.stdout == "v2.1.0\n"
+
+
+def _notes_edit(root: Path) -> tuple[str, str]:
+    """Bump kmctl to 0.2.0, then commit an edit to its notes; return (bump, edit)."""
+    _, bumped = _bump(root, "kmctl", "0.2.0")
+    notes = root / ".github" / "release-notes" / "v0.2.0.md"
+    notes.write_text(notes.read_text() + "- one more change\n")
+    return bumped, _commit(root, "release: edit the v0.2.0 notes")
+
+
+def test_shared_check_notes_mode_passes_an_edit_to_the_tag_s_notes(
+    tmp_path: Path,
+) -> None:
+    """In notes mode, a range touching only the branch tag's notes file passes."""
+    root = _release_repo(tmp_path)
+    base, head = _notes_edit(root)
+
+    res = _run(root, "check-range", "--notes", "v0.2.0", base, head)
+
+    assert res.returncode == 0, res.stderr
+
+
+@pytest.mark.parametrize(
+    "spoil", [_extra_file, _hand_edit_in_a_bump_file, _other_notes]
+)
+def test_shared_check_notes_mode_refuses_anything_else(
+    tmp_path: Path, spoil: Any
+) -> None:
+    """In notes mode, a range that also adds a file, edits a bump file or another tag's notes is refused."""
+    root = _release_repo(tmp_path)
+    base, _ = _notes_edit(root)
+    spoil(root)
+    head = _commit(root, "and more")
+
+    res = _run(root, "check-range", "--notes", "v0.2.0", base, head)
+
+    assert res.returncode == 1
+    assert "release: refused:" in res.stderr
+
+
+def test_shared_check_notes_mode_refuses_another_tag(tmp_path: Path) -> None:
+    """In notes mode, the tag must be the one whose notes the range edits, and a real tag."""
+    root = _release_repo(tmp_path)
+    base, head = _notes_edit(root)
+
+    other = _run(root, "check-range", "--notes", "v0.3.0", base, head)
+    bogus = _run(root, "check-range", "--notes", "main", base, head)
+
+    assert other.returncode == 1
+    assert bogus.returncode == 1
+    assert "not a release tag" in bogus.stderr
+
+
+def test_shared_check_notes_mode_refuses_a_deleted_notes_file(tmp_path: Path) -> None:
+    """In notes mode, deleting the tag's notes file is refused."""
+    root = _release_repo(tmp_path)
+    _, base = _bump(root, "kmctl", "0.2.0")
+    _git(root, "rm", "-q", ".github/release-notes/v0.2.0.md")
+    head = _commit(root, "drop the notes")
+
+    res = _run(root, "check-range", "--notes", "v0.2.0", base, head)
+
+    assert res.returncode == 1
+
+
+def _status(
+    context: str, state: str = "success", login: str = "github-actions[bot]"
+) -> dict[str, Any]:
+    """One commit status as GitHub's list-statuses endpoint returns it."""
+    return {"context": context, "state": state, "creator": {"login": login}}
+
+
+def _has_statuses(
+    root: Path, statuses: list[dict[str, Any]]
+) -> subprocess.CompletedProcess[str]:
+    """Run ``has-statuses`` with ``statuses`` as JSON on stdin."""
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), "has-statuses"],
+        input=json.dumps(statuses),
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=root,
+    )
+
+
+REQUIRED = ["audit", "knowledge", "prek", "tests"]
+
+
+def test_shared_check_has_statuses_passes_four_from_github_actions(
+    tmp_path: Path,
+) -> None:
+    """The four required contexts, each newest a success from github-actions[bot], pass."""
+    statuses = [_status(c) for c in REQUIRED] + [_status("audit", "pending")]
+
+    res = _has_statuses(tmp_path, statuses)
+
+    assert res.returncode == 0, res.stderr
+
+
+@pytest.mark.parametrize(
+    "statuses",
+    [
+        [_status(c) for c in REQUIRED[1:]],
+        [_status("audit", "pending")] + [_status(c) for c in REQUIRED],
+        [_status("audit", login="someone")] + [_status(c) for c in REQUIRED[1:]],
+        [],
+    ],
+    ids=["missing", "newest-pending", "other-author", "none"],
+)
+def test_shared_check_has_statuses_refuses_anything_less(
+    tmp_path: Path, statuses: list[dict[str, Any]]
+) -> None:
+    """A missing context, a newer pending one or one from another author is refused, naming the context."""
+    res = _has_statuses(tmp_path, statuses)
+
+    assert res.returncode == 1
+    assert "audit" in res.stderr

@@ -4,14 +4,21 @@ name: knowledge audit pending
 # request, until the knowledge audit runs on it (ADR 0061): when the pull
 # request is marked ready, or someone comments /audit. Its Details link
 # opens the knowledge-audit workflow's page, whose Run workflow button is the
-# fallback. No checkout, no secret, no model. The job is not named audit: a
+# fallback. No secret, no model. The job is not named audit: a
 # pull_request job's check run counts for the pull request, and a green one
 # named audit would satisfy the required check without a reread.
+#
+# A synchronize push to a version pull request's release/TAG branch that
+# only edits TAG's notes file, from a commit carrying the four required
+# statuses from github-actions, leaves audit alone: ci.yml posts it with the
+# other three (ADR 0081). The decide step asks scripts/release.py the same
+# questions as ci.yml's, so it checks out the repository only then.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
+  contents: read
   statuses: write
 
 jobs:
@@ -22,7 +29,35 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
+      - if: github.event.action == 'synchronize' && startsWith(github.head_ref, 'release/')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - if: github.event.action == 'synchronize' && startsWith(github.head_ref, 'release/')
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: false
+      - name: Decide whether this run checks anything
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ github.event.action }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          skip=false
+          if [ "$ACTION" = synchronize ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [[ "$HEAD_REF" == release/* ]]; then
+            if gh api "repos/$GITHUB_REPOSITORY/commits/$BEFORE/statuses?per_page=100" | uv run scripts/release.py has-statuses \
+              && uv run scripts/release.py check-range --notes "${HEAD_REF#release/}" "$BEFORE" "$PR_HEAD"; then
+              skip=true
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - name: Mark the audit pending
+        if: steps.decide.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}

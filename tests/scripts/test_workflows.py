@@ -115,11 +115,12 @@ def test_release_resolves_and_refuses() -> None:
 
 
 def test_release_runs_the_lint_and_the_tests() -> None:
-    """The lint and test commands run as their own steps, since the version PR starts no workflow."""
-    runs = [s.get("run", "").strip() for s in _steps(RELEASE, "test")]
+    """The hooks (ruff among them), kmctl check and the tests run as their own steps, since the version PR starts no workflow."""
+    steps = _steps(RELEASE, "test")
+    runs = [s.get("run", "").strip() for s in steps]
 
-    assert "uv run ruff check" in runs
-    assert "uv run ruff format --check" in runs
+    assert "uvx prek@0.5.5 run --all-files" in runs
+    assert {"uses": "./"} in steps
     assert "uv run pytest" in runs
 
 
@@ -384,12 +385,15 @@ def test_no_workflow_publishes_to_pypi(path: Path) -> None:
     ids=lambda p: p.name,
 )
 def test_every_action_is_pinned_by_commit_sha(path: Path) -> None:
-    """Each ``uses:`` names a 40-character commit SHA with its version, or for an untagged action its branch and date, as a comment."""
+    """Each ``uses:`` names a 40-character commit SHA with its version, or for an untagged action its branch and date, as a comment.
+
+    ``uses: ./``, this repository's own action from the checkout, needs no pin.
+    """
     # A uses: key, not a word that ends in it, such as statuses:.
     lines = [
         line
         for line in path.read_text().splitlines()
-        if re.match(r"\s*-?\s*uses:", line)
+        if re.match(r"\s*-?\s*uses:", line) and line.split("uses:")[1].strip() != "./"
     ]
 
     assert lines
@@ -421,11 +425,22 @@ def test_ci_starter_job_bootstraps_a_generated_project() -> None:
 
     assert any(s.get("uses", "").startswith("astral-sh/setup-uv@") for s in steps)
     assert "uv tool install rust-just==" in _runs(CI, "starter")
-    assert (
-        steps[-1]["run"]
-        == "uv run pytest packages/kmctl/tests/test_starter.py -m integration"
-    )
+    runs = [s.get("run") for s in steps]
+    assert "uv run pytest packages/kmctl/tests/test_starter.py -m integration" in runs
     assert (ROOT / "packages" / "kmctl" / "tests" / "test_starter.py").is_file()
+
+
+def test_ci_starter_job_runs_the_real_range_check_on_full_history() -> None:
+    """ci.yml's starter job checks out the whole history and runs the real v2.1.0 range test, which a shallow clone cannot."""
+    steps = _steps(CI, "starter")
+    checkout = next(
+        s for s in steps if s.get("uses", "").startswith("actions/checkout@")
+    )
+
+    assert checkout.get("with", {}).get("fetch-depth") == 0
+    assert steps[-1]["run"] == (
+        "uv run pytest tests/scripts/test_release.py -m integration -k real_v2_1_0"
+    )
 
 
 def _installs_just_before(path: Path, job: str, pytest_step: int) -> bool:
@@ -752,9 +767,12 @@ def test_release_package_bump_starts_from_the_drafted_commit_with_the_notes() ->
 
 
 def _run_bump(
-    tmp_path: Path, notes: str, before: str | None = None
+    tmp_path: Path, notes: str, before: str | None = None, tested: str | None = None
 ) -> tuple[subprocess.CompletedProcess[str], Path, str, Path]:
     """Run bump's commit step in bash for kmaudit-v0.2.0 with ``notes`` (and a before-Hermes file).
+
+    ``tested`` is the tree the check job reports; by default the tree the
+    bump makes, so the step goes on to commit.
 
     Returns the result, the origin repository, the drafted commit and RUNNER_TEMP.
     """
@@ -771,6 +789,8 @@ def _run_bump(
     _git_out(repo, "remote", "add", "origin", str(origin))
     _git_out(repo, "push", "-q", "origin", "main")
     drafted = _git_out(repo, "rev-parse", "HEAD")
+    if tested is None:
+        tested = _tree_after_set(tmp_path, repo)
     temp = tmp_path / "runner"
     (temp / "release-notes").mkdir(parents=True)
     (temp / "release-notes" / "kmaudit-v0.2.0.md").write_text(notes)
@@ -790,7 +810,9 @@ def _run_bump(
             "VERSION": "0.2.0",
             "TAG": "kmaudit-v0.2.0",
             "DRAFTED": drafted,
+            "TESTED": tested,
             "RUNNER_TEMP": str(temp),
+            "GITHUB_OUTPUT": str(temp / "output"),
             "GITHUB_STEP_SUMMARY": str(temp / "summary"),
         },
     )
@@ -832,6 +854,8 @@ def test_release_package_bump_commits_the_notes_and_makes_them_the_body(
         origin, "show", f"{branch}:.github/release-notes/kmaudit-v0.2.0.md"
     )
     assert committed + "\n" == notes
+    head = _git_out(origin, "rev-parse", branch)
+    assert (temp / "output").read_text() == f"sha={head}\n"
     args = (temp / "gh-args").read_text().splitlines()
     assert args[:2] == ["pr", "create"]
     assert "--body-file" in args
@@ -1864,7 +1888,7 @@ def test_pending_workflow_posts_audit_pending(tmp_path: Path) -> None:
     text = AUDIT_PENDING.read_text()
 
     assert set(data["on"]) == {"pull_request"}
-    assert data["permissions"] == {"statuses": "write"}
+    assert data["permissions"] == {"contents": "read", "statuses": "write"}
     assert key != "audit" and job.get("name", key) != "audit", (
         "a job named audit would pass the check"
     )
@@ -1872,8 +1896,8 @@ def test_pending_workflow_posts_audit_pending(tmp_path: Path) -> None:
         "github.event.pull_request.head.repo.full_name == github.repository"
         " && !github.event.pull_request.draft"
     )
-    assert "actions/checkout" not in text and "secrets." not in text
-    [step] = job["steps"]
+    assert "secrets." not in text
+    [step] = [s for s in job["steps"] if s.get("name") == "Mark the audit pending"]
     assert step["env"]["SHA"] == "${{ github.event.pull_request.head.sha }}"
     assert step["env"]["URL"].endswith("/actions/workflows/knowledge-audit.yml")
     bin_dir = tmp_path / "bin"
@@ -1979,10 +2003,448 @@ def test_ci_suggest_job_posts_suggestions_on_a_pull_request() -> None:
     checkout, action = job["steps"]
 
     assert data["permissions"] == {"contents": "read"}
-    assert job["if"] == "github.event_name == 'pull_request'"
+    assert job["if"] == (
+        "github.event_name == 'pull_request' && needs.decide.outputs.skip != 'true'"
+    )
     assert job["permissions"] == {"contents": "read", "pull-requests": "write"}
-    assert "needs" not in job, "it posts before the knowledge check fails"
+    assert job["needs"] == "decide", "it posts before the knowledge check fails"
     assert checkout["uses"].startswith("actions/checkout@")
     assert checkout["with"] == {"fetch-depth": 0, "persist-credentials": False}
     assert action == {"uses": "./", "with": {"mode": "suggest"}}
     assert "secrets." not in yaml.safe_dump(job)
+
+
+# A version pull request skips CI (ADR 0081): release.yml checks the bumped
+# tree and posts the four required statuses itself, CI's push run on main
+# skips a version pull request's merge, and a notes-only push to the release
+# branch keeps the statuses without a CI run.
+
+#: The commit statuses main's ruleset requires.
+REQUIRED = ["audit", "knowledge", "prek", "tests"]
+POST_STATUSES = "Post the required statuses"
+OPEN_PR = "Commit the version and the notes, and open the pull request"
+DECIDE = "Decide whether this run checks anything"
+SKIP_IF = "needs.decide.outputs.skip != 'true'"
+
+
+def _uses_index(steps: list[dict[str, Any]], action: str) -> int:
+    """The index of the first step whose ``uses`` is ``action`` or starts with ``action@``."""
+    for i, step in enumerate(steps):
+        uses = step.get("uses", "")
+        if uses == action or uses.startswith(f"{action}@"):
+            return i
+    raise AssertionError(f"no step uses {action!r}")
+
+
+def test_bumped_tree_checks_run_after_the_bump_in_dry_runs_too() -> None:
+    """release.yml's test job applies set (and apm install for kmctl), then prek, kmctl check and pytest, in every run."""
+    job = _load(RELEASE)["jobs"]["test"]
+    steps = job["steps"]
+    bump = steps[_index(steps, 'uv run scripts/release.py --package "$PACKAGE" set')]
+    pinned = re.search(r"prek@([\d.]+)", (ROOT / "justfile").read_text())
+
+    assert "if" not in job, "the checks run in dry runs too"
+    assert job["needs"] == "resolve"
+    assert pinned
+    run = bump["run"]
+    assert (
+        run.index("set")
+        < run.index("apm install --no-frozen")
+        < run.index("git add -A")
+        < run.index("git write-tree")
+    )
+    assert '[ "$PACKAGE" = kmctl ]' in run
+    assert bump["env"]["VERSION"] == "${{ needs.resolve.outputs.version }}"
+    order = [
+        steps.index(bump),
+        _index(steps, f"uvx prek@{pinned.group(1)} run --all-files"),
+        _uses_index(steps, "./"),
+        _index(steps, "uv run pytest"),
+    ]
+    assert order == sorted(order)
+    assert job["outputs"]["tree"] == f"${{{{ steps.{bump['id']}.outputs.tree }}}}"
+    [checkout] = [s for s in steps if "actions/checkout" in s.get("uses", "")]
+    assert checkout["with"]["fetch-depth"] == 0
+
+
+def test_bumped_tree_is_what_the_status_step_waits_on() -> None:
+    """bump, the one job that posts statuses, needs the check job, so a failed check posts nothing."""
+    jobs = _load(RELEASE)["jobs"]
+
+    assert "test" in jobs["bump"]["needs"]
+    posting = [
+        name
+        for name, job in jobs.items()
+        if any("/statuses/" in s.get("run", "") for s in job["steps"])
+    ]
+    assert posting == ["bump"]
+
+
+def test_release_posts_statuses_with_statuses_write_after_the_checks() -> None:
+    """bump asks for statuses: write and posts the four statuses in a step after the commit step."""
+    job = _load(RELEASE)["jobs"]["bump"]
+    steps = job["steps"]
+    names = [s.get("name") for s in steps]
+
+    assert job["permissions"]["statuses"] == "write"
+    assert names.index(OPEN_PR) < names.index(POST_STATUSES)
+    post = steps[names.index(POST_STATUSES)]
+    opened = steps[names.index(OPEN_PR)]
+    assert post["env"]["SHA"] == f"${{{{ steps.{opened['id']}.outputs.sha }}}}"
+    assert "if" not in post
+
+
+def test_release_posts_statuses_only_on_the_tested_tree_and_after_the_shared_check() -> (
+    None
+):
+    """The commit step compares git write-tree with the tested tree, then runs the shared check, before it pushes."""
+    opened = _step(RELEASE, "bump", OPEN_PR)
+    run = opened["run"]
+
+    assert opened["env"]["TESTED"] == "${{ needs.test.outputs.tree }}"
+    assert (
+        run.index('"$(git write-tree)"')
+        < run.index('git add "$NOTES"')
+        < run.index('uv run scripts/release.py check-range "$DRAFTED" HEAD')
+        < run.index('git push origin "$BRANCH"')
+    )
+    assert run.index('[ "$TREE" != "$TESTED" ]') < run.index(
+        'git push origin "$BRANCH"'
+    )
+
+
+def _post_calls(tmp_path: Path, script: str, env: dict[str, str]) -> list[list[str]]:
+    """Run a status-posting step with a ``gh`` that records each call; return the calls."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    calls = tmp_path / "gh-calls"
+    (bin_dir / "gh").write_text(
+        f"#!{sys.executable}\nimport json, sys\n"
+        f"open({str(calls)!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n"
+    )
+    (bin_dir / "gh").chmod(0o755)
+    subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", **env},
+        check=True,
+    )
+    return [json.loads(line) for line in calls.read_text().splitlines()]
+
+
+def _posted(calls: list[list[str]], sha: str) -> dict[str, dict[str, str]]:
+    """Each posted status's fields by context, checking every call posts on ``sha``."""
+    posted = {}
+    for call in calls:
+        assert call[:4] == ["api", "-X", "POST", f"repos/o/r/statuses/{sha}"], call
+        fields = dict(
+            call[i + 1].split("=", 1) for i, a in enumerate(call) if a == "-f"
+        )
+        posted[fields["context"]] = fields
+    return posted
+
+
+def test_release_posts_statuses_success_for_the_four_required_checks(
+    tmp_path: Path,
+) -> None:
+    """Run in bash, the step posts audit, knowledge, prek and tests as success on the version commit."""
+    post = _step(RELEASE, "bump", POST_STATUSES)
+
+    calls = _post_calls(
+        tmp_path,
+        post["run"],
+        {"SHA": "abc123", "GITHUB_REPOSITORY": "o/r", "URL": "https://x/run"},
+    )
+
+    posted = _posted(calls, "abc123")
+    assert sorted(posted) == REQUIRED
+    assert all(f["state"] == "success" for f in posted.values())
+    assert all(f["target_url"] == "https://x/run" for f in posted.values())
+
+
+def _tree_after_set(tmp_path: Path, repo: Path) -> str:
+    """The tree a kmaudit 0.2.0 bump of ``repo`` gives, made in a clone."""
+    clone = tmp_path / "clone"
+    _git_out(tmp_path, "clone", "-q", str(repo), str(clone))
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts/release.py"), "--package", "kmaudit"]
+        + ["set", "0.2.0", "--repo", str(clone)],
+        check=True,
+        capture_output=True,
+    )
+    _git_out(clone, "add", "-A")
+    return _git_out(clone, "write-tree")
+
+
+def test_release_posts_statuses_never_on_a_tree_the_checks_did_not_test(
+    tmp_path: Path,
+) -> None:
+    """Run in bash, the commit step refuses and pushes nothing when its tree is not the tested one."""
+    res, origin, _, _ = _run_bump(tmp_path, "## What changed\n", tested="0" * 40)
+
+    assert res.returncode == 1
+    assert "not the tree the checks tested" in res.stdout + res.stderr
+    assert _git_out(origin, "branch", "--list", "release/*") == ""
+
+
+CI_JOBS = ["decide", "prek", "knowledge", "suggest", "kmctl", "kmaudit", "repo"]
+
+
+def _decide_run(
+    tmp_path: Path, path: Path, job: str, env: dict[str, str], statuses: str = "[]"
+) -> str:
+    """Run the deciding step of ``job`` in ``path`` with stub ``uv`` and ``gh``; return its skip output."""
+    [step] = [s for s in _steps(path, job) if s.get("name") == DECIDE]
+    bin_dir = tmp_path / "decide-bin"
+    bin_dir.mkdir(exist_ok=True)
+    (bin_dir / "uv").write_text(
+        f'#!/bin/sh\nshift\nf="$1"; shift\nexec {sys.executable} "{ROOT}/$f" "$@"\n'
+    )
+    (bin_dir / "gh").write_text(f"#!/bin/sh\ncat <<'JSON'\n{statuses}\nJSON\n")
+    for f in bin_dir.iterdir():
+        f.chmod(0o755)
+    out = tmp_path / "output"
+    out.write_text("")
+    subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step["run"]],
+        cwd=env.pop("CWD"),
+        env={
+            "PATH": f"{bin_dir}:/usr/bin:/bin",
+            "HOME": str(tmp_path),
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "GITHUB_OUTPUT": str(out),
+            "GITHUB_REPOSITORY": "o/r",
+            "GH_TOKEN": "x",
+            **env,
+        },
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    [line] = [x for x in out.read_text().splitlines() if x.startswith("skip=")]
+    return line.removeprefix("skip=")
+
+
+@pytest.fixture
+def bumped(tmp_path: Path) -> dict[str, str]:
+    """A repository with kmaudit's files, then a kmaudit-v0.2.0 bump with its notes, then a notes edit."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git_out(repo, "init", "-q", "-b", "main")
+    for rel in (KMAUDIT_MANIFEST, KMAUDIT_CLAUDE, KMAUDIT_README, KMAUDIT_DOCS):
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_bytes((ROOT / rel).read_bytes())
+    (repo / "README.md").write_text("start\n")
+    _git_out(repo, "add", ".")
+    _git_out(repo, "commit", "-q", "-m", "start")
+    start = _git_out(repo, "rev-parse", "HEAD")
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts/release.py"), "--package", "kmaudit"]
+        + ["set", "0.2.0", "--repo", str(repo)],
+        check=True,
+        capture_output=True,
+    )
+    _git_out(repo, "add", "-A")
+    bump = _change(repo, "release: kmaudit-v0.2.0", NOTES_FILE)
+    edit = _change(repo, "release: edit the notes", NOTES_FILE)
+    code = _change(repo, "a code change", "README.md")
+    return {"repo": str(repo), "start": start, "bump": bump, "edit": edit, "code": code}
+
+
+NOTES_FILE = ".github/release-notes/kmaudit-v0.2.0.md"
+FOUR = json.dumps(
+    [
+        {"context": c, "state": "success", "creator": {"login": "github-actions[bot]"}}
+        for c in REQUIRED
+    ]
+)
+
+
+def _push_env(bumped: dict[str, str], before: str, after: str) -> dict[str, str]:
+    """The deciding step's environment for a push to main from ``before`` to ``after``."""
+    return {
+        "CWD": bumped["repo"],
+        "EVENT": "push",
+        "ACTION": "",
+        "HEAD_REF": "",
+        "HEAD_REPO": "",
+        "BEFORE": bumped[before],
+        "PUSHED": bumped[after],
+        "PR_HEAD": "",
+    }
+
+
+def test_main_push_skips_ci_jobs_behind_one_deciding_job() -> None:
+    """decide comes first; every other job waits on its answer, the tests aggregate included."""
+    jobs = _load(CI)["jobs"]
+
+    assert next(iter(jobs)) == "decide"
+    assert "needs" not in jobs["decide"] and "if" not in jobs["decide"]
+    assert jobs["decide"]["outputs"]["skip"] == "${{ steps.decide.outputs.skip }}"
+    for name in ("prek", "suggest"):
+        assert jobs[name]["needs"] == "decide", name
+        assert SKIP_IF in jobs[name]["if"], name
+    assert jobs["knowledge"]["needs"] == "prek"
+    for name in ("kmctl", "kmaudit", "repo", "starter"):
+        assert jobs[name]["needs"] == "knowledge", name
+    assert "decide" in jobs["tests"]["needs"]
+    assert jobs["tests"]["if"] == f"always() && {SKIP_IF}"
+
+
+def test_main_push_skips_on_a_version_bump_merge(
+    tmp_path: Path, bumped: dict[str, str]
+) -> None:
+    """On a push to main whose range only bumps a version, decide answers skip."""
+    assert _decide_run(tmp_path, CI, "decide", _push_env(bumped, "start", "edit")) == (
+        "true"
+    )
+
+
+def test_main_push_skips_nothing_on_any_other_push(
+    tmp_path: Path, bumped: dict[str, str]
+) -> None:
+    """On a push to main whose range also changes code, decide answers no skip."""
+    assert _decide_run(tmp_path, CI, "decide", _push_env(bumped, "start", "code")) == (
+        "false"
+    )
+
+
+def test_main_push_skips_nothing_on_a_feature_pull_request(
+    tmp_path: Path, bumped: dict[str, str]
+) -> None:
+    """A pull request run on any other branch answers no skip without asking GitHub or the check."""
+    env = {**_pr_env(bumped, "bump", "edit"), "HEAD_REF": "feature/x"}
+
+    assert _decide_run(tmp_path, CI, "decide", env, statuses=FOUR) == "false"
+
+
+def test_main_push_skips_set_up_only_for_a_push_or_a_release_push() -> None:
+    """decide checks out the full history and installs uv only for a push or a synchronize on release/."""
+    steps = _steps(CI, "decide")
+    [checkout] = [s for s in steps if "actions/checkout" in s.get("uses", "")]
+    [uv] = [s for s in steps if "setup-uv" in s.get("uses", "")]
+
+    assert checkout["with"]["fetch-depth"] == 0
+    for step in (checkout, uv):
+        assert "github.event_name == 'push'" in step["if"]
+        assert "startsWith(github.head_ref, 'release/')" in step["if"]
+        assert "github.event.action == 'synchronize'" in step["if"]
+
+
+def _pr_env(bumped: dict[str, str], before: str, head: str) -> dict[str, str]:
+    """The deciding step's environment for a synchronize push to release/kmaudit-v0.2.0."""
+    return {
+        "CWD": bumped["repo"],
+        "EVENT": "pull_request",
+        "ACTION": "synchronize",
+        "HEAD_REF": "release/kmaudit-v0.2.0",
+        "HEAD_REPO": "o/r",
+        "BEFORE": bumped[before],
+        "PUSHED": "",
+        "PR_HEAD": bumped[head],
+    }
+
+
+DECIDERS = [(CI, "decide"), (AUDIT_PENDING, "mark")]
+
+
+@pytest.mark.parametrize(("path", "job"), DECIDERS, ids=["ci", "pending"])
+def test_notes_edit_skips_on_a_notes_push_from_a_commit_with_the_statuses(
+    tmp_path: Path, bumped: dict[str, str], path: Path, job: str
+) -> None:
+    """A synchronize push editing only the tag's notes, from a commit with the four statuses, answers skip."""
+    env = _pr_env(bumped, "bump", "edit")
+
+    assert _decide_run(tmp_path, path, job, env, statuses=FOUR) == "true"
+
+
+@pytest.mark.parametrize(("path", "job"), DECIDERS, ids=["ci", "pending"])
+@pytest.mark.parametrize(
+    ("change", "statuses"),
+    [
+        ({}, "[]"),
+        ({}, json.dumps(json.loads(FOUR)[1:])),
+        ({"ACTION": "opened"}, FOUR),
+        ({"ACTION": "reopened"}, FOUR),
+        ({"HEAD_REPO": "fork/r"}, FOUR),
+        ({"HEAD_REF": "release/kmaudit-v0.3.0"}, FOUR),
+        ({"BEFORE": "code", "PR_HEAD": "edit"}, FOUR),
+        ({"BEFORE": "bump", "PR_HEAD": "code"}, FOUR),
+    ],
+    ids=[
+        "no-statuses",
+        "three-statuses",
+        "opened",
+        "reopened",
+        "fork",
+        "other-tag",
+        "not-an-ancestor",
+        "code-change",
+    ],
+)
+def test_notes_edit_skips_nothing_otherwise(
+    tmp_path: Path,
+    bumped: dict[str, str],
+    path: Path,
+    job: str,
+    change: dict[str, str],
+    statuses: str,
+) -> None:
+    """Without the statuses, the ancestor, a synchronize, this repository, the tag's notes alone, it answers no skip."""
+    env = _pr_env(bumped, "bump", "edit")
+    env.update(
+        {k: bumped[v] if k in ("BEFORE", "PR_HEAD") else v for k, v in change.items()}
+    )
+
+    assert _decide_run(tmp_path, path, job, env, statuses=statuses) == "false"
+
+
+@pytest.mark.parametrize(("path", "job"), DECIDERS, ids=["ci", "pending"])
+def test_notes_edit_skips_reads_the_event(path: Path, job: str) -> None:
+    """The deciding step reads the push's before commit, the pull request head and the branch name from the event."""
+    [step] = [s for s in _steps(path, job) if s.get("name") == DECIDE]
+
+    assert step["id"] == "decide"
+    assert step["env"]["BEFORE"] == "${{ github.event.before }}"
+    assert step["env"]["PR_HEAD"] == "${{ github.event.pull_request.head.sha }}"
+    assert step["env"]["HEAD_REF"] == "${{ github.head_ref }}"
+    assert step["env"]["ACTION"] == "${{ github.event.action }}"
+    assert step["env"]["HEAD_REPO"] == (
+        "${{ github.event.pull_request.head.repo.full_name }}"
+    )
+
+
+def test_notes_edit_skips_then_posts_the_four_statuses_on_the_new_head(
+    tmp_path: Path,
+) -> None:
+    """ci.yml's statuses job, only on a skipped pull request run, posts the four successes on its head."""
+    job = _load(CI)["jobs"]["statuses"]
+    [step] = job["steps"]
+
+    assert job["needs"] == "decide"
+    assert job["if"] == (
+        "github.event_name == 'pull_request' && needs.decide.outputs.skip == 'true'"
+    )
+    assert job["permissions"] == {"statuses": "write"}
+    assert step["env"]["SHA"] == "${{ github.event.pull_request.head.sha }}"
+    calls = _post_calls(
+        tmp_path,
+        step["run"],
+        {"SHA": "def456", "GITHUB_REPOSITORY": "o/r", "URL": "https://x/run"},
+    )
+    posted = _posted(calls, "def456")
+    assert sorted(posted) == REQUIRED
+    assert all(f["state"] == "success" for f in posted.values())
+
+
+def test_notes_edit_skips_the_pending_audit() -> None:
+    """knowledge-audit-pending reads the repository to decide, and marks audit pending only when it does not skip."""
+    data = _load(AUDIT_PENDING)
+    steps = data["jobs"]["mark"]["steps"]
+    [checkout] = [s for s in steps if "actions/checkout" in s.get("uses", "")]
+    [mark] = [s for s in steps if s.get("name") == "Mark the audit pending"]
+
+    assert data["permissions"] == {"contents": "read", "statuses": "write"}
+    assert checkout["with"]["fetch-depth"] == 0
+    assert mark["if"] == "steps.decide.outputs.skip != 'true'"
+    names = [s.get("name") for s in steps]
+    assert names.index(DECIDE) < names.index("Mark the audit pending")
