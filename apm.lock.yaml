@@ -5,7 +5,7 @@ manifest_targets:
 dependencies:
 - repo_url: _local/apm
   name: kmctl
-  version: 1.0.0
+  version: 2.0.0
   package_type: apm_package
   deployed_files:
   - .claude/agents/bundle-weaver.md
@@ -85,7 +85,7 @@ dependencies:
     .claude/skills/write-docs/references/tutorial.md: sha256:3d252e1372d60a7822d8af4ad35e14df02bff1da4853f0927c21bf222c3883f9
   source: local
   local_path: ./packages/kmctl/apm
-  content_hash: sha256:2623b3f4d4d035d8058e321ea76996e9b12d166c789f717cd6084e8ec47f1b39
+  content_hash: sha256:4fd4ccca9840b1c95f770c8db2c0f6592d9f74cad7f6af97e6aee8a8b2ec8fb5
 - repo_url: anthropics/skills
   name: frontend-design
   host: github.com
@@ -287,7 +287,7 @@ dependencies:
   content_hash: sha256:42af25909989d6bdafbc9cb5a6ed98130464f5f5f0e3b897cef97003c1cae050
 - repo_url: _local/antigravity
   name: kmctl-antigravity
-  version: 1.0.0
+  version: 2.0.0
   depth: 2
   resolved_by: _local/apm
   package_type: apm_package
@@ -295,12 +295,12 @@ dependencies:
   local_path: ./antigravity
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/antigravity
-  content_hash: sha256:8258c16d3275c919eb38ed560af458384d763f3e542e46e454f7ab98bc232d3c
+  content_hash: sha256:61576722d17496f935d41768ef92b1d7c51cadaa78b859482458c6b496d706e8
   package_targets:
   - antigravity
 - repo_url: _local/claude
   name: kmctl-claude
-  version: 1.0.0
+  version: 2.0.0
   depth: 2
   resolved_by: _local/apm
   package_type: apm_package
@@ -318,13 +318,13 @@ dependencies:
     .claude/hooks/claude/.apm/instructions/manifesto-invariants.instructions.md: sha256:2af631751aa1b0e759b652f1d99a7d088605a23a7bba0a2c395dad7259bf424f
     .claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md: sha256:32572776815879094ca72c248e32a922dafd8bd9d89b0bab92689d0b11d25e85
     .claude/hooks/claude/LICENSE: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
-    .claude/hooks/claude/apm.yml: sha256:15a13d4ea5b5158d6efaf937026ca76c1eaa857c8c0f3a8443a56d5148ea7a9f
-    .claude/hooks/claude/kmctl-briefing.sh: sha256:d091c52bef68172f70c3d65b95946b4894533a58de9e1e62dcb13a5e2d433d0b
+    .claude/hooks/claude/apm.yml: sha256:0a35decdc543e39ae80292cdedddb0c12c10b3872ac7a8b4234e5725011ec23a
+    .claude/hooks/claude/kmctl-briefing.sh: sha256:507e370a8a49c1c3ba9733b00804d90f08601502183196cfb9357469567a83fe
   source: local
   local_path: ./claude
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/claude
-  content_hash: sha256:c7c32706cd3a57193e53ad53327bff53dfef49f1db17481d268c38ce30087924
+  content_hash: sha256:719a10a039059dce5784537d463be55514b9cef9255de090f6b1e408de71924a
   package_targets:
   - claude
 - repo_url: scaccogatto/okf-skills
@@ -511,7 +511,7 @@ deployments:
   owners:
   - local:packages/kmctl/apm/claude
   active_owner: local:packages/kmctl/apm/claude
-  content_hash: sha256:15a13d4ea5b5158d6efaf937026ca76c1eaa857c8c0f3a8443a56d5148ea7a9f
+  content_hash: sha256:0a35decdc543e39ae80292cdedddb0c12c10b3872ac7a8b4234e5725011ec23a
 - kind: project-relative
   target: claude
   value: .claude/hooks/claude/kmctl-briefing.sh
@@ -520,7 +520,7 @@ deployments:
   owners:
   - local:packages/kmctl/apm/claude
   active_owner: local:packages/kmctl/apm/claude
-  content_hash: sha256:d091c52bef68172f70c3d65b95946b4894533a58de9e1e62dcb13a5e2d433d0b
+  content_hash: sha256:507e370a8a49c1c3ba9733b00804d90f08601502183196cfb9357469567a83fe
 - kind: project-relative
   target: claude
   value: .claude/rules/async-python.md
@@ -1204,7 +1204,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:8f61624c2084069b492ff8832e351a66a096855ac8a629e3d0f770ccefc8e89e
+  content_hash: sha256:5ded8203574e9eff34ad016151180a86b8f9b05ad170ae259eb74acf1ec707d8
 mcp_servers:
 - bundle
 - kmctl
@@ -1226,7 +1226,7 @@ mcp_configs:
     transport: stdio
     args:
     - --from
-    - git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl
+    - git+https://github.com/JasperHG90/kmctl@v2.0.0#subdirectory=packages/kmctl
     - kmctl
     - mcp
     registry: false

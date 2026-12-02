@@ -7,7 +7,7 @@
 # scripts/release.py set writes it into every kmctl apm.yml, and
 # packages/kmctl/pyproject.toml reads it.
 name: kmctl
-version: 1.0.0
+version: 2.0.0
 description: kmctl's skills, knowledge rules, session hooks and MCP server, with the okf skills, agents and MCP server they use.
 dependencies:
   apm:
@@ -48,6 +48,6 @@ dependencies:
       command: uvx
       args:
         - "--from"
-        - "git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl"
+        - "git+https://github.com/JasperHG90/kmctl@v2.0.0#subdirectory=packages/kmctl"
         - "kmctl"
         - "mcp"

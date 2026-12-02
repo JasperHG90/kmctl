@@ -13,7 +13,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl",
+        "git+https://github.com/JasperHG90/kmctl@v2.0.0#subdirectory=packages/kmctl",
         "kmctl",
         "mcp"
       ]
