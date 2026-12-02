@@ -1,12 +1,12 @@
 ---
 type: decision
-title: "ADR 0081: PR choice"
+title: "ADR 0082: PR choice"
 description: "A throwaway record for testing the renumber comment."
 tags: [decision]
 status: stable
 ---
 
-# ADR 0081: PR choice
+# ADR 0082: PR choice
 
 - Status: Accepted
 - Date: 2026-12-02

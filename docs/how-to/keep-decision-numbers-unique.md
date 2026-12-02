@@ -79,4 +79,4 @@ GitHub so a duplicate number can never reach main.
   of date with the base branch" and the merge button stays disabled until
   you update the branch.
 
-See [ADR 0081](../../.okf/decisions/0081-pr-choice.md).
+See [ADR 0082](../../.okf/decisions/0082-pr-choice.md).
