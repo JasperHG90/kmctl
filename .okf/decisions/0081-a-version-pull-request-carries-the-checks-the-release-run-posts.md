@@ -6,11 +6,14 @@ tags: [decision]
 generated:
   by: process:kmctl/1.0.0
   at: 2026-12-02T20:08:22Z
-status: draft
+status: stable
 sources:
   - resource: ".github/workflows/release.yml"
   - resource: ".github/workflows/ci.yml"
   - resource: "scripts/release.py"
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-02T21:02:00Z
 ---
 
 # ADR 0081: A version pull request carries the checks the release run posts
