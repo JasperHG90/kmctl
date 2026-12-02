@@ -25,7 +25,6 @@ package in this repository. Its commands are in
 | Command | What it does |
 |---|---|
 | `kmctl init` | Create `docs/`, a starter `.okf/` bundle and a `CLAUDE.md` block; re-run to refresh the block. |
-| `kmctl update` | Do what `kmctl init` does, then take out what an APM install leaves broken; run it after `apm install`. |
 | `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, `--base` fails a new decision whose number the base branch took and warns when the branch rewrites an accepted decision, and a decision record the change adds is held to length caps. |
 | `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, live handoffs, and the rule for reading knowledge. |
 | `kmctl accept` | Accept a draft decision record: its status becomes stable and a verified entry names the person. |
@@ -135,7 +134,7 @@ a `linked PAGE from .okf/index.md` line for each new page it added to a
 kept index, and ends with the next steps:
 install kmctl's package with APM for the skills and the knowledge rules
 and kmctl's MCP server (the install section of kmctl's README: an
-`apm.yml` entry, `apm install`, `kmctl update`), fill the purpose and
+`apm.yml` entry, `apm install`), fill the purpose and
 invariants in the manifesto (its values are the operator's), add an
 architecture page once there is code, and record each choice with the `new`
 tool of kmctl's MCP server.
@@ -145,44 +144,16 @@ tool of kmctl's MCP server.
 | `--path DIR` | The repository to set up: an existing folder. | `.` |
 | `--json` | Print one JSON object with `created`, `skipped`, `updated`, `warnings` and `linked` (the new pages it added to a kept `.okf/index.md`) lists. | off |
 
-### `kmctl update`
-
-Run it after `apm install`, after `apm update` and after upgrading kmctl.
-It does what `kmctl init` does, with the same output: it replaces the kmctl
-block with this release's block, writes each docs folder index that is
-missing, writes `.okf/summary.md` when there is none and adds its entry to
-`.okf/index.md`, and keeps every other file. Then it tidies the APM install
-in the repository and prints `removed PATH` for each thing it takes out:
-
-- APM's okf Stop handler in `.agents/hooks.json`. APM 0.33.0 (and 0.39.2)
-  writes it with a path from the repository root, but agy runs hooks in
-  `.agents/`, so it fails at the end of every Antigravity turn. Every
-  `apm install` puts it back, and `kmctl doctor` reports it
-  (`antigravity.apm-hooks`) until `kmctl update` runs. Every other hook
-  and key in the file stays. This step goes when APM writes agy hook paths
-  relative to `.agents/`, or okf ships hooks in agy's format.
-- What the removed patch verb wrote in an older install:
-  `.agents/plugins/kmctl/`, and for the harness kmctl no longer supports,
-  the briefing plugin, the four rules, the three agents while they are
-  still in the format it rewrote them to, and its entry in the config
-  file's `instructions` list. An agent APM wrote is kept; a folder left
-  empty goes.
-
-Nothing else changes, and a second run removes nothing.
-
-It leaves your `docs/README.md` alone, so after upgrading from a kmctl that
+Run `kmctl init` again after upgrading kmctl: it replaces the kmctl block
+with this release's and writes each docs folder index that is missing. It
+leaves your `docs/README.md` alone, so after upgrading from a kmctl that
 listed every page there, `kmctl check` warns until you link each folder's
 index from it. Bumping kmctl (or the CI action's ref) without running
-`kmctl update` or `kmctl check --fix` fails `kmctl check` once, on each
-missing folder index, with that fix in the message. To refresh the skills,
-the knowledge rules and kmctl's MCP server, set kmctl's `ref` in `apm.yml`
-to the new version (and, moving past v0.12.2, its `path` from `apm` to
-`packages/kmctl/apm`), run `apm install` and then `kmctl update`.
-
-| Option | Meaning | Default |
-|---|---|---|
-| `--path DIR` | The repository to update: an existing folder. | `.` |
-| `--json` | Print `kmctl init`'s JSON object with one more list, `removed` (what the tidy step took out). | off |
+`kmctl init` or `kmctl check --fix` fails `kmctl check` once, on each
+missing folder index, with that fix in the message. kmctl v2.0 has no
+`update` verb; `kmctl init` and `apm install` cover what it did, and an
+install made with APM 0.33.0 switches once, as
+[Upgrade from v1.0 to v2.0](../how-to/upgrade-from-v1-0-to-v2-0.md) shows.
 
 #### What `apm install` writes
 
@@ -190,10 +161,13 @@ to the new version (and, moving past v0.12.2, its `path` from `apm` to
 piece of kmctl's package, merging hooks and MCP servers into the files that
 already hold yours:
 
-- For `claude`: the skills to `.claude/skills/`, the agent to
+- For `claude`: the skills (kmctl's and okf's four: `okf`, `validate`,
+  `backfill`, `visualize`) to `.claude/skills/`, okf's
+  two agents (`bundle-weaver`, `event-analyzer`, copies kmctl ships) to
   `.claude/agents/`, the rules, with their `paths:`, to `.claude/rules/`,
-  one SessionStart hook that runs `kmctl briefing` into
-  `.claude/settings.json` (recorded in `.claude/apm-hooks.json`), and
+  the hook script to `.claude/hooks/claude/kmctl-briefing.sh`, one
+  SessionStart hook that runs it with `sh` into `.claude/settings.json`
+  (recorded in `.claude/apm-hooks.json`), and
   okf's MCP server as `bundle` and kmctl's as `kmctl` into `.mcp.json`. At user scope the
   hook goes into the `settings.json` in `$CLAUDE_CONFIG_DIR` (by default
   `~/.claude/`) and the server into the user `.claude.json`. The hook
@@ -201,15 +175,17 @@ already hold yours:
   (`uv tool install git+https://github.com/JasperHG90/kmctl@vX.Y.Z#subdirectory=packages/kmctl`), and
   exits 0 when kmctl is missing or fails.
   Claude Code asks you to approve a project `.mcp.json` server once.
-- For `antigravity`: the skills to `.agents/skills/`; the four rules to
+- For `antigravity`: the skills, kmctl's and okf's four, to
+  `.agents/skills/`; the four rules to
   `.agents/rules/`, each with its globs as one `globs:` string, every
   glob starting with `**/` (Antigravity matches globs against absolute
-  paths); and, in `.agents/hooks.json`, one SessionStart hook that runs
-  `kmctl briefing --format antigravity` and prints `{}` and exits 0 when
-  kmctl is missing or fails; and okf's MCP server as `bundle` in
-  `.agents/mcp_config.json`. kmctl's package ships no Stop hook. APM also
-  writes okf's own Stop handler into `.agents/hooks.json`, which
-  `kmctl update` takes out.
+  paths); the hook script to `.agents/hooks/antigravity/kmctl-briefing.sh`
+  and, in `.agents/hooks.json`, one SessionStart hook that runs it as
+  `sh "./hooks/antigravity/kmctl-briefing.sh"` (agy runs hooks in
+  `.agents/`); the script prints `kmctl briefing --format antigravity`, or
+  `{}` when kmctl is missing or fails, and exits 0; and okf's MCP server as
+  `bundle` in `.agents/mcp_config.json`. kmctl's package ships no Stop
+  hook.
 
 okf's MCP server runs okf's `okf_mcp.py` at the pinned okf-skills commit
 with `uv run`, on the nearest `.okf/` folder above where it starts, so it
@@ -385,10 +361,14 @@ The state line counts the live handoffs and names the newest; it has no
 due count, because the `review_due` tool runs on demand (ADR 0070). The rules for writing knowledge are not
 in it: APM puts them in each harness's rules folder with kmctl's package, so
 the briefing says only that the rules your tool loads cover them, and adds
-the one rule they lack. The SessionStart hook in kmctl's APM package,
-which APM writes, prints this: Claude Code's runs `kmctl briefing`,
-Antigravity's runs `kmctl briefing --format antigravity`. It reads and never
-writes.
+the one rule they lack. When one of okf's four skills (`okf`, `validate`,
+`backfill`, `visualize`), or for Claude Code one of okf's two agents, is
+installed at neither project nor user scope, it adds one line naming what
+is missing and the fix: `apm install`, then `kmctl doctor`. The
+SessionStart hook in kmctl's APM package, a script APM deploys, prints
+this: Claude Code's runs `kmctl briefing`, Antigravity's runs
+`kmctl briefing --format antigravity`. It reads and never writes, and the
+hook exits 0 whatever it prints.
 
 With `--format antigravity` it prints
 `{"injectSteps": [{"systemMessage": {"systemMessage": "TEXT"}}]}`, where
@@ -467,7 +447,7 @@ cannot see; it fails nothing.
 
 It writes nothing and uses no network unless `--online`. It reads files,
 and the one command it runs is
-`uv tool run --offline --from apm-cli==0.33.0 apm --version`, which uses
+`uv tool run --offline --from apm-cli==0.39.3 apm --version`, which uses
 uv's cache only. It never runs `claude` or `agy`.
 
 It finds the harnesses installed from what an install leaves: the
@@ -483,28 +463,29 @@ installed gets no checks.
 | `kmctl.version` | all | Always; the detail is this kmctl's version, which the other checks compare against. | none |
 | `dep.uv` | all | `uv` is on PATH. | install uv |
 | `dep.git` | all | `git` is on PATH. | install git |
-| `dep.apm` | all | `uv tool run --offline --from apm-cli==0.33.0 apm --version` exits 0. | `uvx --from apm-cli==0.33.0 apm --version`, which downloads it once |
+| `dep.apm` | all | `uv tool run --offline --from apm-cli==0.39.3 apm --version` exits 0. | `uvx --from apm-cli==0.39.3 apm --version`, which downloads it once |
 | `dep.claude` | claude | `claude` is on PATH. Warns, not fails, when it is not: doctor never runs it, and the harnesses installed here are shared by everyone on the repository, so only someone who uses Claude Code needs it. | install Claude Code |
 | `dep.agy` | antigravity | `agy` is on PATH. Warns, not fails, when it is not, as `dep.claude`; the Antigravity IDE puts no `agy` on PATH. | install the Antigravity CLI |
 | `init.okf` | all, project scope | `.okf/index.md` exists. | `kmctl init` |
 | `init.docs` | all, project scope | `docs/README.md` exists. | `kmctl init` |
-| `kmctl.harness` | all | A harness is installed; the detail names them. | `apm install --target claude (kmctl's package must be in apm.yml), then kmctl update` |
+| `kmctl.harness` | all | A harness is installed; the detail names them. | `apm install --target claude (kmctl's package must be in apm.yml)` |
 | `claude.scope` | claude | Passes, at project scope, when Claude Code is installed at user scope but not here; it says to run `kmctl doctor --scope user`. | none |
-| `claude.lock`, `antigravity.lock` | each | `apm.lock.yaml` names kmctl's package at `v<this version>`. | `apm install --target H (kmctl's package must be in apm.yml), then kmctl update` when the lock or the package is missing; `set kmctl's entry in apm.yml to {"git": "https://github.com/JasperHG90/kmctl.git", "path": "packages/kmctl/apm", "ref": "vVERSION"}, run apm install --target H, then kmctl update` for another version (the entry has `"path": "apm"` when this kmctl is v0.12.2 or older) |
-| `claude.files`, `antigravity.files` | each | Every path the lock lists for kmctl's package for the harness (under `.claude/` or `.agents/`) exists, and each file matches the sha256 the lock records. This covers the skills, the rules and, for `claude`, the agent. | `apm install --target H (kmctl's package must be in apm.yml), then kmctl update` |
-| `claude.okf-skills`, `antigravity.okf-skills` | each | The same for okf's skills. | `apm install --target H (kmctl's package must be in apm.yml), then kmctl update` |
-| `claude.hook` | claude | `.claude/settings.json` (at user scope, the one in `$CLAUDE_CONFIG_DIR`) holds exactly the SessionStart hook kmctl's package ships, which APM writes. | when missing, `apm install --target claude (kmctl's package must be in apm.yml), then kmctl update`; when changed, `set kmctl's entry in apm.yml to {"git": …, "path": …, "ref": "vVERSION"}, run apm install --target claude, then kmctl update`, with the same entry as the lock check's fix |
-| `claude.okf-mcp` | claude | `.mcp.json` (at user scope, `.claude.json` in `$CLAUDE_CONFIG_DIR`, by default `~/.claude.json`) declares `bundle` running `okf_mcp.py`, which kmctl's package declares and okf names its own server, or another server that runs `okf_mcp.py`. | when missing, `apm install --target claude (kmctl's package must be in apm.yml), then kmctl update`; when `bundle` runs no `okf_mcp.py`, `take bundle out of .mcp.json` (at user scope, `run claude mcp remove bundle --scope user`) first, since APM skips a server that is already there |
-| `claude.kmctl-mcp` | claude | `.mcp.json` (at user scope, `.claude.json` in `$CLAUDE_CONFIG_DIR`) declares kmctl's own MCP server `kmctl` as kmctl's package does: `uvx --from` kmctl's git URL at the tag of this kmctl's version, with `#subdirectory=packages/kmctl`, then `kmctl mcp`. | when missing, `apm install --target claude (kmctl's package must be in apm.yml), then kmctl update`; when it differs, `take kmctl out of .mcp.json` first, since APM skips a server that is already there |
-| `antigravity.hook` | antigravity | `.agents/hooks.json` holds the SessionStart hook (`kmctl briefing --format antigravity`) that kmctl's package ships, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml), then kmctl update` |
-| `antigravity.apm-hooks` | antigravity | `.agents/hooks.json` holds no APM okf Stop handler (`bash ".agents/hooks/okf-skills/hooks/okf-stop-check.sh"`). APM writes it there with a path agy cannot find, so it fails at the end of every turn; every `apm install` puts it back. It also fails when the file is not a JSON object, which agy cannot load. | `kmctl update`, which takes the handler out; for a file that is not a JSON object, repair it by hand first |
-| `antigravity.okf-mcp` | antigravity | `.agents/mcp_config.json` declares okf's MCP server `bundle` with the command and args kmctl's package declares, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml), then kmctl update` |
-| `antigravity.kmctl-mcp` | antigravity | `.agents/mcp_config.json` declares kmctl's own MCP server `kmctl` with the command and args kmctl's package declares at this kmctl's release, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml), then kmctl update`; when it differs, take `kmctl` out of `.agents/mcp_config.json` first |
+| `claude.lock`, `antigravity.lock` | each | `apm.lock.yaml` names kmctl's package at `v<this version>`. | `apm install --target H (kmctl's package must be in apm.yml)` when the lock or the package is missing; `set kmctl's entry in apm.yml to {"git": "https://github.com/JasperHG90/kmctl.git", "path": "packages/kmctl/apm", "ref": "vVERSION"}, run apm install --target H` for another version (the entry has `"path": "apm"` when this kmctl is v0.12.2 or older) |
+| `claude.files`, `antigravity.files` | each | Every path the lock lists for kmctl's package for the harness (under `.claude/` or `.agents/`) exists, and each file matches the sha256 the lock records. This covers the skills, the rules and, for `claude`, okf's two agents. | `apm install --target H (kmctl's package must be in apm.yml)` |
+| `claude.okf-skills`, `antigravity.okf-skills` | each | The same for okf's four skills, which the lock lists as four entries from okf-skills; the detail names a skill the lock or the folder lacks. | `apm install --target H (kmctl's package must be in apm.yml)` |
+| `claude.hook` | claude | `.claude/settings.json` (at user scope, the one in `$CLAUDE_CONFIG_DIR`) holds exactly one kmctl SessionStart hook, and it runs the `kmctl-briefing.sh` script APM deployed. It fails on the inline hook APM 0.33.0 wrote for kmctl v1.0.0 and older. | when missing, `apm install --target claude (kmctl's package must be in apm.yml)`; for the old inline hook, the switch in [Upgrade from v1.0 to v2.0](../how-to/upgrade-from-v1-0-to-v2-0.md) |
+| `claude.okf-agents` | claude | okf's two agents, `bundle-weaver.md` and `event-analyzer.md`, are in `.claude/agents/` (at user scope, in `~/.claude/agents/`, where `apm install -g` writes them). kmctl's package ships copies of them. | `apm install --target claude (kmctl's package must be in apm.yml)` |
+| `claude.okf-mcp` | claude | `.mcp.json` (at user scope, `.claude.json` in `$CLAUDE_CONFIG_DIR`, by default `~/.claude.json`) declares `bundle` running `okf_mcp.py`, which kmctl's package declares and okf names its own server, or another server that runs `okf_mcp.py`. | when missing, `apm install --target claude (kmctl's package must be in apm.yml)`; when `bundle` runs no `okf_mcp.py`, `take bundle out of .mcp.json` (at user scope, `run claude mcp remove bundle --scope user`) first, since APM skips a server that is already there |
+| `claude.kmctl-mcp` | claude | `.mcp.json` (at user scope, `.claude.json` in `$CLAUDE_CONFIG_DIR`) declares kmctl's own MCP server `kmctl` as kmctl's package does: `uvx --from` kmctl's git URL at the tag of this kmctl's version, with `#subdirectory=packages/kmctl`, then `kmctl mcp`. | when missing, `apm install --target claude (kmctl's package must be in apm.yml)`; when it differs, `take kmctl out of .mcp.json` first, since APM skips a server that is already there |
+| `antigravity.hook` | antigravity | `.agents/hooks.json` holds the SessionStart hook that runs the deployed `kmctl-briefing.sh`, which kmctl's package ships and APM writes. It fails on the inline hook APM 0.33.0 wrote for kmctl v1.0.0 and older. | `apm install --target antigravity (kmctl's package must be in apm.yml)`; for the old inline hook, the switch in [Upgrade from v1.0 to v2.0](../how-to/upgrade-from-v1-0-to-v2-0.md) |
+| `antigravity.okf-stop` | antigravity | `.agents/hooks.json` holds no okf Stop handler as APM 0.33.0 wrote it (`bash ".agents/hooks/okf-skills/hooks/okf-stop-check.sh"`), with a path agy cannot find, so it fails at the end of every turn. It also fails when the file is not a JSON object, which agy cannot load. | the switch in [Upgrade from v1.0 to v2.0](../how-to/upgrade-from-v1-0-to-v2-0.md); for a file that is not a JSON object, repair it by hand first |
+| `antigravity.okf-mcp` | antigravity | `.agents/mcp_config.json` declares okf's MCP server `bundle` with the command and args kmctl's package declares, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml)` |
+| `antigravity.kmctl-mcp` | antigravity | `.agents/mcp_config.json` declares kmctl's own MCP server `kmctl` with the command and args kmctl's package declares at this kmctl's release, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml)`; when it differs, take `kmctl` out of `.agents/mcp_config.json` first |
 | `antigravity.trust` | antigravity | Checked only when `agy` is on PATH: the repository is in `trustedWorkspaces` of `~/.gemini/antigravity-cli/settings.json`. Antigravity loads `.agents/` only from a trusted folder. Warns, not fails, when it is not: doctor reads only the agy CLI's list and does not check trust given in the Antigravity IDE. | run `agy` in the folder and choose "Yes, I trust this folder" |
 | `antigravity.okf-mcp-url` | antigravity | With `--online` only: okf's MCP script URL, which the MCP server runs with `uv run`, answers HTTP 200. | check the network, then run it again |
 
 `VERSION` is this kmctl's version. With `--scope user`, a fix runs
-`apm install -g` with no `kmctl update` after it, and the `init.` and
+`apm install -g` with no `kmctl init` after it, and the `init.` and
 `antigravity.` checks are left out: Antigravity installs per repository
 only, and the init files belong to a repository.
 
@@ -534,4 +515,4 @@ lists every tool, its inputs and what it returns. It takes no options.
 | Variable | Used by | Meaning |
 |---|---|---|
 | `CLAUDE_CODE_SESSION_ID` | `kmctl mcp` | Set by Claude Code in the server's environment; the `new` tool uses it as a handoff's key when none is given, so a second handoff in one session updates the first. |
-| `CLAUDE_CONFIG_DIR` | `kmctl doctor --scope user` | Claude Code's user folder, where the hook's `settings.json` and APM's user-scope skills, agent and rules go; by default `~/.claude`. |
+| `CLAUDE_CONFIG_DIR` | `kmctl doctor --scope user` | Claude Code's user folder, where the hook's `settings.json` and APM's user-scope skills, agents and rules go; by default `~/.claude`. |

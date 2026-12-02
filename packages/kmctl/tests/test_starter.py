@@ -404,6 +404,37 @@ def test_upgrade_keeps_content_added_below_the_pins(
     assert yaml.safe_load(apm)["dependencies"]["mcp"][0]["name"] == "ours"
 
 
+def test_upgrade_moves_apm_version_past_a_stored_answer(
+    template: Path, tmp_path: Path
+) -> None:
+    """A project made when the answers file recorded apm_version 0.33.0 runs the template's APM after copier update --defaults."""
+    out = tmp_path / "demo"
+    res = _copier(template, out, f"kmctl_ref={OLD_REF}")
+    assert res.returncode == 0, res.stderr
+    answers = out / ".copier-answers.yml"
+    stored = yaml.safe_load(answers.read_text())
+    stored["apm_version"] = "0.33.0"
+    answers.write_text(yaml.safe_dump(stored))
+    just = out / "justfile"
+    old_apm = "apm-cli==" + stored["apm_version"]
+    just.write_text(just.read_text().replace(plugin.APM_CLI, old_apm))
+    _git_commit_all(out)
+
+    res = subprocess.run(
+        [sys.executable, "-m", "copier", "update", "--defaults", "--vcs-ref", "HEAD"]
+        + ["--data", f"kmctl_ref={TAG}"],
+        cwd=out,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert _unmerged(out) == []
+    assert f'apm := "uvx --from {plugin.APM_CLI} apm"' in just.read_text()
+    assert "apm_version" not in answers.read_text()
+
+
 # Stand-ins for uvx (which runs the real copier), uv and kmctl: each logs its
 # call, so a test sees whether an upgrade went on to install anything.
 FAKE_UVX = """#!/bin/sh
@@ -990,10 +1021,10 @@ def test_render_writes_the_check_install_recipe(template: Path, tmp_path: Path) 
 
 
 @pytest.mark.parametrize("recipe", ["install", "install-frozen"])
-def test_render_install_recipe_runs_apm_install_then_kmctl_update(
+def test_render_install_recipe_runs_apm_install_alone(
     template: Path, tmp_path: Path, recipe: str
 ) -> None:
-    """just install and just install-frozen run apm install, then kmctl update; no recipe names plugin patch."""
+    """just install and just install-frozen run apm install alone (kmctl init follows in bootstrap and upgrade); no recipe names plugin patch or kmctl update."""
     out = tmp_path / "demo"
     assert _copier(template, out).returncode == 0
 
@@ -1002,8 +1033,9 @@ def test_render_install_recipe_runs_apm_install_then_kmctl_update(
     steps = [line.strip() for line in body]
 
     frozen = " --frozen" if recipe == "install-frozen" else ""
-    assert steps == [f"{{{{apm}}}} install{frozen}", "{{kmctl}} update"], steps
-    assert "plugin patch" not in text
+    assert steps == [f"{{{{apm}}}} install{frozen}"], steps
+    assert "plugin patch" not in text and "kmctl}} update" not in text
+    assert "bootstrap: kmctl install init" in text
 
 
 # The .gitignore -----------------------------------------------------------------
@@ -1154,13 +1186,12 @@ def test_bootstrap_installs_this_checkout(
 def test_bootstrap_audit_passes_for_claude_and_antigravity(
     consumer: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """APM's audit passes on a claude and antigravity project but for drift: kmctl update takes APM's broken okf Stop handler out (ADR 0075)."""
+    """APM's audit passes on a claude and antigravity project, drift included: nothing takes anything out of APM's install any more (ADR 0079)."""
     _bootstrap(consumer, tmp_path, monkeypatch, "[claude, antigravity]")
 
     # There is no git remote for the policy check.
     _run(
-        ["uvx", "--from", "apm-cli==0.33.0", "apm", "audit", "--ci"]
-        + ["--no-drift", "--no-policy"],
+        ["uvx", "--from", plugin.APM_CLI, "apm", "audit", "--ci", "--no-policy"],
         consumer,
     )
 

@@ -20,7 +20,7 @@ verified:
 
 kmctl has four parts (manifesto, Parts). The CLI in `packages/kmctl/src/kmctl/`
 does every step a script can do and is the only part that writes knowledge. The APM
-package in `packages/kmctl/apm/` (skills, the audit agent and the knowledge rules) calls the
+package in `packages/kmctl/apm/` (two skills, copies of okf's two agents and the knowledge rules) calls the
 CLI and holds no logic of its own beyond relaying it. The action in
 `action.yml` and `action/` calls the CLI in its default checks mode; its
 audit mode runs `action/agent.py`, a whole audit agent of its own that needs
@@ -29,8 +29,8 @@ kmctl's `accept.py` from the action's own checkout (ADR 0072). Both audits read 
 APM installs the package from the consumer's `apm.yml`, writing its skills,
 SessionStart hooks, okf's MCP server, kmctl's own MCP server (`kmctl mcp`,
 ADR 0074) and per-harness rules (ADR 0014,
-ADR 0020); `kmctl update` then takes out APM's okf Stop handler, which
-agy cannot run, and what the removed patch verb left (ADR 0075). The skills
+ADR 0020), okf's four skills and copies of okf's two agents (ADR 0079);
+the user then runs `kmctl init` once. The skills
 and agents reach the bookkeeping through `kmctl mcp`'s tools; the CLI keeps
 the verbs people and scripts run. `kmctl doctor` reads what an install left, without writing
 or using the network, and names each missing or changed piece with its
@@ -42,15 +42,11 @@ two workflows and the scripts in `scripts/` (ADR 0012).
 ```mermaid
 flowchart LR
     subgraph package["packages/kmctl/apm/ (kmctl's APM package)"]
-        apmPkg["apm.yml<br/>name, the one version,<br/>okf-skills pinned"]
+        apmPkg["apm.yml<br/>name, the one version,<br/>okf skill folders pinned"]
         rules["instructions/*.instructions.md<br/>the four knowledge rules"]
         writeDocs["skills/write-docs"]
-        handoff["skills/handoff"]
-        cont["skills/continue"]
-        audit["skills/audit"]
         gaps["skills/decision-gaps<br/>judges candidates, reports only"]
-        reviews["skills/architecture-review<br/>decision-log-review<br/>practices-review"]
-        auditor["agents/kmctl-auditor<br/>Read, Grep, Glob"]
+        okfAgents["agents/bundle-weaver, event-analyzer<br/>copies of okf's, pinned"]
     end
 
     subgraph kmaudit["packages/kmaudit/ (kmaudit, its own package; ADR 0043)"]
@@ -81,9 +77,9 @@ flowchart LR
         acceptPy["accept.py<br/>accept (CLI and tool)"]
         decisionsPy["decisions.py<br/>decisions tool"]
         summaryPy["summary.py<br/>summary.md's path<br/>and word limit"]
-        pluginPy["plugin.py<br/>hook and MCP entries, lock reader,<br/>update's tidy step"]
+        pluginPy["plugin.py<br/>hook mark, MCP entries, lock reader,<br/>okf skill and agent names"]
         doctorPy["doctor.py<br/>doctor: reads the install,<br/>runs apm --version offline"]
-        antigravityPy["antigravity.py<br/>APM's okf Stop handler<br/>in .agents/hooks.json"]
+        antigravityPy["antigravity.py<br/>.agents/hooks.json readers:<br/>kmctl hook, 0.33.0 okf Stop handler"]
         okf["okf.py<br/>reads front matter"]
         kinds["kinds.py<br/>the table of kinds, schemas"]
     end
@@ -108,12 +104,12 @@ flowchart LR
     end
 
     apmCli["apm install, run by the user<br/>in the consumer (kmctl never runs it)"]
-    okfSkills["scaccogatto/okf-skills<br/>pinned commit"]
+    okfSkills["scaccogatto/okf-skills<br/>four skill folders, pinned commit"]
     ghRelease["v* or kmaudit-v* tag and GitHub Release<br/>wheel, sdist, SHA256SUMS"]
     repo[("docs/ and .okf/")]
     agentFiles[("CLAUDE.md, AGENTS.md")]
-    consumer[("the consumer's apm.yml,<br/>.claude/ skills, agents, rules,<br/>.claude/settings.json hook,<br/>.mcp.json bundle (all from APM)")]
-    agConsumer[("the consumer's .agents/<br/>skills, rules, hooks.json,<br/>mcp_config.json bundle and kmctl (from APM)")]
+    consumer[("the consumer's apm.yml,<br/>.claude/ skills, agents, rules,<br/>hook script and settings.json hook,<br/>.mcp.json bundle (all from APM)")]
+    agConsumer[("the consumer's .agents/<br/>skills, rules, hook script, hooks.json,<br/>mcp_config.json bundle and kmctl (from APM)")]
     provider["any model provider<br/>or OpenAI-compatible endpoint"]
     decider["decision endpoint<br/>(Jev or Clef), per-user audit.toml"]
     langsmith["LangSmith (optional)"]
@@ -123,15 +119,9 @@ flowchart LR
     consumer -- "SessionStart hook:<br/>kmctl briefing" --> briefing
     agConsumer -- "SessionStart hook:<br/>kmctl briefing --format antigravity" --> briefing
     writeDocs -- "new (doc), check" --> kmctlMcp
-    handoff -- "new (handoff), check" --> kmctlMcp
-    cont -- "handoffs" --> kmctlMcp
-    audit -- "review_due" --> kmctlMcp
-    audit --> reviews
-    audit -- "dispatches (Claude Code);<br/>reviews itself in Antigravity" --> auditor
     gaps -- "candidates" --> kmctlMcp
     kmctlMcp --> concepts & docs & checks & reviewDue & handoffs & supersede & mvPy & acceptPy & decisionsPy & candidatesPy & kinds
     candidatesPy -. "reads git history only" .-> repo
-    auditor -. "reads only" .-> repo
     mcpPy -- "runs the verbs" --> claimsPkg
     extract -- "claims_todo, claims_list" --> mcpPy
     extract -- "dispatches (Claude Code)" --> extractor
@@ -174,9 +164,6 @@ flowchart LR
     scaffold -- "write: CLAUDE.md /<br/>AGENTS.md block" --> agentFiles
     checks & okf -. "read" .-> repo
     docsIndex -- "write: docs/FOLDER/README.md" --> repo
-    pluginPy -- "update's tidy: drop_apm_okf_stop" --> antigravityPy
-    antigravityPy -- "write: takes APM's okf Stop<br/>handler out of hooks.json" --> agConsumer
-    pluginPy -- "update's tidy: removes plugins/kmctl/<br/>and the patch verb's leftovers" --> agConsumer
     apmCli -- "write: skills, rules, hooks,<br/>MCP servers" --> agConsumer
     apmCli -- "git: SOURCE, path: packages/kmctl/apm,<br/>ref: vVERSION" --> apmPkg
     apmCli -- "write: skills, agents,<br/>rules with paths:" --> consumer
@@ -224,9 +211,9 @@ cached, and the copy on PATH adds the newer-release line from
 
 | Verb | Module | Writes |
 |---|---|---|
-| `kmctl init`, `kmctl update` (an alias) | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014), and no `.okf/log.md` (ADR 0066) |
+| `kmctl init` | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014), and no `.okf/log.md` (ADR 0066) |
 | `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git, and each record that was stable where the branch split, to warn on a changed line (ADR 0071); with `--no-drafts`, the decision file names at the merge base, so only an added draft fails (ADR 0072); the decision records added since the merge base, or untracked or added since HEAD without `--base`, from `review_due.py`'s `added_files`, so only they are held to the length caps (ADR 0073) |
-| `kmctl briefing` | `briefing.py`, with `handoffs.py` (it shows no due count, ADR 0070), `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`), not the briefing | nothing |
+| `kmctl briefing` | `briefing.py`, with `handoffs.py` (it shows no due count, ADR 0070), `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`, and for okf's four skills and two agents, whose absence at both scopes it reports in one line; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`), not the briefing | nothing |
 | `kmctl accept` | `accept.py` (`accepted_text` builds the text, which the action's suggest mode also posts), with `verified.py` for the person check and the entry, and `supersede.py` to find the record; `--by` defaults to the `gh api user` login | the draft record's `status: stable` and one `verified` entry naming the person; only a person accepts, never CI (ADR 0068) |
 | `claims_todo`, `claims_submit`, `claims_list` (MCP tools); `kmaudit claims list` | `verbs.py`, with `sections.py` (the section cutter and keys, reading front matter through its own `frontmatter.py`), `instructions.py`, `models.py` (the answer schema) and `store.py` | only the namespace's store under `.kmaudit/` and `.kmaudit/.gitignore` (`*`), never `.okf/` or `docs/`; no model call (ADR 0036) |
 | `checks_todo`, `checks_try`, `checks_submit`, `checks_run`, `checks_list` (MCP tools); `kmaudit checks list` | `check_verbs.py`, with `steps.py` (the step DSL and runner), `anchors.py` and `lines.py` (what a claim names and the lines around it), `mutate.py` (the weak bar), `check_instructions.py` and `check_store.py` | only `.kmaudit/`: the namespace's store, and its `.gitignore` when missing; `checks_try` writes nothing; no model call; code and query steps load ast-grep-py and jmespath, which kmaudit installs (ADR 0038) |
@@ -235,9 +222,8 @@ cached, and the copy on PATH adds the newer-release line from
 | `kmaudit namespaces` | `namespaces.py` | nothing; it reads each store under `.kmaudit/`, and an old `.kmctl/audit.sqlite` as `.okf` |
 | `kmaudit briefing` | `briefing.py`, with `check_verbs.py`'s `status_row` over a read-only store and `sections.py` to count pending sections | nothing; it opens each store read-only (SQLite may add its `-wal` and `-shm` files) and always exits 0 |
 | `kmaudit ui` | `ui.py` (the server and the page's data), `ui.html` (the page), `feedback.py`, with `check_verbs.py` for each claim's status and `judge.py` for a second opinion | only the namespace's store: the `feedback`, `decisions` and `cache` tables (a second opinion on a claim caches the CLI help walk it reads lines from), and on each page load the `sections` table, which it refreshes as `claims_todo` does, deleting the claims, extractions and verdicts of a section that is gone; a server on 127.0.0.1 that answers only local Hosts and writes only JSON from its own Origin; a second opinion is the `judge` call, off until a question is switched on, and Rerun stale checks (`POST /api/rerun`) calls `check_verbs.run`, as `checks_run` does, writing what a rerun writes (ADR 0041) |
-| `kmctl update` | `scaffold.py` as `kmctl init`, then `plugin.py`'s `tidy` with `antigravity.py` | what `kmctl init` writes; takes APM's okf Stop handler out of `.agents/hooks.json` and removes `.agents/plugins/kmctl/` and the files the removed patch verb wrote for its third harness, keeping an agent APM wrote (ADR 0075) |
 | `kmctl mcp` | `mcp_server.py`, an `MCPServer` from the `mcp` SDK imported only by this verb. Its tools are the bookkeeping the CLI left (ADR 0075): `new` (`concepts.py`, or `docs.py` with `docs_index.py` for a doc), `supersede` (`supersede.py`, with `checks.py` for the index), `mv` (`mv.py`), `check` (`checks.py`), `review_due` (`review_due.py`, ADR 0067), `handoffs` (`handoffs.py`), `schema` (`kinds.py`), `decisions` (`decisions.py`), `candidates` (`candidates.py`, reading git history, ADR 0047) and `accept` (`accept.py`) | what each module writes: a concept and its index entry; both decision records and the decisions index; a renamed concept and the links to it, listing other mentions (ADR 0034); the indexes with `fix`; `accept` asks the person through an MCP elicitation resolver and writes `accept.py`'s text only on their Accept, refusing a client with no elicitation capability (ADR 0074); `supersede` requires a reason; the listing tools write nothing |
-| `kmctl doctor` | `doctor.py`, with `plugin.py` for the hook, MCP entries and lock reader and `antigravity.py` for the hooks file | nothing; it reads `apm.yml`, `apm.lock.yaml` and the files it lists, the settings files, `.mcp.json`, `.agents/hooks.json`, `.agents/mcp_config.json` and agy's trust list, and runs only `uv tool run --offline --from apm-cli==0.33.0 apm --version`; `--online` fetches okf's MCP script URL |
+| `kmctl doctor` | `doctor.py`, with `plugin.py` for the hook, MCP entries and lock reader and `antigravity.py` for the hooks file | nothing; it reads `apm.yml`, `apm.lock.yaml` and the files it lists, the settings files, `.mcp.json`, `.agents/hooks.json`, `.agents/mcp_config.json` and agy's trust list, and runs only `uv tool run --offline --from apm-cli==0.39.3 apm --version`; `--online` fetches okf's MCP script URL |
 
 The kmaudit rows above are a separate package, `packages/kmaudit/src/kmaudit/`,
 which imports nothing from kmctl (ADR 0043); its paths are relative to it.
@@ -284,10 +270,14 @@ ADR 0006, ADR 0009, ADR 0027).
 ## The package and its install
 
 The package lives in `packages/kmctl/apm/`, beside kmctl's code (ADR 0045);
-paths below are relative to it. The skills and the audit agent live in `.apm/`, the knowledge rules in
+paths below are relative to it. The skills live in `.apm/`, the knowledge rules in
 `claude/.apm/instructions/` (copied to `antigravity/.apm/instructions/`), and
 `apm.yml` names the package, carries the one release version and pins
-`scaccogatto/okf-skills` (ADR 0014). A consumer names it in `apm.yml` as
+okf's four skill folders, `scaccogatto/okf-skills/skills/{okf,validate,backfill,visualize}`,
+at one commit (ADR 0014, ADR 0079). `.apm/agents/` also holds copies of
+okf's two agents, `bundle-weaver.md` and `event-analyzer.md`, at that
+commit, since APM installs no agent file of another repository's that does
+not end in `.agent.md`. A consumer names it in `apm.yml` as
 `{git: SOURCE, path: packages/kmctl/apm, ref: v<cli version>}` (`path: apm`
 for v0.12.2 and older), the ref of the CLI it
 runs, and doctor says when the two differ, giving the whole entry, path and
@@ -296,7 +286,8 @@ recognise kmctl's entry and its sub-packages under either path. The wheel carrie
 briefing.
 
 - **Three packages in one folder** (ADR 0020). `packages/kmctl/apm/` holds what both
-  harnesses get: the skills, the auditor, okf-skills and okf's MCP server
+  harnesses get: the skills and okf's agents, okf's skill
+  folders and okf's MCP server
   `bundle` under `dependencies.mcp` (an `sh` launcher that runs
   `okf_mcp.py` at the pinned commit for the nearest `.okf/`), and kmctl's
   own server `kmctl`, which `uvx` runs from kmctl's git URL at the
@@ -304,11 +295,15 @@ briefing.
   `scripts/release.py set` moves that tag, and `doctor.py` checks it per
   harness (ADR 0074). It depends on
   its `claude/` and `antigravity/`, each with its own `targets:`, which
-  hold that harness's rules and hooks. APM writes and records all of it.
+  hold that harness's rules, its hook script `kmctl-briefing.sh` at the
+  sub-package's root, and its `hooks.json`. APM writes and records all of
+  it.
 - **One hook of kmctl's own.** Each harness's sub-package ships one
-  SessionStart hook that runs `kmctl briefing` (for Antigravity,
-  `--format antigravity`) and exits 0 even when kmctl is missing or fails
-  (I1, ADR 0070). The briefing is whatever the CLI prints, so upgrading the
+  SessionStart hook, `sh "${CLAUDE_PLUGIN_ROOT}/kmctl-briefing.sh"`, whose
+  path APM rewrites for each target (APM 0.39 refuses an inline shell
+  command it cannot trace to a file). The script runs `kmctl briefing`
+  (for Antigravity, `--format antigravity`) and exits 0 even when kmctl is
+  missing or fails (I1, ADR 0070). The briefing is whatever the CLI prints, so upgrading the
   CLI updates it, and it has a fixed budget (I3, ADR 0002). No sub-package
   ships a Stop hook (ADR 0075).
 - **Rules as instructions.** Each rule is
@@ -317,24 +312,19 @@ briefing.
   `scripts/sync_antigravity_rules.py` writes the Antigravity copies, with
   `**/` globs joined by escaped commas, which APM turns into the one
   `globs:` string agy reads.
-- **What kmctl tidies.** `kmctl update`, run by the user after
-  `apm install`, never runs APM. It takes out the okf Stop handler APM
-  writes into `.agents/hooks.json` with a path agy cannot run from
-  `.agents/` (until APM writes agy hook paths relative to `.agents/`, or
-  okf ships agy-format hooks), and removes what the removed patch verb
-  left: `.agents/plugins/kmctl/` and its files for a dropped harness
-  (ADR 0075). kmctl writes no agents into Antigravity.
-- **Skills route; kmctl writes.** `write-docs`, `handoff` and `continue` call
-  the `new` and `handoffs` tools of `kmctl mcp`, so the file structure
-  always comes from kmctl's library.
-- **The audit reads only.** The `audit` skill takes the due list from the
-  `review_due` tool, batches it, and in Claude Code dispatches the
-  `kmctl-auditor` agent with one of the three review skills; in
-  Antigravity, which has no agent, it reviews each batch itself with
-  read-only tools. The auditor's tools are Read,
-  Grep and Glob (I2, ADR 0005). In CI, `action/agent.py` rereads the pages
+- **kmctl tidies nothing.** kmctl changes nothing APM installs, so
+  `apm audit --ci` passes on a clean install. `kmctl doctor` and the
+  briefing report what is missing or left from an APM 0.33.0 install (the
+  inline hook, okf's Stop handler in `.agents/hooks.json`) and point at
+  the one-time switch in `docs/how-to/upgrade-from-v1-0-to-v2-0.md`
+  (ADR 0079). kmctl writes no agents into Antigravity.
+- **Skills route; kmctl writes.** `write-docs` calls the `new` tool of
+  `kmctl mcp`, and `decision-gaps` its `candidates` tool, so the file
+  structure always comes from kmctl's library. No skill wraps handoffs: an
+  agent writes one with `new` and lists them with `handoffs`.
+- **The audit reads only.** In CI, `action/agent.py` rereads the pages
   a pull request may have outdated with its own read-only tools, and nothing
-  it changes is committed (ADR 0060).
+  it changes is committed (I2, ADR 0005, ADR 0060).
 - **Claims come from a subagent.** kmaudit's own APM package,
   `packages/kmaudit/apm/`, holds the `extract-claims` and `write-checks`
   skills and declares the kmaudit MCP server (`uvx` running `kmaudit mcp`
@@ -504,11 +494,10 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
 
 ## Depicts
 
-- Invariants: I1 (the SessionStart hook kmctl writes never blocks), I2 (the
-  `kmctl-auditor` has no shell and no write tool; nothing the action's audit
-  changes is committed or pushed), I3 (the hook prints `kmctl briefing`),
+- Invariants: I1 (the SessionStart hook kmctl writes never blocks), I2 (nothing
+  the action's audit changes is committed or pushed), I3 (the hook prints `kmctl briefing`),
   I4 (`okf.py` reads OKF fields for every module).
-- Verbs: `kmctl init`, `kmctl update`, `kmctl check`, `kmctl briefing` (and `--format antigravity`), `kmctl accept`, `kmctl mcp`,
+- Verbs: `kmctl init`, `kmctl check`, `kmctl briefing` (and `--format antigravity`), `kmctl accept`, `kmctl mcp`,
   `kmctl doctor`; the tools of `kmctl mcp`: `new`, `accept`, `supersede`,
   `mv`, `check`, `review_due`, `handoffs`, `schema`, `decisions` and
   `candidates`; kmaudit's `kmaudit mcp`, `kmaudit ui`,
@@ -518,16 +507,17 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   `briefing.py`, `review_due.py`, `handoffs.py`, `concepts.py`,
   `docs.py`, `docs_index.py`, `supersede.py`, `candidates.py` (the changes since the newest decision, ADR 0047), `mv.py`, `accept.py`, `verified.py`, `mcp_server.py` (kmctl's MCP server, ADR 0074), `decisions.py` (the decision list its `decisions` tool returns), `summary.py` (the
   summary's path and word limit), `packages/kmctl/src/kmctl/plugin.py` (the hook and MCP
-  entries, the lock reader and `kmctl update`'s tidy step), `packages/kmctl/src/kmctl/antigravity.py` (APM's okf Stop handler),
+  entries, the lock reader, okf's skill and agent names), `packages/kmctl/src/kmctl/antigravity.py` (the readers of `.agents/hooks.json`),
   `packages/kmctl/src/kmctl/doctor.py` (the install checks), `packages/kmctl/src/kmctl/pin.py` (the
   hand-off to the lock's pin and the newer-release line),
   `okf.py`, `kinds.py`; `packages/kmaudit/src/kmaudit/` (`cli.py`, `namespaces.py`, `briefing.py`,
   `verbs.py`, `sections.py`, `instructions.py`, `models.py`, `store.py`,
   `steps.py`, `mutate.py`, `anchors.py`, `lines.py`,
   `check_instructions.py`, `check_store.py`, `check_verbs.py`,
-  `judge.py`, `settings.py`, `tracing.py`, `frontmatter.py`); `packages/kmctl/apm/.apm/skills/` (write-docs, handoff,
-  continue, audit, decision-gaps and the three review skills),
-  `packages/kmctl/apm/.apm/agents/kmctl-auditor.md`, `packages/kmaudit/apm/.apm/skills/extract-claims/`
+  `judge.py`, `settings.py`, `tracing.py`, `frontmatter.py`); `packages/kmctl/apm/.apm/skills/` (write-docs and
+  decision-gaps), `packages/kmctl/apm/.apm/agents/` (okf's bundle-weaver
+  and event-analyzer), `packages/kmctl/apm/claude/kmctl-briefing.sh`,
+  `packages/kmctl/apm/antigravity/kmctl-briefing.sh`, `packages/kmaudit/apm/.apm/skills/extract-claims/`
   and `packages/kmaudit/apm/claude/.apm/agents/kmaudit-claims-extractor.md`, `packages/kmaudit/apm/.apm/skills/write-checks/`
   and `packages/kmaudit/apm/claude/.apm/agents/kmaudit-check-writer.md`, `packages/kmaudit/src/kmaudit/mcp_server.py`,
   `packages/kmctl/apm/claude/.apm/instructions/`,
@@ -544,6 +534,6 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   (`/hermes`), `.github/workflows/hermes-issue-triage.yaml` and
   `scripts/hermes_triage.py`, with their prompts in `.github/prompts/` and the
   okf skill in `.github/skills/`.
-- APM: `packages/kmctl/apm/apm.yml` and its pinned `scaccogatto/okf-skills`; the
+- APM: `packages/kmctl/apm/apm.yml` and its pinned okf skill folders; the
   consumer's `apm.yml`, `.claude/settings.json`, `.mcp.json` and
   `.agents/`.

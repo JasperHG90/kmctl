@@ -1,17 +1,28 @@
 # kmctl's APM package (ADR 0014, ADR 0020). A repository's apm.yml names it as
 # {git: https://github.com/JasperHG90/kmctl.git, path: packages/kmctl/apm, ref: vVERSION}
-# and apm install brings, for every harness, the skills, the audit agent (Claude
-# Code only: APM writes no agents for Antigravity) and the okf skills, plus
-# okf's MCP server and kmctl's own (kmctl mcp) below; ./claude and ./antigravity add each harness's rules
-# and hooks. The version below is the one release version (ADR 0012):
+# and apm install brings, for every harness, the skills and okf's four skills;
+# for Claude Code only (APM writes no agents for Antigravity) okf's two
+# agents; and okf's MCP server and kmctl's own (kmctl mcp)
+# below. ./claude and ./antigravity add each harness's rules and hook script. The version below is the one release version (ADR 0012):
 # scripts/release.py set writes it into every kmctl apm.yml, and
 # packages/kmctl/pyproject.toml reads it.
 name: kmctl
 version: 1.0.0
-description: kmctl's skills, audit agent, knowledge rules, session hooks and MCP server, with the okf skills and MCP server they use.
+description: kmctl's skills, knowledge rules, session hooks and MCP server, with the okf skills, agents and MCP server they use.
 dependencies:
   apm:
-    - scaccogatto/okf-skills#a8b96420de90d102c43cda1693d01ec4f925f2ab
+    # okf's four skill folders, one by one at the same commit (ADR 0079). APM
+    # 0.39 parks the whole okf-skills repository as a Claude Code plugin, which
+    # loads nowhere until approved; a folder installs as plain skills in both
+    # scopes on APM 0.33.0 and 0.39.3. okf's agents are not a folder APM takes,
+    # so .apm/agents/ holds copies of okf's agents/bundle-weaver.md and
+    # agents/event-analyzer.md at a8b96420de90, which a test keeps byte-equal
+    # (renaming them *.agent.md upstream would let APM take them:
+    # https://github.com/ekar-is/okf-skills/issues/77).
+    - scaccogatto/okf-skills/skills/okf#a8b96420de90d102c43cda1693d01ec4f925f2ab
+    - scaccogatto/okf-skills/skills/validate#a8b96420de90d102c43cda1693d01ec4f925f2ab
+    - scaccogatto/okf-skills/skills/backfill#a8b96420de90d102c43cda1693d01ec4f925f2ab
+    - scaccogatto/okf-skills/skills/visualize#a8b96420de90d102c43cda1693d01ec4f925f2ab
     - ./claude
     - ./antigravity
   mcp:

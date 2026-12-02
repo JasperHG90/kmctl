@@ -1,12 +1,14 @@
 """kmctl's APM package, packages/kmctl/apm/, and the knowledge that describes it (ADR 0014, ADR 0045).
 
 Its apm.yml names the package, carries the one release version and depends
-on a pinned okf-skills and the two per-harness sub-packages (ADR 0020); the
-skills and the audit agent sit under its .apm/, the rules and hooks under
-its claude/ and antigravity/. The tests without a marker read files
-only. The ``integration`` test serves this tree from a local git server and,
-in a scratch consumer, adds kmctl's entry to apm.yml, runs the real APM
-0.33.0 (which fetches okf-skills from GitHub) and kmctl update.
+on okf's four skill folders at a pinned commit and the two per-harness
+sub-packages (ADR 0020, ADR 0079); the skills and the copies of okf's
+agents sit under its .apm/, the rules, hooks and hook
+scripts under its claude/ and antigravity/. The tests without a marker read
+files only. The ``integration`` tests serve this tree from a local git
+server and, in a scratch consumer, add kmctl's entry to apm.yml and run the
+real APM 0.39.3 (which fetches okf's skills from GitHub), or fetch okf's
+agents at the pinned commit.
 HOME, CLAUDE_CONFIG_DIR and XDG_DATA_HOME point at scratch folders, and the
 claude CLI is left off PATH, so nothing reaches the real Claude Code config.
 """
@@ -25,6 +27,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import yaml
 from helpers import CORRECTION_FIX, DECISION_BAR, DECISION_LEAD, apm_install
@@ -50,7 +53,6 @@ ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = ROOT / "packages" / "kmctl" / "apm"
 DOT_APM = PACKAGE / ".apm"
 SKILLS = DOT_APM / "skills"
-AGENT = DOT_APM / "agents" / "kmctl-auditor.md"
 INSTRUCTIONS = PACKAGE / "claude" / ".apm" / "instructions"
 AG_INSTRUCTIONS = PACKAGE / "antigravity" / ".apm" / "instructions"
 DECISIONS = ROOT / ".okf" / "decisions"
@@ -63,20 +65,27 @@ INSTALL_HOW_TO = ROOT / "docs" / "how-to" / "install-the-plugin-and-the-ci-actio
 #: The Claude Code folder of whoever runs the tests, read before any test
 #: points CLAUDE_CONFIG_DIR elsewhere, to check the integration test leaves it alone.
 REAL_CLAUDE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-WATCHED = ("rules/okf-bundle.md", "agents/kmctl-auditor.md", "skills/audit")
-APM_CLI = "apm-cli==0.33.0"
-OKF_PIN = re.compile(r"^scaccogatto/okf-skills#[0-9a-f]{40}$")
+WATCHED = ("rules/okf-bundle.md", "agents/bundle-weaver.md", "skills/write-docs")
+APM_CLI = "apm-cli==0.39.3"
+#: The sha256 of okf's agents/NAME.md at plugin.OKF_COMMIT; kmctl ships copies.
+OKF_AGENT_SHA256 = {
+    "bundle-weaver": "69146e7ba4481c54644dbfd61ab4c68438851f9a74d2f2651216c52109a1d584",
+    "event-analyzer": "c88c8bfe0ccf082407e830291e7f78e9e052683b6db19bcf27229c17ed008a77",
+}
+#: A shipped skill or rule naming one of okf's skills the Claude Code plugin way.
+OKF_PLUGIN_NAME = re.compile(r"\bokf:([a-z-]+)")
 OKF_SKILLS = ("okf", "validate", "backfill", "visualize")
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.MULTILINE | re.DOTALL)
-SKILL_NAMES = (
-    "architecture-review",
-    "audit",
-    "continue",
-    "decision-gaps",
-    "decision-log-review",
-    "handoff",
-    "practices-review",
-    "write-docs",
+SKILL_NAMES = ("decision-gaps", "write-docs")
+#: The skills and agent kmctl 2.0 stopped shipping.
+REMOVED = (
+    "skills/architecture-review",
+    "skills/audit",
+    "skills/continue",
+    "skills/decision-log-review",
+    "skills/handoff",
+    "skills/practices-review",
+    "agents/kmctl-auditor.md",
 )
 #: kmaudit's skills and agents, which moved to kmaudit's own package.
 KMAUDIT_SKILLS = ("extract-claims", "write-checks")
@@ -108,7 +117,8 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: tools and a person accepts with kmctl accept; okf-bundle: ticket
 #: decision-recall-under-the-bar, the Decisions section opens by telling an
 #: agent to write a choice's draft record unasked, ahead of ADR 0071's
-#: unchanged bar).
+#: unchanged bar; okf-bundle: ADR 0079, okf's validate skill by its plain
+#: name, and kmctl init, not update, writes a missing summary).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -124,7 +134,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "0a64cd7df535679462771dab12a5126e13834dcdca6b26c11d91d4558c6e91cf",
+        "df23b3bc9b3465ce9130fc093cd4d5431f24b1e2540e2ab858afa5fbd7f1eda2",
     ),
 }
 
@@ -168,25 +178,73 @@ def test_package_names_itself_and_has_a_version() -> None:
     assert isinstance(data["version"], str) and data["version"]
 
 
-def test_package_depends_only_on_a_pinned_okf() -> None:
-    """The dependencies are okf-skills at a full commit and the two sub-packages; there is no git: parent."""
+def test_package_depends_on_the_okf_folders_at_the_pin() -> None:
+    """The dependencies are okf's four skill folders at plugin.OKF_COMMIT and the two sub-packages; not the whole okf-skills repository, and no git: parent."""
     deps = _load(PACKAGE / "apm.yml")["dependencies"]
 
     assert sorted(deps) == ["apm", "mcp"]
-    okf, *subs = deps["apm"]
-    assert isinstance(okf, str) and OKF_PIN.match(okf), okf
-    assert subs == ["./claude", "./antigravity"]
+    assert deps["apm"] == [
+        *(
+            f"{plugin.OKF_REPO}/skills/{name}#{plugin.OKF_COMMIT}"
+            for name in plugin.OKF_SKILLS
+        ),
+        "./claude",
+        "./antigravity",
+    ]
+    assert plugin.OKF_SKILLS == OKF_SKILLS
     assert "parent" not in (PACKAGE / "apm.yml").read_text()
 
 
-def test_package_holds_the_skills_and_the_agent() -> None:
-    """The 7 skills and the audit agent sit under packages/kmctl/apm/.apm/, nothing else beside them; kmaudit's two skills and agents are gone."""
+@pytest.mark.parametrize("name", plugin.OKF_AGENTS)
+def test_okf_folders_agent_copies_equal_okf_at_the_pin(name: str) -> None:
+    """Each copy of okf's agents in kmctl's package is byte-equal to okf's file at plugin.OKF_COMMIT, by its pinned sha256."""
+    copy = DOT_APM / "agents" / f"{name}.md"
+
+    assert hashlib.sha256(copy.read_bytes()).hexdigest() == OKF_AGENT_SHA256[name]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("name", plugin.OKF_AGENTS)
+def test_okf_folders_agent_pins_are_okfs_files_at_the_pin(name: str) -> None:
+    """OKF_AGENT_SHA256 is the sha256 of okf's own agents/NAME.md at plugin.OKF_COMMIT, fetched from GitHub."""
+    url = (
+        f"https://raw.githubusercontent.com/{plugin.OKF_REPO}/{plugin.OKF_COMMIT}"
+        f"/agents/{name}.md"
+    )
+    response = httpx.get(url, follow_redirects=True, timeout=30)
+
+    assert response.status_code == 200, url
+    assert hashlib.sha256(response.content).hexdigest() == OKF_AGENT_SHA256[name]
+
+
+def test_okf_skill_names_are_the_folders_the_package_installs() -> None:
+    """Shipped skills and rules name okf's skills as they install, never the plugin way (okf:NAME)."""
+    shipped = [
+        *SKILLS.rglob("*.md"),
+        *INSTRUCTIONS.glob("*.md"),
+        *AG_INSTRUCTIONS.glob("*.md"),
+    ]
+    found = [
+        f"{p.relative_to(ROOT)}: okf:{m}"
+        for p in shipped
+        for m in OKF_PLUGIN_NAME.findall(p.read_text())
+    ]
+
+    assert found == []
+    rule = _flat((INSTRUCTIONS / "okf-bundle.instructions.md").read_text())
+    assert "okf's `validate` skill passes against it with `--strict`" in rule
+    assert "validate" in plugin.OKF_SKILLS
+
+
+def test_package_holds_the_skills_and_okfs_agents() -> None:
+    """decision-gaps, write-docs and the copies of okf's agents sit under packages/kmctl/apm/.apm/, nothing else beside them; kmaudit's skills and the skills and agent kmctl 2.0 dropped are gone."""
+    assert not [rel for rel in REMOVED if (DOT_APM / rel).exists()]
     assert sorted(p.name for p in SKILLS.iterdir()) == list(SKILL_NAMES)
     assert all((SKILLS / name / "SKILL.md").is_file() for name in SKILL_NAMES)
     assert not set(KMAUDIT_SKILLS) & {p.name for p in SKILLS.iterdir()}
-    assert sorted(p.name for p in (DOT_APM / "agents").iterdir()) == [
-        "kmctl-auditor.md"
-    ]
+    assert sorted(p.name for p in (DOT_APM / "agents").iterdir()) == sorted(
+        [f"{n}.md" for n in plugin.OKF_AGENTS]
+    )
     assert sorted(p.name for p in DOT_APM.iterdir()) == ["agents", "skills"]
 
 
@@ -465,8 +523,12 @@ def test_wheel_reports_the_set_version_and_carries_the_skills(tmp_path: Path) ->
         if p.is_file() and "__pycache__" not in p.parts
     }
     assert want <= names
-    assert "kmctl/_agents/kmctl-auditor.md" in names
-    assert "kmctl/_skills/audit/SKILL.md" in names
+    assert "kmctl/_skills/write-docs/SKILL.md" in names
+    dropped = tuple(
+        f"kmctl/_{kind}/{name.removesuffix('.md')}"
+        for kind, name in (rel.split("/") for rel in REMOVED)
+    )
+    assert not [n for n in names if n.startswith(dropped)]
     # kmaudit's skills and agents ship with kmaudit's package, not kmctl's wheel.
     assert not [
         n
@@ -626,14 +688,15 @@ def test_docs_changed_records_name_what_changed(record: str, words: str) -> None
 
 
 def test_docs_manifesto_parts_name_the_apm_route() -> None:
-    """The manifesto's Parts describe the APM package APM installs, then kmctl update."""
+    """The manifesto's Parts describe the APM package APM installs, then kmctl init."""
     sections = _sections(MANIFESTO.read_text())
     parts = _flat(sections["Parts"])
 
-    assert "apm install --target" in parts and "kmctl update" in parts
+    assert "apm install" in parts and "kmctl init" in parts
+    assert "kmctl update" not in parts
     assert "plugin patch" not in parts
     assert "APM" in parts and "ADR 0014" in parts
-    assert "tests/test_plugin.py" in sections["Invariants"]
+    assert "test_hook_scripts.py" in sections["Invariants"]
 
 
 @pytest.mark.parametrize(
@@ -667,25 +730,24 @@ def test_docs_overview_names_the_package_and_the_hook_writer() -> None:
 
 
 def test_docs_commands_reference_names_the_install_options() -> None:
-    """The commands reference documents kmctl update after apm install, and kmctl doctor."""
+    """The commands reference documents kmctl init after apm install, and kmctl doctor, and no kmctl update."""
     text = _flat(COMMANDS.read_text())
 
-    for words in ("### `kmctl update`", "apm install", "--json", "--scope"):
+    assert "### `kmctl update`" not in COMMANDS.read_text()
+    for words in ("### `kmctl init`", "apm install", "--json", "--scope"):
         assert words in COMMANDS.read_text() or words in text, words
     assert "kmctl doctor" in text
     assert "plugin patch" not in text and "--undo" not in text
 
 
 def test_docs_install_how_to_uses_the_harness_option() -> None:
-    """The install how-to installs with apm install --target claude, then kmctl update, and links the APM page."""
+    """The install how-to installs with apm install --target claude, then kmctl init, and links the APM page."""
     text = INSTALL_HOW_TO.read_text()
     commands = "\n".join(FENCE.findall(text))
 
     assert "apm install --target claude" in commands
-    assert "kmctl update" in commands
-    assert commands.index("apm install --target claude") < commands.index(
-        "kmctl update"
-    )
+    assert "kmctl init" in commands and "kmctl update" not in commands
+    assert commands.index("apm install --target claude") < commands.index("kmctl init")
     assert "(install-kmctl-with-apm.md" in text
 
 
@@ -696,7 +758,7 @@ def test_docs_apm_page_says_what_a_hand_added_entry_gets() -> None:
 
     assert "`bundle`" in text
     assert "SessionStart" in text
-    assert "kmctl update" in text and "plugin patch" not in text
+    assert "kmctl update" not in text and "plugin patch" not in text
     assert "scaccogatto/okf-skills" not in commands
     assert "--trust-transitive-mcp" not in commands
     cli = commands.index("uv tool install git+https://github.com/JasperHG90/kmctl")
@@ -733,33 +795,48 @@ def _same_tree(want: Path, got: Path) -> None:
 
 
 @pytest.mark.integration
-def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
+def test_apm_039_consumer_gets_the_package_hook_script_and_okf_but_no_dev_items(
     consumer: Path, served: str, tmp_path: Path
 ) -> None:
-    """apm install of kmctl's entry for claude, then kmctl update, against the served tree installs everything once."""
+    """APM 0.39.3 installs kmctl's entry for both harnesses, twice, then kmctl init: everything lands once, okf as four skills, and doctor passes."""
     before = {rel: (REAL_CLAUDE / rel).exists() for rel in WATCHED}
 
-    apm_install(consumer, served, "claude")
-    apm_install(consumer, served, "claude")
+    apm_install(consumer, served, "claude,antigravity")
+    apm_install(consumer, served, "claude,antigravity")
 
-    claude = consumer / ".claude"
+    claude, agents = consumer / ".claude", consumer / ".agents"
     for name in SKILL_NAMES:
         _same_tree(SKILLS / name, claude / "skills" / name)
-    assert (claude / "agents" / "kmctl-auditor.md").read_bytes() == AGENT.read_bytes()
+    for name in plugin.OKF_AGENTS:
+        assert (claude / "agents" / f"{name}.md").read_bytes() == (
+            DOT_APM / "agents" / f"{name}.md"
+        ).read_bytes(), name
     for name, (globs, _) in OLD_RULES.items():
         meta, body = _split((claude / "rules" / f"{name}.md").read_text())
         assert meta == {"paths": globs}, name
         assert body.lstrip("\n") == _split(
             (INSTRUCTIONS / f"{name}.instructions.md").read_text()
         )[1].lstrip("\n"), name
-    assert all((claude / "skills" / s / "SKILL.md").is_file() for s in OKF_SKILLS)
+    for top in (claude, agents):
+        assert all((top / "skills" / s / "SKILL.md").is_file() for s in OKF_SKILLS)
+    assert not (agents / "plugins").exists()
+    assert "enabledPlugins" not in (claude / "settings.json").read_text()
     settings = json.loads((claude / "settings.json").read_text())
     commands = [
         hook["command"]
         for group in settings["hooks"]["SessionStart"]
         for hook in group["hooks"]
     ]
-    assert len([c for c in commands if "kmctl briefing" in c]) == 1
+    assert [c for c in commands if plugin.is_script_hook(c)] == [
+        'sh "${CLAUDE_PROJECT_DIR}/.claude/hooks/claude/kmctl-briefing.sh"'
+    ]
+    assert not [c for c in commands if plugin.is_inline_hook(c)]
+    assert (claude / "hooks" / "claude" / plugin.HOOK_SCRIPT).is_file()
+    assert antigravity.kmctl_start_commands(consumer) == [
+        'sh "./hooks/antigravity/kmctl-briefing.sh"'
+    ]
+    assert (agents / "hooks" / "antigravity" / plugin.HOOK_SCRIPT).is_file()
+    assert "Stop" not in (agents / "hooks.json").read_text()
     servers = json.loads((consumer / ".mcp.json").read_text())["mcpServers"]
     assert list(servers) == ["bundle", "kmctl"]
     assert plugin.kmctl_server_current(servers["kmctl"])
@@ -775,14 +852,23 @@ def test_consumer_gets_the_package_hook_and_okf_but_no_dev_items(
     assert "jasperhg90/skills" not in (consumer / "apm.lock.yaml").read_text().lower()
     checks = {c.id: c for c in run_doctor(consumer).checks}
     for cid in (
-        "lock",
-        "files",
-        "okf-skills",
-        "hook",
-        "okf-mcp",
-        "kmctl-mcp",
+        "claude.lock",
+        "claude.files",
+        "claude.okf-skills",
+        "claude.hook",
+        "claude.okf-agents",
+        "claude.okf-mcp",
+        "claude.kmctl-mcp",
+        "antigravity.files",
+        "antigravity.okf-skills",
+        "antigravity.hook",
+        "antigravity.okf-stop",
+        "antigravity.okf-mcp",
     ):
-        assert checks[f"claude.{cid}"].ok, checks[f"claude.{cid}"]
+        assert checks[cid].ok, checks[cid]
+    # kmctl init ran: doctor finds its files, and nothing fails anywhere.
+    assert checks["init.okf"].ok and checks["init.docs"].ok
+    assert [c.id for c in checks.values() if c.status == "fail"] == []
     after = {rel: (REAL_CLAUDE / rel).exists() for rel in WATCHED}
     assert after == before, f"the install wrote into {REAL_CLAUDE}"
 
@@ -835,13 +921,17 @@ def test_shared_package_declares_the_kmctl_mcp_server_at_its_release() -> None:
         assert "mcp" not in _load(PACKAGE / harness / "apm.yml").get("dependencies", {})
 
 
-def test_package_ships_one_hook_beside_the_mcp_server() -> None:
-    """Invariant I1: with the MCP server added, kmctl's own hook is still one SessionStart entry per harness."""
+def test_hook_script_is_the_one_command_each_hooks_json_runs() -> None:
+    """Invariant I1: kmctl's own hook is one SessionStart entry per harness, and it runs only the shipped script, as APM 0.39 accepts."""
     for harness in ("claude", "antigravity"):
         hooks = _hooks(harness)["hooks"]
         [group] = hooks["SessionStart"]
         [start] = group["hooks"]
-        assert "kmctl briefing" in start["command"], harness
+        assert start["command"] == 'sh "${CLAUDE_PLUGIN_ROOT}/kmctl-briefing.sh"'
+        assert start["command"] == plugin.HOOK_COMMAND
+        assert "$(" not in start["command"] and "{" not in start["command"].replace(
+            "${CLAUDE_PLUGIN_ROOT}", ""
+        ), harness
         assert "kmctl mcp" not in json.dumps(hooks), harness
     # Neither harness gets a Stop hook from kmctl (ADR 0075).
     assert set(_hooks("claude")["hooks"]) == {"SessionStart"}
@@ -880,7 +970,7 @@ def test_split_package_hooks_ship_kmctls_commands() -> None:
     assert start == plugin.hook_entry()
     assert ag == antigravity.package_hooks("antigravity")
     [[ag_start]] = [g["hooks"] for g in ag["hooks"]["SessionStart"]]
-    assert ag_start["command"] == antigravity.HOOK_COMMAND
+    assert ag_start["command"] == plugin.HOOK_COMMAND
     assert "Stop" not in ag["hooks"]
 
 
@@ -1118,3 +1208,21 @@ def test_okf_bundle_routing_is_the_same_in_both_shipped_copies() -> None:
 
     assert claude == ag
     assert "## Tools" in claude
+
+
+def test_hook_script_package_folders_each_carry_the_license() -> None:
+    """Each package folder and skill folder ships the repository's LICENSE, so APM 0.39.3 writes none.
+
+    APM copies the repository's LICENSE into a folder package or skill that
+    lacks one after it records the package's content hash, so every later
+    apm install of kmctl from git failed with a content hash mismatch.
+    """
+    license_text = (ROOT / "LICENSE").read_bytes()
+    folders = [
+        PACKAGE,
+        PACKAGE / "claude",
+        PACKAGE / "antigravity",
+        *(p for p in SKILLS.iterdir() if p.is_dir()),
+    ]
+
+    assert [f for f in folders if (f / "LICENSE").read_bytes() != license_text] == []

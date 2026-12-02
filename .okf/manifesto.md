@@ -51,9 +51,8 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
 - **`kmctl`, a standalone CLI** (ADR 0001), a package in `packages/kmctl/`
   of this repository beside kmaudit (ADR 0044). Its CLI keeps what people
   and scripts run (ADR 0075): `kmctl init` scaffolds `docs/` and `.okf/`
-  with a `CLAUDE.md` block and a first decision (ADR 0011); `kmctl update`
-  does the same after `apm install` and takes out APM's broken okf Stop
-  handler for Antigravity; `kmctl check` checks indexes, docs front matter,
+  with a `CLAUDE.md` block and a first decision (ADR 0011), and run again
+  after an upgrade refreshes the block (ADR 0079); `kmctl check` checks indexes, docs front matter,
   decision numbers and lengths and links (`kmctl check --fix` writes the generated
   `docs/` folder indexes and `.okf/` section indexes, and the `kmctl-check`
   pre-commit hook runs it, ADR 0022), and warns when the bundle summary
@@ -94,12 +93,12 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   view, and the `coverage` tool, show which lines of code a check matched,
   and what share of the code that is (ADR 0042).
 - **An APM package**, `packages/kmctl/apm/`, which APM installs from the
-  user's `apm.yml` entry (ADR 0014, ADR 0021, ADR 0045). It holds an
-  audit agent with three review skills (architecture, decision log,
-  practices), a skill for writing Diataxis docs, `/handoff` and `/continue`,
-  which write and read back handoffs in `.okf/handoffs/` (ADR 0008), and the
-  four knowledge rules, and it depends on the okf skills for OKF authoring and
-  validation. kmaudit's own APM package, `packages/kmaudit/apm/`, brings
+  user's `apm.yml` entry (ADR 0014, ADR 0021, ADR 0045). It holds a skill
+  for writing Diataxis docs, a skill that reports unrecorded decisions
+  (ADR 0047) and the four knowledge rules, and it depends on the okf skills
+  for OKF authoring and validation. Handoffs in `.okf/handoffs/` (ADR 0008)
+  are written with the `new` tool and listed with the `handoffs` tool; no
+  skill wraps them. kmaudit's own APM package, `packages/kmaudit/apm/`, brings
   `/extract-claims`, `/write-checks` and the kmaudit MCP server from one
   kmaudit release. `/extract-claims` hands the bundle's changed sections to
   the `kmaudit-claims-extractor` agent (Haiku, Read and kmaudit's MCP tools,
@@ -110,12 +109,13 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   Claude Code; elsewhere the skills do the batch with the same tools.
   Skills route; `kmctl` and `kmaudit` decide and write.
   The package also ships, per harness, the SessionStart hook that relays
-  `kmctl`'s briefing (ADR 0070), okf's MCP server, kmctl's own MCP server at
-  the package's release tag (ADR 0074), so APM (Agent Package Manager)
-  installs all of it (ADR 0020). The user adds the package to `apm.yml` at
-  the CLI's own version and runs `apm install --target claude` (or
-  `--target antigravity`), then `kmctl update` (ADR 0075). kmctl writes no
-  agents into Antigravity, whose audit skill does the review step itself.
+  `kmctl`'s briefing (ADR 0070) as a script APM deploys, okf's MCP server,
+  kmctl's own MCP server at the package's release tag (ADR 0074), okf's four
+  skills as pinned folder dependencies and copies of okf's two agents
+  (ADR 0079), so APM (Agent Package Manager) installs all of it (ADR 0020).
+  The user adds the package to `apm.yml` at the CLI's own version and runs
+  `apm install --target claude` (or `--target antigravity`), then
+  `kmctl init` (ADR 0079). APM writes no agents into Antigravity.
   The harnesses are Claude Code and Antigravity.
 - **A reusable GitHub Action** (ADR 0005). On every pull request it runs the
   deterministic checks for free. The LLM audit is opt-in and reports only.
@@ -129,21 +129,22 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
 Each is `planned` until the test named for it passes, then `enforced`.
 
 - **I1. One hook of its own, and it never breaks a session.** kmctl's own
-  hook is SessionStart, and it exits 0 even when `kmctl` is missing or
-  fails. kmctl ships no Stop hook (ADR 0075). Status: enforced by
-  `packages/kmctl/tests/test_plugin.py` (the package ships one SessionStart hook; it exits
-  0 without `kmctl` and when it fails) and
-  `packages/kmctl/tests/test_antigravity.py` (Antigravity's SessionStart hook prints `{}`
-  and exits 0 in both cases).
-- **I2. The audit agent and the CI audit never write knowledge.** The
-  `kmctl-auditor` agent has no shell and no write tool, and nothing the CI
-  action's audit changes is committed or pushed (the step that runs the
-  audit agent holds no GitHub token; only the later publish step does),
-  so neither writes `.okf/`, `docs/` or a `verified` stamp (ADR 0037).
+  hook is SessionStart, a script (`kmctl-briefing.sh`) each harness's
+  sub-package ships, and it exits 0 even when `kmctl` is missing or fails.
+  kmctl ships no Stop hook (ADR 0075). Status: enforced by
+  `packages/kmctl/tests/test_apm_package.py` (each sub-package's hooks.json
+  holds one SessionStart hook that runs its script, and no Stop hook) and
+  `packages/kmctl/tests/test_hook_scripts.py` (each script exits 0 without
+  `kmctl` and when it fails; Antigravity's prints `{}`).
+- **I2. The CI audit never writes knowledge.** Nothing the CI action's
+  audit changes is committed or pushed (the step that runs the audit agent
+  holds no GitHub token; only the later publish step does), so it writes no
+  `.okf/`, `docs/` or `verified` stamp (ADR 0037).
   Status: planned.
 - **I3. The briefing comes from the CLI and fits a budget.** The hook prints
   what `kmctl` prints, so upgrading the CLI updates the briefing, and it
-  stays under 500 tokens (estimated at four characters a token). Status: enforced by `packages/kmctl/tests/test_briefing.py::test_briefing_token_budget`.
+  stays under 500 tokens (estimated at four characters a token), a guideline
+  that the line naming okf's missing pieces on a broken install may break. Status: enforced by `packages/kmctl/tests/test_briefing.py::test_briefing_token_budget`.
 - **I4. kmctl reads OKF as it is.** It uses the fields the OKF v0.2 spec
   defines (`stale_after`, `verified`, `sources`, `status`) plus the extension
   fields an ADR names. There are two: `handoff_key` (ADR 0009) and

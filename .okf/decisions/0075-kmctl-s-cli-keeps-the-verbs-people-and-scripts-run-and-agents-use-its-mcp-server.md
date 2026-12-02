@@ -45,3 +45,7 @@ Also rejected: keeping `plugin patch`, because its stopgaps serve no current ins
 - The CLI verb of [ADR 0034](0034-kmctl-mv-renames-a-concept-and-rewrites-the-links-to-it.md): mv is the mv MCP tool, not a CLI verb.
 - The CLI verb of [ADR 0047](0047-unrecorded-decisions-are-listed-by-kmctl-and-judged-by-a-skill-that-only-reports.md): candidates is the candidates MCP tool, not a CLI verb.
 - The kmctl decision accept verb of [ADR 0050](0050-drafts-are-settled-before-review-and-only-a-person-accepts-one.md): a person accepts with kmctl accept N.
+
+## Corrections
+
+- 2026-12-02: `kmctl update` is gone: there is nothing left for it to take out, so the install is `apm install` then `kmctl init`, and the CLI keeps init, check, briefing, accept, doctor and mcp ([ADR 0079](0079-kmctl-installs-with-apm-install-then-kmctl-init.md)).

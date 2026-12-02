@@ -10,7 +10,7 @@ harness's rules folder, which reaches the system prompt anyway. It carries only
 
 import json
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from importlib.metadata import version
 from pathlib import Path
 from typing import Protocol
@@ -55,7 +55,7 @@ writes indexes; never edit one), mv, supersede; accept asks the person; schema
 gives a kind's shape, candidates changes no decision covers, review_due and
 handoffs what is due and live. People run kmctl check --fix and kmctl accept N."""
 
-#: ROUTING for a bundle with no .okf/summary.md yet (kmctl update writes one).
+#: ROUTING for a bundle with no .okf/summary.md yet (kmctl init writes one).
 ROUTING_NO_SUMMARY = ROUTING.replace(
     "Start at\n  .okf/summary.md.", "Start at\n  .okf/index.md."
 )
@@ -107,6 +107,7 @@ class Briefing:
     state: State | None
     rules: list[tuple[str, str]]
     skills: list[tuple[str, str]]
+    okf_missing: list[str] = field(default_factory=list)
 
 
 def _skill_summary(skill_md: Path) -> str:
@@ -183,24 +184,36 @@ def read_setup(root: Path) -> Setup:
     )
 
 
-def build_briefing(root: Path) -> Briefing:
+def build_briefing(root: Path, harness: str = "claude") -> Briefing:
     """Build the briefing for the repository at ``root``.
 
     Parameters
     ----------
     root : Path
         The repository root.
+    harness : str
+        The harness whose hook asks: ``claude`` or ``antigravity``. It picks
+        where to look for okf's skills.
 
     Returns
     -------
     Briefing
         Routing (starting at .okf/summary.md, or at .okf/index.md when there
         is no summary), setup, state (None when there is no .okf/), RULES and
-        the package's skills (empty when there is no .okf/).
+        the package's skills (empty when there is no .okf/), and okf's
+        pieces missing from the install (``plugin.okf_missing``).
     """
     setup = read_setup(root)
+    missing = plugin.okf_missing(root, harness)
     if not setup.initialized:
-        return Briefing(routing=EMPTY, setup=setup, state=None, rules=RULES, skills=[])
+        return Briefing(
+            routing=EMPTY,
+            setup=setup,
+            state=None,
+            rules=RULES,
+            skills=[],
+            okf_missing=missing,
+        )
     handoffs = live_handoffs(root)
     state = State(
         live_handoffs=len(handoffs),
@@ -210,7 +223,21 @@ def build_briefing(root: Path) -> Briefing:
         ROUTING if (root / ".okf" / "summary.md").is_file() else ROUTING_NO_SUMMARY
     )
     return Briefing(
-        routing=routing, setup=setup, state=state, rules=RULES, skills=load_skills()
+        routing=routing,
+        setup=setup,
+        state=state,
+        rules=RULES,
+        skills=load_skills(),
+        okf_missing=missing,
+    )
+
+
+def okf_line(missing: list[str]) -> str:
+    """The briefing's line naming okf's missing pieces and the fix."""
+    return (
+        f"okf is missing here: {', '.join(missing)}. kmctl's package depends on it; "
+        "ask the user to run apm install (apm install -g for a user-scope "
+        "install), then kmctl doctor."
     )
 
 
@@ -242,8 +269,10 @@ def render(briefing: Briefing) -> str:
     lines = [
         f"kmctl briefing (kmctl {version('kmctl')})",
         setup_line(briefing.setup),
-        briefing.routing,
     ]
+    if briefing.okf_missing:
+        lines.append(okf_line(briefing.okf_missing))
+    lines.append(briefing.routing)
     if briefing.skills:
         lines.append("kmctl skills:")
         lines += [f"- {name}: {summary}" for name, summary in briefing.skills]

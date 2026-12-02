@@ -25,7 +25,7 @@ from kmctl.doctor import as_json as doctor_json
 from kmctl.doctor import render as render_doctor
 from kmctl.doctor import run_doctor
 from kmctl.pin import add_notices, briefing_notices, hand_off
-from kmctl.plugin import APM_CLI, Scope, tidy
+from kmctl.plugin import APM_CLI, Scope
 from kmctl.scaffold import AGENT_FILES, ScaffoldResult, scaffold
 
 app = typer.Typer(
@@ -81,7 +81,7 @@ _INIT_EPILOG = (
     "keeps the lines both branches added. It writes no .okf/log.md and never "
     "changes one people keep by hand (ADR 0066). It writes no "
     "rules: the knowledge rules come with kmctl's skills in its APM package, "
-    "which apm install installs (then kmctl update).\n\n"
+    "which apm install installs.\n\n"
     "A CLAUDE.md with an @AGENTS.md line, beside an AGENTS.md, gets no block. "
     "A CLAUDE.md or AGENTS.md symlink that is dangling or points outside the "
     "repository is left alone with a warning naming it and its target; when "
@@ -126,15 +126,10 @@ def init(
     _report_init(scaffold(path), as_json)
 
 
-def _report_init(
-    result: ScaffoldResult, as_json: bool, removed: list[str] | None = None
-) -> None:
-    """Print what init (or update, with what ``tidy`` ``removed``) did: one JSON object, or a line per file."""
+def _report_init(result: ScaffoldResult, as_json: bool) -> None:
+    """Print what init did: one JSON object, or a line per file."""
     if as_json:
-        out = asdict(result)
-        if removed is not None:
-            out["removed"] = removed
-        typer.echo(json.dumps(out))
+        typer.echo(json.dumps(asdict(result)))
         return
     for rel in result.created:
         typer.echo(f"created {rel}")
@@ -161,19 +156,14 @@ def _report_init(
         typer.echo(f"linked   {rel} from .okf/index.md")
     for rel in result.skipped:
         typer.echo(f"kept    {rel} (already there)")
-    for rel in removed or []:
-        typer.echo(f"removed {rel}")
     for warning in result.warnings:
         typer.echo(f"warning: {warning}", err=True)
-    if removed is not None and (result.created or result.updated or removed):
-        # update runs after apm install, so the package is already there.
-        typer.echo(next_step("start a new agent session", "kmctl doctor"))
-    elif result.created or result.updated:
+    if result.created or result.updated:
         typer.echo(
             next_step(
                 "install kmctl's package with APM for the skills, the knowledge "
                 "rules and kmctl's MCP server (the kmctl README's install section: "
-                "an apm.yml entry, apm install, kmctl update)",
+                "an apm.yml entry, then apm install)",
                 "fill the purpose and invariants in .okf/manifesto.md (its values "
                 "are the operator's to write)",
                 "add a diagram page to .okf/architecture/ once there is code",
@@ -183,52 +173,6 @@ def _report_init(
         )
     else:
         typer.echo("Nothing to do: every file already exists.")
-
-
-@app.command(
-    epilog=(
-        "Examples:\n\n"
-        "  kmctl update\n\n"
-        "  kmctl update --path ../other-repo --json\n\n"
-        "Run it after apm install, apm update or an upgrade of kmctl. It does "
-        "what kmctl init does, then tidies the APM install in the repository, "
-        "printing a removed line for each thing it takes out:\n\n"
-        "- APM's okf Stop handler in .agents/hooks.json, whose path agy cannot "
-        "run from .agents/, so it fails at every Antigravity turn end. kmctl "
-        "doctor reports it when it is back. This step goes when APM writes agy "
-        "hook paths relative to .agents/, or okf ships hooks in agy's format.\n\n"
-        "- What the removed plugin patch verb wrote: .agents/plugins/kmctl/, and "
-        "the agents, rules, briefing plugin and instructions entry it wrote for "
-        "OpenCode, which kmctl no longer supports. An agent APM wrote is kept.\n\n"
-        "Nothing else changes, and running it again removes nothing. "
-        + _INIT_EPILOG.split("\n\n", 3)[3]
-    ),
-)
-def update(
-    path: Annotated[
-        Path,
-        typer.Option(
-            "--path",
-            metavar="../other-repo",
-            exists=True,
-            file_okay=False,
-            help="The repository to update: an existing folder. Default: the current directory.",
-        ),
-    ] = Path("."),
-    as_json: Annotated[
-        bool,
-        typer.Option(
-            "--json",
-            help=(
-                "Print init's JSON object with one more list, removed (what the "
-                "tidy step took out), for scripts."
-            ),
-        ),
-    ] = False,
-) -> None:
-    """Do what kmctl init does, then take out what an APM install leaves broken; run it after apm install."""
-    result = scaffold(path)
-    _report_init(result, as_json, tidy(path))
 
 
 @app.command(
@@ -442,7 +386,7 @@ def briefing(
                 param_hint="'--format'",
             )
         root = hook_workspace(sys.stdin) or path
-        out = as_antigravity(render(build_briefing(root)))
+        out = as_antigravity(render(build_briefing(root, "antigravity")))
         typer.echo(add_notices(out, "antigravity", briefing_notices(root)))
         return
     result = build_briefing(path)
@@ -554,14 +498,20 @@ _DOCTOR_EPILOG = (
     "Then per harness, claude. or antigravity.: "
     "lock (apm.lock.yaml names kmctl's package at v<this version>); files "
     "(every kmctl file the lock lists for the harness exists with its "
-    "sha256); okf-skills (the same for okf's skills); okf-mcp (okf's MCP "
-    "server as kmctl's package declares it); kmctl-mcp (kmctl's own MCP "
-    "server, kmctl mcp, run by uvx at the release tag of this kmctl, as "
-    "kmctl's package declares it). claude.hook (the SessionStart "
-    "hook in settings.json); antigravity.hook "
-    "(.agents/hooks.json holds kmctl's SessionStart hook); "
-    "antigravity.apm-hooks (.agents/hooks.json holds no APM okf Stop "
-    "handler, which fails there; kmctl update takes it out); "
+    "sha256); okf-skills (the lock lists okf's four skill folders, okf, "
+    "validate, backfill and visualize, and their files are there; it fails "
+    "on okf-skills installed as one package, as APM 0.33.0 did); okf-mcp "
+    "(okf's MCP server as kmctl's package declares it); kmctl-mcp (kmctl's "
+    "own MCP server, kmctl mcp, run by uvx at the release tag of this kmctl, "
+    "as kmctl's package declares it). claude.hook (settings.json holds one "
+    "kmctl SessionStart hook, which runs the shipped kmctl-briefing.sh; it "
+    "fails on the inline hook APM 0.33.0 installed); claude.okf-agents "
+    "(okf's agents bundle-weaver and event-analyzer, which kmctl's package "
+    "ships for Claude Code, are there); antigravity.hook (the same for "
+    ".agents/hooks.json); antigravity.okf-stop (.agents/hooks.json holds no "
+    "okf Stop handler as APM 0.33.0 wrote it, which fails there). A failure "
+    "only an install made with APM 0.33.0 can have names the one-time switch "
+    "in docs/how-to/upgrade-from-v1-0-to-v2-0.md; "
     "antigravity.trust (when agy is on PATH, the "
     "repository is in trustedWorkspaces of "
     "~/.gemini/antigravity-cli/settings.json; it warns, not fails, since "

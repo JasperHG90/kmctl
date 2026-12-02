@@ -135,11 +135,7 @@ ticket lands, its records go here.
   The next release's `release.py set` moves the pin to a tag that has it;
   until then an install from main gets a server that does not start (the
   session and the CLI still work). Cut that release before check 1 above.
-- **The audit skill in Antigravity, by hand.** `kmctl-thin-cli` taught the
-  audit skill to review each batch itself in Antigravity, which has no
-  `kmctl-auditor` agent. Run it once: in a consumer project, `apm install
-  --target antigravity`, then `kmctl update`, trust the folder, and run
-  `/audit decisions` in agy. Record the result in the audit skill's
-  `evals/results.md`.
+- **The audit skill in Antigravity, by hand.** Dropped on 2026-12-02: kmctl
+  2.0 ships no audit skill and no `kmctl-auditor` agent.
 - **Turning the summary off.** Stub ticket `kmctl-summary-optional`: the file
   is the switch, with no config file.

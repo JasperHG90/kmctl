@@ -48,14 +48,14 @@ copier asks:
 | `audit_model` | Asked only with `pr_audit`. The model name the endpoint serves; by default `deepseek-v4.1-flash`. |
 | `audit_base_url` | Asked only with `pr_audit`. The endpoint's OpenAI-compatible base URL, such as `https://api.openai.com/v1` or `https://openrouter.ai/api/v1`; by default Ollama Cloud's `https://ollama.com/v1`. `AUDIT_API_KEY` holds its key. |
 | `kmctl_ref` | The kmctl release tag, by default the release the template comes from, used for the package in `apm.yml`, the kmctl the justfile runs and the CI checks, so all three match. v0.4.0 or later (the first release kmctl's package installs from with APM). A branch is refused. |
-| `apm_version` | The APM version the justfile runs through `uvx`. |
+| `apm_version` | The APM version the justfile runs through `uvx`: 0.39.3 in this release. It is not asked or stored, so each `just upgrade` takes the version the new template pins; `--data apm_version=X` overrides it for one run. |
 
 ## What a generated project holds
 
 | File | What it does |
 |---|---|
 | `apm.yml` | APM's manifest, with kmctl's package at `kmctl_ref`, the reviewer agent if you chose it, and the harnesses as targets. Commit `apm.lock.yaml` after the first install. |
-| `justfile` | `bootstrap` (the three below), `kmctl` (install the CLI on your PATH unless one as new as the pin is there, then fetch the pin: the kmctl on PATH runs each project's pinned release, so one install serves every project), `install` (`apm install` for `apm.yml`'s targets, then `kmctl update`, which takes out APM's broken okf Stop handler for Antigravity), `init` (`kmctl init`: `docs/`, `.okf/` and kmctl's block in `AGENTS.md`), `upgrade` (move to another kmctl release), plus `install-frozen` (exactly what the lock records), `check-install` (`install-frozen`, then fail if `git status --porcelain` shows a change, such as a committed hand edit to an installed skill; run it on a clean checkout, since the install overwrites an uncommitted edit without a word), `lock`, `outdated`, `check` (`kmctl check` and `kmctl doctor`) and `lint` (the pre-commit hooks). The recipes run APM and kmctl at the pinned versions through `uvx`. |
+| `justfile` | `bootstrap` (the three below), `kmctl` (install the CLI on your PATH unless one as new as the pin is there, then fetch the pin: the kmctl on PATH runs each project's pinned release, so one install serves every project), `install` (`apm install` for `apm.yml`'s targets), `init` (`kmctl init`: `docs/`, `.okf/` and kmctl's block in `AGENTS.md`), `upgrade` (move to another kmctl release, reinstall, then `kmctl init`), plus `install-frozen` (exactly what the lock records), `check-install` (`install-frozen`, then fail if `git status --porcelain` shows a change, such as a committed hand edit to an installed skill; run it on a clean checkout, since the install overwrites an uncommitted edit without a word), `lock`, `outdated`, `check` (`kmctl check` and `kmctl doctor`) and `lint` (the pre-commit hooks). The recipes run APM and kmctl at the pinned versions through `uvx`. |
 | `AGENTS.md` | The project's name and description, and the adversarial-reviews rule if you chose it. `just init` adds kmctl's section on where knowledge lives, and writes `CLAUDE.md`, which imports `AGENTS.md` for Claude Code; Antigravity reads `AGENTS.md` directly. |
 | `.github/workflows/ci.yml` | Two jobs: the pre-commit hooks, and kmctl's checks (`kmctl check` fails the job on a broken bundle and writes its report to the job summary). |
 | `.github/workflows/knowledge-audit.yml` | Only with `pr_audit`. The job that resolves the pull request and fetches the last report, the audit, and the job that posts its comment and settles the `audit` commit status, all at `kmctl_ref`. |
@@ -71,7 +71,10 @@ Run `just upgrade vX.Y.Z` on a clean tree to move to another kmctl release,
 newer or older. It runs `uvx copier update --defaults --data
 kmctl_ref=vX.Y.Z`, which brings in the newest template and rewrites
 `apm.yml`, the justfile, CI and `.copier-answers.yml` for that pin, then
-`just kmctl install`. Commit the changes, `apm.lock.yaml` among them.
+`just kmctl install init`, which refreshes kmctl's block in `AGENTS.md`.
+Commit the changes, `apm.lock.yaml` among them. A project on kmctl v1.0.0
+or older, installed with APM 0.33.0, switches once by hand first:
+[Upgrade from v1.0 to v2.0](upgrade-from-v1-0-to-v2-0.md).
 
 Add your own CI steps and jobs, APM dependencies and `mcp:` servers below
 the comment that follows each pin in `ci.yml`, `apm.yml` and, with

@@ -2,11 +2,12 @@
 
 APM installs kmctl's and okf's skills, the rules, the SessionStart hook and
 both MCP servers into .agents/; kmctl writes no agents there and ships no
-Stop hook. kmctl update, run after apm install, takes APM's broken okf Stop
-handler out of .agents/hooks.json (ADR 0075). No test here without a marker
-runs the real APM. HOME, CLAUDE_CONFIG_DIR and XDG_DATA_HOME point at
-scratch folders. The ``integration`` test runs the real APM 0.33.0 against
-this tree served from a local git server.
+Stop hook. An install APM 0.33.0 made left okf's Stop handler in
+.agents/hooks.json, which doctor reports with the one-time switch (ADR
+0079). No test here without a marker runs the real APM. HOME,
+CLAUDE_CONFIG_DIR and XDG_DATA_HOME point at scratch folders. The
+``integration`` test runs the real APM 0.39.3 against this tree served from
+a local git server.
 """
 
 from __future__ import annotations
@@ -83,13 +84,6 @@ def fakes(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> FakeTo
 def _kmctl(*args: str, stdin: str | None = None) -> Result:
     """Run kmctl in-process with ``args``."""
     return CliRunner().invoke(app, list(args), input=stdin)
-
-
-def _update() -> Result:
-    """Run ``kmctl update`` in the working folder; fail unless it exits 0."""
-    result = _kmctl("update")
-    assert result.exit_code == 0, result.output
-    return result
 
 
 # r3: kmctl briefing --format antigravity --------------------------------------
@@ -215,7 +209,7 @@ def test_briefing_format_text_is_the_default(repo: Path) -> None:
 def test_briefing_format_json_keeps_its_meaning(repo: Path) -> None:
     data = json.loads(_kmctl("briefing", "--path", str(repo), "--json").stdout)
 
-    assert set(data) == {"routing", "setup", "state", "rules", "skills"}
+    assert set(data) == {"routing", "setup", "state", "rules", "skills", "okf_missing"}
 
 
 def test_briefing_format_antigravity_with_json_is_refused(repo: Path) -> None:
@@ -228,67 +222,11 @@ def test_briefing_format_antigravity_with_json_is_refused(repo: Path) -> None:
     assert "--json" in output and "--format" in output
 
 
-# r4 and I1: the hook never blocks ---------------------------------------------
-
-
-def _run_hook(cwd: Path, path: str) -> subprocess.CompletedProcess[str]:
-    """Run the Antigravity hook command in ``cwd`` with only ``path`` on PATH."""
-    return subprocess.run(
-        ["/bin/sh", "-c", antigravity.HOOK_COMMAND],
-        input=json.dumps({"workspacePaths": [str(cwd)]}),
-        env={"PATH": path, "HOME": str(cwd)},
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-
-def _fake_kmctl(tmp_path: Path, script: str) -> str:
-    """A bin folder holding a fake kmctl running ``script``; returns a PATH with it."""
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    fake = bin_dir / "kmctl"
-    fake.write_text(f"#!/bin/sh\n{script}\n")
-    fake.chmod(0o755)
-    return f"{bin_dir}:/usr/bin:/bin"
-
-
-def test_hook_never_blocks_without_kmctl(tmp_path: Path) -> None:
-    result = _run_hook(tmp_path, "/usr/bin:/bin")
-
-    assert result.returncode == 0
-    assert json.loads(result.stdout) == {}
-
-
-def test_hook_never_blocks_when_kmctl_fails(tmp_path: Path) -> None:
-    path = _fake_kmctl(tmp_path, "echo 'half a briefing'; echo boom >&2; exit 3")
-
-    result = _run_hook(tmp_path, path)
-
-    assert result.returncode == 0
-    assert json.loads(result.stdout) == {}
-
-
-def test_hook_never_blocks_and_relays_the_briefing(tmp_path: Path) -> None:
-    """When kmctl works, the hook passes its JSON and the hook's stdin through."""
-    path = _fake_kmctl(
-        tmp_path,
-        'read -r line; printf \'{"injectSteps": [], "got": %s}\\n\' "$line"',
-    )
-
-    result = _run_hook(tmp_path, path)
-
-    assert result.returncode == 0
-    data = json.loads(result.stdout)
-    assert data["got"] == {"workspacePaths": [str(tmp_path)]}
-
-
 # r7: a real install in a scratch consumer --------------------------------------
 
 
 @pytest.mark.integration
-def test_consumer_update_after_a_real_install_leaves_no_stop_handler_or_plugin_folder(
+def test_consumer_after_a_real_install_has_no_stop_handler_or_plugin_folder(
     consumer: Path, served: str
 ) -> None:
     apm_install(consumer, served, "antigravity")
@@ -317,7 +255,7 @@ def test_consumer_update_after_a_real_install_leaves_no_stop_handler_or_plugin_f
         "antigravity.files",
         "antigravity.okf-skills",
         "antigravity.hook",
-        "antigravity.apm-hooks",
+        "antigravity.okf-stop",
         "antigravity.okf-mcp",
     ):
         assert checks[cid]["ok"], checks[cid]
@@ -352,7 +290,7 @@ def test_docs_decision_matches_the_decision_schema() -> None:
     sections = [
         s
         for s in _sections(_decision().read_text())
-        if not s.startswith("Correction, ")
+        if not s.startswith("Correction, ") and s != "Corrections"
     ]
     assert sections == skeleton("decision")
 
@@ -397,7 +335,7 @@ def test_docs_adr_0003_points_to_the_new_decision() -> None:
 def test_docs_commands_reference_documents_harness_and_format() -> None:
     text = _flat(COMMANDS.read_text())
 
-    assert "kmctl update" in text and "plugin patch" not in text
+    assert "kmctl update" not in text and "plugin patch" not in text
     assert "--format" in text and "injectSteps" in text
     assert ".agents/hooks.json" in text
 
@@ -406,14 +344,14 @@ def test_docs_install_how_to_covers_antigravity() -> None:
     text = _flat(INSTALL_HOW_TO.read_text())
 
     assert "apm install --target antigravity" in text
-    assert "kmctl update" in text and "plugin patch" not in text
+    assert "kmctl update" not in text and "plugin patch" not in text
     assert "trust" in text.lower()
     assert re.search(r"okf's MCP server[^.]*needs `?uv`?", text), (
         "uv for the MCP server"
     )
 
 
-# kmctl update takes APM's okf Stop handler out ------------------------------------
+# doctor finds what only APM 0.33.0 wrote, so the install can be switched ------
 
 APM_OKF_HANDLER = {
     "type": "command",
@@ -421,60 +359,70 @@ APM_OKF_HANDLER = {
     "command": 'bash ".agents/hooks/okf-skills/hooks/okf-stop-check.sh"',
     "timeout": 15,
 }
+#: kmctl's SessionStart hook as APM 0.39.3 deploys it for Antigravity (spike:apm-039-compat/5).
+DEPLOYED_START = {
+    "type": "command",
+    "command": 'sh "./hooks/antigravity/kmctl-briefing.sh"',
+    "timeout": 10,
+}
+#: The inline hook APM 0.33.0 installed from kmctl up to v1.0.0.
+INLINE_START = {
+    "type": "command",
+    "command": (
+        "command -v kmctl >/dev/null 2>&1 || { echo '{}'; exit 0; }; "
+        "out=$(kmctl briefing --format antigravity 2>/dev/null) "
+        "&& printf '%s\\n' \"$out\" || echo '{}'; exit 0"
+    ),
+    "timeout": 10,
+}
 
 
-def _apm_hooks(repo: Path) -> Path:
-    return repo / antigravity.APM_HOOKS
-
-
-def test_update_removes_the_okf_stop_handler_keeping_every_other_hook(
-    repo: Path, fakes: FakeTools
-) -> None:
-    other = {"type": "command", "command": "echo other", "timeout": 5}
-    grouped = {"matcher": "*", "hooks": [other]}
-    path = _apm_hooks(repo)
+def _apm_hooks(repo: Path, data: object) -> Path:
+    path = repo / antigravity.APM_HOOKS
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(
-            {
-                "apm": {"Stop": [APM_OKF_HANDLER]},
-                "mixed": {"Stop": [APM_OKF_HANDLER, other], "PreToolUse": [grouped]},
-                "theirs": {"SessionStart": [other]},
-                "empty": {},
-            }
-        )
+    path.write_text(data if isinstance(data, str) else json.dumps(data))
+    return path
+
+
+def test_not_switched_okf_stop_handler_is_found_in_any_named_hook(repo: Path) -> None:
+    other = {"type": "command", "command": "echo other", "timeout": 5}
+    _apm_hooks(
+        repo, {"theirs": {"Stop": [other]}, "okf": {"Stop": [other, APM_OKF_HANDLER]}}
     )
 
-    _update()
-
-    assert json.loads(path.read_text()) == {
-        "mixed": {"Stop": [other], "PreToolUse": [grouped]},
-        "theirs": {"SessionStart": [other]},
-        "empty": {},
-    }
-    before = path.read_bytes()
-    _update()
-    assert path.read_bytes() == before
+    assert antigravity.apm_okf_stop_present(repo)
 
 
-def test_update_stop_handler_missing_file_stays_missing(
-    repo: Path, fakes: FakeTools
+def test_not_switched_okf_stop_handler_absent_without_apm_0_33s_command(
+    repo: Path,
 ) -> None:
-    _update()
+    other = {"type": "command", "command": "bash okf-stop-check.sh", "timeout": 5}
+    _apm_hooks(
+        repo, {"kmctl": {"SessionStart": [DEPLOYED_START]}, "x": {"Stop": [other]}}
+    )
 
-    assert not _apm_hooks(repo).exists()
+    assert not antigravity.apm_okf_stop_present(repo)
+    assert not antigravity.apm_okf_stop_present(repo / "missing")
 
 
-def test_update_stop_handler_unparsable_file_left_alone(
-    repo: Path, fakes: FakeTools
-) -> None:
-    path = _apm_hooks(repo)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("not json okf-stop-check.sh")
+def test_not_switched_unparsable_hooks_file_raises(repo: Path) -> None:
+    _apm_hooks(repo, "not json okf-stop-check.sh")
 
-    _update()
+    with pytest.raises(antigravity.PluginError):
+        antigravity.apm_okf_stop_present(repo)
+    assert antigravity.kmctl_start_commands(repo) == []
 
-    assert path.read_text() == "not json okf-stop-check.sh"
+
+def test_hook_form_script_and_inline_are_told_apart(repo: Path) -> None:
+    """The deployed script hook counts as kmctl's hook; the 0.33.0 inline one is found as not switched."""
+    _apm_hooks(repo, {"kmctl": {"SessionStart": [DEPLOYED_START]}})
+    assert antigravity.hook_present(repo)
+    assert not antigravity.inline_hook_present(repo)
+
+    _apm_hooks(repo, {"kmctl": {"SessionStart": [INLINE_START]}})
+    assert not antigravity.hook_present(repo)
+    assert antigravity.inline_hook_present(repo)
+    assert antigravity.kmctl_start_commands(repo) == [INLINE_START["command"]]
 
 
 def test_okf_stop_docs_name_the_hook_and_the_check() -> None:
@@ -487,39 +435,24 @@ def test_okf_stop_docs_name_the_hook_and_the_check() -> None:
         assert "Stop" in path.read_text(), path.name
     commands = COMMANDS.read_text()
     assert ".agents/hooks.json" in commands
-    assert "antigravity.apm-hooks" in commands
+    assert "antigravity.okf-stop" in commands
 
 
 # kmctl-thin-cli: no agents and no Stop hook of kmctl's own in Antigravity ----------
 
 
-def test_update_writes_no_plugin_folder_and_the_package_ships_no_stop_handler(
-    repo: Path, fakes: FakeTools
-) -> None:
-    """kmctl update writes nothing under .agents/, and the package's Antigravity hooks.json holds SessionStart alone."""
-    start = {"type": "command", "command": antigravity.HOOK_COMMAND, "timeout": 10}
-    path = _apm_hooks(repo)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(
-            {"kmctl": {"SessionStart": [start]}, "okf": {"Stop": [APM_OKF_HANDLER]}}
-        )
-    )
-
-    _update()
-
-    assert sorted(
-        p.relative_to(repo / ".agents").as_posix()
-        for p in (repo / ".agents").rglob("*")
-        if p.is_file()
-    ) == ["hooks.json"]
-    assert json.loads(path.read_text()) == {"kmctl": {"SessionStart": [start]}}
-    assert antigravity.hook_present(repo)
+def test_package_ships_no_stop_handler_and_no_agent_writer() -> None:
+    """The package's Antigravity hooks.json holds SessionStart alone, and kmctl has no code that writes agy files."""
     shipped = json.loads(
         (ROOT / "packages/kmctl/apm/antigravity/.apm/hooks/hooks.json").read_text()
     )
     assert shipped == antigravity.package_hooks("antigravity")
     assert list(shipped["hooks"]) == ["SessionStart"]
-    assert fakes.calls("uvx") == []
-    for name in ("STOP_COMMAND", "write_plugin", "plugin_files", "translate_agent"):
+    for name in (
+        "STOP_COMMAND",
+        "write_plugin",
+        "plugin_files",
+        "translate_agent",
+        "drop_apm_okf_stop",
+    ):
         assert not hasattr(antigravity, name), name

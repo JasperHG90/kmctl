@@ -199,3 +199,7 @@ The agent no longer traces through LangSmith's SDK or reads the
 send the same spans over plain OTLP/HTTP to any collector that
 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` names, with `OTEL_EXPORTER_OTLP_HEADERS`
 for its headers; LangSmith is one such collector.
+
+## Corrections
+
+- 2026-12-02: kmctl 2.0 ships no `/audit` skill; to audit locally, run kmaudit.

@@ -27,9 +27,9 @@ Claude Code and Antigravity.
 Four parts ([overview](architecture/overview.md)). kmctl in `packages/kmctl/src/kmctl/`
 alone writes knowledge; agents use its MCP server
 ([ADR 0075](decisions/0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
-An APM package in `packages/kmctl/apm/` carries skills, an audit
-agent, four knowledge rules and its hooks; APM installs it,
-`kmctl update` tidies up, and projects commit all but
+An APM package in `packages/kmctl/apm/` carries two skills, okf's
+skills and agents, four rules and hook scripts; APM installs it, and
+projects commit all but
 `apm_modules/` ([ADR 0030](decisions/0030-projects-commit-what-apm-deploys.md)).
 A GitHub Action runs free checks per pull request and an opt-in LLM
 [reread](decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md).
@@ -44,7 +44,7 @@ project pins kmctl in `apm.lock.yaml`; the `kmctl` on PATH hands every
 command to that release
 ([ADR 0026](decisions/0026-the-kmctl-on-path-runs-the-release-a-project-s-lock-pins.md)).
 Handoffs in `.okf/handoffs/` carry unfinished work into the next session
-(`/handoff`, `/continue`;
+(the `new` and `handoffs` tools;
 [ADR 0008](decisions/0008-handoffs-are-okf-concepts.md)).
 
 ## What it has settled

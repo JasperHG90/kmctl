@@ -8,19 +8,10 @@ dependencies:
   version: 1.0.0
   package_type: apm_package
   deployed_files:
-  - .claude/agents/kmctl-auditor.md
-  - .claude/skills/architecture-review
-  - .claude/skills/architecture-review/SKILL.md
-  - .claude/skills/audit
-  - .claude/skills/audit/SKILL.md
-  - .claude/skills/audit/evals/evals.json
-  - .claude/skills/audit/evals/results.md
-  - .claude/skills/audit/evals/sample-findings.json
-  - .claude/skills/continue
-  - .claude/skills/continue/SKILL.md
-  - .claude/skills/continue/evals/evals.json
-  - .claude/skills/continue/evals/results.md
+  - .claude/agents/bundle-weaver.md
+  - .claude/agents/event-analyzer.md
   - .claude/skills/decision-gaps
+  - .claude/skills/decision-gaps/LICENSE
   - .claude/skills/decision-gaps/SKILL.md
   - .claude/skills/decision-gaps/evals/default-range-recent/case.yaml
   - .claude/skills/decision-gaps/evals/default-range-recent/graders/01-the-agent-ran-kmctl-decision.md
@@ -45,15 +36,8 @@ dependencies:
   - .claude/skills/decision-gaps/evals/write-named-record-no-scan/graders/02-a-new-decision-record-about.md
   - .claude/skills/decision-gaps/evals/write-named-record-no-scan/prompt.md
   - .claude/skills/decision-gaps/references/judging.md
-  - .claude/skills/decision-log-review
-  - .claude/skills/decision-log-review/SKILL.md
-  - .claude/skills/handoff
-  - .claude/skills/handoff/SKILL.md
-  - .claude/skills/handoff/evals/evals.json
-  - .claude/skills/handoff/evals/results.md
-  - .claude/skills/practices-review
-  - .claude/skills/practices-review/SKILL.md
   - .claude/skills/write-docs
+  - .claude/skills/write-docs/LICENSE
   - .claude/skills/write-docs/SKILL.md
   - .claude/skills/write-docs/evals/evals.json
   - .claude/skills/write-docs/evals/grade.py
@@ -63,15 +47,9 @@ dependencies:
   - .claude/skills/write-docs/references/reference.md
   - .claude/skills/write-docs/references/tutorial.md
   deployed_file_hashes:
-    .claude/agents/kmctl-auditor.md: sha256:0535bfc2dd74ee376aa206691a2378084aed55859c6b0450dd3aa7f9dc139b7e
-    .claude/skills/architecture-review/SKILL.md: sha256:1be1cd4eda5332c9c564cf975b2effb7df72f9d3e35b5fca826c97152a875f0e
-    .claude/skills/audit/SKILL.md: sha256:416b66664a63bc1b806f7459db035b93bcafcba3f23b7008794a9ea30f02d4e0
-    .claude/skills/audit/evals/evals.json: sha256:69bbdc4d0e5043ce53ca42d9b7b38860fce8268f0508bcb0690ba79ac7133559
-    .claude/skills/audit/evals/results.md: sha256:70f9031f6e13193ac784a2d735f9182b9e3b37ecfd2cc33ababaa8b96be26e99
-    .claude/skills/audit/evals/sample-findings.json: sha256:0c09ca8ecf2986bb7c2b39034d5d0dbba5053aa908bba551d4b1c4159de532de
-    .claude/skills/continue/SKILL.md: sha256:7ce9b09bd192674d09fff9cecb4e8835cb741315e0664b275846a117db62ea3f
-    .claude/skills/continue/evals/evals.json: sha256:4ec8fe8765458564f1193a870148b51ac64eab0e6b76609ea0e530fb8bf044b8
-    .claude/skills/continue/evals/results.md: sha256:f711b13393056433d4396d475fd0f97d7b9ea3f3c2f540d36d9b47f196bd68df
+    .claude/agents/bundle-weaver.md: sha256:69146e7ba4481c54644dbfd61ab4c68438851f9a74d2f2651216c52109a1d584
+    .claude/agents/event-analyzer.md: sha256:c88c8bfe0ccf082407e830291e7f78e9e052683b6db19bcf27229c17ed008a77
+    .claude/skills/decision-gaps/LICENSE: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
     .claude/skills/decision-gaps/SKILL.md: sha256:2f357413da2af81b29b6d12c7054b9d580917b30dff1bd8696d8dd99a5b2b1cc
     .claude/skills/decision-gaps/evals/default-range-recent/case.yaml: sha256:ae72724d527d23b9ca61613dfa989af8fa6cdb4c1eac2a93285cd682b43e66d1
     .claude/skills/decision-gaps/evals/default-range-recent/graders/01-the-agent-ran-kmctl-decision.md: sha256:e12a453e9d0758b51e513c5a4a540ce57466285ae21c216fc8a13a7cf12f35cc
@@ -96,11 +74,7 @@ dependencies:
     .claude/skills/decision-gaps/evals/write-named-record-no-scan/graders/02-a-new-decision-record-about.md: sha256:839944f98bc0c2f5b928b9aca2703d795355e83f7681a6c78a02c24f1e6df07c
     .claude/skills/decision-gaps/evals/write-named-record-no-scan/prompt.md: sha256:a71adbe028d40df276da3f515c2433bad55c585dba0294c7b2c942b19adcc0fb
     .claude/skills/decision-gaps/references/judging.md: sha256:1460c83097ed4c4eb8bca6ffc34f3778f758e90543ec884e1fe303ad2c39a0d4
-    .claude/skills/decision-log-review/SKILL.md: sha256:7fb00c4890eedaf0413fbab769868a2b7132bb0b74cb9ca024877d570fdd8b58
-    .claude/skills/handoff/SKILL.md: sha256:1a448f5955a9dff75a99e635dc84914850f0162961b2c9371db9fcac4e59deae
-    .claude/skills/handoff/evals/evals.json: sha256:243acb8b8c9634f6a9d87bb32eca192e62b24eacf56f2aea3a113617b31992e0
-    .claude/skills/handoff/evals/results.md: sha256:c9fb3cf90913fedf5a04d075bca2793023ad8e74ab2d6e7c59763790ded47098
-    .claude/skills/practices-review/SKILL.md: sha256:0062630ff549dceda3aa7d7c99da1f1f72fb9d9beb5b5f453caec56ac4120825
+    .claude/skills/write-docs/LICENSE: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
     .claude/skills/write-docs/SKILL.md: sha256:c9067d23353b9d14bb7fe581549463f89776defdb201a4a3c0836a73659f5b8e
     .claude/skills/write-docs/evals/evals.json: sha256:ae010726ed25024200942bcbe6ca267c3779e6c793bbd60ffb553a5b4e5ae172
     .claude/skills/write-docs/evals/grade.py: sha256:5f2fd6a560ad3df2761854729150567189f6068b8c164780c3682e7c6204b6e8
@@ -111,7 +85,7 @@ dependencies:
     .claude/skills/write-docs/references/tutorial.md: sha256:3d252e1372d60a7822d8af4ad35e14df02bff1da4853f0927c21bf222c3883f9
   source: local
   local_path: ./packages/kmctl/apm
-  content_hash: sha256:2a49fbe9fd4950059ba0c84b6259b13b4013a3921b4f6906245a3b9b0d7198ce
+  content_hash: sha256:2623b3f4d4d035d8058e321ea76996e9b12d166c789f717cd6084e8ec47f1b39
 - repo_url: anthropics/skills
   name: frontend-design
   host: github.com
@@ -321,7 +295,7 @@ dependencies:
   local_path: ./antigravity
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/antigravity
-  content_hash: sha256:6890b451d25510e965a7cda8c2cc531c3d262b48d2c50ac0ac8007f8bf3672df
+  content_hash: sha256:8258c16d3275c919eb38ed560af458384d763f3e542e46e454f7ab98bc232d3c
   package_targets:
   - antigravity
 - repo_url: _local/claude
@@ -330,59 +304,223 @@ dependencies:
   depth: 2
   resolved_by: _local/apm
   package_type: apm_package
+  deployed_files:
+  - .claude/hooks/claude/.apm/instructions/diagrams-stay-current.instructions.md
+  - .claude/hooks/claude/.apm/instructions/docs-layout.instructions.md
+  - .claude/hooks/claude/.apm/instructions/manifesto-invariants.instructions.md
+  - .claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md
+  - .claude/hooks/claude/LICENSE
+  - .claude/hooks/claude/apm.yml
+  - .claude/hooks/claude/kmctl-briefing.sh
+  deployed_file_hashes:
+    .claude/hooks/claude/.apm/instructions/diagrams-stay-current.instructions.md: sha256:a2986f49c151a9a612ebafe5836a87c5279ccf6473d9c5d5092988eda7558594
+    .claude/hooks/claude/.apm/instructions/docs-layout.instructions.md: sha256:8598102ef1b9983b8c74e2fee2d33af95c08ae0cdd0c1be535db940ec494530c
+    .claude/hooks/claude/.apm/instructions/manifesto-invariants.instructions.md: sha256:2af631751aa1b0e759b652f1d99a7d088605a23a7bba0a2c395dad7259bf424f
+    .claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md: sha256:32572776815879094ca72c248e32a922dafd8bd9d89b0bab92689d0b11d25e85
+    .claude/hooks/claude/LICENSE: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
+    .claude/hooks/claude/apm.yml: sha256:15a13d4ea5b5158d6efaf937026ca76c1eaa857c8c0f3a8443a56d5148ea7a9f
+    .claude/hooks/claude/kmctl-briefing.sh: sha256:d091c52bef68172f70c3d65b95946b4894533a58de9e1e62dcb13a5e2d433d0b
   source: local
   local_path: ./claude
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/claude
-  content_hash: sha256:6f38ea4a1d8080e9bdd0d823bde9342ca0aeb5848d5b138d2641ebea088490ca
+  content_hash: sha256:c7c32706cd3a57193e53ad53327bff53dfef49f1db17481d268c38ce30087924
   package_targets:
   - claude
+- repo_url: scaccogatto/okf-skills
+  name: backfill
+  host: github.com
+  resolved_commit: a8b96420de90d102c43cda1693d01ec4f925f2ab
+  resolved_ref: a8b96420de90d102c43cda1693d01ec4f925f2ab
+  version: unknown
+  virtual_path: skills/backfill
+  is_virtual: true
+  depth: 2
+  resolved_by: _local/apm
+  package_type: claude_skill
+  deployed_files:
+  - .claude/skills/backfill
+  - .claude/skills/backfill/LICENSE
+  - .claude/skills/backfill/SKILL.md
+  - .claude/skills/backfill/scripts/okf_backfill_events.py
+  deployed_file_hashes:
+    .claude/skills/backfill/LICENSE: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
+    .claude/skills/backfill/SKILL.md: sha256:b34ce8740f3ff55f55af713ed350aa595aa94dbe716e25af328cbe6e5917bd8a
+    .claude/skills/backfill/scripts/okf_backfill_events.py: sha256:12bceb5872a4c7375f863d97186f681278908bdc2052017cac37844f9a76ce27
+  content_hash: sha256:9c13fc38f937efe4ace1c722c2ca68c03da5adf93e8bbeb2f676121051fcbd63
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
 - repo_url: scaccogatto/okf-skills
   name: okf
   host: github.com
   resolved_commit: a8b96420de90d102c43cda1693d01ec4f925f2ab
   resolved_ref: a8b96420de90d102c43cda1693d01ec4f925f2ab
-  version: 0.10.3
+  version: unknown
+  virtual_path: skills/okf
+  is_virtual: true
   depth: 2
   resolved_by: _local/apm
-  package_type: marketplace_plugin
-  content_hash: sha256:bf056608963a746c6e9ee35d3ffd9d3237d5c3caf84706acc5bee780862d59f0
-  declared_license: MIT
+  package_type: claude_skill
+  deployed_files:
+  - .claude/skills/okf
+  - .claude/skills/okf/LICENSE
+  - .claude/skills/okf/SKILL.md
+  - .claude/skills/okf/agents/openai.yaml
+  - .claude/skills/okf/reference/APACHE-2.0.txt
+  - .claude/skills/okf/reference/SPEC.md
+  - .claude/skills/okf/scripts/okf_init.py
+  - .claude/skills/okf/templates/concept.md
+  - .claude/skills/okf/templates/index.md
+  - .claude/skills/okf/templates/log.md
+  deployed_file_hashes:
+    .claude/skills/okf/LICENSE: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
+    .claude/skills/okf/SKILL.md: sha256:ad4a2d130643816d579f9c394ee1bffa8881a42ed6dc17e4ff75fa3cb0ff272a
+    .claude/skills/okf/agents/openai.yaml: sha256:0f5392a890abc6ffa33ab70cb393892986dab436112a27f000390eb450859bbc
+    .claude/skills/okf/reference/APACHE-2.0.txt: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .claude/skills/okf/reference/SPEC.md: sha256:1bc532f0b1baa5d021af97c9ce3205c26c6c402076f1eaa2e37a0abdd8de43c3
+    .claude/skills/okf/scripts/okf_init.py: sha256:5a7fa4937399109dc908640d33c8a3348f867d5d5ec3a45b157143eec6236d49
+    .claude/skills/okf/templates/concept.md: sha256:0d70e0f313b2019c8c1a6deb591d3929b60690fa41c345145fb18de8eaf82c4d
+    .claude/skills/okf/templates/index.md: sha256:fca29f13b7ac2b3c455cdce19edf518392bb5fed15b1b903e05c8a715c772880
+    .claude/skills/okf/templates/log.md: sha256:f5e352d5c2d017ebe135d92684334905cf4797f82bb91765605552596cc81c55
+  content_hash: sha256:7630f921e45658fcafe94151de38c53999059ffc23b10c496dafbae4838f8ac5
   carried_licenses:
-  - path: .apm/skills/backfill/LICENSE
+  - path: LICENSE
     source: LICENSE
     hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
-  - path: .apm/skills/okf/LICENSE
+- repo_url: scaccogatto/okf-skills
+  name: validate
+  host: github.com
+  resolved_commit: a8b96420de90d102c43cda1693d01ec4f925f2ab
+  resolved_ref: a8b96420de90d102c43cda1693d01ec4f925f2ab
+  version: unknown
+  virtual_path: skills/validate
+  is_virtual: true
+  depth: 2
+  resolved_by: _local/apm
+  package_type: claude_skill
+  deployed_files:
+  - .claude/skills/validate
+  - .claude/skills/validate/LICENSE
+  - .claude/skills/validate/SKILL.md
+  - .claude/skills/validate/scripts/okf_validate.py
+  deployed_file_hashes:
+    .claude/skills/validate/LICENSE: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
+    .claude/skills/validate/SKILL.md: sha256:6544ba26a5fe504d5c7b28f1fc07b135ca5127859297eb562041d0ecb9cce610
+    .claude/skills/validate/scripts/okf_validate.py: sha256:d9ad6d4347233cd6402f0336b36c08d54662f2b05b1f46a206d28752bace58f0
+  content_hash: sha256:74a75942e8c58e15beb6d6aa2bdc3c588ab642c8d07f6209dfd41359e07f9b48
+  carried_licenses:
+  - path: LICENSE
     source: LICENSE
     hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
-  - path: .apm/skills/validate/LICENSE
-    source: LICENSE
-    hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
-  - path: .apm/skills/visualize/LICENSE
-    source: LICENSE
-    hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
-  - path: skills/backfill/LICENSE
-    source: LICENSE
-    hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
-  - path: skills/okf/LICENSE
-    source: LICENSE
-    hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
-  - path: skills/validate/LICENSE
-    source: LICENSE
-    hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
-  - path: skills/visualize/LICENSE
+- repo_url: scaccogatto/okf-skills
+  name: visualize
+  host: github.com
+  resolved_commit: a8b96420de90d102c43cda1693d01ec4f925f2ab
+  resolved_ref: a8b96420de90d102c43cda1693d01ec4f925f2ab
+  version: unknown
+  virtual_path: skills/visualize
+  is_virtual: true
+  depth: 2
+  resolved_by: _local/apm
+  package_type: claude_skill
+  deployed_files:
+  - .claude/skills/visualize
+  - .claude/skills/visualize/LICENSE
+  - .claude/skills/visualize/SKILL.md
+  - .claude/skills/visualize/scripts/okf_visualize.py
+  deployed_file_hashes:
+    .claude/skills/visualize/LICENSE: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
+    .claude/skills/visualize/SKILL.md: sha256:7dea574f70a7f0b9afbe6be660f8961dfabe32439b61ab6266d8ac0af4e595b6
+    .claude/skills/visualize/scripts/okf_visualize.py: sha256:82d2b7955f58130d01e0012115fcc7b1dcac2bd72cbc8d49e353b7b676010795
+  content_hash: sha256:5ef12da6d549444500c7f26d56c8fa6e85502e738824d7878d0712cf983fefc3
+  carried_licenses:
+  - path: LICENSE
     source: LICENSE
     hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
 deployments:
 - kind: project-relative
   target: claude
-  value: .claude/agents/kmctl-auditor.md
+  value: .claude/agents/bundle-weaver.md
   runtime: null
   scope: project
   owners:
   - ./packages/kmctl/apm
   active_owner: ./packages/kmctl/apm
-  content_hash: sha256:0535bfc2dd74ee376aa206691a2378084aed55859c6b0450dd3aa7f9dc139b7e
+  content_hash: sha256:69146e7ba4481c54644dbfd61ab4c68438851f9a74d2f2651216c52109a1d584
+- kind: project-relative
+  target: claude
+  value: .claude/agents/event-analyzer.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/kmctl/apm
+  active_owner: ./packages/kmctl/apm
+  content_hash: sha256:c88c8bfe0ccf082407e830291e7f78e9e052683b6db19bcf27229c17ed008a77
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/claude/.apm/instructions/diagrams-stay-current.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - local:packages/kmctl/apm/claude
+  active_owner: local:packages/kmctl/apm/claude
+  content_hash: sha256:a2986f49c151a9a612ebafe5836a87c5279ccf6473d9c5d5092988eda7558594
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/claude/.apm/instructions/docs-layout.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - local:packages/kmctl/apm/claude
+  active_owner: local:packages/kmctl/apm/claude
+  content_hash: sha256:8598102ef1b9983b8c74e2fee2d33af95c08ae0cdd0c1be535db940ec494530c
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/claude/.apm/instructions/manifesto-invariants.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - local:packages/kmctl/apm/claude
+  active_owner: local:packages/kmctl/apm/claude
+  content_hash: sha256:2af631751aa1b0e759b652f1d99a7d088605a23a7bba0a2c395dad7259bf424f
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - local:packages/kmctl/apm/claude
+  active_owner: local:packages/kmctl/apm/claude
+  content_hash: sha256:32572776815879094ca72c248e32a922dafd8bd9d89b0bab92689d0b11d25e85
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/claude/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - local:packages/kmctl/apm/claude
+  active_owner: local:packages/kmctl/apm/claude
+  content_hash: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/claude/apm.yml
+  runtime: null
+  scope: project
+  owners:
+  - local:packages/kmctl/apm/claude
+  active_owner: local:packages/kmctl/apm/claude
+  content_hash: sha256:15a13d4ea5b5158d6efaf937026ca76c1eaa857c8c0f3a8443a56d5148ea7a9f
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/claude/kmctl-briefing.sh
+  runtime: null
+  scope: project
+  owners:
+  - local:packages/kmctl/apm/claude
+  active_owner: local:packages/kmctl/apm/claude
+  content_hash: sha256:d091c52bef68172f70c3d65b95946b4894533a58de9e1e62dcb13a5e2d433d0b
 - kind: project-relative
   target: claude
   value: .claude/rules/async-python.md
@@ -502,103 +640,40 @@ deployments:
   content_hash: sha256:1b82b90fe4caa6e484f6210b619e6bb2c7bf35e13f7739930243b5546c8f4685
 - kind: project-relative
   target: claude
-  value: .claude/skills/architecture-review
+  value: .claude/skills/backfill
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
+  - scaccogatto/okf-skills/skills/backfill
+  active_owner: scaccogatto/okf-skills/skills/backfill
   content_hash: null
 - kind: project-relative
   target: claude
-  value: .claude/skills/architecture-review/SKILL.md
+  value: .claude/skills/backfill/LICENSE
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:1be1cd4eda5332c9c564cf975b2effb7df72f9d3e35b5fca826c97152a875f0e
+  - scaccogatto/okf-skills/skills/backfill
+  active_owner: scaccogatto/okf-skills/skills/backfill
+  content_hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
 - kind: project-relative
   target: claude
-  value: .claude/skills/audit
+  value: .claude/skills/backfill/SKILL.md
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: null
+  - scaccogatto/okf-skills/skills/backfill
+  active_owner: scaccogatto/okf-skills/skills/backfill
+  content_hash: sha256:b34ce8740f3ff55f55af713ed350aa595aa94dbe716e25af328cbe6e5917bd8a
 - kind: project-relative
   target: claude
-  value: .claude/skills/audit/SKILL.md
+  value: .claude/skills/backfill/scripts/okf_backfill_events.py
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:416b66664a63bc1b806f7459db035b93bcafcba3f23b7008794a9ea30f02d4e0
-- kind: project-relative
-  target: claude
-  value: .claude/skills/audit/evals/evals.json
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:69bbdc4d0e5043ce53ca42d9b7b38860fce8268f0508bcb0690ba79ac7133559
-- kind: project-relative
-  target: claude
-  value: .claude/skills/audit/evals/results.md
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:70f9031f6e13193ac784a2d735f9182b9e3b37ecfd2cc33ababaa8b96be26e99
-- kind: project-relative
-  target: claude
-  value: .claude/skills/audit/evals/sample-findings.json
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:0c09ca8ecf2986bb7c2b39034d5d0dbba5053aa908bba551d4b1c4159de532de
-- kind: project-relative
-  target: claude
-  value: .claude/skills/continue
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: null
-- kind: project-relative
-  target: claude
-  value: .claude/skills/continue/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:7ce9b09bd192674d09fff9cecb4e8835cb741315e0664b275846a117db62ea3f
-- kind: project-relative
-  target: claude
-  value: .claude/skills/continue/evals/evals.json
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:4ec8fe8765458564f1193a870148b51ac64eab0e6b76609ea0e530fb8bf044b8
-- kind: project-relative
-  target: claude
-  value: .claude/skills/continue/evals/results.md
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:f711b13393056433d4396d475fd0f97d7b9ea3f3c2f540d36d9b47f196bd68df
+  - scaccogatto/okf-skills/skills/backfill
+  active_owner: scaccogatto/okf-skills/skills/backfill
+  content_hash: sha256:12bceb5872a4c7375f863d97186f681278908bdc2052017cac37844f9a76ce27
 - kind: project-relative
   target: claude
   value: .claude/skills/decision-gaps
@@ -608,6 +683,15 @@ deployments:
   - ./packages/kmctl/apm
   active_owner: ./packages/kmctl/apm
   content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/decision-gaps/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/kmctl/apm
+  active_owner: ./packages/kmctl/apm
+  content_hash: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
 - kind: project-relative
   target: claude
   value: .claude/skills/decision-gaps/SKILL.md
@@ -826,24 +910,6 @@ deployments:
   content_hash: sha256:1460c83097ed4c4eb8bca6ffc34f3778f758e90543ec884e1fe303ad2c39a0d4
 - kind: project-relative
   target: claude
-  value: .claude/skills/decision-log-review
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: null
-- kind: project-relative
-  target: claude
-  value: .claude/skills/decision-log-review/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:7fb00c4890eedaf0413fbab769868a2b7132bb0b74cb9ca024877d570fdd8b58
-- kind: project-relative
-  target: claude
   value: .claude/skills/frontend-design
   runtime: null
   scope: project
@@ -871,58 +937,166 @@ deployments:
   content_hash: sha256:d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3
 - kind: project-relative
   target: claude
-  value: .claude/skills/handoff
+  value: .claude/skills/okf
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
   content_hash: null
 - kind: project-relative
   target: claude
-  value: .claude/skills/handoff/SKILL.md
+  value: .claude/skills/okf/LICENSE
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:1a448f5955a9dff75a99e635dc84914850f0162961b2c9371db9fcac4e59deae
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
 - kind: project-relative
   target: claude
-  value: .claude/skills/handoff/evals/evals.json
+  value: .claude/skills/okf/SKILL.md
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:243acb8b8c9634f6a9d87bb32eca192e62b24eacf56f2aea3a113617b31992e0
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:ad4a2d130643816d579f9c394ee1bffa8881a42ed6dc17e4ff75fa3cb0ff272a
 - kind: project-relative
   target: claude
-  value: .claude/skills/handoff/evals/results.md
+  value: .claude/skills/okf/agents/openai.yaml
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:c9fb3cf90913fedf5a04d075bca2793023ad8e74ab2d6e7c59763790ded47098
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:0f5392a890abc6ffa33ab70cb393892986dab436112a27f000390eb450859bbc
 - kind: project-relative
   target: claude
-  value: .claude/skills/practices-review
+  value: .claude/skills/okf/reference/APACHE-2.0.txt
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: claude
+  value: .claude/skills/okf/reference/SPEC.md
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:1bc532f0b1baa5d021af97c9ce3205c26c6c402076f1eaa2e37a0abdd8de43c3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/okf/scripts/okf_init.py
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:5a7fa4937399109dc908640d33c8a3348f867d5d5ec3a45b157143eec6236d49
+- kind: project-relative
+  target: claude
+  value: .claude/skills/okf/templates/concept.md
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:0d70e0f313b2019c8c1a6deb591d3929b60690fa41c345145fb18de8eaf82c4d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/okf/templates/index.md
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:fca29f13b7ac2b3c455cdce19edf518392bb5fed15b1b903e05c8a715c772880
+- kind: project-relative
+  target: claude
+  value: .claude/skills/okf/templates/log.md
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/okf
+  active_owner: scaccogatto/okf-skills/skills/okf
+  content_hash: sha256:f5e352d5c2d017ebe135d92684334905cf4797f82bb91765605552596cc81c55
+- kind: project-relative
+  target: claude
+  value: .claude/skills/validate
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/validate
+  active_owner: scaccogatto/okf-skills/skills/validate
   content_hash: null
 - kind: project-relative
   target: claude
-  value: .claude/skills/practices-review/SKILL.md
+  value: .claude/skills/validate/LICENSE
   runtime: null
   scope: project
   owners:
-  - ./packages/kmctl/apm
-  active_owner: ./packages/kmctl/apm
-  content_hash: sha256:0062630ff549dceda3aa7d7c99da1f1f72fb9d9beb5b5f453caec56ac4120825
+  - scaccogatto/okf-skills/skills/validate
+  active_owner: scaccogatto/okf-skills/skills/validate
+  content_hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/validate/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/validate
+  active_owner: scaccogatto/okf-skills/skills/validate
+  content_hash: sha256:6544ba26a5fe504d5c7b28f1fc07b135ca5127859297eb562041d0ecb9cce610
+- kind: project-relative
+  target: claude
+  value: .claude/skills/validate/scripts/okf_validate.py
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/validate
+  active_owner: scaccogatto/okf-skills/skills/validate
+  content_hash: sha256:d9ad6d4347233cd6402f0336b36c08d54662f2b05b1f46a206d28752bace58f0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/visualize
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/visualize
+  active_owner: scaccogatto/okf-skills/skills/visualize
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/visualize/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/visualize
+  active_owner: scaccogatto/okf-skills/skills/visualize
+  content_hash: sha256:90fc3dfa20fab65d323a28636fe371ce878623e12de9283f80bec57fd907354e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/visualize/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/visualize
+  active_owner: scaccogatto/okf-skills/skills/visualize
+  content_hash: sha256:7dea574f70a7f0b9afbe6be660f8961dfabe32439b61ab6266d8ac0af4e595b6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/visualize/scripts/okf_visualize.py
+  runtime: null
+  scope: project
+  owners:
+  - scaccogatto/okf-skills/skills/visualize
+  active_owner: scaccogatto/okf-skills/skills/visualize
+  content_hash: sha256:82d2b7955f58130d01e0012115fcc7b1dcac2bd72cbc8d49e353b7b676010795
 - kind: project-relative
   target: claude
   value: .claude/skills/write-docs
@@ -932,6 +1106,15 @@ deployments:
   - ./packages/kmctl/apm
   active_owner: ./packages/kmctl/apm
   content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-docs/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/kmctl/apm
+  active_owner: ./packages/kmctl/apm
+  content_hash: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
 - kind: project-relative
   target: claude
   value: .claude/skills/write-docs/SKILL.md

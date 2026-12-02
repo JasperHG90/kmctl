@@ -19,6 +19,16 @@ from kmctl.review_due import review_due
 from kmctl.scaffold import scaffold
 
 
+@pytest.fixture(autouse=True)
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A scratch HOME and Claude config folder, so the user's own install never shows in a briefing."""
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home / ".claude"))
+    return home
+
+
 def _invoke(*args: str) -> Result:
     return CliRunner().invoke(app, list(args))
 
@@ -749,3 +759,124 @@ def test_briefing_says_nothing_about_handoffs_when_none_is_live(tmp_path: Path) 
 
     assert "State:" not in out
     assert "live handoff" not in out
+
+
+# apm-039-compat O6: the briefing says when okf's skills are missing --------------
+
+#: One of kmctl's own skills, which marks a folder APM installed kmctl's package into.
+OWN_SKILL = min(p.name for p in plugin.skills_dir().iterdir() if p.is_dir())
+
+
+def _skills(top: Path, *names: str) -> None:
+    for name in names:
+        (top / "skills" / name).mkdir(parents=True, exist_ok=True)
+        (top / "skills" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n")
+
+
+def _agents(top: Path, *names: str) -> None:
+    (top / "agents").mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (top / "agents" / f"{name}.md").write_text(f"---\nname: {name}\n---\n")
+
+
+def _okf_line(out: str) -> str | None:
+    return next(
+        (line for line in out.splitlines() if line.startswith("okf is missing")), None
+    )
+
+
+def test_okf_missing_nothing_said_where_kmctl_is_not_installed(tmp_path: Path) -> None:
+    result = _briefing(_repo(tmp_path / "repo"))
+
+    assert result.exit_code == 0
+    assert _okf_line(result.stdout) is None
+    assert (
+        json.loads(_briefing(tmp_path / "repo", "--json").stdout)["okf_missing"] == []
+    )
+
+
+def test_okf_missing_nothing_said_when_every_piece_is_there(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "repo")
+    _skills(repo / ".claude", OWN_SKILL, *plugin.OKF_SKILLS)
+    _agents(repo / ".claude", *plugin.OKF_AGENTS)
+
+    assert _okf_line(_briefing(repo).stdout) is None
+
+
+def test_okf_missing_named_with_the_fix_and_exit_zero(tmp_path: Path) -> None:
+    """kmctl's skills are installed in the repository, but two okf skills and one agent are not."""
+    repo = _repo(tmp_path / "repo")
+    _skills(repo / ".claude", OWN_SKILL, "okf", "visualize")
+    _agents(repo / ".claude", "bundle-weaver")
+
+    result = _briefing(repo)
+
+    assert result.exit_code == 0
+    assert _okf_line(result.stdout) == (
+        "okf is missing here: skill validate, skill backfill, agent event-analyzer. "
+        "kmctl's package depends on it; ask the user to run apm install (apm "
+        "install -g for a user-scope install), then kmctl doctor."
+    )
+    data = json.loads(_briefing(repo, "--json").stdout)
+    assert data["okf_missing"] == [
+        "skill validate",
+        "skill backfill",
+        "agent event-analyzer",
+    ]
+
+
+def test_okf_missing_absent_everywhere_names_all_six(tmp_path: Path) -> None:
+    """The line may push the briefing past TOKEN_BUDGET, a guideline the healthy briefing keeps; it shows only on a broken install."""
+    repo = _repo(tmp_path / "repo")
+    _skills(repo / ".claude", OWN_SKILL)
+
+    out = _briefing(repo).stdout
+
+    line = _okf_line(out)
+    assert line is not None
+    for name in (*plugin.OKF_SKILLS, *plugin.OKF_AGENTS):
+        assert name in line, name
+
+
+def test_okf_missing_counts_okf_installed_at_the_other_scope(
+    tmp_path: Path, home: Path
+) -> None:
+    """kmctl in the repository and okf at user scope is a whole install; so is the reverse."""
+    repo = _repo(tmp_path / "repo")
+    _skills(repo / ".claude", OWN_SKILL)
+    _skills(home / ".claude", *plugin.OKF_SKILLS)
+    _agents(home / ".claude", *plugin.OKF_AGENTS)
+
+    assert _okf_line(_briefing(repo).stdout) is None
+
+
+def test_okf_missing_at_user_scope_is_named(tmp_path: Path, home: Path) -> None:
+    """A user-scope install of kmctl, in CLAUDE_CONFIG_DIR, without okf is reported in any repository."""
+    config = tmp_path / "config"
+    _skills(config, OWN_SKILL, *plugin.OKF_SKILLS[:3])
+    _agents(config, *plugin.OKF_AGENTS)
+    repo = _repo(tmp_path / "repo")
+
+    os.environ["CLAUDE_CONFIG_DIR"] = str(config)
+    line = _okf_line(_briefing(repo).stdout)
+
+    assert line is not None and line.startswith("okf is missing here: skill visualize.")
+
+
+def test_okf_missing_for_antigravity_names_skills_only(tmp_path: Path) -> None:
+    """Antigravity gets no agents from APM, so its briefing names only okf's missing skills."""
+    repo = _repo(tmp_path / "repo")
+    _skills(repo / ".agents", OWN_SKILL, "okf")
+    stdin = json.dumps({"workspacePaths": [str(repo)]})
+
+    result = CliRunner().invoke(
+        app, ["briefing", "--format", "antigravity"], input=stdin
+    )
+
+    assert result.exit_code == 0, result.output
+    text = json.loads(result.stdout)["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert _okf_line(text) == (
+        "okf is missing here: skill validate, skill backfill, skill visualize. "
+        "kmctl's package depends on it; ask the user to run apm install (apm "
+        "install -g for a user-scope install), then kmctl doctor."
+    )

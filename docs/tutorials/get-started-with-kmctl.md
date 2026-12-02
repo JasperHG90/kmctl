@@ -67,7 +67,7 @@ created CLAUDE.md
 created .okf/decisions/index.md
 created .okf/decisions/0001-keep-project-knowledge-in-an-okf-bundle.md
 created .gitattributes
-Next: install kmctl's package with APM for the skills, the knowledge rules and kmctl's MCP server (the kmctl README's install section: an apm.yml entry, apm install, kmctl update), then fill the purpose and invariants in .okf/manifesto.md (its values are the operator's to write), then add a diagram page to .okf/architecture/ once there is code, then record a choice that changes how the team builds with the new tool of kmctl's MCP server
+Next: install kmctl's package with APM for the skills, the knowledge rules and kmctl's MCP server (the kmctl README's install section: an apm.yml entry, apm install), then fill the purpose and invariants in .okf/manifesto.md (its values are the operator's to write), then add a diagram page to .okf/architecture/ once there is code, then record a choice that changes how the team builds with the new tool of kmctl's MCP server
 ```
 
 `docs/README.md` is the index of the docs for people who use your project. It
@@ -227,7 +227,7 @@ To add a page the right way, ask your agent: kmctl's `new` tool with kind
 
 - `kmctl init` sets up `docs/`, `.okf/` and a `CLAUDE.md` block, and keeps a
   file that is already there, apart from its block in `CLAUDE.md`. After
-  upgrading kmctl, `kmctl update` refreshes the block.
+  upgrading kmctl, run `kmctl init` again to refresh the block.
 - The agent writes the structure of a record (number, front matter, index
   entry) with kmctl's `new` tool, and you write the prose.
 - `kmctl check` fails when an index and its folder disagree, and

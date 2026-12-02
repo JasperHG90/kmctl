@@ -187,7 +187,7 @@ Still open:
 
 ## Depicts
 
-- Invariants: I2 (the audit agent and CI audit never write knowledge; the
+- Invariants: I2 (the CI audit never writes knowledge; the
   claims and checks agents are a Value, held by their tools in Claude Code).
 - Verbs: `kmaudit mcp`, `kmaudit ui`, `kmaudit claims list`,
   `kmaudit checks list`, `kmaudit namespaces`, `kmaudit briefing`; MCP

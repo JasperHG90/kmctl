@@ -1,5 +1,19 @@
 {
-  "hooks": {},
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "description": "kmctl: print the knowledge briefing (where knowledge lives, the skills, live handoffs, one reading rule). Never blocks.",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/claude/kmctl-briefing.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "loop-harness@loopctl": true
   },

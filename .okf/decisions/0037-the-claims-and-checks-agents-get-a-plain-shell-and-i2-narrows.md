@@ -79,3 +79,7 @@ in Claude Code the extractor and check writer are now held to
 (`kmctl audit guard`), since the first full run showed most writer runs
 broke the instruction. In Antigravity and OpenCode the instruction alone
 still holds it.
+
+## Corrections
+
+- 2026-12-02: the kmctl-auditor agent is gone in kmctl 2.0, so the manifesto's I2 now covers only the CI audit.

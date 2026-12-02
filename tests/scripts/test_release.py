@@ -463,7 +463,7 @@ def test_release_py_set_never_commits_or_tags(tmp_path: Path) -> None:
 
 
 def _hook_refs(root: Path) -> list[str]:
-    """The refs the install hints in the Claude hook's hooks.json name."""
+    """The refs the install hints in the Claude hook script name."""
     text = (root / HOOKS).read_text()
     return re.findall(
         r"git\+https://github\.com/JasperHG90/kmctl@(v[0-9a-z.]+?)"
@@ -472,9 +472,10 @@ def _hook_refs(root: Path) -> list[str]:
     )
 
 
-def test_release_py_set_rewrites_the_hooks_json_ref(tmp_path: Path) -> None:
-    """``set`` points both install hints in the Claude hook at the new tag, and a second ``set`` moves them."""
+def test_release_py_set_rewrites_the_hook_script_ref(tmp_path: Path) -> None:
+    """``set`` points both install hints in the Claude hook script at the new tag, and a second ``set`` moves them; the hints live in the script, since hooks.json only runs it."""
     root = _repo(tmp_path)
+    assert HOOKS.as_posix() == "packages/kmctl/apm/claude/kmctl-briefing.sh"
 
     assert _run(root, "set", "0.2.0").returncode == 0
     assert _hook_refs(root) == ["v0.2.0"] * 2

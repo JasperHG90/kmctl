@@ -13,7 +13,7 @@ from scripts.smoke_wheel import version_matches, wheel_version
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "smoke_wheel.py"
-SKILL = "kmctl/_skills/audit/SKILL.md"
+SKILL = "kmctl/_skills/write-docs/SKILL.md"
 
 
 def _wheel(tmp_path: Path, version: str, prints: str, skills: bool = True) -> Path:
@@ -29,7 +29,7 @@ def _wheel(tmp_path: Path, version: str, prints: str, skills: bool = True) -> Pa
         f"{info}/entry_points.txt": "[console_scripts]\nkmctl = kmctl:main\n",
     }
     if skills:
-        files[SKILL] = "---\nname: audit\n---\n"
+        files[SKILL] = "---\nname: write-docs\n---\n"
     files[f"{info}/RECORD"] = "".join(
         f"{name},,\n" for name in [*files, f"{info}/RECORD"]
     )
@@ -80,7 +80,7 @@ def test_a_wheel_without_the_skills_fails(tmp_path: Path) -> None:
     )
 
     assert res.returncode == 1
-    assert "_skills/audit/SKILL.md" in res.stderr
+    assert "_skills/write-docs/SKILL.md" in res.stderr
 
 
 def test_wheel_version_reads_the_file_name() -> None:

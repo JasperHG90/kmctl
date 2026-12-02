@@ -1,17 +1,14 @@
-"""What kmctl's package ships for Antigravity, and the one APM gap ``kmctl update`` closes (ADR 0020).
+"""What kmctl's package ships for Antigravity, and what doctor reads of APM's Antigravity files (ADR 0020).
 
-APM 0.33.0 writes kmctl's skills, rules, SessionStart hook and both MCP
-servers for Antigravity from the package's ``antigravity/`` sub-package
-(spike:apm-hands-back/1, /2). kmctl writes no agents there and ships no
-Stop hook.
+APM writes kmctl's skills, rules, SessionStart hook and both MCP servers for
+Antigravity from the package's ``antigravity/`` sub-package. kmctl writes no
+agents there and ships no Stop hook.
 
-One gap is APM's, not kmctl's to hide: APM writes okf's Stop handler into
-``.agents/hooks.json`` with a path from the repository root, but agy runs
-hooks in ``.agents/``, so it fails at the end of every turn
-(spike:kmctl-thin-cli/2). ``kmctl update``, run after ``apm install``, takes
-that one handler out (``drop_apm_okf_stop``), and ``kmctl doctor`` reports
-it when it is back. Drop this step when APM writes agy hook paths relative
-to ``.agents/``, or okf ships hooks in agy's format.
+An install APM 0.33.0 made from kmctl up to v1.0.0 left okf's Stop handler in
+``.agents/hooks.json`` with a path from the repository root, which agy runs
+from ``.agents/`` and so fails at the end of every turn. APM 0.39 writes no
+such handler, because kmctl now depends on okf's skill folders only, so
+doctor reports the old handler and points at the one-time switch (ADR 0079).
 
 Every function here prints nothing.
 """
@@ -20,42 +17,33 @@ import json
 from pathlib import Path
 
 from kmctl.plugin import (
+    HOOK_COMMAND,
     HOOK_TIMEOUT,
     MCP_NAME,
     PluginError,
+    is_inline_hook,
+    is_script_hook,
     okf_server_current,
 )
 
-#: The command of the package's Antigravity SessionStart hook. Antigravity fails a hook whose stdout is not
-#: JSON, so it prints ``{}`` and exits 0 when kmctl is missing or fails (I1).
-HOOK_COMMAND = (
-    "command -v kmctl >/dev/null 2>&1 || { echo '{}'; exit 0; }; "
-    "out=$(kmctl briefing --format antigravity 2>/dev/null) "
-    "&& printf '%s\\n' \"$out\" || echo '{}'; exit 0"
-)
-#: okf's Stop hook script as APM deploys it for Antigravity, relative to the
-#: repository.
+#: okf's Stop hook script as APM 0.33.0 deployed it for Antigravity, relative
+#: to the repository.
 OKF_STOP_SCRIPT = ".agents/hooks/okf-skills/hooks/okf-stop-check.sh"
 #: Where APM merges hooks for Antigravity, relative to the repository.
 APM_HOOKS = Path(".agents") / "hooks.json"
-#: okf's own Stop handler as APM 0.33.0 writes it for Antigravity: a path from
+#: okf's own Stop handler as APM 0.33.0 wrote it for Antigravity: a path from
 #: the repository root, which fails because agy runs hooks in ``.agents/``.
 APM_OKF_STOP = f'bash "{OKF_STOP_SCRIPT}"'
-#: The fix for APM's okf Stop handler in ``.agents/hooks.json``.
-FIX = "run kmctl update"
 #: The fix for a piece APM writes from kmctl's package.
-APM_FIX = (
-    "run apm install --target antigravity (kmctl's package must be in apm.yml), "
-    "then kmctl update"
-)
+APM_FIX = "run apm install --target antigravity (kmctl's package must be in apm.yml)"
 
 
 def package_hooks(harness: str) -> dict[str, object]:
     """The hooks.json kmctl's ``packages/kmctl/apm/HARNESS/`` sub-package ships, in Claude Code's format APM reads.
 
-    Claude Code gets the briefing's SessionStart hook and Antigravity
-    ``HOOK_COMMAND``; neither gets a Stop hook. The files in the package must
-    equal these (the tests check it).
+    Each runs the sub-package's ``kmctl-briefing.sh`` at SessionStart;
+    Claude Code's handler also carries a description. Neither gets a Stop
+    hook. The files in the package must equal these (the tests check it).
     """
     from kmctl.plugin import hook_entry
 
@@ -108,61 +96,18 @@ def _okf_handlers(data: dict[str, object]) -> bool:
 
 
 def apm_okf_stop_present(cwd: Path) -> bool:
-    """Whether APM's hooks.json in ``cwd`` still runs okf's Stop check, which never works there.
+    """Whether APM's hooks.json in ``cwd`` still runs okf's Stop check as APM 0.33.0 wrote it, which never works there.
 
-    It reads the file as ``drop_apm_okf_stop`` does, so only a handler whose
-    command runs the script counts.
+    Only a handler whose command is APM 0.33.0's, which runs the script by a
+    path from the repository root, counts.
 
     Raises
     ------
     PluginError
-        When the file is not a JSON object, which install leaves alone and
-        agy cannot load either.
+        When the file is not a JSON object, which agy cannot load either.
     """
     data = _apm_hooks_data(cwd)
     return data is not None and _okf_handlers(data)
-
-
-def drop_apm_okf_stop(cwd: Path) -> bool:
-    """Take okf's Stop handlers out of APM's hooks.json in ``cwd``; return whether any went.
-
-    APM writes okf's handler with a path from the repository root, but agy
-    runs it in ``.agents/``, so it fails at the end of every turn. A named
-    hook left with no handlers is dropped; every other hook and key stays.
-    A file that is missing or not a JSON object is left alone.
-    """
-    path = cwd / APM_HOOKS
-    try:
-        data = _apm_hooks_data(cwd)
-    except PluginError:
-        return False
-    if data is None:
-        return False
-    changed = False
-    for name, events in list(data.items()):
-        if not isinstance(events, dict):
-            continue
-        dropped = False
-        for event, handlers in list(events.items()):
-            if not isinstance(handlers, list):
-                continue
-            kept = [h for h in handlers if not _runs_okf_stop(h)]
-            if len(kept) != len(handlers):
-                dropped = True
-                if kept:
-                    events[event] = kept
-                else:
-                    del events[event]
-        if dropped and not events:
-            del data[name]
-        changed = changed or dropped
-    if changed:
-        path.write_text(_json(data), encoding="utf-8")
-    return changed
-
-
-def _json(data: dict[str, object]) -> str:
-    return json.dumps(data, indent=2) + "\n"
 
 
 def _flat_commands(data: dict[str, object], event: str) -> list[str]:
@@ -176,15 +121,28 @@ def _flat_commands(data: dict[str, object], event: str) -> list[str]:
     ]
 
 
-def hook_present(cwd: Path) -> bool:
-    """Whether APM's ``.agents/hooks.json`` in ``cwd`` holds the package's SessionStart hook."""
+def _start_commands(cwd: Path) -> list[str]:
+    """The SessionStart commands in APM's ``.agents/hooks.json`` in ``cwd``; none when it is missing or not a JSON object."""
     try:
         data = _apm_hooks_data(cwd)
     except PluginError:
-        return False
-    if data is None:
-        return False
-    return HOOK_COMMAND in _flat_commands(data, "SessionStart")
+        return []
+    return [] if data is None else _flat_commands(data, "SessionStart")
+
+
+def kmctl_start_commands(cwd: Path) -> list[str]:
+    """The kmctl SessionStart commands in APM's ``.agents/hooks.json`` in ``cwd``, script or inline."""
+    return [c for c in _start_commands(cwd) if is_script_hook(c) or is_inline_hook(c)]
+
+
+def hook_present(cwd: Path) -> bool:
+    """Whether APM's ``.agents/hooks.json`` in ``cwd`` runs kmctl's briefing script at SessionStart."""
+    return any(is_script_hook(c) for c in _start_commands(cwd))
+
+
+def inline_hook_present(cwd: Path) -> bool:
+    """Whether APM's ``.agents/hooks.json`` in ``cwd`` holds the inline hook APM 0.33.0 installed from kmctl up to v1.0.0."""
+    return any(is_inline_hook(c) for c in _start_commands(cwd))
 
 
 def mcp_present(cwd: Path) -> bool:

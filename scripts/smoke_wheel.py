@@ -11,7 +11,7 @@ It creates a throwaway virtual environment, installs the wheel with its
 dependencies, and checks that ``<package> --version`` prints the wheel's
 version (or ``--version`` when given). For kmctl, the default, it also checks
 that the installed package holds the skills ``kmctl briefing`` lists, such as
-``kmctl/_skills/audit/SKILL.md``; kmaudit ships no skills. Exit 0 when the
+``kmctl/_skills/write-docs/SKILL.md``; kmaudit ships no skills. Exit 0 when the
 checks hold (ADR 0012).
 """
 
@@ -24,7 +24,7 @@ import tempfile
 from pathlib import Path
 
 #: One skill the package ships, under the folder ``kmctl briefing`` reads.
-SKILL = "_skills/audit/SKILL.md"
+SKILL = "_skills/write-docs/SKILL.md"
 
 
 def wheel_version(wheel: Path) -> str:

@@ -21,19 +21,20 @@ def test_write_docs_skill_layout() -> None:
     assert (skill / "evals" / "evals.json").is_file()
 
 
-def test_handoff_and_continue_skills_exist() -> None:
-    handoff = (SKILLS / "handoff" / "SKILL.md").read_text()
-    resume = (SKILLS / "continue" / "SKILL.md").read_text()
-
-    assert handoff.startswith("---\nname: handoff\n")
-    assert resume.startswith("---\nname: continue\n")
-    # The skill saves through kmctl's new tool, which reads the session id itself.
-    assert "Call the `new` tool of kmctl's MCP server with `kind: handoff`" in handoff
-    assert "Leave `key` out." in handoff
-    assert "kmctl new handoff" not in handoff
-    assert "Call the `handoffs` tool of kmctl's MCP server" in resume
-    assert "kmctl handoffs" not in resume
-    assert "multiSelect: true" in resume
+def test_dropped_skills_are_gone_and_the_upgrade_guide_names_them() -> None:
+    """kmctl's package ships decision-gaps and write-docs only; the v2.0 upgrade guide names each skill and the agent it dropped."""
+    assert sorted(p.name for p in SKILLS.iterdir()) == ["decision-gaps", "write-docs"]
+    guide = (ROOT / "docs/how-to/upgrade-from-v1-0-to-v2-0.md").read_text()
+    for name in (
+        "continue",
+        "handoff",
+        "audit",
+        "architecture-review",
+        "decision-log-review",
+        "practices-review",
+        "kmctl-auditor",
+    ):
+        assert f"`{name}`" in guide, name
 
 
 def test_write_docs_grader_joins_metadata(tmp_path: Path) -> None:

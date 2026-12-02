@@ -83,3 +83,7 @@ section keeps its answers.
 The verbs this record names as `kmctl audit claims` are `kmaudit claims`
 now: the audit left kmctl for its own package, kmaudit, in
 `packages/kmaudit/` (ADR 0043). The rest of this record stands.
+
+## Corrections
+
+- 2026-12-02: the `audit` skill is gone from kmctl 2.0; `action/agent.py` is unchanged.

@@ -56,3 +56,7 @@ its own ADR.
 
 Found by the first `kmctl audit checks` run over the whole bundle
 ([ADR 0038](0038-checks-are-step-data-that-kmctl-reruns-and-only-checks-that-notice-a-change-are-stored.md)).
+
+## Corrections
+
+- 2026-12-02: kmctl 2.0 ships no /handoff skill; kmctl's `new` MCP tool reads the session id and updates one handoff per session the same way.
