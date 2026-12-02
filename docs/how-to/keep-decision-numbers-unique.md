@@ -78,3 +78,5 @@ GitHub so a duplicate number can never reach main.
 - On a pull request that is behind main, GitHub shows "This branch is out
   of date with the base branch" and the merge button stays disabled until
   you update the branch.
+
+See [ADR 0081](../../.okf/decisions/0081-pr-choice.md).
