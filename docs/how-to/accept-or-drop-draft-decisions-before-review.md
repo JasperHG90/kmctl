@@ -17,8 +17,8 @@ verified:
 Your coding agent writes a decision record as a draft (the `new` tool of
 kmctl's MCP server, with `draft` set) when it records a choice for you. A draft is
 fine while the pull request is a draft too. Before review, you say yes or
-no to each one, and the agent asks you to accept it in a dialog, or you
-accept it on the pull request with **Commit suggestion**. kmctl's CI action fails a pull request
+no to each one: the agent asks you to accept it in a dialog, or, once you
+mark the pull request ready, you accept it there with **Commit suggestion**. kmctl's CI action fails a pull request
 that is ready for review while a draft it adds is left. A draft already on
 the base branch never fails it (ADR 0072).
 
@@ -69,7 +69,8 @@ the base branch never fails it (ADR 0072).
 When the repository's CI runs the action's `suggest` job
 ([Install the plugin and the CI action](install-the-plugin-and-the-ci-action.md)),
 each draft decision your pull request adds gets a review comment from
-`github-actions`. You need no checkout.
+`github-actions` once you mark the pull request ready for review; the job
+posts nothing while it is a draft. You need no checkout.
 
 1. Read the comment. It quotes the record's Decision sentence, the choice
    and the option it turned down, and links the whole record at the pull
@@ -99,9 +100,9 @@ it with `kmctl accept N`.
 ## Check it worked
 
 - `kmctl check --no-drafts` prints `all checks passed`.
-- On the pull request, the knowledge job passes. Its summary starts with
-  `Draft decisions fail (drafts: fail-when-ready).`, which means it checked
-  for drafts.
+- On the pull request, the knowledge job passes. Its summary, under the
+  `kmctl check` heading, says `Draft decisions fail (drafts: fail-when-ready).`,
+  which means it checked for drafts.
 
 If the job fails with `error  draft`, a draft the pull request adds is left:
 go back to step 1, or commit the suggestion on the pull request. Drafts that

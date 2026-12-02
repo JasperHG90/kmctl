@@ -1,5 +1,5 @@
 ---
-description: "Why the author of a pull request accepts each draft decision in their coding agent's dialog, and CI only blocks a draft at review."
+description: "Why the author of a pull request accepts each draft decision, in their coding agent's dialog or by Commit suggestion, and CI only blocks a draft at review."
 stale_after: 2027-02-23
 sources:
   - resource: "packages/kmctl/src/kmctl/accept.py"
@@ -35,9 +35,9 @@ and only the author's **Accept** writes it. CI only checks.
 |---|---|---|---|---|
 | Draft | Coding agent | Coding agent | Local | kmctl's `new` tool with `draft` set |
 | List open drafts | | Coding agent | Local | kmctl's `decisions` tool, or `kmctl check --no-drafts` |
-| Accept or drop | Author | Author, in the agent's dialog | Local | kmctl's `accept` tool, which asks the author; `kmctl accept NUMBER` in a terminal; or delete the file |
+| Accept or drop | Author | Author | Local, or GitHub once ready | kmctl's `accept` tool, which asks the author in a dialog; `kmctl accept NUMBER` in a terminal; **Commit suggestion** on the comment kmctl's action posts (ADR 0072); or delete the file |
 | Mark ready | Author | Author | GitHub | Ready for review |
-| Block drafts | | kmctl's action | CI | `kmctl check --no-drafts` |
+| Block drafts | | kmctl's action | CI | `kmctl check --no-drafts --base origin/<base>`: only the drafts the pull request adds |
 | Review and merge | Reviewer | Reviewer | GitHub | Normal code review |
 
 A record's status moves like this. Each box is a status; the coding agent
@@ -60,7 +60,7 @@ flowchart TD
     C -->|yes, author presses Accept in the agent's dialog| F[Author marks PR ready]
     C -->|no, agent deletes it| F
     F --> G{CI: drafts left?}
-    G -->|yes| C
+    G -->|yes: author commits the suggestion on the PR, or goes back to the agent| C
     G -->|no| L[Reviewer approves, PR merges]
 ```
 
@@ -84,11 +84,11 @@ sequenceDiagram
 ## Why it is this way
 
 **A person says yes.** `stable` has to mean somebody chose it. So only a
-person accepts (ADR 0050): `kmctl accept` refuses a `--by` that is
+person accepts (ADR 0068): `kmctl accept` refuses a `--by` that is
 not `human:<id>`, the agent's `accept` tool writes only when the author
-presses Accept in its dialog (ADR 0074), and CI never runs it. kmctl adds no log line for it (ADR 0066), and
-the commit's author may be the agent, so until accept writes a `verified`
-entry naming the person, the name given to `--by` is printed but not kept.
+presses Accept in its dialog (ADR 0074), and CI never runs it. kmctl adds no
+log line for it (ADR 0066) and the commit's author may be the agent, so the
+record itself keeps the name, in the `verified` entry accept writes.
 
 **The author, not the reviewer.** The author was there when the choice was
 made and can explain it. A reviewer's approval covers the whole change, not
