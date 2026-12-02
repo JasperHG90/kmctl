@@ -202,13 +202,16 @@ jobs:
         uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
         with:
           vault-role: kmctl-knowledge-audit
-      # Mints the MLflow token, masks it, finds the kmctl-audit experiment or
-      # creates it on the first run, and hands the OTLP headers to the agent
-      # step through GITHUB_ENV. MLflow creates kmctl-ci@mlflow.lab on its
-      # first request, pinned to this repository's Vault login. Skipped when
-      # OTEL_EXPORTER_OTLP_TRACES_ENDPOINT is unset, so nothing is traced.
+      # Traces this audit to the lab's MLflow. The only MLflow-specific step:
+      # the agent step reads the standard OTEL_ variables and names no
+      # collector (ADR 0065). It mints the MLflow token, masks it, finds the
+      # kmctl-audit experiment or creates it with the same token, then writes
+      # the endpoint and headers to GITHUB_ENV last, so a failure sets neither.
+      # MLflow creates kmctl-ci@mlflow.lab on its first request, pinned to this
+      # repository's Vault login. A failure here leaves the audit untraced,
+      # not failed.
       - name: Get an MLflow token
-        if: vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT != ''
+        continue-on-error: true
         env:
           ROLE: ci-mlflow-kmctl-knowledge-audit
           EXPERIMENT: kmctl-audit
@@ -226,7 +229,10 @@ jobs:
               -d "{\"name\": \"$EXPERIMENT\"}" "$MLFLOW/api/2.0/mlflow/experiments/create" \
               | jq -r .experiment_id)
           fi
-          echo "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20$token,x-mlflow-experiment-id=$id" >> "$GITHUB_ENV"
+          {
+            echo "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=$MLFLOW/v1/traces"
+            echo "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20$token,x-mlflow-experiment-id=$id"
+          } >> "$GITHUB_ENV"
       # --head: the report records the pull request's head, which the next
       # run has. uv runs in trusted/, so no .python-version or config from the
       # pull request reaches it; --repo points the agent at the pull request.
@@ -236,12 +242,6 @@ jobs:
         env:
           AUDIT_API_KEY: ${{ secrets.AUDIT_API_KEY }}
           PREVIOUS: ${{ runner.temp }}/previous-report/report.json
-          # Traces to the OTLP/HTTP collector the repository variable
-          # OTEL_EXPORTER_OTLP_TRACES_ENDPOINT names (ADR 0065). Unset,
-          # nothing is traced. OTEL_EXPORTER_OTLP_HEADERS comes from the
-          # MLflow token step through GITHUB_ENV; naming it here would hide
-          # that value.
-          OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}
         run: |
           # The agent's process gets no way to ask GitHub for an OIDC token,
           # and no Vault token: it needs only the OTLP header.

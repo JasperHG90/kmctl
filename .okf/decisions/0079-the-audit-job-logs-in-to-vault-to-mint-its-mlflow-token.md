@@ -31,8 +31,9 @@ on any ref and reads only that token's path (localstack ADR 0040).
 ## Consequences
 
 - A step after lab-auth mints the token, finds or creates `kmctl-audit`, and
-  writes `OTEL_EXPORTER_OTLP_HEADERS` to `GITHUB_ENV`. The agent step unsets
-  `VAULT_TOKEN` and no longer names the header.
-- The `OTEL_EXPORTER_OTLP_HEADERS` secret is no longer read.
+  writes the endpoint and `OTEL_EXPORTER_OTLP_HEADERS` to `GITHUB_ENV`. The
+  endpoint is in the workflow, not a repository variable. The agent step
+  names no `OTEL_` variable and unsets `VAULT_TOKEN`.
+- The step may fail without failing the audit, which then runs untraced.
 - Anyone who can push here can get a one-hour token that writes the
   experiments kmctl-ci creates.

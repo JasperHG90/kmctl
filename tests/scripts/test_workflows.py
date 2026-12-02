@@ -1933,26 +1933,27 @@ def test_knowledge_audit_settles_the_audit_status(tmp_path: Path) -> None:
 
 
 def test_knowledge_audit_passes_the_otlp_environment() -> None:
-    """The agent step gets the OTLP endpoint from a variable and its headers from the MLflow token step; no other job does."""
+    """Only the MLflow token step sets the OTLP endpoint and headers, through GITHUB_ENV; the agent step and other jobs name neither."""
     jobs = _load(KNOWLEDGE_AUDIT)["jobs"]
     [agent] = [s for s in jobs["audit"]["steps"] if "agent.py" in str(s.get("run", ""))]
     token = _step(KNOWLEDGE_AUDIT, "audit", "Get an MLflow token")
+    run = token["run"]
 
-    assert agent["env"]["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] == (
-        "${{ vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}"
-    )
-    # A step's own env hides what GITHUB_ENV set, so the header must not be here.
-    assert "OTEL_EXPORTER_OTLP_HEADERS" not in agent["env"]
-    assert not [k for k in agent["env"] if k.startswith("LANGSMITH")]
-    assert token["if"] == "vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT != ''"
-    assert 'echo "::add-mask::$token"' in token["run"]
-    assert token["run"].index("::add-mask::") < token["run"].index(
-        "Authorization: Bearer"
-    )
+    # A step's own env hides what GITHUB_ENV set, so the agent step names no OTEL_ variable.
+    assert not [k for k in agent["env"] if k.startswith(("OTEL_", "LANGSMITH"))]
+    assert "vars." not in yaml.safe_dump(jobs["audit"])
+    # A broken collector leaves the audit untraced, not failed.
+    assert token["continue-on-error"] is True
+    assert token["env"]["MLFLOW"] == "https://mlflow.lab.orangecluster.nl"
+    assert token["env"]["EXPERIMENT"] == "kmctl-audit"
+    assert run.index("::add-mask::") < run.index("Authorization: Bearer")
+    assert 'echo "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=$MLFLOW/v1/traces"' in run
     assert (
-        "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20$token,x-mlflow-experiment-id=$id"
-        in token["run"]
+        'echo "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20$token,x-mlflow-experiment-id=$id"'
+        in run
     )
+    # Both are written last, after every call that can fail.
+    assert run.rindex("curl") < run.index("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=")
     assert "secrets.OTEL" not in yaml.safe_dump(jobs["audit"])
     for job in ("previous", "publish"):
         assert "OTEL_" not in yaml.safe_dump(jobs[job]), job
