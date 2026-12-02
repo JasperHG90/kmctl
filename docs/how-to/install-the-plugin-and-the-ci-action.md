@@ -338,8 +338,8 @@ off unless you add it. Per `action.yml`, it runs `action/agent.py`, a small
 agent built on [PydanticAI](https://ai.pydantic.dev), on a pull request from
 the same repository, and does one thing
 ([ADR 0060](../../.okf/decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md)).
-It lists every page under `.okf/` and `docs/` with a `resource:` entry in
-its `sources` that names a file the pull request changed, compared with the
+It lists every page under `.okf/` and `docs/` with an entry in
+its `sources`, a plain path or a `resource:` mapping, that names a file the pull request changed, compared with the
 base branch from the commit where the two split. That takes in decisions
 (drafts the pull request adds too), architecture pages, practices and docs
 pages, and leaves out deprecated and superseded decisions, the log and

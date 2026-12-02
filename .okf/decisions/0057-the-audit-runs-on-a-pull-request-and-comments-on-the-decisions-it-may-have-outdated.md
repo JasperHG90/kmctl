@@ -284,3 +284,7 @@ out `action/` from the base commit, or the workflow's own commit on a
 comment, into `trusted/` and runs the agent there. A same-repository pull
 request changes what the audit does only by changing the workflow file,
 which review and branch protection see.
+
+## Corrections
+
+- 2026-12-03: `kmctl verify` is gone ([ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md)); a page is cleared by editing it, and the next audit confirms it.

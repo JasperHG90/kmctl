@@ -58,3 +58,4 @@ must never fail another person's pull request.
 ## Corrections
 
 - 2026-12-02: the CLI verb is `kmctl accept N`; there is no `kmctl decision accept`.
+- 2026-12-03: a draft already on the base also gets a Commit suggestion when the pull request's diff shows its status line; otherwise accept or drop it with the CLI.
