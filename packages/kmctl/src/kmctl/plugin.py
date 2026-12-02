@@ -329,6 +329,40 @@ def okf_skills_locked(lock: Lock | None) -> list[str]:
     return [name for name in OKF_SKILLS if f"skills/{name}" in folders]
 
 
+def _skill_roots(cwd: Path, harness: str) -> list[Path]:
+    """The folders APM installs ``harness``'s skills into, from ``cwd``: Claude Code's include the user ones."""
+    if harness == "claude":
+        return [cwd / ".claude", claude_config_dir(), Path.home() / ".claude"]
+    return [cwd / ".agents"]
+
+
+def _holds_a_kmctl_skill(roots: list[Path]) -> bool:
+    """Whether any of ``roots`` holds one of the skills kmctl's package ships."""
+    own = (
+        [p.name for p in skills_dir().iterdir() if p.is_dir()]
+        if skills_dir().is_dir()
+        else []
+    )
+    return any((r / "skills" / n / "SKILL.md").is_file() for r in roots for n in own)
+
+
+def package_installed(cwd: Path) -> bool:
+    """Whether kmctl's package is installed for this repository, for either harness or at user scope.
+
+    Parameters
+    ----------
+    cwd : Path
+        The repository.
+
+    Returns
+    -------
+    bool
+        True when one of kmctl's skills is in the repository's ``.claude/``
+        or ``.agents/``, or in the user's Claude Code folder.
+    """
+    return any(_holds_a_kmctl_skill(_skill_roots(cwd, h)) for h in HARNESSES)
+
+
 def okf_missing(cwd: Path, harness: str) -> list[str]:
     """okf's skills, and for Claude Code its agents, that are missing where kmctl's own skills are installed.
 
@@ -350,16 +384,8 @@ def okf_missing(cwd: Path, harness: str) -> list[str]:
         Each missing piece as ``skill NAME`` or ``agent NAME``, in OKF_SKILLS
         then OKF_AGENTS order.
     """
-    if harness == "claude":
-        roots = [cwd / ".claude", claude_config_dir(), Path.home() / ".claude"]
-    else:
-        roots = [cwd / ".agents"]
-    own = (
-        [p.name for p in skills_dir().iterdir() if p.is_dir()]
-        if skills_dir().is_dir()
-        else []
-    )
-    if not any((r / "skills" / n / "SKILL.md").is_file() for r in roots for n in own):
+    roots = _skill_roots(cwd, harness)
+    if not _holds_a_kmctl_skill(roots):
         return []
     missing = [
         f"skill {n}"

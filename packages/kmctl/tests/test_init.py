@@ -363,15 +363,47 @@ def test_init_block_duty_one_writes_the_draft_unasked(tmp_path: Path) -> None:
     assert block.count("without being asked") == 1
 
 
-def test_init_next_line_installs_the_package_with_apm(tmp_path: Path) -> None:
+@pytest.fixture
+def scratch_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A scratch HOME and Claude config folder, so the user's own install never counts."""
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home / ".claude"))
+    return home
+
+
+def test_init_next_line_installs_the_package_with_apm(
+    tmp_path: Path, scratch_home: Path
+) -> None:
     """init's Next: line starts with installing kmctl's package with APM, which brings the rules."""
-    last = _init(tmp_path).stdout.strip().splitlines()[-1]
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    last = _init(repo).stdout.strip().splitlines()[-1]
 
     assert last.startswith("Next: install kmctl's package with APM")
     assert "apm install" in last and "kmctl update" not in last
     assert "plugin patch" not in last
     assert "knowledge rules" in last
     assert "plugin install" not in last
+
+
+@pytest.mark.parametrize("top", [".claude", ".agents", "home"])
+def test_init_next_line_skips_the_install_when_the_package_is_there(
+    tmp_path: Path, scratch_home: Path, top: str
+) -> None:
+    """With one of kmctl's skills installed, in the repository or at user scope, Next: starts at the manifesto."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    root = scratch_home / ".claude" if top == "home" else repo / top
+    skill = min(p.name for p in plugin.skills_dir().iterdir() if p.is_dir())
+    (root / "skills" / skill).mkdir(parents=True)
+    (root / "skills" / skill / "SKILL.md").write_text(f"---\nname: {skill}\n---\n")
+
+    last = _init(repo).stdout.strip().splitlines()[-1]
+
+    assert last.startswith("Next: fill the purpose and invariants"), last
+    assert "apm install" not in last
 
 
 def test_init_help_says_rules_come_from_plugin_install() -> None:
@@ -723,9 +755,26 @@ def _invoke_check(root: Path):
     return CliRunner().invoke(app, ["check", "--path", str(root)])
 
 
+def _copy_tracked_okf(root: Path) -> None:
+    """Copy the files git tracks in this repository's .okf/ into ``root``.
+
+    Only tracked files: a local prototype's ignored results can run to
+    hundreds of megabytes.
+    """
+    tracked = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "-z", ".okf"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split("\0")
+    for rel in filter(None, tracked):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, root / rel)
+
+
 def _copy_bundle_without_decisions(root: Path) -> None:
-    """Copy this repository's .okf/ into ``root`` with no decision records left."""
-    shutil.copytree(ROOT / ".okf", root / ".okf")
+    """Copy this repository's tracked .okf/ into ``root`` with no decision records left."""
+    _copy_tracked_okf(root)
     decisions = root / ".okf" / "decisions"
     for record in decisions.glob("*.md"):
         if record.name != "index.md":
@@ -775,7 +824,7 @@ def test_init_first_decision_kept_when_records_exist(tmp_path: Path) -> None:
 
 
 def test_init_writes_no_first_decision_over_other_records(tmp_path: Path) -> None:
-    shutil.copytree(ROOT / ".okf", tmp_path / ".okf")
+    _copy_tracked_okf(tmp_path)
     okf = tmp_path / ".okf"
     assert not list(okf.glob("decisions/*-keep-project-knowledge-in-an-okf-bundle.md"))
     before = _snapshot(okf)

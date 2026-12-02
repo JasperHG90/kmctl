@@ -10,7 +10,7 @@ $other
 
 In a project made from the starter, run `just upgrade $tag`. In any other
 repository, install the CLI with the line under Install, set `ref: $tag` in
-kmctl's entry in `apm.yml`, run `apm install` and `kmctl update`, and change
+kmctl's entry in `apm.yml`, run `apm install` and `kmctl init`, and change
 each workflow's `uses: JasperHG90/kmctl@` to `$tag`.
 
 $guide
