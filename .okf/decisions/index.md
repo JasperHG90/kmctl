@@ -81,3 +81,4 @@
 - [ADR 0079: kmctl installs with apm install then kmctl init](0079-kmctl-installs-with-apm-install-then-kmctl-init.md): kmctl update goes; an install is apm install then kmctl init, and okf comes as four pinned skill folders, not the okf-skills package.
 - [ADR 0080: kmctl drops handoffs](0080-kmctl-drops-handoffs.md): kmctl 2.1 removes the handoff kind, the handoffs tool and the briefing's handoff lines, so it writes no session notes into .okf/ at all.
 - [ADR 0081: PR choice](0081-pr-choice.md): A throwaway record for testing the renumber comment.
+- [ADR 0081: Base choice](0081-base-choice.md): A throwaway record for testing the renumber comment.
