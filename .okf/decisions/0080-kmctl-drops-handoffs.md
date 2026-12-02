@@ -6,11 +6,14 @@ tags: [decision]
 generated:
   by: process:kmctl/1.0.0
   at: 2026-12-02T16:07:59Z
-status: draft
+status: stable
 sources:
   - resource: "packages/kmctl/src/kmctl/kinds.py"
   - resource: "packages/kmctl/src/kmctl/briefing.py"
   - resource: "packages/kmctl/src/kmctl/mcp_server.py"
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-02T17:06:31Z
 ---
 
 # ADR 0080: kmctl drops handoffs
