@@ -24,6 +24,7 @@ from kmctl.docs_index import fix_folder_indexes
 from kmctl.doctor import as_json as doctor_json
 from kmctl.doctor import render as render_doctor
 from kmctl.doctor import run_doctor
+from kmctl.mv import fix_decision_numbers
 from kmctl.pin import add_notices, briefing_notices, hand_off
 from kmctl.plugin import APM_CLI, Scope, package_installed
 from kmctl.scaffold import AGENT_FILES, ScaffoldResult, scaffold
@@ -197,13 +198,16 @@ def _report_init(result: ScaffoldResult, as_json: bool, installed: bool) -> None
         "  kmctl check --strict\n\n"
         "  kmctl check --no-drafts\n\n"
         "  kmctl check --base origin/main\n\n"
+        "  kmctl check --fix --base origin/main\n\n"
         "  kmctl check --no-drafts --base origin/main\n\n"
         "--fix rebuilds each .okf/ section index.md from the concepts in its "
         "folder, one entry per concept as kmctl's new tool writes it, so an index left "
         "with merge conflict lines is fixed by running it again.\n\n"
         "Two decision records with one number (two branches that both wrote a "
         "decision) fail, naming the call to kmctl's mv tool that moves one to the "
-        "next free number. --base names which one: the record the base lacks.\n\n"
+        "next free number. --base names which one: the record the base lacks, "
+        "and --fix --base makes that move. A clash --base cannot pin on one "
+        "record, such as two records new on the branch, is left to you.\n\n"
         "With --no-drafts and --base, only the draft decisions this branch adds "
         "fail: a draft already in .okf/decisions/ where the branch split from the "
         "base never does, even when the branch edits it.\n\n"
@@ -216,7 +220,8 @@ def _report_init(result: ScaffoldResult, as_json: bool, installed: bool) -> None
         "existing record is never checked.\n\n"
         "Exit 0 when nothing fails, 1 when a check fails, 2 when git finds no "
         "--base commit, or no commit where HEAD split from it "
-        "(fetch full history). A warning (such as "
+        "(fetch full history), or when --fix --base cannot move a record, "
+        "such as one whose file name is not kebab-case. A warning (such as "
         "docs/README.md not linking a docs/ folder, or a summary over 500 words) "
         "is printed but does not fail, unless --strict is given. "
         "A missing docs/ or .okf/ is reported as skipped, not failed. The "
@@ -251,7 +256,10 @@ def check(
             help=(
                 "First write each docs/ folder README.md index kmctl generates and "
                 "each .okf/ section index.md that is missing or out of date, then "
-                "check. It changes no other file."
+                "check. With --base, first move each decision record this branch "
+                "added whose number the base took, as kmctl's mv tool does, to the "
+                "next number free on both sides, rewriting its title and every "
+                "link to it. Without --base, it changes no other file."
             ),
         ),
     ] = False,
@@ -304,14 +312,16 @@ def check(
 ) -> None:
     """Check indexes agree with their folders, decision numbers and lengths, docs front matter, prototype READMEs and links."""
     fixed: list[str] = []
-    if fix:
-        for created, updated in (fix_folder_indexes(path), fix_okf_indexes(path)):
-            fixed += created + updated
-        for rel in fixed:
-            typer.echo(f"fixed {rel}", err=as_json)
     try:
+        if fix:
+            if base is not None:
+                fixed += fix_decision_numbers(path, base)
+            for created, updated in (fix_folder_indexes(path), fix_okf_indexes(path)):
+                fixed += [rel for rel in created + updated if rel not in fixed]
+            for rel in fixed:
+                typer.echo(f"fixed {rel}", err=as_json)
         findings = run_checks(path, no_drafts=no_drafts, base=base)
-    except ValueError as error:
+    except (ValueError, ConceptError) as error:
         typer.echo(f"kmctl check: refused: {error}", err=True)
         raise typer.Exit(2) from error
     errors = [f for f in findings if f.level == "error"]

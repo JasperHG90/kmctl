@@ -1019,6 +1019,139 @@ def test_number_clash_with_base_when_both_records_are_new_on_the_branch(
     ]
 
 
+def _link_branch_record(root: Path) -> None:
+    """On topic, link docs/how-to/install.md to 0002-branch as ADR 0002 and commit it."""
+    _write(
+        root,
+        "docs/how-to/install.md",
+        "# Install\n\nSee [ADR 0002](../../.okf/decisions/0002-branch.md).\n",
+    )
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "link")
+
+
+def _assert_branch_record_moved(root: Path, merged: bool = False) -> None:
+    """0002-branch is now 0004-branch, with its title, heading and the link following; once merged, 0002-main stayed."""
+    decisions = root / ".okf/decisions"
+    assert not (decisions / "0002-branch.md").exists()
+    if merged:
+        assert (decisions / "0002-main.md").read_text(encoding="utf-8").count(
+            "ADR 0002: Main"
+        ) == 2
+    moved = (decisions / "0004-branch.md").read_text(encoding="utf-8")
+    assert "ADR 0002" not in moved
+    assert moved.count("ADR 0004: Branch") == 2
+    assert (root / "docs/how-to/install.md").read_text(encoding="utf-8") == (
+        "# Install\n\nSee [ADR 0004](../../.okf/decisions/0004-branch.md).\n"
+    )
+
+
+def test_fix_renumbers_before_merge(tmp_path: Path) -> None:
+    """check --fix --base moves the branch's record whose number the base took, then passes."""
+    _clash_repo(tmp_path)
+    _link_branch_record(tmp_path)
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    _assert_branch_record_moved(tmp_path)
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_fix_renumbers_after_merge(tmp_path: Path) -> None:
+    """After merging the base, check --fix --base moves the record the base lacks and leaves the base's."""
+    _clash_repo(tmp_path)
+    _link_branch_record(tmp_path)
+    _git(tmp_path, "merge", "-q", "main", "-m", "merge main")
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    _assert_branch_record_moved(tmp_path, merged=True)
+    assert _check(tmp_path, "--base", "main").exit_code == 0
+
+
+def test_fix_renumbers_prints_each_file_it_moved_or_rewrote(tmp_path: Path) -> None:
+    """--fix prints fixed PATH for the moved record and each file the move rewrote."""
+    _clash_repo(tmp_path)
+    _link_branch_record(tmp_path)
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    for rel in (
+        ".okf/decisions/0004-branch.md",
+        ".okf/decisions/index.md",
+        "docs/how-to/install.md",
+    ):
+        assert f"fixed {rel}\n" in result.output, result.output
+    assert "ADR 0002" not in result.output  # mv's leftover mentions are not printed
+
+
+def test_fix_renumbers_with_the_mcp_tool(tmp_path: Path) -> None:
+    """The check tool with fix and base makes the same move and lists it in fixed."""
+    _clash_repo(tmp_path)
+    _link_branch_record(tmp_path)
+
+    got = tool("check", path=str(tmp_path), fix=True, base="main")
+
+    assert [f for f in got["findings"] if f["level"] == "error"] == []
+    assert ".okf/decisions/0004-branch.md" in got["fixed"]
+    assert "docs/how-to/install.md" in got["fixed"]
+    _assert_branch_record_moved(tmp_path)
+
+
+def test_fix_renumber_mv_refuses_exits_2(tmp_path: Path) -> None:
+    """A clashing record mv will not move (not kebab-case) makes --fix --base exit 2 with the reason, no traceback."""
+    _clash_repo(tmp_path)
+    decisions = tmp_path / ".okf/decisions"
+    _git(
+        tmp_path,
+        "mv",
+        ".okf/decisions/0002-branch.md",
+        ".okf/decisions/0002-Branch_X.md",
+    )
+    assert _check(tmp_path, "--fix").exit_code == 0
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "rename by hand")
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 2
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+    assert "kmctl check: refused:" in result.stderr
+    assert (decisions / "0002-Branch_X.md").exists()
+
+
+def test_fix_leaves_unattributed_clash_both_new(tmp_path: Path) -> None:
+    """Two records new on the branch share a number: --fix --base moves neither and still fails."""
+    _rename_repo(tmp_path)
+    _git(tmp_path, "checkout", "-q", "topic")
+    _record(tmp_path, "0004-one")
+    _record(tmp_path, "0004-two")
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 1
+    assert "kmctl's mv tool (old decisions/0004-one" in result.output
+    decisions = tmp_path / ".okf/decisions"
+    assert (decisions / "0004-one.md").exists()
+    assert (decisions / "0004-two.md").exists()
+
+
+def test_fix_leaves_unattributed_clash_without_base(tmp_path: Path) -> None:
+    """After the merge, --fix without --base moves neither record and still fails."""
+    _clash_repo(tmp_path)
+    _git(tmp_path, "merge", "-q", "main", "-m", "merge main")
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 1
+    assert "kmctl's mv tool (old decisions/0002-branch" in result.output
+    decisions = tmp_path / ".okf/decisions"
+    assert (decisions / "0002-branch.md").exists()
+    assert (decisions / "0002-main.md").exists()
+
+
 # The summary is best-effort: no check says it is behind (ADR 0069) -------------
 
 
