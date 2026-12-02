@@ -1,0 +1,17 @@
+name: pr spike
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          gh api -X POST "repos/${{ github.repository }}/statuses/$SHA"
+          -f state=success -f context=pr-spike -f description=spike
