@@ -139,7 +139,8 @@ jobs:
     if: ${{ !cancelled() && (needs.previous.result == 'failure' || needs.previous.outputs.head != '') }}
     runs-on: ubuntu-latest
     # The lab Environment and an OIDC token let lab-auth put the runner on the
-    # lab tailnet, the only way to reach Bifrost (ADR 0064). No GitHub token.
+    # lab tailnet, the only way to reach Bifrost (ADR 0064), and log in to
+    # Vault for the MLflow token (ADR 0082). No GitHub token.
     environment: lab
     permissions:
       contents: read
@@ -193,10 +194,45 @@ jobs:
           name: previous-report
           path: ${{ runner.temp }}/previous-report
       # Joins the lab tailnet as an ephemeral tag:ci node, which reaches the
-      # lab's HTTPS edge only. No vault-role: no Vault login, which would
-      # refuse any branch but main.
+      # lab's HTTPS edge only, and logs in to Vault. The kmctl-knowledge-audit
+      # role accepts this workflow file on any ref and may only mint a
+      # one-hour MLflow token for kmctl-ci@mlflow.lab (ADR 0082). Its Vault
+      # token lasts five minutes, so the next step must follow at once.
       - name: Join the lab tailnet
         uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
+        with:
+          vault-role: kmctl-knowledge-audit
+      # Traces this audit to the lab's MLflow. The only MLflow-specific step:
+      # the agent step reads the standard OTEL_ variables and names no
+      # collector (ADR 0065). It mints the MLflow token, masks it, finds the
+      # kmctl-audit experiment or creates it with the same token, then writes
+      # the endpoint and headers to GITHUB_ENV last, so a failure sets neither.
+      # MLflow creates kmctl-ci@mlflow.lab on its first request, pinned to this
+      # repository's Vault login. A failure here leaves the audit untraced,
+      # not failed.
+      - name: Get an MLflow token
+        continue-on-error: true
+        env:
+          ROLE: ci-mlflow-kmctl-knowledge-audit
+          EXPERIMENT: kmctl-audit
+          MLFLOW: https://mlflow.lab.orangecluster.nl
+        run: |
+          set -euo pipefail
+          token=$(curl -sSf -H "X-Vault-Token: $VAULT_TOKEN" \
+            "$VAULT_ADDR/v1/identity/oidc/token/$ROLE" | jq -r .data.token)
+          echo "::add-mask::$token"
+          id=$(curl -sS -H "Authorization: Bearer $token" \
+            "$MLFLOW/api/2.0/mlflow/experiments/get-by-name?experiment_name=$EXPERIMENT" \
+            | jq -r '.experiment.experiment_id // empty')
+          if [ -z "$id" ]; then
+            id=$(curl -sSf -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+              -d "{\"name\": \"$EXPERIMENT\"}" "$MLFLOW/api/2.0/mlflow/experiments/create" \
+              | jq -r .experiment_id)
+          fi
+          {
+            echo "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=$MLFLOW/v1/traces"
+            echo "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20$token,x-mlflow-experiment-id=$id"
+          } >> "$GITHUB_ENV"
       # --head: the report records the pull request's head, which the next
       # run has. uv runs in trusted/, so no .python-version or config from the
       # pull request reaches it; --repo points the agent at the pull request.
@@ -206,16 +242,10 @@ jobs:
         env:
           AUDIT_API_KEY: ${{ secrets.AUDIT_API_KEY }}
           PREVIOUS: ${{ runner.temp }}/previous-report/report.json
-          # Traces to any OTLP/HTTP collector (MLflow, Phoenix, Langfuse,
-          # LangSmith) when the repository variable
-          # OTEL_EXPORTER_OTLP_TRACES_ENDPOINT is set; the secret
-          # OTEL_EXPORTER_OTLP_HEADERS holds its auth or routing headers, such
-          # as x-mlflow-experiment-id=ID (ADR 0065). Unset, nothing is traced.
-          OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}
-          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
         run: |
-          # The agent's process gets no way to ask GitHub for an OIDC token.
-          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
+          # The agent's process gets no way to ask GitHub for an OIDC token,
+          # and no Vault token: it needs only the OTLP header.
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL VAULT_TOKEN
           args=(run
             --model ollama/deepseek-v4.1-flash
             --base-url https://bifrost.lab.orangecluster.nl/v1

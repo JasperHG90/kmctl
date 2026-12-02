@@ -275,3 +275,12 @@ Publish no longer replaces one comment on each push.
 has each run post a new comment and hide the previous audit comment as
 outdated, so a re-run notifies and the current report sits at the bottom of
 the thread, with earlier reports folded but kept.
+
+## Correction, 2026-12-02, the trusted checkout
+
+The 2026-11-27 Correction on the pinned script says a pull request here runs
+its own `action/agent.py` and `action/prompt.md`. The audit job now checks
+out `action/` from the base commit, or the workflow's own commit on a
+comment, into `trusted/` and runs the agent there. A same-repository pull
+request changes what the audit does only by changing the workflow file,
+which review and branch protection see.

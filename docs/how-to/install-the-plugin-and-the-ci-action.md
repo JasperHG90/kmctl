@@ -650,8 +650,8 @@ rebase or force push that removed the last report's commit, starts fresh.
 **Trace runs to an OpenTelemetry collector.** Tracing is off unless you turn
 it on. The agent sends its traces over OTLP/HTTP to any collector, such as
 MLflow, Phoenix, Langfuse or LangSmith, and reads only the standard
-OpenTelemetry variables. Set them as a repository variable and secret; this
-repository's workflow and the starter's pass them to the audit step's `env`:
+OpenTelemetry variables. Set them as a repository variable and secret, which
+the starter's workflow passes to the audit step's `env`:
 
 | Name | Kind | Value |
 |---|---|---|

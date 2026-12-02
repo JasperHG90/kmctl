@@ -204,3 +204,7 @@ for its headers; LangSmith is one such collector.
 
 - 2026-12-02: kmctl 2.0 ships no `/audit` skill; to audit locally, run kmaudit.
 - 2026-12-02: kmctl 2.1 has no handoffs, so the agent no longer leaves `.okf/handoffs/` out; a leftover page is read like any other.
+- 2026-12-02: this repository's workflow checks out `action/` from the base
+  commit, or its own commit on a comment, into `trusted/` and runs the agent
+  there, so a pull request cannot change the reread's `action/agent.py` or
+  `action/prompt.md`, contrary to the 2026-11-27 Correction on scope.
