@@ -6,11 +6,14 @@ tags: [decision]
 generated:
   by: process:kmctl/1.0.0
   at: 2026-12-01T21:34:40Z
-status: draft
+status: stable
 sources:
   - resource: "scripts/release_notes.py"
   - resource: ".github/release-notes.md"
   - resource: ".github/release-notes-kmaudit.md"
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-02T08:08:08Z
 ---
 
 # ADR 0077: A release users must act on ships a migration guide its notes link
