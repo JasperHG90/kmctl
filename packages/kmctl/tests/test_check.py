@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from fixtures.tools import tool
 from helpers import fill
+from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
 from kmctl import app
@@ -1120,6 +1121,38 @@ def test_fix_renumber_mv_refuses_exits_2(tmp_path: Path) -> None:
     assert result.exception is None or isinstance(result.exception, SystemExit)
     assert "kmctl check: refused:" in result.stderr
     assert (decisions / "0002-Branch_X.md").exists()
+
+
+def _partial_repo(root: Path) -> None:
+    """_clash_repo, plus a second branch record, 0003-Bad_X, whose number main took and whose name mv refuses."""
+    _clash_repo(root)
+    _record(root, "0003-bad")
+    decisions = root / ".okf/decisions"
+    (decisions / "0003-bad.md").rename(decisions / "0003-Bad_X.md")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "second record")
+
+
+def test_fix_renumber_partial_cli_prints_the_moves_made(tmp_path: Path) -> None:
+    """mv refuses the second move: the CLI still prints the first as fixed and exits 2."""
+    _partial_repo(tmp_path)
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 2
+    assert "fixed .okf/decisions/0004-branch.md\n" in result.stdout
+    assert "kmctl check: refused:" in result.stderr
+    assert (tmp_path / ".okf/decisions/0003-Bad_X.md").exists()
+
+
+def test_fix_renumber_partial_mcp_refusal_names_the_moves_made(tmp_path: Path) -> None:
+    """mv refuses the second move: the check tool's refusal names the first move's files."""
+    _partial_repo(tmp_path)
+
+    with pytest.raises(ToolError, match=r"refused: .*0004-branch\.md"):
+        tool("check", path=str(tmp_path), fix=True, base="main")
+    assert (tmp_path / ".okf/decisions/0004-branch.md").exists()
 
 
 def test_fix_leaves_unattributed_clash_both_new(tmp_path: Path) -> None:

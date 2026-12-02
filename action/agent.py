@@ -25,7 +25,8 @@ agent changed runs with the token.
 
 ``suggest`` posts one review comment per draft decision a pull request adds,
 whose Commit suggestion accepts it with the bytes ``kmctl accept``
-writes (ADR 0072).
+writes (ADR 0072), and one comment per decision record whose number the
+base took, saying how to renumber it with the CLI or an agent.
 """
 
 from __future__ import annotations
@@ -1595,6 +1596,8 @@ def publish(args: argparse.Namespace) -> int:
 SUGGEST_MARK = "<!-- kmctl-accept: {path} -->"
 #: Marks the comment that says a draft is not filled in, so a later run edits or deletes it.
 UNFILLED_MARK = "<!-- kmctl:unfilled {path} -->"
+#: Marks the comment that says the base took a record's number, so a later run edits or deletes it.
+RENUMBER_MARK = "<!-- kmctl:renumber {path} -->"
 #: A decision record's path, its number in group 1.
 DECISION_FILE = re.compile(r"\.okf/decisions/(\d{4,})-[^/]+\.md")
 #: A hunk header; the new side's first line in group 1 and its line count in group 2.
@@ -1832,6 +1835,115 @@ def unfilled_body(mark: str, link: str, name: str, missing: list[str]) -> str:
     )
 
 
+def renumber_body(
+    mark: str, link: str, name: str, base: str, taken: list[str], new: str
+) -> str:
+    """The text of the comment on a record whose number ``base`` gave to ``taken``: how to move it to ``new`` with the CLI or an agent."""
+    number = name.split("-", 1)[0]
+    held = ", ".join(f"`{n}`" for n in taken)
+    return (
+        f"{mark}\n**[{name}]({link})** has number {number}, which `{base}` now "
+        f"gives to {held}.\n\n"
+        "Two decision records cannot share a number, so the knowledge check fails "
+        f"until this one moves to **{new}**, the next number free on both sides. "
+        "A suggestion cannot rename a file, so fix it from a checkout of this "
+        "branch, either way:\n\n"
+        "- **With the CLI:**\n\n"
+        "  ```sh\n"
+        "  git fetch origin\n"
+        f"  kmctl check --fix --base {base}\n"
+        "  ```\n\n"
+        "  It renames the record, changes the number in its title and heading "
+        "and in every link to it, and prints each file it changed. Commit those "
+        "files and push.\n"
+        f'- **With your coding agent:** ask it "Renumber this to {new}". kmctl '
+        "tells it to run its `check` tool with fix and base, or `mv` to the "
+        "number you name. Commit what it changed and push.\n\n"
+        "The next run deletes this comment once the number is free.\n"
+    )
+
+
+def _unlinked(body: str) -> str:
+    """``body`` with each markdown link's target removed, so a new head's link reads the same."""
+    return re.sub(r"\]\([^)]*\)", "]()", body)
+
+
+def _flag_renumbers(
+    args: argparse.Namespace,
+    repo: Path,
+    ranges: dict[str, list[tuple[int, int]]],
+    comments: list[dict],
+    blob: str,
+) -> None:
+    """Post, edit or delete one renumber comment per decision record the pull request adds whose number the base took.
+
+    The moves are the ones ``kmctl check --fix --base`` makes
+    (``kmctl.checks.decision_renumbers``), kept to records in the pull
+    request's diff, so a comment can sit on the file.
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot post, edit or delete a comment.
+    """
+    from kmctl.checks import decision_renumbers
+
+    listed = git_text(repo, "ls-tree", "--name-only", f"{args.base}:./.okf/decisions")
+    on_base = (listed or "").splitlines()
+    wanted: dict[str, str] = {}
+    for old, new in decision_renumbers(repo, args.base):
+        path = f".okf/{old}.md"
+        name = Path(path).name
+        number = name.split("-", 1)[0]
+        taken = [n for n in on_base if n.startswith(f"{number}-") and n != name]
+        if path in ranges:
+            wanted[path] = renumber_body(
+                RENUMBER_MARK.format(path=path),
+                f"{blob}/{path}",
+                name,
+                args.base,
+                taken,
+                new.removeprefix("decisions/").split("-", 1)[0],
+            )
+    marks = {RENUMBER_MARK.format(path=path) for path in wanted}
+    for old in bot_comments(comments, RENUMBER_MARK.split("{", 1)[0]):
+        first = str(old.get("body", "")).split("\n", 1)[0]
+        if first not in marks:
+            delete_review_comment(old["id"])
+            print(f"agent: deleted a stale renumber comment: {first}", file=sys.stderr)
+    for path, body in sorted(wanted.items()):
+        found = bot_comments(comments, RENUMBER_MARK.format(path=path))
+        for extra in found[1:]:
+            delete_review_comment(extra["id"])
+        kept = found[0] if found else None
+        if kept is None:
+            post_review_comment(
+                args.pr,
+                {
+                    "commit_id": args.head,
+                    "path": path,
+                    "body": body,
+                    "subject_type": "file",
+                },
+            )
+            print(
+                f"agent: {path} clashes with {args.base}; posted how to renumber it.",
+                file=sys.stderr,
+            )
+        # The link names this run's head, so only the rest says whether it changed.
+        elif _unlinked(str(kept.get("body", ""))) != _unlinked(body):
+            edit_review_comment(kept["id"], body)
+            print(
+                f"agent: {path} clashes with {args.base}; updated its comment.",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"agent: {path} clashes with {args.base}; its comment is current.",
+                file=sys.stderr,
+            )
+
+
 def _flag_unfilled(
     pr: int, path: str, payload: dict, comments: list[dict], body: str
 ) -> None:
@@ -1867,7 +1979,7 @@ def _flag_unfilled(
 
 
 def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
-    """Run the ``suggest`` command: one Commit suggestion per draft decision the pull request adds.
+    """Run the ``suggest`` command: one Commit suggestion per draft decision the pull request adds, and a comment on each number clash.
 
     A draft is added when its file is not in .okf/decisions/ at
     ``git merge-base HEAD BASE``; a draft already there gets a suggestion
@@ -1882,6 +1994,10 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     changed, and deletes any Commit suggestion on the record. Once the
     record is filled in, or no longer a draft, the run deletes that
     comment, current or outdated, and a filled draft gets its suggestion.
+    Each decision record in the diff whose number the base gave to another
+    record gets one file comment, marked with ``RENUMBER_MARK``, saying how
+    to move it with the CLI or an agent (see ``_flag_renumbers``); a later
+    run keeps, edits or deletes it.
     A pull request from a fork or by a bot gets a notice and nothing. On a draft pull request's event it posts nothing and says
     so; it runs once the pull request is marked ready for review. The
     suggested lines come from ``kmctl.accept.accepted_text``, so committing
@@ -2000,6 +2116,11 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
         except GhFailed as err:
             print(f"agent: {err}", file=sys.stderr)
             failed = 1
+    try:
+        _flag_renumbers(args, repo, ranges, comments, blob)
+    except GhFailed as err:
+        print(f"agent: {err}", file=sys.stderr)
+        failed = 1
     return failed
 
 

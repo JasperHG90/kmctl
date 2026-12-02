@@ -27,6 +27,13 @@ folder with `.git`. The default is the folder the server started in. An
 absolute path is safest. A refused call is a tool error,
 `Error executing tool TOOL: refused: REASON`, where the reason names the fix.
 
+The server's instructions also tell an agent what to do about a decision
+number clash, whether `check` reports it, kmctl's CI action comments on it,
+or a person asks "Renumber this to NNNN": call `check` with `fix` and
+`base`, or `mv` to the number the person names when it differs. When `check`
+with `fix` and `base` has moved one record and `mv` refuses the next, the
+refusal names the files the earlier moves changed.
+
 | Tool | What it does | CLI verb for people |
 |---|---|---|
 | `new` | Create a `.okf/` concept or a `docs/` page with its front matter, skeleton and index entry. | none |

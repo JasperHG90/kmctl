@@ -264,6 +264,18 @@ missing, edits it while that changes, and deletes it and posts the
 suggestion once the record is filled in. A pull request
 from a fork or from Dependabot gets a read-only token, so the job prints a
 notice, posts nothing and passes; its author accepts from a checkout.
+
+**Renumber a clashing decision.** The same `suggest` job also comments on
+each decision record the pull request adds whose number the base branch has
+since given to another record. A suggestion cannot rename a file, so the
+comment says how to fix it from a checkout of the branch: run
+`git fetch origin` and `kmctl check --fix --base origin/main`, or ask your
+coding agent "Renumber this to NNNN". Both move the record to the next free
+number and rewrite the links to it. A later run edits the comment when the
+number to move to changes, and deletes it once the clash is gone.
+[Keep decision numbers unique](keep-decision-numbers-unique.md) says how to
+stop a duplicate reaching main.
+
 The `pending` and `suggest` modes skip a draft pull request: each prints a
 line saying so, posts nothing and passes. They run when the pull request is
 marked ready for review, so keep `ready_for_review` in the workflow's

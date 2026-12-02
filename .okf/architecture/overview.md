@@ -25,7 +25,9 @@ CLI and holds no logic of its own beyond relaying it. The action in
 `action.yml` and `action/` calls the CLI in its default checks mode; its
 audit mode runs `action/agent.py`, a whole audit agent of its own that needs
 nothing from kmctl (ADR 0017). Its suggest mode runs the same script with
-kmctl's `accept.py` from the action's own checkout (ADR 0072). Both audits read and report only.
+kmctl's `accept.py` from the action's own checkout (ADR 0072), and
+`checks.py`'s `decision_renumbers` to comment on each decision record whose
+number the base took. Both audits read and report only.
 APM installs the package from the consumer's `apm.yml`, writing its skills,
 SessionStart hooks, okf's MCP server, kmctl's own MCP server (`kmctl mcp`,
 ADR 0074) and per-harness rules (ADR 0014,

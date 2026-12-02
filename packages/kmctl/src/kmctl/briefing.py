@@ -51,7 +51,9 @@ find open drafts with kmctl's decisions tool; write with kmctl's tools new (a
 draft decision unasked when a choice meets the bar), check when done (fix
 writes indexes; never edit one), mv, supersede; accept asks the person; schema
 gives a kind's shape, candidates changes no decision covers, review_due what
-is due. People run kmctl check --fix and kmctl accept N."""
+is due. A decision number clash (CI's comment, or "Renumber this to NNNN"):
+check with fix and base origin/BASE, or mv to the number the person names.
+People run kmctl check --fix and kmctl accept N."""
 
 #: ROUTING for a bundle with no .okf/summary.md yet (kmctl init writes one).
 ROUTING_NO_SUMMARY = ROUTING.replace(

@@ -409,6 +409,22 @@ def mv(root: Path, old: str, new: str) -> Moved:
     )
 
 
+class PartialRenumber(ConceptError):
+    """``mv`` refused a renumber after earlier ones were made.
+
+    Attributes
+    ----------
+    changed : list[str]
+        Each file the earlier moves made or rewrote, from the repository root, sorted.
+    """
+
+    def __init__(self, error: ConceptError, changed: list[str]) -> None:
+        super().__init__(
+            f"{error}; the moves before it were made, changing {', '.join(changed)}"
+        )
+        self.changed = changed
+
+
 def fix_decision_numbers(root: Path, base: str) -> list[str]:
     """Move each of the branch's decision records whose number ``base`` took, as ``kmctl check --fix --base`` does.
 
@@ -427,9 +443,19 @@ def fix_decision_numbers(root: Path, base: str) -> list[str]:
     ------
     ValueError
         When git finds no commit ``base``.
+    ConceptError
+        When ``mv`` refuses the first move; nothing is written.
+    PartialRenumber
+        When ``mv`` refuses a later move; the moves before it stay made, and
+        its ``changed`` lists their files.
     """
     changed: set[str] = set()
     for old, new in decision_renumbers(root, base):
-        moved = mv(root, old, new)
+        try:
+            moved = mv(root, old, new)
+        except ConceptError as error:
+            if changed:
+                raise PartialRenumber(error, sorted(changed)) from error
+            raise
         changed.update([moved.path, *moved.updated])
     return sorted(changed)

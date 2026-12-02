@@ -2814,3 +2814,122 @@ def test_suggest_unfilled_after_a_suggestion_removes_the_stale_suggestion(
     [comment] = json.loads(store.read_text())
     assert comment["body"].startswith(_unfilled_mark(path, pr_repo))
     assert "holds FIXME: FIXME: name the owner." in comment["body"]
+
+
+def _stable(repo: Path, title: str) -> Path:
+    """Write stable decision ``title``, filled in, with kmctl's library and return its path."""
+    path = _draft(repo, title)
+    path.write_text(path.read_text().replace("status: draft", "status: stable"))
+    return path
+
+
+def _clash(pr_repo: Path, title: str) -> str:
+    """On main (origin/main), add stable decision ``title`` and return to feature."""
+    _git(pr_repo, "switch", "-q", "main")
+    _stable(pr_repo, title)
+    _commit_all(pr_repo, f"main: {title}")
+    _git(pr_repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(pr_repo, "switch", "-q", "feature")
+    return _git(pr_repo, "rev-parse", "HEAD").strip()
+
+
+def _renumber_comments(store: Path) -> list[dict]:
+    """The renumber comments in the fake gh's store."""
+    return [
+        c
+        for c in json.loads(store.read_text())
+        if c["body"].startswith("<!-- kmctl:renumber ")
+    ]
+
+
+def _clash_pr(pr_repo: Path) -> tuple[Path, str]:
+    """feature adds stable record 0003-use-a-stream; then main adds 0003-use-a-bus. Returns the record and the head."""
+    path = _stable(pr_repo, "Use a stream")
+    _commit_all(pr_repo, "feature: a record")
+    head = _clash(pr_repo, "Use a bus")
+    assert path.name == "0003-use-a-stream.md"
+    return path, head
+
+
+def test_suggest_renumber_comment_posted_with_the_cli_and_the_agent_fix(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A record whose number main took gets one file comment naming main's record, the new number and both fixes."""
+    path, head = _clash_pr(pr_repo)
+    store = _review_gh(tmp_path, monkeypatch)
+    rel = path.relative_to(pr_repo).as_posix()
+
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    body = comment["body"]
+    assert body.startswith(f"<!-- kmctl:renumber {rel} -->\n")
+    assert comment["path"] == rel and comment["subject_type"] == "file"
+    assert "0003-use-a-bus.md" in body
+    assert "**0004**" in body
+    assert "git fetch origin" in body
+    assert "kmctl check --fix --base origin/main" in body
+    assert '"Renumber this to 0004"' in body
+    assert "```suggestion" not in body
+
+
+def test_suggest_renumber_comment_lifecycle_current_edited_deleted(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A current comment is left alone, a new target edits it, and a fixed clash deletes it."""
+    from kmctl.mv import fix_decision_numbers
+
+    _, head = _clash_pr(pr_repo)
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, head) == 0
+    [first] = _renumber_comments(store)
+
+    assert _suggest(pr_repo, head) == 0
+    assert _renumber_comments(store) == [first]
+
+    head = _clash(pr_repo, "Use a log")  # main takes 0004 too
+    assert _suggest(pr_repo, head) == 0
+    [edited] = _renumber_comments(store)
+    assert edited["id"] == first["id"]
+    assert '"Renumber this to 0005"' in edited["body"]
+    assert "0004" not in edited["body"].split("\n", 2)[2].replace("0005", "")
+
+    assert fix_decision_numbers(pr_repo, "origin/main")
+    head = _commit_all(pr_repo, "renumber")
+    assert _suggest(pr_repo, head) == 0
+    assert _renumber_comments(store) == []
+
+
+def test_suggest_renumber_comment_lifecycle_edited_when_the_base_record_is_renamed(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """main renames the record holding the number: same target, but the comment names the new name."""
+    from kmctl.mv import mv
+
+    _, head = _clash_pr(pr_repo)
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, head) == 0
+    _git(pr_repo, "switch", "-q", "main")
+    mv(pr_repo, "decisions/0003-use-a-bus", "decisions/0003-use-a-message-bus")
+    _commit_all(pr_repo, "main: rename")
+    _git(pr_repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(pr_repo, "switch", "-q", "feature")
+
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = _renumber_comments(store)
+    assert "0003-use-a-message-bus.md" in comment["body"]
+    assert "0003-use-a-bus.md" not in comment["body"]
+
+
+def test_suggest_posts_no_renumber_comment_without_a_clash(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stable record whose number main did not take gets no comment at all."""
+    _stable(pr_repo, "Use a stream")
+    head = _commit_all(pr_repo, "feature: a record")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+
+    assert json.loads(store.read_text()) == []
