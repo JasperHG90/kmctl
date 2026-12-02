@@ -148,3 +148,4 @@
 {"at": "2026-12-01T21:14:15+00:00", "branch": "release/v1.0.0", "kind": "commit", "schema_version": "1.0", "sha": "732d21eb3967fbb0f0d52d0cf1fc0fec16bd1eaa", "subject": "ci(release): the kmctl bump reinstalls APM so .mcp.json and the lock follow"}
 {"at": "2026-12-01T21:14:33+00:00", "branch": "ci/release-reinstalls-apm", "kind": "commit", "schema_version": "1.0", "sha": "1eb422739436820480afc845cbe8b8db5606e481", "subject": "ci(release): the kmctl bump reinstalls APM so .mcp.json and the lock follow"}
 {"at": "2026-12-01T21:58:20+00:00", "branch": "docs/upgrade-to-v1", "kind": "commit", "schema_version": "1.0", "sha": "8152ec806d68a50426ff6dc1300ce4e05914bf8b", "subject": "docs: an upgrade guide from v0.18 to v1.0, and an Upgrade section in every release's notes"}
+{"at": "2026-12-02T08:14:19+00:00", "branch": "docs/upgrade-to-v1", "kind": "commit", "schema_version": "1.0", "sha": "49d58bbbbf368417e1d3d42984fe1c952098be98", "subject": "Accept ADR 0077"}
