@@ -43,8 +43,9 @@ the report and decide which findings become records.
    changes it judged, found covered and found not to be decisions.
 
 4. For each finding you want to keep, ask the agent to draft the record.
-   It calls the `new` tool of kmctl's MCP server with kind `decision`, a
-   title such as `License kmctl under MIT` and a one-sentence description.
+   It calls the `new` tool of kmctl's MCP server with kind `decision`,
+   `draft` set, a title such as `License kmctl under MIT` and a one-sentence
+   description. You then accept or drop the draft.
 
    Treat each finding as a lead to confirm: measured on kmctl's own history,
    about six in ten of its claims were real gaps
