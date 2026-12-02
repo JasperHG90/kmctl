@@ -39,8 +39,12 @@ GitHub so a duplicate number can never reach main.
 
    It moves your record to the next number free on both your branch and
    main, rewrites its `ADR NNNN` title and heading and every link to it, and
-   prints `fixed PATH` for each file it changed. It works before and after
-   you merge main into your branch. Commit the files it names.
+   prints `fixed PATH` for each file it changed. Then it prints
+   `left  FILE:LINE  TEXT` for each line that still says the old number, id
+   or file name, such as an `ADR NNNN` in a code comment, which it cannot
+   rewrite; change each one that means your record. It works before and
+   after you merge main into your branch, and leaves out the lines main
+   holds as they are. Commit the files it names and the lines you changed.
 
    With your coding agent, ask it "Renumber this to NNNN", with the number
    from the comment. kmctl's briefing tells it to run kmctl's `check` tool

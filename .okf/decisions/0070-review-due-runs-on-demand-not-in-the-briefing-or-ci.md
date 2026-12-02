@@ -42,3 +42,7 @@ make a page wrong, so audits stay report-only (ADR 0005).
 ## Supersedes
 
 - [ADR 0029](0029-the-session-briefing-is-kmctl-s-only-hook-again.md): it relied on the briefing and the CI report to show what is behind, while its rule stays that the SessionStart briefing is kmctl's only hook and never blocks (I1).
+
+## Corrections
+
+- 2026-12-02: the briefing's state line names no handoffs and only says whether the setup is done (ADR 0080).

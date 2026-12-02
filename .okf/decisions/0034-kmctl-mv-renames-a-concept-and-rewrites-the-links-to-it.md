@@ -99,3 +99,4 @@ Found by the first `kmctl audit checks` run over the whole bundle
 ## Corrections
 
 - 2026-11-30: the CLI verb is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).
+- 2026-12-02: kmctl mv writes no `.okf/log.md` line; kmctl writes nothing to the log (ADR 0066).

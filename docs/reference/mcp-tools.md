@@ -16,7 +16,8 @@ package's release tag, then `kmctl mcp`; `kmctl doctor` checks that entry.
 This server is how an agent works with kmctl: the CLI keeps only the verbs
 people and scripts run (`init`, `check`, `briefing`, `accept`,
 `doctor` and `mcp`, in the [commands reference](commands.md)). Each tool
-calls a function of kmctl's library and returns JSON. `check` returns what
+calls a function of kmctl's library and returns JSON. `check` returns an
+object with `fixed`, `mentions` and the `findings` list that
 `kmctl check --json` prints, and `accept` writes the bytes `kmctl accept`
 writes. To search and read knowledge, use okf's MCP server
 (`search_concepts`, `read_concept`, `get_neighbors`); this one does not.

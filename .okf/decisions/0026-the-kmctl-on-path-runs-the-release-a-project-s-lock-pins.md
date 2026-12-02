@@ -121,3 +121,4 @@ installs a newer CLI first. The rest of this decision holds.
 ## Corrections
 
 - 2026-12-01: the suite sets `KMCTL_PINNED=1` in `packages/kmctl/tests/conftest.py`, not `tests/conftest.py`.
+- 2026-12-02: `just install` runs `apm install` alone; `kmctl plugin patch` is gone ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
