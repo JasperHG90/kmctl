@@ -25,7 +25,7 @@ from kmctl.doctor import as_json as doctor_json
 from kmctl.doctor import render as render_doctor
 from kmctl.doctor import run_doctor
 from kmctl.pin import add_notices, briefing_notices, hand_off
-from kmctl.plugin import APM_CLI, Scope
+from kmctl.plugin import APM_CLI, Scope, package_installed
 from kmctl.scaffold import AGENT_FILES, ScaffoldResult, scaffold
 
 app = typer.Typer(
@@ -123,11 +123,15 @@ def init(
     ] = False,
 ) -> None:
     """Create docs/, a starter .okf/ bundle and a CLAUDE.md block; re-run to refresh the block."""
-    _report_init(scaffold(path), as_json)
+    _report_init(scaffold(path), as_json, package_installed(path))
 
 
-def _report_init(result: ScaffoldResult, as_json: bool) -> None:
-    """Print what init did: one JSON object, or a line per file."""
+def _report_init(result: ScaffoldResult, as_json: bool, installed: bool) -> None:
+    """Print what init did: one JSON object, or a line per file.
+
+    The Next: line starts with installing kmctl's package unless
+    ``installed`` says it is already there.
+    """
     if as_json:
         typer.echo(json.dumps(asdict(result)))
         return
@@ -159,11 +163,20 @@ def _report_init(result: ScaffoldResult, as_json: bool) -> None:
     for warning in result.warnings:
         typer.echo(f"warning: {warning}", err=True)
     if result.created or result.updated:
+        install = (
+            []
+            if installed
+            else [
+                (
+                    "install kmctl's package with APM for the skills, the knowledge "
+                    "rules and kmctl's MCP server (the kmctl README's install "
+                    "section: an apm.yml entry, then apm install)"
+                )
+            ]
+        )
         typer.echo(
             next_step(
-                "install kmctl's package with APM for the skills, the knowledge "
-                "rules and kmctl's MCP server (the kmctl README's install section: "
-                "an apm.yml entry, then apm install)",
+                *install,
                 "fill the purpose and invariants in .okf/manifesto.md (its values "
                 "are the operator's to write)",
                 "add a diagram page to .okf/architecture/ once there is code",

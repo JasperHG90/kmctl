@@ -618,6 +618,7 @@ def test_upgrade_section_gives_the_steps_and_says_they_suffice(repo: Path) -> No
     upgrade = _section(res.stdout, "Upgrade")
     assert "`just upgrade v0.2.0`" in upgrade
     assert "`ref: v0.2.0`" in upgrade
+    assert "`kmctl init`" in upgrade and "kmctl update" not in upgrade
     assert "These steps are all this version needs." in upgrade
 
 
