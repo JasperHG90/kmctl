@@ -27,6 +27,13 @@ folder with `.git`. The default is the folder the server started in. An
 absolute path is safest. A refused call is a tool error,
 `Error executing tool TOOL: refused: REASON`, where the reason names the fix.
 
+The server's instructions also tell an agent what to do about a decision
+number clash, whether `check` reports it, kmctl's CI action comments on it,
+or a person asks "Renumber this to NNNN": call `check` with `fix` and
+`base`, or `mv` to the number the person names when it differs. When `check`
+with `fix` and `base` has moved one record and `mv` refuses the next, the
+refusal names the files the earlier moves changed.
+
 | Tool | What it does | CLI verb for people |
 |---|---|---|
 | `new` | Create a `.okf/` concept or a `docs/` page with its front matter, skeleton and index entry. | none |
@@ -135,8 +142,12 @@ name the old id, to fix by hand.
 | `base` | The branch this one merges into, such as `origin/main`. | none |
 | `path` | The repository. | the server's folder |
 
-Returns `fixed`, the files `fix` wrote, and `findings`, the list
-`kmctl check --json` prints (`check`, `file`, `line`, `message`, `level`).
+Returns `fixed`, the files `fix` wrote; `mentions`, with `fix` and `base`,
+each line a renumber left that still says a moved record's old number, id
+or file name (`file`, `line`, `text`), without the lines the base holds as
+they are, to change by hand where it means the moved record; and
+`findings`, the list `kmctl check --json` prints (`check`, `file`, `line`,
+`message`, `level`).
 The change is done when no finding has level `error`.
 
 ### `review_due`

@@ -409,27 +409,119 @@ def mv(root: Path, old: str, new: str) -> Moved:
     )
 
 
-def fix_decision_numbers(root: Path, base: str) -> list[str]:
+@dataclass(frozen=True)
+class Renumbered:
+    """What ``fix_decision_numbers`` did.
+
+    Attributes
+    ----------
+    changed : list[str]
+        Each moved record's new file and each file a move rewrote, from the
+        repository root, sorted.
+    mentions : list[Mention]
+        The lines that still say a moved record's old ``ADR NNNN``, id or
+        file name, which ``mv`` does not rewrite (such as a code comment),
+        without any line the base holds as it is.
+    """
+
+    changed: list[str]
+    mentions: list[Mention]
+
+
+class PartialRenumber(ConceptError):
+    """``mv`` refused a renumber after earlier ones were made.
+
+    Attributes
+    ----------
+    changed : list[str]
+        Each file the earlier moves made or rewrote, from the repository root, sorted.
+    mentions : list[Mention]
+        The earlier moves' leftover lines, as in ``Renumbered``.
+    """
+
+    def __init__(
+        self, error: ConceptError, changed: list[str], mentions: list[Mention]
+    ) -> None:
+        super().__init__(
+            f"{error}; the moves before it were made, changing {', '.join(changed)}"
+        )
+        self.changed = changed
+        self.mentions = mentions
+
+
+def _on_base(root: Path, base: str, mentions: list[Mention]) -> list[Mention]:
+    """``mentions`` without the lines whose whole text is also in ``base``'s version of their file.
+
+    After the base is merged in, those lines are the base's own: the record
+    that keeps the old number, its index entry, and every page that cites
+    it. A file the base lacks keeps all its lines.
+    """
+    kept, held = [], {}
+    for mention in mentions:
+        if mention.file not in held:
+            shown = _git(root, "show", f"{base}:{mention.file}")
+            held[mention.file] = set((shown or "").splitlines())
+        line = (
+            (root / mention.file)
+            .read_text(encoding="utf-8")
+            .splitlines()[mention.line - 1]
+        )
+        if line not in held[mention.file]:
+            kept.append(mention)
+    return kept
+
+
+def fix_decision_numbers(root: Path, base: str) -> Renumbered:
     """Move each of the branch's decision records whose number ``base`` took, as ``kmctl check --fix --base`` does.
 
     Each move is the one ``kmctl check --base`` names (see
-    ``decision_renumbers``), made with ``mv``. The lines ``mv`` lists as
-    still holding the old ``ADR NNNN`` are left unreported: after a merge
-    they are the base's own record, which keeps that number.
+    ``decision_renumbers``), made with ``mv``. Of the lines ``mv`` lists as
+    still holding a moved record's old number, id or file name, those the
+    base holds as they are drop out (see ``_on_base``): after a merge they
+    are about the base's record, which keeps that number.
 
     Returns
     -------
-    list[str]
-        Each moved record's new file and each file a move rewrote, from the
-        repository root, sorted.
+    Renumbered
+        The files changed and the leftover lines to check by hand.
 
     Raises
     ------
     ValueError
         When git finds no commit ``base``.
+    ConceptError
+        When ``mv`` refuses the first move; nothing is written.
+    PartialRenumber
+        When ``mv`` refuses a later move; the moves before it stay made, and
+        its ``changed`` lists their files.
     """
     changed: set[str] = set()
+    done: list[str] = []
     for old, new in decision_renumbers(root, base):
-        moved = mv(root, old, new)
+        try:
+            moved = mv(root, old, new)
+        except ConceptError as error:
+            if changed:
+                raise PartialRenumber(
+                    error, sorted(changed), _left(root, base, done)
+                ) from error
+            raise
         changed.update([moved.path, *moved.updated])
-    return sorted(changed)
+        done.append(old)
+    return Renumbered(sorted(changed), _left(root, base, done))
+
+
+def _left(root: Path, base: str, moved: list[str]) -> list[Mention]:
+    """The lines that still say a moved record's old id, file name or ``ADR NNNN``, read after the last move.
+
+    Reading once, after every move, keeps each line's file current when a
+    later move renamed the record that holds it.
+    """
+    found: list[Mention] = []
+    for old in moved:
+        name = old.removeprefix("decisions/")
+        number = name.split("-", 1)[0]
+        for mention in _mentions(root, (old, f"{name}.md"), number):
+            if mention not in found:
+                found.append(mention)
+    return _on_base(root, base, found)

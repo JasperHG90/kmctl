@@ -25,8 +25,12 @@ GitHub so a duplicate number can never reach main.
 
 ## Steps
 
-1. When the check fails on a number clash, fetch main and fix it in one
-   command on your branch:
+1. When the check fails on a number clash, the action's `suggest` job
+   also comments on the record, naming the record on main that holds the
+   number and the number to move to. Fix it from a checkout of your branch,
+   with the CLI or your coding agent.
+
+   With the CLI, fetch main and run one command:
 
    ```sh
    git fetch origin
@@ -37,6 +41,10 @@ GitHub so a duplicate number can never reach main.
    main, rewrites its `ADR NNNN` title and heading and every link to it, and
    prints `fixed PATH` for each file it changed. It works before and after
    you merge main into your branch. Commit the files it names.
+
+   With your coding agent, ask it "Renumber this to NNNN", with the number
+   from the comment. kmctl's briefing tells it to run kmctl's `check` tool
+   with fix and base, or `mv` to the number you name if it differs.
 
    It moves a record only when it can tell which one is yours. When two
    records new on your branch share a number, or you leave out `--base`,

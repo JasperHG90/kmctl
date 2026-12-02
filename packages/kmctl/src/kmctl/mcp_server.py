@@ -84,6 +84,12 @@ each. candidates lists the changes since the newest decision that may hold \
 one no record covers. review_due lists pages due for review, and schema a \
 document kind's shape.
 
+A decision number clash, reported by check or by a pull request comment from \
+kmctl's CI action, or a person asking "Renumber this to NNNN": run check with \
+fix and base (origin/ and the branch this one merges into, such as \
+origin/main), which moves the record to the next free number, or mv to the \
+number the person names when it differs.
+
 Only a person accepts a decision. The accept tool asks them in a dialog and \
 writes only when they press Accept. A client that cannot show one gets a \
 refusal; then tell the person to {no_dialog_routes("N")} (N is the \
@@ -485,24 +491,33 @@ async def check(
 ) -> CallToolResult:
     """Check indexes, decision numbers and lengths, front matter and links, as kmctl check does.
 
-    Returns fixed (the files fix wrote) and findings, the list kmctl check
-    --json prints (check, file, line, message, level). The change is done
-    when no finding has level error.
+    Returns fixed (the files fix wrote), mentions (with fix and base, each
+    line a renumber left saying a moved record's old number or name, as
+    file, line and text, to change by hand where it means that record) and
+    findings, the list kmctl check --json prints (check, file, line,
+    message, level). The change is done when no finding has level error.
     """
     root = repo_root(path)
 
     def work() -> dict[str, Any]:
         fixed: list[str] = []
+        mentions: list[dict[str, Any]] = []
         if fix:
             if base is not None:
-                fixed += fix_decision_numbers(root, base)
+                renumbered = fix_decision_numbers(root, base)
+                fixed += renumbered.changed
+                mentions = [asdict(m) for m in renumbered.mentions]
             for created, updated in (
                 fix_folder_indexes(root),
                 fix_okf_indexes(root),
             ):
                 fixed += [rel for rel in created + updated if rel not in fixed]
         findings = run_checks(root, no_drafts=no_drafts, base=base)
-        return {"fixed": fixed, "findings": [asdict(f) for f in findings]}
+        return {
+            "fixed": fixed,
+            "mentions": mentions,
+            "findings": [asdict(f) for f in findings],
+        }
 
     return await _run(work)
 

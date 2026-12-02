@@ -68,6 +68,15 @@ def test_briefing_rules_line_names_no_one_harness_folder(tmp_path: Path) -> None
     assert len(line) <= len(OLD_RULES_LINE)
 
 
+def test_briefing_says_how_to_renumber(tmp_path: Path) -> None:
+    """The briefing maps "Renumber this to NNNN" and CI's clash comment to check with fix and base, or mv."""
+    flat = " ".join(_briefing(_repo(tmp_path)).stdout.split())
+
+    assert '"Renumber this to NNNN"' in flat
+    assert "check with fix and base" in flat
+    assert "mv to the number the person names" in flat
+
+
 def test_briefing_routes_decisions_by_the_decision_bar(tmp_path: Path) -> None:
     """The briefing's decisions/ line names the bar, not one record per choice."""
     out = _briefing(_repo(tmp_path)).stdout

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from fixtures.tools import tool
 from helpers import fill
+from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
 from kmctl import app
@@ -1120,6 +1121,119 @@ def test_fix_renumber_mv_refuses_exits_2(tmp_path: Path) -> None:
     assert result.exception is None or isinstance(result.exception, SystemExit)
     assert "kmctl check: refused:" in result.stderr
     assert (decisions / "0002-Branch_X.md").exists()
+
+
+def _partial_repo(root: Path) -> None:
+    """_clash_repo, plus a second branch record, 0003-Bad_X, whose number main took and whose name mv refuses."""
+    _clash_repo(root)
+    _record(root, "0003-bad")
+    decisions = root / ".okf/decisions"
+    (decisions / "0003-bad.md").rename(decisions / "0003-Bad_X.md")
+    assert _check(root, "--fix").exit_code == 0
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "second record")
+
+
+def test_fix_renumber_partial_cli_prints_the_moves_made(tmp_path: Path) -> None:
+    """mv refuses the second move: the CLI still prints the first as fixed and exits 2."""
+    _partial_repo(tmp_path)
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 2
+    assert "fixed .okf/decisions/0004-branch.md\n" in result.stdout
+    assert "kmctl check: refused:" in result.stderr
+    assert (tmp_path / ".okf/decisions/0003-Bad_X.md").exists()
+
+
+def test_fix_renumber_partial_mcp_refusal_names_the_moves_made(tmp_path: Path) -> None:
+    """mv refuses the second move: the check tool's refusal names the first move's files."""
+    _partial_repo(tmp_path)
+
+    with pytest.raises(ToolError, match=r"refused: .*0004-branch\.md"):
+        tool("check", path=str(tmp_path), fix=True, base="main")
+    assert (tmp_path / ".okf/decisions/0004-branch.md").exists()
+
+
+WORKFLOW_LINE = "# The token comes from Vault (ADR 0002)."
+
+
+def _leftovers_repo(root: Path) -> None:
+    """_clash_repo, plus a page on main that cites main's 0002 and a branch workflow comment that cites the branch's."""
+    _clash_repo(root)
+    _git(root, "checkout", "-q", "main")
+    _write(root, "notes.md", "# Notes\n\nRead ADR 0002 before you change the queue.\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "main: notes")
+    _git(root, "checkout", "-q", "topic")
+    _write(root, ".github/workflows/ci.yml", f"{WORKFLOW_LINE}\nname: CI\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "topic: workflow")
+
+
+def _leftover_lines(output: str) -> list[str]:
+    """The ``left FILE:LINE`` lines of kmctl check's output."""
+    return [line for line in output.splitlines() if line.startswith("left ")]
+
+
+def test_fix_renumber_leftovers_before_merge(tmp_path: Path) -> None:
+    """Before the merge, the branch's workflow comment that still says ADR 0002 is printed."""
+    _leftovers_repo(tmp_path)
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _leftover_lines(result.stdout) == [
+        f"left  .github/workflows/ci.yml:1  {WORKFLOW_LINE}"
+    ]
+
+
+def test_fix_renumber_leftovers_after_merge(tmp_path: Path) -> None:
+    """After the merge, main's lines about its own 0002 (record, index entry, notes.md) are left out."""
+    _leftovers_repo(tmp_path)
+    _git(tmp_path, "merge", "-q", "main", "-m", "merge main")
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _leftover_lines(result.stdout) == [
+        f"left  .github/workflows/ci.yml:1  {WORKFLOW_LINE}"
+    ]
+
+
+def test_fix_renumber_leftovers_after_a_later_move_renames_their_file(
+    tmp_path: Path,
+) -> None:
+    """Two moves, the second record citing the first: the citation is listed at its new file, no crash."""
+    _clash_repo(tmp_path)  # main: 0002-main, 0003-main-too; topic: 0002-branch
+    _record(tmp_path, "0003-beta")
+    beta = tmp_path / ".okf/decisions/0003-beta.md"
+    beta.write_text(beta.read_text() + "\nThis builds on ADR 0002.\n")
+    assert _check(tmp_path, "--fix").exit_code == 0
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "topic: beta")
+
+    result = _check(tmp_path, "--fix", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / ".okf/decisions/0005-beta.md").exists()
+    assert any(
+        line.startswith("left  .okf/decisions/0005-beta.md:")
+        and "This builds on ADR 0002." in line
+        for line in _leftover_lines(result.stdout)
+    ), result.stdout
+
+
+def test_fix_renumber_leftovers_mcp(tmp_path: Path) -> None:
+    """The check tool with fix and base returns the same lines as mentions."""
+    _leftovers_repo(tmp_path)
+    _git(tmp_path, "merge", "-q", "main", "-m", "merge main")
+
+    got = tool("check", path=str(tmp_path), fix=True, base="main")
+
+    assert got["mentions"] == [
+        {"file": ".github/workflows/ci.yml", "line": 1, "text": WORKFLOW_LINE}
+    ]
 
 
 def test_fix_leaves_unattributed_clash_both_new(tmp_path: Path) -> None:
