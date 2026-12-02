@@ -81,4 +81,5 @@
 - [ADR 0079: kmctl installs with apm install then kmctl init](0079-kmctl-installs-with-apm-install-then-kmctl-init.md): kmctl update goes; an install is apm install then kmctl init, and okf comes as four pinned skill folders, not the okf-skills package.
 - [ADR 0080: kmctl drops handoffs](0080-kmctl-drops-handoffs.md): kmctl 2.1 removes the handoff kind, the handoffs tool and the briefing's handoff lines, so it writes no session notes into .okf/ at all.
 - [ADR 0081: A version pull request carries the checks the release run posts](0081-a-version-pull-request-carries-the-checks-the-release-run-posts.md): release.yml tests the bumped tree and posts the four required statuses, so a version pull request and its merge skip CI.
+- [ADR 0082: Minimize test choice](0082-minimize-test-choice.md): A throwaway record to test the renumber comment.
 - [ADR 0082: The audit job logs in to Vault to mint its MLflow token](0082-the-audit-job-logs-in-to-vault-to-mint-its-mlflow-token.md): The audit job logs in to Vault through lab-auth only to mint a one-hour MLflow token, replacing the OTLP headers secret.
