@@ -1932,20 +1932,28 @@ def test_knowledge_audit_settles_the_audit_status(tmp_path: Path) -> None:
         assert parsed.state == state, result
 
 
-OTLP_ENV = {
-    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "${{ vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}",
-    "OTEL_EXPORTER_OTLP_HEADERS": "${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}",
-}
-
-
 def test_knowledge_audit_passes_the_otlp_environment() -> None:
-    """The agent step gets the OTLP endpoint from a variable and headers from a secret; no other job does."""
+    """The agent step gets the OTLP endpoint from a variable and its headers from the MLflow token step; no other job does."""
     jobs = _load(KNOWLEDGE_AUDIT)["jobs"]
     [agent] = [s for s in jobs["audit"]["steps"] if "agent.py" in str(s.get("run", ""))]
+    token = _step(KNOWLEDGE_AUDIT, "audit", "Get an MLflow token")
 
-    for name, value in OTLP_ENV.items():
-        assert agent["env"][name] == value, name
+    assert agent["env"]["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] == (
+        "${{ vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}"
+    )
+    # A step's own env hides what GITHUB_ENV set, so the header must not be here.
+    assert "OTEL_EXPORTER_OTLP_HEADERS" not in agent["env"]
     assert not [k for k in agent["env"] if k.startswith("LANGSMITH")]
+    assert token["if"] == "vars.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT != ''"
+    assert 'echo "::add-mask::$token"' in token["run"]
+    assert token["run"].index("::add-mask::") < token["run"].index(
+        "Authorization: Bearer"
+    )
+    assert (
+        "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20$token,x-mlflow-experiment-id=$id"
+        in token["run"]
+    )
+    assert "secrets.OTEL" not in yaml.safe_dump(jobs["audit"])
     for job in ("previous", "publish"):
         assert "OTEL_" not in yaml.safe_dump(jobs[job]), job
 
@@ -1954,7 +1962,7 @@ LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0
 
 
 def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
-    """The audit job joins the tailnet with no Vault login, then calls Bifrost; the agent cannot mint an OIDC token (ADR 0064)."""
+    """The audit job joins the tailnet and logs in to Vault only for the MLflow token, then calls Bifrost; the agent holds no OIDC or Vault token (ADR 0064, ADR 0078)."""
     audit = _load(KNOWLEDGE_AUDIT)["jobs"]["audit"]
     names = [s.get("name") for s in audit["steps"]]
     [join] = [s for s in audit["steps"] if s.get("name") == "Join the lab tailnet"]
@@ -1963,12 +1971,14 @@ def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
     assert audit["environment"] == "lab"
     assert audit["permissions"]["id-token"] == "write"
     assert join["uses"] == LAB_AUTH
-    assert "vault-role" not in (join.get("with") or {})
+    assert join["with"] == {"vault-role": "kmctl-knowledge-audit"}
+    # The Vault token lasts five minutes, so the MLflow token step follows at once.
+    assert names.index("Get an MLflow token") == names.index("Join the lab tailnet") + 1
     assert names.index("Join the lab tailnet") < names.index("Run the agent")
     assert "--model ollama/deepseek-v4.1-flash" in run
     assert "--base-url https://bifrost.lab.orangecluster.nl/v1" in run
     assert run.index(
-        "unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL"
+        "unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL VAULT_TOKEN"
     ) < run.index("uv run")
 
 
