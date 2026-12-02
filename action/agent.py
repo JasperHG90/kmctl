@@ -1308,12 +1308,23 @@ def hide_outdated(comment: dict) -> None:
     GhFailed
         If gh cannot hide it.
     """
+    minimize(comment, "OUTDATED")
+
+
+def minimize(comment: dict, classifier: str) -> None:
+    """Minimize ``comment`` on its pull request with GraphQL ``minimizeComment`` and ``classifier`` (OUTDATED, RESOLVED).
+
+    Raises
+    ------
+    GhFailed
+        If gh cannot minimize it.
+    """
     gh(
         "api",
         "graphql",
         "-f",
         "query=mutation($id: ID!) { minimizeComment(input: {subjectId: $id, "
-        "classifier: OUTDATED}) { minimizedComment { isMinimized } } }",
+        f"classifier: {classifier}}}) {{ minimizedComment {{ isMinimized }} }} }}",
         "-f",
         f"id={comment['node_id']}",
     )
@@ -1598,6 +1609,8 @@ SUGGEST_MARK = "<!-- kmctl-accept: {path} -->"
 UNFILLED_MARK = "<!-- kmctl:unfilled {path} -->"
 #: Marks the comment that says the base took a record's number, so a later run edits or deletes it.
 RENUMBER_MARK = "<!-- kmctl:renumber {path} -->"
+#: Replaces RENUMBER_MARK once the clash is fixed, so later runs leave the comment alone.
+RESOLVED_MARK = "<!-- kmctl:renumber-resolved {path} -->"
 #: A decision record's path, its number in group 1.
 DECISION_FILE = re.compile(r"\.okf/decisions/(\d{4,})-[^/]+\.md")
 #: A hunk header; the new side's first line in group 1 and its line count in group 2.
@@ -1859,13 +1872,48 @@ def renumber_body(
         f'- **With your coding agent:** ask it "Renumber this to {new}". kmctl '
         "tells it to run its `check` tool with fix and base, or `mv` to the "
         "number you name. Commit what it changed and push.\n\n"
-        "The next run deletes this comment once the number is free.\n"
+        "The next run marks this comment resolved and minimizes it once the "
+        "number is free.\n"
     )
 
 
 def _unlinked(body: str) -> str:
     """``body`` with each markdown link's target removed, so a new head's link reads the same."""
     return re.sub(r"\]\([^)]*\)", "]()", body)
+
+
+def _resolve(comment: dict, base: str) -> None:
+    """Minimize the renumber ``comment`` as resolved and mark it so; delete it when GitHub refuses the minimize.
+
+    It minimizes first, so a refused minimize leaves the open mark for the
+    delete, or for the next run if the delete fails too.
+
+    Raises
+    ------
+    GhFailed
+        If gh can neither minimize nor delete it, or cannot edit it.
+    """
+    body = str(comment.get("body", ""))
+    first, _, rest = body.partition("\n")
+    path = first.removeprefix(RENUMBER_MARK.split("{", 1)[0]).removesuffix(" -->")
+    try:
+        minimize(comment, "RESOLVED")
+    except GhFailed as err:
+        delete_review_comment(comment["id"])
+        print(
+            f"agent: could not minimize the renumber comment on {path} ({err}); deleted it.",
+            file=sys.stderr,
+        )
+        return
+    edit_review_comment(
+        comment["id"],
+        f"{RESOLVED_MARK.format(path=path)}\n**Resolved:** this record no longer "
+        f"shares its number with a record on `{base}`.\n\n{rest}",
+    )
+    print(
+        f"agent: the clash on {path} is fixed; marked its comment resolved.",
+        file=sys.stderr,
+    )
 
 
 def _flag_renumbers(
@@ -1875,7 +1923,7 @@ def _flag_renumbers(
     comments: list[dict],
     blob: str,
 ) -> None:
-    """Post, edit or delete one renumber comment per decision record the pull request adds whose number the base took.
+    """Post or edit one renumber comment per decision record the pull request adds whose number the base took, and resolve the rest.
 
     The moves are the ones ``kmctl check --fix --base`` makes
     (``kmctl.checks.decision_renumbers``), kept to records in the pull
@@ -1909,8 +1957,7 @@ def _flag_renumbers(
     for old in bot_comments(comments, RENUMBER_MARK.split("{", 1)[0]):
         first = str(old.get("body", "")).split("\n", 1)[0]
         if first not in marks:
-            delete_review_comment(old["id"])
-            print(f"agent: deleted a stale renumber comment: {first}", file=sys.stderr)
+            _resolve(old, args.base)
     for path, body in sorted(wanted.items()):
         found = bot_comments(comments, RENUMBER_MARK.format(path=path))
         for extra in found[1:]:
@@ -1997,7 +2044,8 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     Each decision record in the diff whose number the base gave to another
     record gets one file comment, marked with ``RENUMBER_MARK``, saying how
     to move it with the CLI or an agent (see ``_flag_renumbers``); a later
-    run keeps, edits or deletes it.
+    run keeps or edits it, and once the clash is gone marks it resolved and
+    minimizes it (see ``_resolve``).
     A pull request from a fork or by a bot gets a notice and nothing. On a draft pull request's event it posts nothing and says
     so; it runs once the pull request is marked ready for review. The
     suggested lines come from ``kmctl.accept.accepted_text``, so committing

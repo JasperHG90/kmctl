@@ -2457,12 +2457,19 @@ def _review_gh(
         "    payload = json.load(open(args[args.index('--input') + 1]))\n"
         "    n = int(url.rsplit('/', 1)[1])\n"
         "    [c.update(payload) for c in comments if c['id'] == n]\n"
+        "elif args[:2] == ['api', 'graphql']:\n"
+        "    import os\n"
+        f"    calls = {str(store)!r} + '.graphql'\n"
+        "    seen = json.load(open(calls)) if os.path.exists(calls) else []\n"
+        "    json.dump(seen + [args], open(calls, 'w'))\n"
+        "    if os.environ.get('FAKE_GH_GRAPHQL_FAILS'):\n"
+        "        sys.exit(1)\n"
         "elif args[:2] == ['pr', 'view']:\n"
         f"    print(json.dumps({view!r}))\n"
         "elif args[0] == 'api' and '--input' in args:\n"
         "    payload = json.load(open(args[args.index('--input') + 1]))\n"
         "    n = max([c['id'] for c in comments], default=0) + 1\n"
-        "    comments.append({**payload, 'id': n, 'line': payload.get('line'),\n"
+        "    comments.append({**payload, 'id': n, 'node_id': f'N{n}', 'line': payload.get('line'),\n"
         "                     'subject_type': payload.get('subject_type', 'line'),\n"
         "                     'user': {'login': 'github-actions[bot]', 'type': 'Bot'}})\n"
         "    print(json.dumps(comments[-1]))\n"
@@ -2897,7 +2904,7 @@ def test_suggest_renumber_comment_lifecycle_current_edited_deleted(
     assert fix_decision_numbers(pr_repo, "origin/main")
     head = _commit_all(pr_repo, "renumber")
     assert _suggest(pr_repo, head) == 0
-    assert _renumber_comments(store) == []
+    assert _renumber_comments(store) == []  # resolved: its open marker is gone
 
 
 def test_suggest_renumber_comment_lifecycle_edited_when_the_base_record_is_renamed(
@@ -2920,6 +2927,78 @@ def test_suggest_renumber_comment_lifecycle_edited_when_the_base_record_is_renam
     [comment] = _renumber_comments(store)
     assert "0003-use-a-message-bus.md" in comment["body"]
     assert "0003-use-a-bus.md" not in comment["body"]
+
+
+def _graphql_calls(store: Path) -> list[list[str]]:
+    """The gh api graphql calls the fake gh saw."""
+    calls = Path(f"{store}.graphql")
+    return json.loads(calls.read_text()) if calls.exists() else []
+
+
+def _fixed_clash(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, dict, str]:
+    """A clash commented on, then fixed with kmctl's renumber; returns the store, the comment and the fixed head."""
+    from kmctl.mv import fix_decision_numbers
+
+    _, head = _clash_pr(pr_repo)
+    store = _review_gh(tmp_path, monkeypatch)
+    assert _suggest(pr_repo, head) == 0
+    [comment] = _renumber_comments(store)
+    assert fix_decision_numbers(pr_repo, "origin/main")
+    return store, comment, _commit_all(pr_repo, "renumber")
+
+
+def test_suggest_renumber_resolved_minimized_not_deleted(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fixed clash's comment stays: marked resolved, said so, and minimized as RESOLVED."""
+    store, comment, head = _fixed_clash(pr_repo, tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+
+    [kept] = json.loads(store.read_text())
+    rel = comment["path"]
+    assert kept["id"] == comment["id"]
+    assert kept["body"].startswith(
+        f"<!-- kmctl:renumber-resolved {rel} -->\n**Resolved:**"
+    )
+    assert comment["body"].split("\n", 1)[1] in kept["body"]
+    [call] = _graphql_calls(store)
+    assert "classifier: RESOLVED" in " ".join(call)
+    assert f"id={comment['node_id']}" in call
+
+
+def test_suggest_renumber_resolved_left_alone_and_a_new_clash_posts_again(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A later run leaves the resolved comment alone; a new clash on the record posts a new comment."""
+    store, _, head = _fixed_clash(pr_repo, tmp_path, monkeypatch)
+    assert _suggest(pr_repo, head) == 0
+    resolved = json.loads(store.read_text())
+
+    assert _suggest(pr_repo, head) == 0
+    assert json.loads(store.read_text()) == resolved
+    assert len(_graphql_calls(store)) == 1
+
+    head = _clash(
+        pr_repo, "Use a log"
+    )  # main takes 0004, the renumbered record's number
+    assert _suggest(pr_repo, head) == 0
+    assert len(_renumber_comments(store)) == 1
+    assert len(json.loads(store.read_text())) == 2
+
+
+def test_suggest_renumber_minimize_refused_deletes_the_comment(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When GitHub refuses the minimize, the comment is deleted, so a fixed clash never looks open."""
+    store, _, head = _fixed_clash(pr_repo, tmp_path, monkeypatch)
+    monkeypatch.setenv("FAKE_GH_GRAPHQL_FAILS", "1")
+
+    assert _suggest(pr_repo, head) == 0
+
+    assert json.loads(store.read_text()) == []
 
 
 def test_suggest_posts_no_renumber_comment_without_a_clash(
