@@ -1963,7 +1963,7 @@ LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0
 
 
 def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
-    """The audit job joins the tailnet and logs in to Vault only for the MLflow token, then calls Bifrost; the agent holds no OIDC or Vault token (ADR 0064, ADR 0080)."""
+    """The audit job joins the tailnet and logs in to Vault only for the MLflow token, then calls Bifrost; the agent holds no OIDC or Vault token (ADR 0064, ADR 0081)."""
     audit = _load(KNOWLEDGE_AUDIT)["jobs"]["audit"]
     names = [s.get("name") for s in audit["steps"]]
     [join] = [s for s in audit["steps"] if s.get("name") == "Join the lab tailnet"]

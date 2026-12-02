@@ -458,13 +458,13 @@ def front_matter(path: Path) -> dict:
 def candidate_pages(repo: Path) -> list[Path]:
     """Return every page that can name sources: markdown under ``.okf/`` and ``docs/``.
 
-    Handoffs, the log and the generated ``index.md`` pages are left out.
+    The log and the generated ``index.md`` pages are left out.
     """
     found = []
     for folder in (".okf", "docs"):
         for path in sorted((repo / folder).rglob("*.md")):
             rel = path.relative_to(repo).as_posix()
-            if rel.startswith(".okf/handoffs/") or rel == ".okf/log.md":
+            if rel == ".okf/log.md":
                 continue
             if path.name == "index.md":
                 continue

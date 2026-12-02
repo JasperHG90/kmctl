@@ -28,11 +28,11 @@ sitting). Mixing two intents in one page is a reason to split it.
 </constraint>
 
 <constraint name="audience-gates-the-folder">
-WHY: a spike, a build plan or a handoff reads as current instructions to a
-user who finds it in `docs/`.
+WHY: a spike or a build plan reads as current instructions to a user who
+finds it in `docs/`.
 
-A prototype, a proposal, a build plan, an audit, a handoff note, or the
-record of a choice goes to `.okf/`, even when it is shaped like a guide.
+A prototype, a proposal, a build plan, an audit, or the record of a choice
+goes to `.okf/`, even when it is shaped like a guide.
 </constraint>
 
 <constraint name="prototypes-hold-their-scripts">

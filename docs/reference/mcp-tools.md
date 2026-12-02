@@ -35,7 +35,6 @@ absolute path is safest. A refused call is a tool error,
 | `mv` | Rename a concept and rewrite the links to it. | none |
 | `check` | Check indexes, decision numbers and lengths, front matter and links; `fix` writes the indexes first. | `kmctl check` |
 | `review_due` | List the concepts and `docs/` pages due for review, with the reasons. | none |
-| `handoffs` | List the live handoffs, newest first. | none |
 | `schema` | Print one document kind's JSON Schema, or list the kinds. | none |
 | `decisions` | List the decision records, and for each draft how a person accepts it. | none |
 | `candidates` | List the changes since the newest decision record that may hold a decision no record covers. | none |
@@ -52,17 +51,16 @@ absolute path is safest. A refused call is a tool error,
 
 | Input | Meaning | Default |
 |---|---|---|
-| `kind` | `decision`, `practice`, `proposal`, `prototype` or `handoff` for a `.okf/` concept; `doc` for a `docs/` page. Required. | |
+| `kind` | `decision`, `practice`, `proposal` or `prototype` for a `.okf/` concept; `doc` for a `docs/` page. Required. | |
 | `title` | The title; its kebab-case form names the file. Required. | |
 | `description` | One sentence for the front matter and the index entry. Required for a concept. | empty |
 | `doc_type` | `doc` only, and required for it: `tutorial`, `how-to`, `reference` or `explanation`. | none |
-| `sources` | Not for a handoff or a doc: files or folders the concept describes; each must exist. | none |
-| `stale_after` | Not for a doc: a duration (`30d`, `12w`, `6m`, `1y`) or a date such as `2027-01-15`. | `14d` for a handoff, else none |
+| `sources` | Not for a doc: files or folders the concept describes; each must exist. | none |
+| `stale_after` | Not for a doc: a duration (`30d`, `12w`, `6m`, `1y`) or a date such as `2027-01-15`. | none |
 | `draft` | `decision` only: write `status: draft`. | `false` |
-| `key` | `handoff` only: a session key; a handoff with the same key is updated in place. Leave it out in Claude Code, where the server reads `CLAUDE_CODE_SESSION_ID` itself. In Antigravity, which sets no session id, leave it out: each handoff is then a new file. An empty key is refused. | the session id in Claude Code, else none |
 | `path` | The repository. | the server's folder |
 
-Returns, for a concept, `id`, `path`, `created_section` and `updated`; for a
+Returns, for a concept, `id`, `path` and `created_section`; for a
 doc, `path`, `created_folder` and `warnings`.
 
 ### `accept`
@@ -150,17 +148,8 @@ The change is done when no finding has level `error`.
 
 A page is due when a commit after its own last commit changed one of its
 sources, or its `stale_after` passed. Returns `due` (each with `id`, `path`
-and `reasons`), `notices`, `expired_handoffs` and `history_skipped`. Treat
+and `reasons`), `notices` and `history_skipped`. Treat
 each page as a lead to check, not a fact.
-
-### `handoffs`
-
-| Input | Meaning | Default |
-|---|---|---|
-| `path` | The repository. | the server's folder |
-
-Returns a list of the live handoffs (`id`, `path`, `title`, `description`,
-`date`), newest first.
 
 ### `schema`
 

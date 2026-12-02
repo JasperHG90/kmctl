@@ -48,13 +48,13 @@ kmctl manages semantic memory, and the piece of working memory that points to
 it. The briefing that starts each session tells the agent where `docs/` and
 `.okf/` are and how to write to them. It does not keep session logs: a whole
 session is too noisy to be worth sharing. What is worth keeping from a
-session goes into a decision, a practice or a handoff.
+session goes into a decision or a practice.
 
 **Two readers, two folders.** People who use a project read `docs/`, sorted
 by what they are trying to do: learn, finish a task, look up a fact, or
 understand. People and agents working on the project read `.okf/`: decisions
-with the alternative each rejected, architecture, practices, proposals and
-handoffs. One repository, one practice, so every repository produces
+with the alternative each rejected, architecture, practices and proposals.
+One repository, one practice, so every repository produces
 knowledge a reader, or a search index, can rely on.
 
 **Three layers, by how fast they move.** Knowledge that changes at different

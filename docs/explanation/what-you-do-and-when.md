@@ -47,9 +47,11 @@ record's number.
 > with `kmctl accept N` in a terminal, or commit the suggestion on
 > the pull request, as below.
 
-Or accept it on the pull request. When CI runs kmctl's `suggest` job, each
-draft your pull request adds gets a review comment that quotes the
-decision and links the whole record. Read it, and if you agree, click
+Or accept it on the pull request, once you mark it ready for review: the
+`suggest` job posts nothing while the pull request is a draft. Then each
+filled-in draft your pull request adds gets a review comment that quotes
+the decision and links the whole record; a draft with an empty section
+gets a comment listing what is missing instead. Read it, and if you agree, click
 **Commit suggestion**. GitHub commits the accepted record under your name,
 the same change `kmctl accept` makes.
 

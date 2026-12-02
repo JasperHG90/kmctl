@@ -26,7 +26,7 @@ package in this repository. Its commands are in
 |---|---|
 | `kmctl init` | Create `docs/`, a starter `.okf/` bundle and a `CLAUDE.md` block; re-run to refresh the block. |
 | `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, `--base` fails a new decision whose number the base branch took and warns when the branch rewrites an accepted decision, and a decision record the change adds is held to length caps. |
-| `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, live handoffs, and the rule for reading knowledge. |
+| `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, and the rule for reading knowledge. |
 | `kmctl accept` | Accept a draft decision record: its status becomes stable and a verified entry names the person. |
 | `kmctl doctor` | Check kmctl's tools, its installed package per harness and the `kmctl init` files. |
 | `kmctl mcp` | Serve kmctl's verbs as MCP tools over stdio, for a harness that speaks MCP. [MCP tools](mcp-tools.md) lists them. |
@@ -351,14 +351,14 @@ stops the commit so you can stage them.
 
 ### `kmctl briefing`
 
-Print the session briefing: where knowledge lives, the live handoffs, and
-the package's skills, in under 500 tokens. Its first line after the title says
+Print the session briefing: where knowledge lives and the package's skills,
+in under 500 tokens. Its first line after the title says
 whether the repository is set up: `kmctl init` has run, `.okf/manifesto.md`
 has text beyond its headings, and `.okf/architecture/` has a page other than
 its index. When one is missing, it tells the agent to ask the user to fill
 them in together before any other work; `--json` gives the three as `setup`.
-The state line counts the live handoffs and names the newest; it has no
-due count, because the `review_due` tool runs on demand (ADR 0070). The rules for writing knowledge are not
+It has no due count, because the `review_due` tool runs on demand
+(ADR 0070). The rules for writing knowledge are not
 in it: APM puts them in each harness's rules folder with kmctl's package, so
 the briefing says only that the rules your tool loads cover them, and adds
 the one rule they lack. When one of okf's four skills (`okf`, `validate`,
@@ -385,7 +385,7 @@ echo '{"workspacePaths": ["/home/me/repo"]}' | kmctl briefing --format antigravi
 | Option | Meaning | Default |
 |---|---|---|
 | `--path DIR` | The repository to brief on: an existing folder. | `.` |
-| `--json` | Print one JSON object (`routing`, `setup`, `state`, `rules`, `skills`). Not with `--format antigravity`. | off |
+| `--json` | Print one JSON object (`routing`, `setup`, `rules`, `skills`, `okf_missing`). Not with `--format antigravity`. | off |
 | `--format FORMAT` | `text` (the briefing as text) or `antigravity` (the briefing in the JSON an Antigravity SessionStart hook prints, with the repository read from stdin). | `text` |
 
 Exit code: 2 when `--json` and `--format antigravity` are given together.
@@ -514,5 +514,4 @@ lists every tool, its inputs and what it returns. It takes no options.
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `CLAUDE_CODE_SESSION_ID` | `kmctl mcp` | Set by Claude Code in the server's environment; the `new` tool uses it as a handoff's key when none is given, so a second handoff in one session updates the first. |
 | `CLAUDE_CONFIG_DIR` | `kmctl doctor --scope user` | Claude Code's user folder, where the hook's `settings.json` and APM's user-scope skills, agents and rules go; by default `~/.claude`. |

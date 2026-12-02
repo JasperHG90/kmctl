@@ -18,7 +18,7 @@ Do not assume what the project is, which language it uses or how it is laid out.
 - `AGENTS.md` or `CLAUDE.md` at the root: what the project is and where each kind of knowledge lives.
 - `.claude/rules/`: the rules every change must follow. Each rule's `paths:` front matter names the files it governs, so read the rules whose paths match the files in question, plus every rule with no `paths:`, which applies to all files. Rules listed in `apm.yml` come from the shared rules repository, https://github.com/jasperhg90/skills (`rules/`); the copies in `.claude/rules/` are what this repo enforces.
 - `.okf/manifesto.md`: the design, its invariants and its values.
-- `.okf/`: the project's knowledge bundle: decision records (ADRs), practices, architecture, proposals and handoffs. Read it through the `okf` skill (see below).
+- `.okf/`: the project's knowledge bundle: decision records (ADRs), practices, architecture and proposals. Read it through the `okf` skill (see below).
 - `docs/` (start at `docs/README.md`): docs for people who use the project.
 
 Read only what the request needs. A question about one function does not need the manifesto. A design question or a review does.

@@ -43,9 +43,6 @@ the agent updates it when a change makes it wrong, and nothing checks that
 project pins kmctl in `apm.lock.yaml`; the `kmctl` on PATH hands every
 command to that release
 ([ADR 0026](decisions/0026-the-kmctl-on-path-runs-the-release-a-project-s-lock-pins.md)).
-Handoffs in `.okf/handoffs/` carry unfinished work into the next session
-(the `new` and `handoffs` tools;
-[ADR 0008](decisions/0008-handoffs-are-okf-concepts.md)).
 
 ## What it has settled
 
@@ -53,7 +50,6 @@ Handoffs in `.okf/handoffs/` carry unfinished work into the next session
   index entries and `docs/` folder indexes; the agent writes the prose, and
   skills only route to verbs
   ([ADR 0001](decisions/0001-standalone-cli-installs-its-plugin.md),
-  [ADR 0008](decisions/0008-handoffs-are-okf-concepts.md),
   [ADR 0022](decisions/0022-docs-pages-carry-optional-okf-front-matter-and-generated-folder-indexes.md),
   [ADR 0066](decisions/0066-kmctl-writes-nothing-to-the-log.md)).
 - **Inject, don't link.** An agent reads a page only if it
@@ -64,12 +60,11 @@ Handoffs in `.okf/handoffs/` carry unfinished work into the next session
   [ADR 0011](decisions/0011-kmctl-init-writes-knowledge-rules-and-a-claude-md-block-for-claude-code.md)).
   Antigravity also relays okf's Stop check
   ([ADR 0018](decisions/0018-kmctl-runs-okf-s-stop-check-for-antigravity.md)).
-- **OKF as it is.** kmctl uses the spec's fields plus the named extension
-  `handoff_key`, so any bundle works; staleness comes from
+- **OKF as it is.** kmctl uses the spec's fields, so any bundle works;
+  staleness comes from
   `stale_after`, `sources` and each page's last commit, with no `covers`
   field, and is listed only on request
-  ([ADR 0067](decisions/0067-review-due-compares-each-page-with-its-own-last-commit.md),
-  [ADR 0009](decisions/0009-handoff-key-extension-field.md)).
+  ([ADR 0067](decisions/0067-review-due-compares-each-page-with-its-own-last-commit.md)).
 - **Judging is not trusting.** Audits report and never write; only a person
   accepts a decision, and the record names them. The CI
   audit takes any provider and never runs beside a GitHub token

@@ -56,10 +56,8 @@ def test_written_keys_are_allowed(tmp_path: Path) -> None:
     from kmctl.supersede import supersede
 
     _invoke("init", "--path", root)
-    for kind in ("decision", "practice", "proposal", "prototype", "handoff"):
+    for kind in ("decision", "practice", "proposal", "prototype"):
         new_concept(tmp_path, kind, f"One {kind}", "One.")
-    new_concept(tmp_path, "handoff", "Keyed", "K.", key="k-1")
-    new_concept(tmp_path, "handoff", "Keyed again", "K2.", key="k-1")
     new_concept(tmp_path, "decision", "Two", "Two.")
     supersede(tmp_path, "1", "2", "the new record replaces it")
     new_doc(tmp_path, "how-to", "Install")

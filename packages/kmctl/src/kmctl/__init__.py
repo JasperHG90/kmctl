@@ -371,7 +371,7 @@ def briefing(
         typer.Option(
             "--json",
             help=(
-                "Print one JSON object (routing, setup, state, rules, skills), "
+                "Print one JSON object (routing, setup, rules, skills, okf_missing), "
                 "for scripts."
             ),
         ),
@@ -390,7 +390,7 @@ def briefing(
         ),
     ] = "text",
 ) -> None:
-    """Print the session briefing: where knowledge lives, the skills, live handoffs, and the rule for reading knowledge."""
+    """Print the session briefing: where knowledge lives, the skills, and the rule for reading knowledge."""
     if output_format == "antigravity":
         if as_json:
             raise typer.BadParameter(
@@ -599,7 +599,7 @@ def doctor_cmd(
         "stdin and stdout; you do not run it by hand. kmctl's APM package "
         "declares it for Claude Code and Antigravity, at the package's release "
         "tag, and kmctl doctor checks it. Its tools: new, accept, supersede, mv, "
-        "check, review_due, handoffs, schema, decisions and candidates. Each "
+        "check, review_due, schema, decisions and candidates. Each "
         "takes path, "
         "the repository, and returns JSON; a refused call comes back as a tool "
         "error naming the fix. accept asks the person in a dialog and writes "

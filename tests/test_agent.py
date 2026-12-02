@@ -381,10 +381,9 @@ def test_scope_takes_every_page_kind(repo: Path) -> None:
     }
 
 
-def test_scope_leaves_out_superseded_handoffs_log_and_urls(repo: Path) -> None:
+def test_scope_leaves_out_superseded_log_and_urls(repo: Path) -> None:
     _page(repo, ".okf/decisions/0001-old.md", ["lib/core.py"], status="superseded")
     _page(repo, ".okf/decisions/0002-gone.md", ["lib/core.py"], status="deprecated")
-    _page(repo, ".okf/handoffs/note.md", ["lib/core.py"])
     _page(repo, ".okf/log.md", ["lib/core.py"])
     _page(repo, ".okf/decisions/index.md", ["lib/core.py"])
     _page(repo, ".okf/decisions/0003-url.md", ["https://example.com/lib/core.py"])
@@ -1465,7 +1464,7 @@ def test_validator_refuses_an_id_both_kept_and_fixed_or_repeated(
 def test_new_finding_on_a_changed_index_page_is_kept(
     repo: Path, tmp_path: Path
 ) -> None:
-    """A changed index.md, the log or a handoff counts as changed, though no page lists them as sources."""
+    """A changed index.md or the log counts as changed, though no page lists them as sources."""
     (repo / ".okf" / "decisions").mkdir(parents=True)
     (repo / ".okf" / "decisions" / "index.md").write_text("# index\n")
     _git(repo, "add", "-A")

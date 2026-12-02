@@ -20,7 +20,6 @@ searching knowledge is okf's server's job (``search_concepts``,
 """
 
 import json
-import os
 from collections.abc import Callable
 from dataclasses import asdict
 from importlib.metadata import version
@@ -51,7 +50,6 @@ from kmctl.decisions import (
 )
 from kmctl.docs import new_doc
 from kmctl.docs_index import fix_folder_indexes
-from kmctl.handoffs import live_handoffs
 from kmctl.kinds import DRAFT, KINDS, STABLE, STATUS_VALUES
 from kmctl.kinds import schema as kind_schema
 from kmctl.mv import mv as move_concept
@@ -60,9 +58,6 @@ from kmctl.review_due import review_due as list_due
 from kmctl.supersede import _number, _record
 from kmctl.supersede import supersede as supersede_decision
 from kmctl.verified import _PERSON
-
-#: The variable Claude Code sets to the session's id in a stdio server's environment.
-SESSION_ID = "CLAUDE_CODE_SESSION_ID"
 
 
 def no_dialog_routes(number: str) -> str:
@@ -84,8 +79,8 @@ Write with new (any concept kind, or a docs/ page), supersede, mv and check \
 (fix=true writes the indexes; never edit one by hand). decisions lists the \
 decision records, and with status=draft the open ones and how to accept \
 each. candidates lists the changes since the newest decision that may hold \
-one no record covers. review_due lists pages due for review, handoffs the \
-live handoffs, and schema a document kind's shape.
+one no record covers. review_due lists pages due for review, and schema a \
+document kind's shape.
 
 Only a person accepts a decision. The accept tool asks them in a dialog and \
 writes only when they press Accept. A client that cannot show one gets a \
@@ -162,9 +157,9 @@ async def _run(work: Callable[[], Any]) -> CallToolResult:
 @server.tool()
 async def new(
     kind: Annotated[
-        Literal["decision", "practice", "proposal", "prototype", "handoff", "doc"],
+        Literal["decision", "practice", "proposal", "prototype", "doc"],
         Field(
-            description="decision, practice, proposal, prototype or handoff for a .okf/ concept; doc for a docs/ page."
+            description="decision, practice, proposal or prototype for a .okf/ concept; doc for a docs/ page."
         ),
     ],
     title: Annotated[
@@ -187,7 +182,7 @@ async def new(
         list[str] | None,
         Field(
             description=(
-                "Not for handoffs or docs: files or folders the concept describes, each of "
+                "Not for docs: files or folders the concept describes, each of "
                 "which must exist (from the repository root, from the concept's folder, or "
                 "from .okf/ with a leading /). review_due lists the concept once a later "
                 "commit changes one."
@@ -199,8 +194,7 @@ async def new(
         Field(
             description=(
                 "Not for docs: when review_due lists the concept, as a duration from now "
-                "(30d, 12w, 6m, 1y) or a date (2027-01-15). Default: 14d for a handoff, none "
-                "for the rest."
+                "(30d, 12w, 6m, 1y) or a date (2027-01-15). Default: none."
             )
         ),
     ] = None,
@@ -210,22 +204,10 @@ async def new(
             description="decision only: write status draft, for a choice not yet accepted; only a person accepts it."
         ),
     ] = False,
-    key: Annotated[
-        str | None,
-        Field(
-            description=(
-                "handoff only: a session key; a handoff with the same key is updated in "
-                "place. Leave it out in Claude Code, where the server reads the session id "
-                f"({SESSION_ID}) itself. Pass a key only to tie the handoff to another "
-                "session. In Antigravity, which sets no session id, leave it out: each "
-                "handoff is then a new file. An empty key is refused."
-            )
-        ),
-    ] = None,
 ) -> CallToolResult:
     """Create a .okf/ concept or a docs/ page with its front matter, skeleton and index entry.
 
-    Returns JSON: for a concept id, path, created_section and updated; for a
+    Returns JSON: for a concept id, path and created_section; for a
     doc path, created_folder and warnings.
     Then write the sections it made and run check.
     """
@@ -238,7 +220,6 @@ async def new(
         given = {
             "sources": sources is not None,
             "stale_after": stale_after is not None,
-            "key": key is not None,
             "draft=true": draft,
         }
         extra = [name for name, set_ in given.items() if set_]
@@ -249,8 +230,6 @@ async def new(
         return await _run(lambda: asdict(new_doc(root, doc_type, title, description)))
     if doc_type is not None:
         raise ToolError("refused: doc_type is for kind doc only; leave it out")
-    if kind == "handoff" and key is None:
-        key = os.environ.get(SESSION_ID) or None
     return await _run(
         lambda: asdict(
             new_concept(
@@ -258,7 +237,6 @@ async def new(
                 kind,
                 title,
                 description,
-                key=key,
                 stale_after=stale_after,
                 sources=sources,
                 draft=draft,
@@ -542,13 +520,6 @@ async def review_due(
     """
     root = repo_root(path)
     return await _run(lambda: asdict(list_due(root, base=base)))
-
-
-@server.tool()
-async def handoffs(path: RepoPath = ".") -> CallToolResult:
-    """List the live handoffs in .okf/handoffs/, newest first: id, path, title, description and date."""
-    root = repo_root(path)
-    return await _run(lambda: [asdict(h) for h in live_handoffs(root)])
 
 
 @server.tool()

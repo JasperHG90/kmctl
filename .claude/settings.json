@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "description": "kmctl: print the knowledge briefing (where knowledge lives, the skills, live handoffs, one reading rule). Never blocks.",
+            "description": "kmctl: print the knowledge briefing (where knowledge lives, the skills, one reading rule). Never blocks.",
             "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/claude/kmctl-briefing.sh\"",
             "timeout": 10
           }

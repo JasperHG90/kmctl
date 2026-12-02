@@ -60,7 +60,7 @@ BLOCK = f"""{BLOCK_START}
 | What the project is for, its invariants and values | `.okf/manifesto.md` |
 | Why a choice was made | `.okf/decisions/`, choices on how the team builds, each with the alternative it rejected |
 | The design as diagrams | `.okf/architecture/`, each page with a Depicts section naming the files it covers |
-| Lessons, designs not built, spikes, handoffs | `.okf/practices/`, `.okf/proposals/`, `.okf/prototypes/`, `.okf/handoffs/` |
+| Lessons, designs not built, spikes | `.okf/practices/`, `.okf/proposals/`, `.okf/prototypes/` |
 
 Start at `.okf/summary.md`, which links down to the rest. The rules for writing knowledge are in {RULES_MARK}.
 

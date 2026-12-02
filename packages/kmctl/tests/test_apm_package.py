@@ -118,7 +118,9 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: decision-recall-under-the-bar, the Decisions section opens by telling an
 #: agent to write a choice's draft record unasked, ahead of ADR 0071's
 #: unchanged bar; okf-bundle: ADR 0079, okf's validate skill by its plain
-#: name, and kmctl init, not update, writes a missing summary).
+#: name, and kmctl init, not update, writes a missing summary; docs-layout
+#: and okf-bundle: ticket drop-handoffs, kmctl 2.1.0 has no handoffs, so
+#: neither rule names .okf/handoffs/ or a handoff note).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -126,7 +128,7 @@ OLD_RULES = {
     ),
     "docs-layout": (
         ["docs/**", ".okf/**", "README.md"],
-        "a2a215902a5ce1ea5a022b26e32b3e9ad17ac00506bc9943a6a1dadf60667d5b",
+        "f7bdac59a702148a90fb0553c1f4487e80ca22a3f6645b4eee68fb98f636107f",
     ),
     "manifesto-invariants": (
         [".okf/manifesto.md", "tests/**", "test/**"],
@@ -134,7 +136,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "df23b3bc9b3465ce9130fc093cd4d5431f24b1e2540e2ab858afa5fbd7f1eda2",
+        "e8772c7e18c887e891b6cbdd653f0b1544823af2cc769d3eafddbfd31942f014",
     ),
 }
 
