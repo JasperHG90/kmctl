@@ -190,7 +190,7 @@ def _report_init(result: ScaffoldResult, as_json: bool, installed: bool) -> None
 
 
 def _echo_left(mentions: list[Mention], as_json: bool) -> None:
-    """Print each line a renumber left saying the old number, as ``left FILE:LINE  TEXT``, then what to do."""
+    """Print each line a renumber left saying the old number, as ``left  FILE:LINE  TEXT``, then what to do."""
     for m in mentions:
         typer.echo(f"left  {m.file}:{m.line}  {m.text}", err=as_json)
     if mentions:
