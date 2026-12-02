@@ -606,3 +606,69 @@ def test_a_pull_request_of_tickets_a_sync_brings_in_lists_each_ticket(
     assert changes.count("(`alpha`)") == 1
     assert changes.count("(`beta`)") == 1
     assert "- Hand fix on the branch" in _section(notes, "Other changes")
+
+
+GUIDE = "docs/how-to/upgrade-from-v0-2-to-v0-3.md"
+
+
+def test_upgrade_section_gives_the_steps_and_says_they_suffice(repo: Path) -> None:
+    """With no migration guide, Upgrade gives the standard steps at the tag and says they are all."""
+    res = _notes(repo, "v0.2.0")
+
+    upgrade = _section(res.stdout, "Upgrade")
+    assert "`just upgrade v0.2.0`" in upgrade
+    assert "`ref: v0.2.0`" in upgrade
+    assert "These steps are all this version needs." in upgrade
+
+
+def test_upgrade_section_links_the_guide_from_the_last_final_release(
+    repo: Path,
+) -> None:
+    """A new minor version links the guide from the last final release, skipping the rc in between."""
+    _change(repo, "Write the migration guide", GUIDE)
+
+    res = _notes(repo, "v0.3.0", "--ref", "HEAD")
+
+    upgrade = _section(res.stdout, "Upgrade")
+    assert (
+        "[Upgrade from v0.2 to v0.3]"
+        f"(https://github.com/JasperHG90/kmctl/blob/v0.3.0/{GUIDE})" in upgrade
+    )
+    assert "all this version needs" not in upgrade
+
+
+def test_upgrade_section_ignores_a_guide_for_a_patch_release(repo: Path) -> None:
+    """A patch release stays in its minor version, so it links no guide even when one exists."""
+    _change(
+        repo, "Write the migration guide", "docs/how-to/upgrade-from-v0-2-to-v0-2.md"
+    )
+
+    res = _notes(repo, "v0.2.1", "--ref", "HEAD")
+
+    assert "These steps are all this version needs." in _section(res.stdout, "Upgrade")
+
+
+def test_upgrade_section_needs_the_guide_at_the_commit_the_notes_read(
+    repo: Path,
+) -> None:
+    """A guide written after the commit the notes read is not linked."""
+    _git(repo, "tag", "-a", "v0.3.0", "-m", "kmctl 0.3.0")
+    _change(repo, "Write the migration guide", GUIDE)
+
+    res = _notes(repo, "v0.3.0")
+
+    assert "These steps are all this version needs." in _section(res.stdout, "Upgrade")
+
+
+def test_kmaudit_upgrade_section_links_its_own_guide(
+    split: Path, tmp_path: Path
+) -> None:
+    """kmaudit's guide starts with kmaudit-, like its other docs pages."""
+    path = "docs/how-to/kmaudit-upgrade-from-v0-1-to-v0-2.md"
+    _change(split, "Write kmaudit's migration guide", path)
+
+    text = _draft(split, tmp_path, "kmaudit", "kmaudit-v0.2.0")
+
+    upgrade = _section(text, "Upgrade")
+    assert "set `ref: kmaudit-v0.2.0` in kmaudit's" in upgrade
+    assert f"/blob/kmaudit-v0.2.0/{path})" in upgrade

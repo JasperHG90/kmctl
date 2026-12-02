@@ -7,3 +7,4 @@
 - [Install kmctl with APM](install-kmctl-with-apm.md): Add kmctl's APM package to apm.yml, install it with APM, then run kmctl update.
 - [Install the plugin and the CI action](install-the-plugin-and-the-ci-action.md): Add kmctl's skills, rules, session hook and MCP server for Claude Code or Antigravity with APM and kmctl update, and the GitHub Action, with the opt-in audit.
 - [Start a repository with kmctl-starter](start-a-repository-with-kmctl-starter.md): Start a new repository from kmctl's copier template, keep it current with just upgrade, and move a project made from the old kmctl-starter repository.
+- [Upgrade from v0.18 to v1.0](upgrade-from-v0-18-to-v1-0.md): Move a repository on kmctl v0.18 to v1.0: the install, the CLI verbs that left, and the CI workflows that need changes.
