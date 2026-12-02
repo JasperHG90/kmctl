@@ -97,3 +97,4 @@ pull request waits for another run with a pending check, not a missing one.
 ## Corrections
 
 - 2026-12-01: the on-demand trigger of the audit is superseded by [ADR 0076](0076-the-knowledge-audit-runs-when-a-pull-request-is-marked-ready-and-audit-reruns-it.md).
+- 2026-12-03: pending sets nothing on a draft pull request; the head is marked pending once the pull request is ready for review.

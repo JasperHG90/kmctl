@@ -51,7 +51,8 @@ Or accept it on the pull request, once you mark it ready for review: the
 `suggest` job posts nothing while the pull request is a draft. Then each
 filled-in draft your pull request adds gets a review comment that quotes
 the decision and links the whole record; a draft with an empty section
-gets a comment listing what is missing instead. Read it, and if you agree, click
+gets a comment listing what is missing instead, and a draft whose lines the
+diff does not show gets a file comment naming `kmctl accept N`. Read it, and if you agree, click
 **Commit suggestion**. GitHub commits the accepted record under your name,
 the same change `kmctl accept` makes.
 
