@@ -140,7 +140,7 @@ jobs:
     runs-on: ubuntu-latest
     # The lab Environment and an OIDC token let lab-auth put the runner on the
     # lab tailnet, the only way to reach Bifrost (ADR 0064), and log in to
-    # Vault for the MLflow token (ADR 0078). No GitHub token.
+    # Vault for the MLflow token (ADR 0079). No GitHub token.
     environment: lab
     permissions:
       contents: read
@@ -196,7 +196,7 @@ jobs:
       # Joins the lab tailnet as an ephemeral tag:ci node, which reaches the
       # lab's HTTPS edge only, and logs in to Vault. The kmctl-knowledge-audit
       # role accepts this workflow file on any ref and may only mint a
-      # one-hour MLflow token for kmctl-ci@mlflow.lab (ADR 0078). Its Vault
+      # one-hour MLflow token for kmctl-ci@mlflow.lab (ADR 0079). Its Vault
       # token lasts five minutes, so the next step must follow at once.
       - name: Join the lab tailnet
         uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
