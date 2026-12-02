@@ -4,13 +4,8 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 
-# loopctl: derived and local loop state
-.loop/index.md
-.loop/**/index.md
-.loop/log.md
-.loop/.lock
-.loop/.deferred
-.loop/exports/
+# loopctl: loop state stays local; tickets land as pull requests (land = "pr")
+.loop/
 .worktrees
 
 .claude/settings.local.json

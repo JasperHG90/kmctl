@@ -1,3 +1,0 @@
-generate the Antigravity rules...........................................Passed
-kmctl check --fix........................................................Passed
-prek-exit=0

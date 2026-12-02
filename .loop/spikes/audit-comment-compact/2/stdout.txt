@@ -1,9 +1,0 @@
-run 45993462202: summary 2199 (2199 without the holds paragraph), findings 6
-run 45997792761: summary 2547 (1802 without the holds paragraph), findings 5
-run 46007861559: summary 939 (597 without the holds paragraph), findings 1
-run 46016947512: summary 1538 (1206 without the holds paragraph), findings 3
-run 46024647635: summary 2521 (1578 without the holds paragraph), findings 6
-summary: n=5 max=2199 over cap 600: 4
-finding.summary: n=21 max=616 over cap 400: 13
-finding.fix: n=21 max=544 over cap 400: 9
-worst ratio to cap: 3.67

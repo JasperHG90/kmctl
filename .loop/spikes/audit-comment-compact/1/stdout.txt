@@ -1,9 +1,0 @@
-run 45993462202: summary 2199, findings 6
-run 45997792761: summary 2547, findings 5
-run 46007861559: summary 939, findings 1
-run 46016947512: summary 1538, findings 3
-run 46024647635: summary 2521, findings 6
-summary: n=5 max=2547 over cap 400: 5
-finding.summary: n=21 max=616 over cap 300: 19
-finding.fix: n=21 max=544 over cap 300: 16
-worst ratio to cap: 6.37
