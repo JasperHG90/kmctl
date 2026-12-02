@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -52,7 +53,11 @@ def _sections(text: str, level: str = "##") -> dict[str, str]:
 
 
 def test_decision_0012_matches_the_decision_schema() -> None:
-    """The record's front matter validates; its sections are the skeleton, then corrections."""
+    """The record's front matter validates; its sections are the skeleton, then corrections.
+
+    Older corrections each have a dated section; newer ones are dated lines
+    under one Corrections section.
+    """
     validator = Draft202012Validator(schema("decision"))
 
     errors = [
@@ -62,7 +67,10 @@ def test_decision_0012_matches_the_decision_schema() -> None:
     assert errors == []
     sections = list(_sections(DECISION.read_text()))
     assert sections[:3] == skeleton("decision")
-    assert all(re.fullmatch(r"Correction, \d{4}-\d{2}-\d{2}", s) for s in sections[3:])
+    assert all(
+        s == "Corrections" or re.fullmatch(r"Correction, \d{4}-\d{2}-\d{2}", s)
+        for s in sections[3:]
+    )
 
 
 def test_decision_0012_names_what_it_rejected_and_needs() -> None:
@@ -195,3 +203,70 @@ def test_index_note_names_no_path_adr_0045_removed(number: str) -> None:
 
     assert not re.search(r"(?<![\w/])apm/apm\.yml", note)
     assert not re.search(r"(?<![\w/])in apm/", note)
+
+
+# A version pull request carries the four required statuses from release.yml
+# (ADR 0081), so no page tells a person to close and reopen it any more.
+
+RELEASES_RULE = ROOT / ".claude" / "rules" / "releases.md"
+RELEASE_SKILL = ROOT / ".claude" / "skills" / "release" / "SKILL.md"
+#: Wording that tells someone to close and reopen the version pull request.
+CLOSE_AND_REOPEN = re.compile(
+    r"gh pr reopen|until it is closed and reopened"
+    r"|close and reopen (it|the (version )?pull request)",
+    re.IGNORECASE,
+)
+
+
+def _tracked_pages() -> list[Path]:
+    """Every tracked markdown page outside .loop/, leaving out accepted decision records."""
+    out = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "*.md"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    pages = []
+    for rel in out:
+        path = ROOT / rel
+        if rel.startswith(".loop/") or not path.is_file():
+            continue
+        if rel.startswith(".okf/decisions/0") and (
+            front_matter(path).get("status") == "accepted"
+        ):
+            continue
+        pages.append(path)
+    return pages
+
+
+def test_no_page_says_to_close_and_reopen_the_version_pull_request() -> None:
+    """No tracked page outside .loop/ and accepted records tells anyone to close and reopen the version pull request."""
+    pages = _tracked_pages()
+    offenders = [
+        str(path.relative_to(ROOT))
+        for path in pages
+        if CLOSE_AND_REOPEN.search(" ".join(path.read_text().split()))
+    ]
+
+    assert RELEASES_RULE in pages and RELEASE_SKILL in pages
+    assert offenders == []
+
+
+def test_close_and_reopen_gone_but_no_admin_merge_stays() -> None:
+    """The releases rule keeps its no-admin-merge constraint, and the skill still forbids --admin."""
+    rule = RELEASES_RULE.read_text()
+    constraint = re.search(
+        r'<constraint name="no-admin-merge">(.+?)</constraint>', rule, re.DOTALL
+    )
+
+    assert constraint
+    text = " ".join(constraint.group(1).split())
+    assert (
+        "Never merge the version pull request past branch protection with `--admin`."
+        in text
+    )
+    assert "release.yml" in text and "statuses" in text
+    assert "reopen" not in text
+    assert "Never merge it with `--admin`." in " ".join(
+        RELEASE_SKILL.read_text().split()
+    )

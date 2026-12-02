@@ -12,6 +12,8 @@ Usage::
     uv run scripts/release.py [--package kmctl|kmaudit] tag VERSION
     uv run scripts/release.py compare OLD NEW
     uv run scripts/release.py is-prerelease VERSION
+    uv run scripts/release.py check-range [--notes TAG] BASE HEAD
+    gh api repos/OWNER/REPO/commits/SHA/statuses | uv run scripts/release.py has-statuses
 
 ``--package`` picks the package, kmctl by default. Each has its own version
 source and tag family, each in its own APM package's apm.yml (ADR 0045):
@@ -40,13 +42,30 @@ server, which ``MANIFEST`` declares as ``uvx --from git+...@vVERSION#subdirector
 kmctl mcp``, so the package a release tag carries runs that release's server. This script never
 commits or tags: ``.github/workflows/release.yml`` opens the version pull
 request and ``release-tag.yml`` tags the merge, so there is one release path.
+
+``check-range`` is the shared check that lets a version pull request skip CI
+(ADR 0081). It passes a range from BASE to HEAD that raises exactly one
+package's version and changes only what ``set`` writes for that package
+(byte for byte what ``set`` writes on BASE), for kmctl the files ``apm
+install`` rewrites here (``APM_INSTALL_FILES``), and the new tag's notes file
+in ``.github/release-notes/``; it prints the tag. With ``--notes TAG`` it
+passes a range that changes only that tag's notes file. In both modes BASE
+must be an ancestor of HEAD. ``release.yml`` runs it before it posts the four
+required statuses, ``ci.yml`` before it skips its jobs, and
+``knowledge-audit-pending.yml`` before it leaves ``audit`` alone.
+``has-statuses`` reads a commit's statuses as JSON on stdin and passes when
+the newest of each of ``REQUIRED_STATUSES`` is a success from
+``STATUS_BOT``, the account a workflow's ``GITHUB_TOKEN`` posts as.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from packaging.version import InvalidVersion, Version
@@ -126,6 +145,22 @@ KMAUDIT_DOCS = Path("docs/reference/kmaudit-commands.md")
 _KMAUDIT_INSTALL = re.compile(
     r"(git\+https://github\.com/JasperHG90/kmctl)(@[^\s#']+)?(#subdirectory=packages/kmaudit)"
 )
+
+
+#: The files ``apm install`` rewrites in this repository after kmctl's ``set``,
+#: which release.yml's bump commits with it.
+APM_INSTALL_FILES = (
+    Path(".mcp.json"),
+    Path("apm.lock.yaml"),
+    Path(".claude/hooks/claude/apm.yml"),
+    Path(".claude/hooks/claude/kmctl-briefing.sh"),
+)
+#: Where a release's reviewed notes are committed, one ``TAG.md`` per tag.
+NOTES_DIR = Path(".github/release-notes")
+#: The commit statuses main's ruleset requires.
+REQUIRED_STATUSES = ("audit", "knowledge", "prek", "tests")
+#: The account a workflow's ``GITHUB_TOKEN`` posts commit statuses as.
+STATUS_BOT = "github-actions[bot]"
 
 
 class ReleaseRefused(Exception):
@@ -400,6 +435,190 @@ def compare(old_text: str, new_text: str) -> str:
     return "raised" if new > old else "same" if new == old else "lowered"
 
 
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run git in ``repo`` and return the finished process, whatever its exit code."""
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=False
+    )
+
+
+def _show(repo: Path, rev: str, path: Path) -> str | None:
+    """Return ``path``'s text at ``rev``, or None when the commit has no such file."""
+    res = _git(repo, "show", f"{rev}:{path.as_posix()}")
+    return res.stdout if res.returncode == 0 else None
+
+
+def _changed_paths(repo: Path, base: str, head: str) -> set[str]:
+    """Return the paths the range from ``base`` to ``head`` changes.
+
+    Raises
+    ------
+    ReleaseRefused
+        When ``base`` is not an ancestor of ``head`` or git cannot read the range.
+    """
+    ancestor = _git(repo, "merge-base", "--is-ancestor", base, head)
+    if ancestor.returncode != 0:
+        raise ReleaseRefused(
+            f"{base} is not an ancestor of {head} (a force push, or a commit this "
+            "clone lacks); the range gets full CI"
+        )
+    diff = _git(repo, "diff", "--name-only", "--no-renames", base, head)
+    if diff.returncode != 0:
+        raise ReleaseRefused(f"git cannot diff {base} {head}: {diff.stderr.strip()}")
+    return set(diff.stdout.split())
+
+
+def _bump_files(package: str) -> tuple[Path, ...]:
+    """Return the files ``set`` reads and writes for ``package``."""
+    if package == "kmaudit":
+        return (KMAUDIT_MANIFEST, KMAUDIT_CLAUDE, KMAUDIT_README, KMAUDIT_DOCS)
+    return (*APM_FILES, *DOC_FILES, APM_DOC, COPIER, HOOKS)
+
+
+def _raised(repo: Path, base: str, head: str) -> list[tuple[str, str]]:
+    """Return each package whose version the range raises, with its new version."""
+    raised = []
+    for package in TAG_PREFIX:
+        source = KMAUDIT_MANIFEST if package == "kmaudit" else MANIFEST
+        old, new = (_show(repo, rev, source) for rev in (base, head))
+        new_version = _APM_VERSION.search(new) if new else None
+        if new_version is None:
+            continue
+        old_version = _APM_VERSION.search(old) if old else None
+        old_text = old_version.group(2).strip().strip("'\"") if old_version else ""
+        new_text = new_version.group(2).strip().strip("'\"")
+        if compare(old_text, new_text) == "raised":
+            raised.append((package, new_text))
+    return raised
+
+
+def check_bump_range(repo: Path, base: str, head: str) -> str:
+    """Check that the range from ``base`` to ``head`` only raises one package's version.
+
+    It passes when the range raises exactly one package's version, every
+    file ``set`` writes for that package holds at ``head`` what ``set`` writes
+    on ``base``, and the range changes nothing else but, for kmctl,
+    ``APM_INSTALL_FILES``, and the new tag's notes file, which it must add or
+    change.
+
+    Parameters
+    ----------
+    repo
+        The repository holding both commits.
+    base, head
+        The range's ends; ``base`` must be an ancestor of ``head``.
+
+    Returns
+    -------
+    str
+        The tag the range releases, e.g. ``v2.1.0``.
+
+    Raises
+    ------
+    ReleaseRefused
+        When any of the above fails; the message names what broke it.
+    """
+    changed = _changed_paths(repo, base, head)
+    raised = _raised(repo, base, head)
+    if not raised:
+        raise ReleaseRefused(f"{base}..{head} raises no package's version")
+    if len(raised) > 1:
+        raise ReleaseRefused(
+            f"{base}..{head} raises {len(raised)} packages' versions; a release raises one"
+        )
+    [(package, version)] = raised
+    tag_ = tag(package, version)
+    files = _bump_files(package)
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for rel in files:
+            text = _show(repo, base, rel)
+            if text is None:
+                raise ReleaseRefused(f"{base} has no {rel}, which set writes")
+            (work / rel).parent.mkdir(parents=True, exist_ok=True)
+            (work / rel).write_text(text)
+        if package == "kmaudit":
+            set_kmaudit_version(work, version)
+        else:
+            set_version(work, version)
+        for rel in files:
+            if _show(repo, head, rel) != (work / rel).read_text():
+                raise ReleaseRefused(
+                    f"{rel} at {head} is not what release.py set {version} writes"
+                )
+    notes = (NOTES_DIR / f"{tag_}.md").as_posix()
+    if notes not in changed or _show(repo, head, Path(notes)) is None:
+        raise ReleaseRefused(f"{base}..{head} does not add {notes}")
+    allowed = {p.as_posix() for p in files} | {notes}
+    if package == "kmctl":
+        allowed |= {p.as_posix() for p in APM_INSTALL_FILES}
+    extra = sorted(changed - allowed)
+    if extra:
+        raise ReleaseRefused(
+            f"{base}..{head} changes more than the {tag_} bump: {', '.join(extra)}"
+        )
+    return tag_
+
+
+def check_notes_range(repo: Path, tag_: str, base: str, head: str) -> None:
+    """Check that the range from ``base`` to ``head`` only edits ``tag_``'s notes file.
+
+    Raises
+    ------
+    ReleaseRefused
+        When ``tag_`` is not a release tag, ``base`` is not an ancestor of
+        ``head``, or the range changes anything but
+        ``.github/release-notes/TAG.md``, or deletes it.
+    """
+    known = any(
+        tag_.startswith(prefix) and _is_tag(package, tag_)
+        for package, prefix in TAG_PREFIX.items()
+    )
+    if not known:
+        raise ReleaseRefused(
+            f"{tag_!r} is not a release tag; use vX.Y.Z or kmaudit-vX.Y.Z"
+        )
+    notes = (NOTES_DIR / f"{tag_}.md").as_posix()
+    changed = _changed_paths(repo, base, head)
+    if changed != {notes}:
+        others = ", ".join(sorted(changed - {notes})) or "nothing"
+        raise ReleaseRefused(
+            f"{base}..{head} must change only {notes}; it changes {others}"
+        )
+    if _show(repo, head, Path(notes)) is None:
+        raise ReleaseRefused(f"{base}..{head} deletes {notes}")
+
+
+def _is_tag(package: str, text: str) -> bool:
+    """Whether ``text`` is ``package``'s tag for some releasable version."""
+    try:
+        return tag(package, text.removeprefix(TAG_PREFIX[package])) == text
+    except ReleaseRefused:
+        return False
+
+
+def missing_statuses(statuses: list[dict[str, object]]) -> list[str]:
+    """Return the required contexts whose newest status is not a success from ``STATUS_BOT``.
+
+    Parameters
+    ----------
+    statuses
+        A commit's statuses, newest first, as GitHub's list endpoint
+        (``repos/OWNER/REPO/commits/SHA/statuses``) returns them.
+    """
+    newest: dict[str, dict[str, object]] = {}
+    for status in statuses:
+        newest.setdefault(str(status.get("context")), status)
+    missing = []
+    for context in REQUIRED_STATUSES:
+        status = newest.get(context)
+        creator = status.get("creator") if status else None
+        login = creator.get("login") if isinstance(creator, dict) else None
+        if not status or status.get("state") != "success" or login != STATUS_BOT:
+            missing.append(context)
+    return missing
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run one subcommand and map a refusal to exit 1."""
     parser = argparse.ArgumentParser(
@@ -439,7 +658,22 @@ def main(argv: list[str] | None = None) -> int:
         "is-prerelease", help="exit 0 for an a, b or rc version, else 1"
     )
     p_pre.add_argument("version", help="the version to test, e.g. 0.2.0rc1")
-    for p in (p_cur, p_man, p_set, p_tag, p_cmp, p_pre):
+    p_rng = sub.add_parser(
+        "check-range",
+        help="exit 0 when BASE..HEAD only raises one package's version (printing its tag), or with --notes TAG only edits .github/release-notes/TAG.md; exit 1 naming what else it changes",
+    )
+    p_rng.add_argument(
+        "--notes",
+        metavar="TAG",
+        help="notes mode: pass only a range that edits this tag's notes file",
+    )
+    p_rng.add_argument("base", help="the commit before the range; an ancestor of HEAD")
+    p_rng.add_argument("head", help="the range's last commit")
+    p_sts = sub.add_parser(
+        "has-statuses",
+        help="read a commit's statuses as JSON on stdin; exit 0 when audit, knowledge, prek and tests are each a success from github-actions[bot]",
+    )
+    for p in (p_cur, p_man, p_set, p_tag, p_cmp, p_pre, p_rng, p_sts):
         p.add_argument("--repo", type=Path, default=argparse.SUPPRESS)
         p.add_argument(
             "--package", choices=tuple(TAG_PREFIX), default=argparse.SUPPRESS
@@ -464,6 +698,20 @@ def main(argv: list[str] | None = None) -> int:
             print(tag(args.package, args.version))
         elif args.cmd == "compare":
             print(compare(args.old, args.new))
+        elif args.cmd == "check-range":
+            if args.notes:
+                check_notes_range(repo, args.notes, args.base, args.head)
+            else:
+                print(check_bump_range(repo, args.base, args.head))
+        elif args.cmd == "has-statuses":
+            statuses = json.loads(sys.stdin.read() or "[]")
+            if not isinstance(statuses, list):
+                raise ReleaseRefused("stdin must hold a JSON list of commit statuses")
+            missing = missing_statuses(statuses)
+            if missing:
+                raise ReleaseRefused(
+                    f"no success from {STATUS_BOT} for {', '.join(missing)}"
+                )
         else:
             return 0 if parse_version(args.version).is_prerelease else 1
     except ReleaseRefused as exc:

@@ -205,7 +205,9 @@ def test_rule_keeps_no_admin_merge() -> None:
     text = _rule_constraint("no-admin-merge")
 
     assert "--admin" in text
-    assert "closed and reopened" in text
+    # release.yml posts the required statuses, so no close and reopen (ADR 0081).
+    assert "`release.yml` posts its four required statuses" in text
+    assert "reopen" not in text
 
 
 def test_rule_every_release_has_notes_fixed_by_hand() -> None:

@@ -92,10 +92,11 @@ flowchart LR
         suggestPy["action/agent.py suggest<br/>mode: suggest, its own job,<br/>GH_TOKEN, pull-requests: write"]
     end
 
-    subgraph release["releases (ADR 0012)"]
-        releaseYml[".github/workflows/release.yml<br/>by hand, package kmctl or kmaudit:<br/>version pull request with its notes"]
+    subgraph release["releases (ADR 0012, ADR 0081)"]
+        releaseYml[".github/workflows/release.yml<br/>by hand, package kmctl or kmaudit:<br/>checks the bumped tree, opens the<br/>version pull request with its notes<br/>and posts its four required statuses"]
+        ciYml[".github/workflows/ci.yml<br/>skips a version bump's merge on main<br/>and a notes-only push to release/TAG"]
         releaseTag[".github/workflows/release-tag.yml<br/>on a packages/kmctl/apm/apm.yml or<br/>packages/kmaudit/apm/apm.yml change on main"]
-        releasePy["scripts/release.py<br/>current, manifest, set, tag, compare"]
+        releasePy["scripts/release.py<br/>current, manifest, set, tag, compare,<br/>check-range, has-statuses"]
         releaseNotes["scripts/release_notes.py<br/>.github/release-notes/TAG.md"]
         nextVersion["scripts/next_release_version.py"]
         wheelChecks["scripts/check_wheel.py<br/>scripts/smoke_wheel.py"]
@@ -191,6 +192,8 @@ flowchart LR
     releasePy -- "write: kmctl_ref default vX.Y.Z" --> starter
     releaseYml -- "uv build --package, then check" --> wheelChecks
     releaseYml -- "commits it and the notes on release/TAG,<br/>gh pr create" --> apmPkg
+    releaseYml -- "check-range on the version commit,<br/>then post audit, knowledge, prek, tests" --> releasePy
+    ciYml -- "check-range on the pushed range;<br/>--notes and has-statuses on a release/ push" --> releasePy
     apmPkg -- "merged to main" --> releaseTag
     releaseTag -- "compare old and new" --> releasePy
     releaseTag -- "uv build --package, then check" --> wheelChecks
@@ -460,7 +463,8 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
 
 - `.github/workflows/release.yml` runs by hand for one package. It works out the version with
   `scripts/next_release_version.py` from that package's tags, refuses a real run off `main` or a tag
-  that exists, runs the lint and the tests, and builds and checks the wheel
+  that exists, applies the bump and runs prek, `kmctl check` and the tests on
+  the bumped tree (in dry runs too), and builds and checks the wheel
   with `scripts/check_wheel.py` and `scripts/smoke_wheel.py`. A real run
   commits `scripts/release.py set` (the version in `packages/kmctl/apm/apm.yml` and its
   copies in the root `apm.yml`, `packages/kmctl/apm/claude/apm.yml` and
@@ -474,6 +478,19 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   version has that migration guide; the version pull request commits them as
   `.github/release-notes/TAG.md` with a `Drafted-From` trailer and carries
   them as its body.
+- GitHub starts no workflow for a pull request `GITHUB_TOKEN` opens, so
+  `release.yml` posts the four statuses main's ruleset requires (`audit`,
+  `knowledge`, `prek`, `tests`) on the version commit itself, once its tree
+  is the one the checks passed on and `scripts/release.py check-range` says
+  the commit only raises one package's version: what `set` writes, for
+  kmctl the files `apm install` rewrites, and the tag's notes file
+  (ADR 0081). `.github/workflows/ci.yml` starts with a decide job: on a
+  push to `main` whose range passes the same check (a version pull
+  request's merge) every job skips; on a synchronize push to `release/TAG`
+  whose range only edits TAG's notes file, from a commit carrying the four
+  statuses (`has-statuses`), every job skips and a statuses job posts them
+  on the new head, and `.github/workflows/knowledge-audit-pending.yml`
+  leaves `audit` alone. Anything else gets full CI.
 - `.github/workflows/release-tag.yml` runs when a push to `main` changes
   `packages/kmctl/apm/apm.yml` or `packages/kmaudit/apm/apm.yml`, once per package. It reads the commit before the push with
   `scripts/release.py manifest`, which reads the package's `apm.yml` alone
@@ -524,6 +541,8 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   `action/knowledge-ci.sh`, `action/agent.py` (run, previous, status and publish), `action/prompt.md` (the one
   task); `.github/workflows/knowledge-audit.yml`.
 - Releases: `.github/workflows/release.yml`, `.github/workflows/release-tag.yml`,
+  `.github/workflows/ci.yml` (its decide and statuses jobs),
+  `.github/workflows/knowledge-audit-pending.yml` (its decide step),
   `scripts/release.py`, `scripts/next_release_version.py`,
   `scripts/release_notes.py`, `.github/release-notes/`,
   `scripts/check_wheel.py`, `scripts/smoke_wheel.py`, `packages/kmctl/apm/apm.yml`,

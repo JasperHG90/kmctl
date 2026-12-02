@@ -11,16 +11,96 @@ on:
 permissions:
   contents: read
 
-# The jobs run one after another: prek, then kmctl's check, then each
+# The jobs run one after another: decide, prek, then kmctl's check, then each
 # package's tests, the repository's own tests and the starter template's
 # bootstrap side by side, so a cheap failure stops the run before the slower
 # jobs start. main's ruleset requires the checks prek, knowledge and tests,
 # and a check takes its job's id, so those three jobs carry no name:.
 jobs:
+  # Whether this run checks anything (ADR 0081). release.yml checked a
+  # version pull request's tree and posted the four required statuses, so:
+  # - a push to main whose range only raises a version (the merge of a
+  #   version pull request) skips every job;
+  # - a synchronize push to release/TAG that only edits TAG's notes file,
+  #   from a commit that carries the four statuses from github-actions,
+  #   skips every job, and the statuses job posts them on the new head.
+  # scripts/release.py check-range decides both. Anything else, a failed
+  # command included, answers skip=false and gets the full CI.
+  decide:
+    runs-on: ubuntu-latest
+    # statuses: read keeps has-statuses working if the repository goes
+    # private, so ci.yml and knowledge-audit-pending.yml give one answer.
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      skip: ${{ steps.decide.outputs.skip }}
+    steps:
+      - if: github.event_name == 'push' || (github.event.action == 'synchronize' && startsWith(github.head_ref, 'release/'))
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - if: github.event_name == 'push' || (github.event.action == 'synchronize' && startsWith(github.head_ref, 'release/'))
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: false
+      - name: Decide whether this run checks anything
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BEFORE: ${{ github.event.before }}
+          PUSHED: ${{ github.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          skip=false
+          if [ "$EVENT" = push ]; then
+            if uv run scripts/release.py check-range "$BEFORE" "$PUSHED"; then
+              skip=true
+            fi
+          elif [ "$ACTION" = synchronize ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [[ "$HEAD_REF" == release/* ]]; then
+            if gh api "repos/$GITHUB_REPOSITORY/commits/$BEFORE/statuses?per_page=100" | uv run scripts/release.py has-statuses \
+              && uv run scripts/release.py check-range --notes "${HEAD_REF#release/}" "$BEFORE" "$PR_HEAD"; then
+              skip=true
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
+  # A skipped notes edit keeps the version pull request mergeable: the four
+  # required statuses go on its new head, as release.yml posted them on the
+  # commit before.
+  statuses:
+    needs: decide
+    if: github.event_name == 'pull_request' && needs.decide.outputs.skip == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Post the required statuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for context in audit knowledge prek tests; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+              -f state=success -f context="$context" \
+              -f description="A notes edit to a checked version pull request (ADR 0081)" \
+              -f target_url="$URL"
+          done
+
   # The hooks in .pre-commit-config.yaml, at the prek version the justfile
   # pins. The hooks call uv run, which the action does not install, so uv
   # goes on PATH first. The action checks out the repository.
   prek:
+    needs: decide
+    if: needs.decide.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
@@ -51,7 +131,8 @@ jobs:
   # a repository that uses the published action runs none of its pull
   # request's code here.
   suggest:
-    if: github.event_name == 'pull_request'
+    needs: decide
+    if: github.event_name == 'pull_request' && needs.decide.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -119,6 +200,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # the real v2.1.0 range test reads history
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           enable-cache: false
@@ -126,13 +209,16 @@ jobs:
         run: uv tool install rust-just==1.59.0
       - name: Bootstrap a generated project
         run: uv run pytest packages/kmctl/tests/test_starter.py -m integration
+      - name: Check the shared release check against the real v2.1.0 range
+        run: uv run pytest tests/scripts/test_release.py -m integration -k real_v2_1_0
 
   # The required tests check. It waits for the three test jobs and fails
   # unless each succeeded. It runs always(), because a job skipped after a
-  # job it needs failed would report as passing to the required check.
+  # job it needs failed would report as passing to the required check, but
+  # not when decide skipped the run.
   tests:
-    needs: [kmctl, kmaudit, repo]
-    if: always()
+    needs: [decide, kmctl, kmaudit, repo]
+    if: always() && needs.decide.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check every test job succeeded
