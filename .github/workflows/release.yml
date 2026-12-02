@@ -325,6 +325,9 @@ jobs:
             # reinstall it: .mcp.json's kmctl server and apm.lock.yaml move to
             # the new version with the apm.yml files set just wrote. CI=true
             # makes apm install --frozen, which refuses the bumped manifest.
+            # set rewrote the hook script, and APM keeps a deployed copy it has
+            # no local receipt for, so delete the copies and let it write them.
+            rm -rf .claude/hooks/claude
             uvx --from apm-cli==0.39.3 apm install --no-frozen
           fi
           mkdir -p .github/release-notes
@@ -336,7 +339,7 @@ jobs:
             git add packages/kmaudit/apm/apm.yml packages/kmaudit/apm/claude/apm.yml packages/kmaudit/README.md docs/reference/kmaudit-commands.md
             WHAT="Sets packages/kmaudit/apm/apm.yml and apm/claude/apm.yml to $VERSION and pins the kmaudit MCP server and the install lines in the README and docs/reference/kmaudit-commands.md (kmaudit[tracing]) to $TAG."
           else
-            git add apm.yml packages/kmctl/apm/apm.yml packages/kmctl/apm/claude/apm.yml packages/kmctl/apm/antigravity/apm.yml packages/kmctl/README.md docs/tutorials/get-started-with-kmctl.md docs/how-to/install-the-plugin-and-the-ci-action.md docs/how-to/install-kmctl-with-apm.md copier.yml packages/kmctl/apm/claude/kmctl-briefing.sh .claude/hooks/claude/kmctl-briefing.sh .mcp.json apm.lock.yaml
+            git add apm.yml packages/kmctl/apm/apm.yml packages/kmctl/apm/claude/apm.yml packages/kmctl/apm/antigravity/apm.yml packages/kmctl/README.md docs/tutorials/get-started-with-kmctl.md docs/how-to/install-the-plugin-and-the-ci-action.md docs/how-to/install-kmctl-with-apm.md copier.yml packages/kmctl/apm/claude/kmctl-briefing.sh .claude/hooks/claude/kmctl-briefing.sh .claude/hooks/claude/apm.yml .mcp.json apm.lock.yaml
             WHAT="Sets the four apm.yml files to $VERSION, pins the docs' install lines to $TAG, defaults the starter template's kmctl_ref to $TAG and reinstalls kmctl's package here, so .mcp.json and apm.lock.yaml name $TAG."
           fi
           git add "$NOTES"

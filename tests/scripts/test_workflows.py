@@ -162,6 +162,23 @@ def test_release_bump_reinstalls_kmctl_after_set() -> None:
     assert lock["apm_version"] == "0.39.3"
 
 
+def test_release_bump_lets_apm_rewrite_the_deployed_hook() -> None:
+    """Before reinstalling, the bump deletes .claude/hooks/claude, which APM 0.39.3 otherwise keeps as a possible local edit, and stages the copies it writes."""
+    runs = _runs(RELEASE, "bump")
+
+    assert runs.index("rm -rf .claude/hooks/claude") < runs.index(
+        "apm install --no-frozen"
+    )
+    adds = " ".join(
+        line for line in runs.splitlines() if line.strip().startswith("git add")
+    )
+    for path in (
+        ".claude/hooks/claude/kmctl-briefing.sh",
+        ".claude/hooks/claude/apm.yml",
+    ):
+        assert path in adds, path
+
+
 def test_release_bump_opens_the_version_pull_request() -> None:
     """A real run commits ``release.py set`` on release/TAG, staging every file it wrote."""
     job = _load(RELEASE)["jobs"]["bump"]
