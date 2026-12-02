@@ -30,7 +30,9 @@ The index format, which every kmctl verb that writes an index follows:
   Two records with one number fail, and the finding names the call to
   kmctl's ``mv`` MCP tool that renumbers one; with ``--base REF`` (``run_checks(base=REF)``) it is
   the record REF lacks, also before REF is merged in, when the branch added
-  the number since it split from REF.
+  the number since it split from REF. ``kmctl check --fix --base REF`` makes
+  that move (``decision_renumbers`` lists it, ``kmctl.mv.fix_decision_numbers``
+  makes it).
 - Every folder directly under .okf/prototypes/ is a prototype and needs a
   README.md (check name ``prototype``).
 - Every link in docs/ and .okf/ must resolve (check name ``link``), links
@@ -683,6 +685,77 @@ def _move(record: Path, number: str, to: int) -> str:
     )
 
 
+def _on_base(base_names: list[str] | None) -> dict[str, list[str]]:
+    """The decision file names in ``base_names``, by number."""
+    on_base: dict[str, list[str]] = {}
+    for name in base_names or []:
+        if match := _RECORD.fullmatch(name):
+            on_base.setdefault(match.group(1), []).append(name)
+    return on_base
+
+
+def _renumbers(
+    numbered: dict[str, list[Path]],
+    base_names: list[str] | None,
+    fork_names: list[str] | None,
+) -> tuple[dict[Path, int], int]:
+    """The branch's records that must move, each with its new number, and the next number free after them.
+
+    A record moves when the branch added it and the base gives its number to
+    another file (see ``_check_decisions``); each takes the next number free
+    in both the working tree and the base. A clash that names no side, such
+    as two records new on the branch, moves nothing.
+    """
+    on_base = _on_base(base_names)
+    free = max((int(number) for number in [*numbered, *on_base]), default=0) + 1
+    targets: dict[Path, int] = {}
+    at_fork = {
+        match.group(1)
+        for name in fork_names or []
+        if (match := _RECORD.fullmatch(name))
+    }
+    for number, same in sorted(numbered.items()):
+        for record in same:
+            taken = [n for n in on_base.get(number, []) if n != record.name]
+            if len(same) == 1:
+                # Before the merge: the branch added this number and the base took it.
+                added = fork_names is not None and number not in at_fork
+            else:
+                # After the merge: the record the base lacks is the branch's.
+                added = base_names is not None and record.name not in base_names
+            if added and taken:
+                targets[record] = free
+                free += 1
+    return targets, free
+
+
+def decision_renumbers(root: Path, base: str) -> list[tuple[str, str]]:
+    """The decision moves that end each number clash with ``base``, as (old id, new id) for kmctl's ``mv``.
+
+    These are the moves ``kmctl check --base`` names: the branch's record
+    whose number ``base`` gave to another file, before or after ``base`` is
+    merged in, to the next number free on both sides.
+
+    Raises
+    ------
+    ValueError
+        When git finds no commit ``base``.
+    """
+    section = root / ".okf" / "decisions"
+    base_names, fork_names = base_records(root, base)
+    numbered: dict[str, list[Path]] = {}
+    for record in sorted(section.glob("*.md")):
+        if match := _RECORD.fullmatch(record.name):
+            numbered.setdefault(match.group(1), []).append(record)
+    targets, _ = _renumbers(numbered, base_names, fork_names)
+    moves = []
+    for record, to in targets.items():
+        number = _RECORD.fullmatch(record.name).group(1)
+        stem = record.stem
+        moves.append((f"decisions/{stem}", f"decisions/{to:04d}{stem[len(number) :]}"))
+    return moves
+
+
 def _check_decisions(
     root: Path,
     section: Path,
@@ -749,30 +822,13 @@ def _check_decisions(
                         f"{number}; make it ADR {number}",
                     )
                 )
-    on_base: dict[str, list[str]] = {}
-    for name in base_names or []:
-        if match := _RECORD.fullmatch(name):
-            on_base.setdefault(match.group(1), []).append(name)
-    free = max((int(number) for number in [*numbered, *on_base]), default=0) + 1
-    moves: dict[Path, str] = {}
-    on_base_names = set(base_names or [])
-    at_fork = {
-        match.group(1)
-        for name in fork_names or []
-        if (match := _RECORD.fullmatch(name))
+    on_base = _on_base(base_names)
+    targets, free = _renumbers(numbered, base_names, fork_names)
+    moves = {
+        record: _move(record, _RECORD.fullmatch(record.name).group(1), to)
+        for record, to in targets.items()
     }
-    for number, same in sorted(numbered.items()):
-        for record in same:
-            taken = [n for n in on_base.get(number, []) if n != record.name]
-            if len(same) == 1:
-                # Before the merge: the branch added this number and the base took it.
-                added = fork_names is not None and number not in at_fork
-            else:
-                # After the merge: the record the base lacks is the branch's.
-                added = base_names is not None and record.name not in base_names
-            if added and taken:
-                moves[record] = _move(record, number, free)
-                free += 1
+    on_base_names = set(base_names or [])
     for number, same in sorted(numbered.items()):
         for record in same:
             others = ", ".join(r.name for r in same if r != record)

@@ -331,6 +331,10 @@ the block. Then ask in plain words:
   in a dialog, or you run `kmctl accept N` or click Commit
   suggestion on the pull request; CI fails a ready pull request while a draft it adds is left
   ([Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)).
+- "Fix the decision number clash." when CI says main took your record's
+  number. The agent runs `check` with `fix` and `base`, which moves your
+  record to the next free number and rewrites the links to it
+  ([Keep decision numbers unique](../../docs/how-to/keep-decision-numbers-unique.md)).
 
 ### By hand
 
@@ -414,6 +418,7 @@ The [docs index](../../docs/README.md) links each folder's index. The pages:
 - How-to: [Decide whether a choice needs a decision record](../../docs/how-to/decide-whether-a-choice-needs-a-decision-record.md)
 - How-to: [Find unrecorded decisions](../../docs/how-to/find-unrecorded-decisions.md)
 - How-to: [Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)
+- How-to: [Keep decision numbers unique](../../docs/how-to/keep-decision-numbers-unique.md)
 - Reference: [Commands](../../docs/reference/commands.md)
 - Reference: [Decision records](../../docs/reference/decision-records.md)
 - Reference: [MCP tools](../../docs/reference/mcp-tools.md)

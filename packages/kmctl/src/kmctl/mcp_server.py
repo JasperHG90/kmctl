@@ -52,6 +52,7 @@ from kmctl.docs import new_doc
 from kmctl.docs_index import fix_folder_indexes
 from kmctl.kinds import DRAFT, KINDS, STABLE, STATUS_VALUES
 from kmctl.kinds import schema as kind_schema
+from kmctl.mv import fix_decision_numbers
 from kmctl.mv import mv as move_concept
 from kmctl.okf import BadFrontMatter, field, split_front_matter
 from kmctl.review_due import review_due as list_due
@@ -76,7 +77,8 @@ absolute path is safest. To search and read knowledge, use okf's MCP server \
 (search_concepts, read_concept, get_neighbors); this one does not.
 
 Write with new (any concept kind, or a docs/ page), supersede, mv and check \
-(fix=true writes the indexes; never edit one by hand). decisions lists the \
+(fix=true writes the indexes, and with base renumbers a decision whose \
+number the base took; never edit an index by hand). decisions lists the \
 decision records, and with status=draft the open ones and how to accept \
 each. candidates lists the changes since the newest decision that may hold \
 one no record covers. review_due lists pages due for review, and schema a \
@@ -465,7 +467,7 @@ async def check(
     fix: Annotated[
         bool,
         Field(
-            description="First write each docs/ folder README.md and .okf/ section index.md that is missing or out of date."
+            description="First write each docs/ folder README.md and .okf/ section index.md that is missing or out of date; with base, first move each decision this branch added whose number base took to the next number free on both sides."
         ),
     ] = False,
     no_drafts: Annotated[
@@ -492,11 +494,13 @@ async def check(
     def work() -> dict[str, Any]:
         fixed: list[str] = []
         if fix:
+            if base is not None:
+                fixed += fix_decision_numbers(root, base)
             for created, updated in (
                 fix_folder_indexes(root),
                 fix_okf_indexes(root),
             ):
-                fixed += created + updated
+                fixed += [rel for rel in created + updated if rel not in fixed]
         findings = run_checks(root, no_drafts=no_drafts, base=base)
         return {"fixed": fixed, "findings": [asdict(f) for f in findings]}
 

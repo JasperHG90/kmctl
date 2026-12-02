@@ -33,7 +33,7 @@ absolute path is safest. A refused call is a tool error,
 | `accept` | Ask the person, in a dialog, to accept a draft decision; it writes only when they press Accept. | `kmctl accept N` |
 | `supersede` | Mark one decision superseded by another, with the reason, and link the two records both ways. | none |
 | `mv` | Rename a concept and rewrite the links to it. | none |
-| `check` | Check indexes, decision numbers and lengths, front matter and links; `fix` writes the indexes first. | `kmctl check` |
+| `check` | Check indexes, decision numbers and lengths, front matter and links; `fix` writes the indexes first, and with `base` renumbers a decision whose number the base took. | `kmctl check` |
 | `review_due` | List the concepts and `docs/` pages due for review, with the reasons. | none |
 | `schema` | Print one document kind's JSON Schema, or list the kinds. | none |
 | `decisions` | List the decision records, and for each draft how a person accepts it. | none |
@@ -130,7 +130,7 @@ name the old id, to fix by hand.
 
 | Input | Meaning | Default |
 |---|---|---|
-| `fix` | First write each missing or stale docs folder index and `.okf/` section index. | `false` |
+| `fix` | First write each missing or stale docs folder index and `.okf/` section index. With `base`, first move each decision the branch added whose number the base took to the next number free on both sides, as `mv` does. | `false` |
 | `no_drafts` | Also fail on each draft decision; with `base`, only on those the branch adds. | `false` |
 | `base` | The branch this one merges into, such as `origin/main`. | none |
 | `path` | The repository. | the server's folder |
