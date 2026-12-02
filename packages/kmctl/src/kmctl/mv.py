@@ -17,7 +17,14 @@ import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from kmctl.checks import _REF_DEF, _TARGET, _prose_lines, _target, _visible
+from kmctl.checks import (
+    _REF_DEF,
+    _TARGET,
+    _prose_lines,
+    _target,
+    _visible,
+    decision_renumbers,
+)
 from kmctl.concepts import ConceptError, slug
 from kmctl.summary import SUMMARY, _git
 
@@ -400,3 +407,29 @@ def mv(root: Path, old: str, new: str) -> Moved:
         updated=sorted(p.relative_to(root).as_posix() for p in updated),
         mentions=_mentions(root, terms, numbers[0] if numbers else None),
     )
+
+
+def fix_decision_numbers(root: Path, base: str) -> list[str]:
+    """Move each of the branch's decision records whose number ``base`` took, as ``kmctl check --fix --base`` does.
+
+    Each move is the one ``kmctl check --base`` names (see
+    ``decision_renumbers``), made with ``mv``. The lines ``mv`` lists as
+    still holding the old ``ADR NNNN`` are left unreported: after a merge
+    they are the base's own record, which keeps that number.
+
+    Returns
+    -------
+    list[str]
+        Each moved record's new file and each file a move rewrote, from the
+        repository root, sorted.
+
+    Raises
+    ------
+    ValueError
+        When git finds no commit ``base``.
+    """
+    changed: set[str] = set()
+    for old, new in decision_renumbers(root, base):
+        moved = mv(root, old, new)
+        changed.update([moved.path, *moved.updated])
+    return sorted(changed)

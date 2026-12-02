@@ -260,8 +260,12 @@ merged in: a record whose number no record held where the branch split
 from REF (`git merge-base HEAD REF`), and that REF gives to another file, is
 an error, with the `mv` call that fixes it. A rename that keeps the number,
 on either side, is no clash. When both same-number records are new on the
-branch, the finding says either one may move. kmctl's CI action passes
-`--base origin/BASE` on a pull request. The entry in `decisions/index.md` that
+branch, the finding says either one may move. `kmctl check --fix --base REF`
+makes the one move the finding names; a clash it cannot pin on one record,
+such as two records new on the branch, or any clash without `--base`, it
+leaves for you. kmctl's CI action passes `--base origin/BASE` on a pull
+request. [Keep decision numbers unique](../how-to/keep-decision-numbers-unique.md)
+says how to keep a duplicate off main. The entry in `decisions/index.md` that
 links a record must read the record's `title`, as the `new` tool writes
 it, or just `ADR NNNN`; other text is an error (check `index`), as an entry
 that links a missing file is. When the title starts with the wrong number,
@@ -332,7 +336,7 @@ nothing to check.
 | Option | Meaning | Default |
 |---|---|---|
 | `--path DIR` | The repository to check: an existing folder. | `.` |
-| `--fix` | First write each generated docs folder index and each `.okf/` section `index.md` that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`) and a `Next:` line naming them to stage, then check. It changes no other file: not `docs/README.md`, not a hand-written folder index, not `.okf/index.md`. | off |
+| `--fix` | First write each generated docs folder index and each `.okf/` section `index.md` that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`) and a `Next:` line naming them to stage, then check. With `--base`, it first moves each decision record the branch added whose number the base took to the next number free on both sides, as kmctl's `mv` tool does, rewriting its title, heading and the links to it in any page, and prints each file it moved or rewrote; when it cannot move a record, such as one whose file name is not kebab-case, it exits 2 with the reason. Without `--base`, it changes no other file: not `docs/README.md`, not a hand-written folder index, not `.okf/index.md`. | off |
 | `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. A changed line of a decision that was stable at the split is a warning. A decision record is new, and held to the length caps, only when the branch added its file since the split. | none: a record is new when it is untracked or added since HEAD |
 | `--json` | Print a JSON list of findings (`check`, `file`, `line`, `message`, `level`). | off |
 | `--strict` | Fail on warnings too, such as a summary over 500 words. | off |

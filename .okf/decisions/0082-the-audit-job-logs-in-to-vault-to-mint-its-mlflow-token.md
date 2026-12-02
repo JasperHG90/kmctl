@@ -1,6 +1,6 @@
 ---
 type: decision
-title: "ADR 0081: The audit job logs in to Vault to mint its MLflow token"
+title: "ADR 0082: The audit job logs in to Vault to mint its MLflow token"
 description: "The audit job logs in to Vault through lab-auth only to mint a one-hour MLflow token, replacing the OTLP headers secret."
 tags: [decision]
 generated:
@@ -14,7 +14,7 @@ verified:
     at: 2026-12-02T19:14:35Z
 ---
 
-# ADR 0081: The audit job logs in to Vault to mint its MLflow token
+# ADR 0082: The audit job logs in to Vault to mint its MLflow token
 
 ## Context
 

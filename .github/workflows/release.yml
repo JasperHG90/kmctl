@@ -13,9 +13,12 @@
 # apm install, so this repository's .mcp.json and apm.lock.yaml follow; for
 # kmaudit it writes its two apm.yml files (the package and its claude/
 # sub-package), pins the MCP server its apm.yml declares and the install lines
-# in its README and docs/reference/kmaudit-commands.md. Merging is the
-# approval of the version and the notes, and release-tag.yml tags the merge
-# commit and publishes that notes file as the GitHub Release.
+# in its README and docs/reference/kmaudit-commands.md. The test job runs
+# prek, kmctl check and the tests on that bumped tree, in dry runs too, and a
+# real run posts the four required statuses (audit, knowledge, prek, tests)
+# on the version commit, so the pull request needs no CI run (ADR 0081).
+# Merging is the approval of the version and the notes, and release-tag.yml
+# tags the merge commit and publishes that notes file as the GitHub Release.
 # Releases go to GitHub only, never to PyPI.
 name: Release
 
@@ -123,21 +126,50 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # GitHub starts no workflow for a pull request that GITHUB_TOKEN opens, so
-  # the lint and the tests run here, before the version pull request exists.
+  # this job checks the tree the version pull request will hold, in dry runs
+  # too: it applies the bump as bump does, then runs the hooks, kmctl check
+  # and the tests on it, as CI would on the pull request. bump posts the
+  # required statuses only on a commit whose tree, without the notes file, is
+  # the one this job reports (ADR 0081).
   test:
-    name: Lint and test
+    name: Check the bumped tree
     needs: resolve
     runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ steps.bump.outputs.tree }}
     steps:
+      # kmctl check's review due reads git history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           enable-cache: false
       # packages/kmctl/tests/test_starter.py runs the template's just recipes.
       - name: Install just
         run: uv tool install rust-just==1.59.0
-      - run: uv run ruff check
-      - run: uv run ruff format --check
+      # The same commands as bump's, so the trees match. The commit is local
+      # and thrown away; kmctl check and the tests see a clean tree.
+      - name: Apply the bump
+        id: bump
+        env:
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run scripts/release.py --package "$PACKAGE" set "$VERSION"
+          if [ "$PACKAGE" = kmctl ]; then
+            rm -rf .claude/hooks/claude
+            uvx --from apm-cli==0.39.3 apm install --no-frozen
+          fi
+          git add -A
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "release: the bumped tree"
+      # The hooks in .pre-commit-config.yaml, at the prek version the justfile pins.
+      - run: uvx prek@0.5.5 run --all-files
+      - uses: ./
       - run: uv run pytest
 
   build:
@@ -281,6 +313,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      statuses: write
     steps:
       # The commit the notes were drafted from, so the release branch holds
       # exactly the history the notes cover and release-tag can name any
@@ -297,13 +330,19 @@ jobs:
           path: ${{ runner.temp }}/release-notes
       # Needs "Allow GitHub Actions to create and approve pull requests" in the
       # repository's Actions settings (ADR 0012).
+      # Before it pushes, the step refuses a tree the test job did not check
+      # and a commit the shared check refuses (scripts/release.py check-range,
+      # ADR 0081), so the statuses the next step posts stand for checks that
+      # ran on this commit.
       - name: Commit the version and the notes, and open the pull request
+        id: open
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ inputs.package }}
           VERSION: ${{ needs.resolve.outputs.version }}
           TAG: ${{ needs.resolve.outputs.tag }}
           DRAFTED: ${{ needs.notes.outputs.sha }}
+          TESTED: ${{ needs.test.outputs.tree }}
         shell: bash
         run: |
           set -euo pipefail
@@ -342,12 +381,22 @@ jobs:
             git add apm.yml packages/kmctl/apm/apm.yml packages/kmctl/apm/claude/apm.yml packages/kmctl/apm/antigravity/apm.yml packages/kmctl/README.md docs/tutorials/get-started-with-kmctl.md docs/how-to/install-the-plugin-and-the-ci-action.md docs/how-to/install-kmctl-with-apm.md copier.yml packages/kmctl/apm/claude/kmctl-briefing.sh .claude/hooks/claude/kmctl-briefing.sh .claude/hooks/claude/apm.yml .mcp.json apm.lock.yaml
             WHAT="Sets the four apm.yml files to $VERSION, pins the docs' install lines to $TAG, defaults the starter template's kmctl_ref to $TAG and reinstalls kmctl's package here, so .mcp.json and apm.lock.yaml name $TAG."
           fi
+          TREE="$(git write-tree)"
+          if [ "$TREE" != "$TESTED" ]; then
+            echo "::error::The bump made tree $TREE, not the tree the checks tested ($TESTED). apm install may have resolved differently; run the release again."
+            exit 1
+          fi
           git add "$NOTES"
           git commit -m "release: $TAG" -m "Drafted-From: $DRAFTED"
           if ! git diff --exit-code --stat; then
             echo "::error::release.py set or apm install changed a file this step does not stage. Add it to the git add line."
             exit 1
           fi
+          if ! uv run scripts/release.py check-range "$DRAFTED" HEAD; then
+            echo "::error::The version commit changes more than a version bump, so it would get no statuses. Fix the bump or scripts/release.py check-range."
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git push origin "$BRANCH"
           {
             echo "$WHAT Merging this tags $TAG and publishes the GitHub Release through release-tag.yml, with \`$NOTES\` as its notes."
@@ -376,3 +425,24 @@ jobs:
             echo "::error::Could not open the pull request, so $BRANCH was deleted. Turn on \"Allow GitHub Actions to create and approve pull requests\" in the repository's Actions settings."
             exit 1
           fi
+      # main's ruleset requires these four from GitHub Actions. The test job
+      # ran the hooks, kmctl check and the tests on this commit's tree, and a
+      # version bump gets no model audit (ADR 0081).
+      - name: Post the required statuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.open.outputs.sha }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for context in audit knowledge prek tests; do
+            if [ "$context" = audit ]; then
+              description="A version bump gets no audit (ADR 0081)"
+            else
+              description="Checked on this tree by the Release run (ADR 0081)"
+            fi
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+              -f state=success -f context="$context" \
+              -f description="$description" -f target_url="$URL"
+          done

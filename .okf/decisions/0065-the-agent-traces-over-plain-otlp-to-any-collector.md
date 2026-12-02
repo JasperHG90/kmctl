@@ -67,5 +67,5 @@ Rejected:
 
 - 2026-12-02: this repository's workflow writes
   `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` to
-  `GITHUB_ENV` from a Vault-minted MLflow token ([ADR 0081](0081-the-audit-job-logs-in-to-vault-to-mint-its-mlflow-token.md)).
+  `GITHUB_ENV` from a Vault-minted MLflow token ([ADR 0082](0082-the-audit-job-logs-in-to-vault-to-mint-its-mlflow-token.md)).
   Only the starter's workflow passes a repository variable and secret.

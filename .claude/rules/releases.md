@@ -10,8 +10,10 @@ WHY: merging the version pull request approves the version and its notes,
 and `--admin` skips the checks that approval relies on.
 
 Never merge the version pull request past branch protection with `--admin`.
-The workflow bot opens it, so no checks run on it until it is closed and
-reopened.
+`release.yml` posts its four required statuses once it has checked the
+bumped tree, and a push that changes more than the tag's notes file gets
+full CI. A status that is missing or failing means a check did not pass on
+that commit; find out why rather than merging past it.
 </constraint>
 
 <constraint name="every-release-has-notes">

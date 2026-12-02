@@ -12,11 +12,18 @@ skill live in `.claude/rules/releases.md`; this skill holds the steps.
 
 ## Why two workflows
 
-`.github/workflows/release.yml` runs by hand. It works out the version, lints,
-tests and builds, drafts the notes with `scripts/release_notes.py`, has Hermes
+`.github/workflows/release.yml` runs by hand. It works out the version,
+applies the bump and runs prek, `kmctl check` and the tests on the bumped
+tree, builds, drafts the notes with `scripts/release_notes.py`, has Hermes
 rewrite them for users (the draft stands when the rewrite fails its checks),
 and opens the version pull request. That pull request commits the new version
 and the notes as `.github/release-notes/<tag>.md`, with the notes as its body.
+
+The workflow bot opens the pull request, so GitHub starts no CI on it.
+`release.yml` posts the four required statuses (`audit`, `knowledge`, `prek`,
+`tests`) on it instead, once `scripts/release.py check-range` confirms the
+commit only raises the version and its tree is the one the checks passed on
+(ADR 0081). A release gets no model audit. CI on main skips the merge.
 
 Merging the pull request approves the version and the notes. The merge
 happens after the Release run has ended, so nothing in that run can tag the
@@ -107,7 +114,9 @@ release that changes something users must act on links its guide, and says
 
 When the notes miss a change or read badly, edit the file on the release
 branch and push. The file is what release-tag publishes; the body is not
-updated.
+updated. A push that changes only that file skips CI, which posts the four
+statuses on the new commit; a push that changes anything else, a merge from
+main or a force push gets full CI and a pending `audit`.
 
 ```sh
 git fetch origin release/<tag>
@@ -120,10 +129,9 @@ git push
 When the draft left out a change it should have listed, also fix
 `scripts/release_notes.py`, with a test, in its own pull request.
 
-The workflow bot opens the pull request, so no checks run on it until it is
-closed and reopened (`gh pr close <number>` then `gh pr reopen <number>`).
-Never merge it with `--admin`. Merging is the operator's approval: merge only
-when they say so.
+The pull request is mergeable once its four statuses are green. Never merge
+it with `--admin`. Merging is the operator's approval: merge only when they
+say so.
 
 ## 4. After the merge, watch release-tag
 

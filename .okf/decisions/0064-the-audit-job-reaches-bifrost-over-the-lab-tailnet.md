@@ -68,7 +68,7 @@ Rejected:
 ## Corrections
 
 - 2026-12-02: lab-auth now gets `vault-role: kmctl-knowledge-audit` and logs
-  in to Vault to mint the MLflow token ([ADR 0081](0081-the-audit-job-logs-in-to-vault-to-mint-its-mlflow-token.md)),
+  in to Vault to mint the MLflow token ([ADR 0082](0082-the-audit-job-logs-in-to-vault-to-mint-its-mlflow-token.md)),
   so "no `vault-role`" no longer holds. That role accepts this workflow on any
   ref, so the one-branch binding is no longer why the Bifrost key stays out of
   Vault.

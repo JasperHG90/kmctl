@@ -92,10 +92,11 @@ flowchart LR
         suggestPy["action/agent.py suggest<br/>mode: suggest, its own job,<br/>GH_TOKEN, pull-requests: write"]
     end
 
-    subgraph release["releases (ADR 0012)"]
-        releaseYml[".github/workflows/release.yml<br/>by hand, package kmctl or kmaudit:<br/>version pull request with its notes"]
+    subgraph release["releases (ADR 0012, ADR 0081)"]
+        releaseYml[".github/workflows/release.yml<br/>by hand, package kmctl or kmaudit:<br/>checks the bumped tree, opens the<br/>version pull request with its notes<br/>and posts its four required statuses"]
+        ciYml[".github/workflows/ci.yml<br/>skips a version bump's merge on main<br/>and a notes-only push to release/TAG"]
         releaseTag[".github/workflows/release-tag.yml<br/>on a packages/kmctl/apm/apm.yml or<br/>packages/kmaudit/apm/apm.yml change on main"]
-        releasePy["scripts/release.py<br/>current, manifest, set, tag, compare"]
+        releasePy["scripts/release.py<br/>current, manifest, set, tag, compare,<br/>check-range, has-statuses"]
         releaseNotes["scripts/release_notes.py<br/>.github/release-notes/TAG.md"]
         nextVersion["scripts/next_release_version.py"]
         wheelChecks["scripts/check_wheel.py<br/>scripts/smoke_wheel.py"]
@@ -150,6 +151,8 @@ flowchart LR
     checks & docs & scaffold -- "generate, compare" --> docsIndex
     app -- "check --fix" --> docsIndex
     app -- "check --fix: section_index,<br/>check --base" --> checks
+    app & kmctlMcp -- "check --fix --base:<br/>fix_decision_numbers" --> mvPy
+    mvPy -- "decision_renumbers" --> checks
     supersede -- "section_index" --> checks
     checks -- "write: .okf/SECTION/index.md" --> repo
     checks -. "git ls-tree BASE, git show FORK:record (--base)" .-> repo
@@ -189,6 +192,8 @@ flowchart LR
     releasePy -- "write: kmctl_ref default vX.Y.Z" --> starter
     releaseYml -- "uv build --package, then check" --> wheelChecks
     releaseYml -- "commits it and the notes on release/TAG,<br/>gh pr create" --> apmPkg
+    releaseYml -- "check-range on the version commit,<br/>then post audit, knowledge, prek, tests" --> releasePy
+    ciYml -- "check-range on the pushed range;<br/>--notes and has-statuses on a release/ push" --> releasePy
     apmPkg -- "merged to main" --> releaseTag
     releaseTag -- "compare old and new" --> releasePy
     releaseTag -- "uv build --package, then check" --> wheelChecks
@@ -210,7 +215,7 @@ cached, and the copy on PATH adds the newer-release line from
 | Verb | Module | Writes |
 |---|---|---|
 | `kmctl init` | `scaffold.py`, with `concepts.py` for the first decision, `docs_index.py` for the docs folder indexes and `doctor.py`'s `harnesses_found` for the rules folders the block names | `docs/README.md`, each docs folder's generated `README.md`, a starter `.okf/` with `summary.md` (ADR 0027), the kmctl block in `CLAUDE.md` and `AGENTS.md`, and decision "Keep project knowledge in an OKF bundle"; it keeps every file that exists except for that block, the decision's index entry (ADR 0011), and a generated docs folder index (ADR 0022). It writes no rules: those come with the package (ADR 0014), and no `.okf/log.md` (ADR 0066) |
-| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; `--base` reads the base's decision file names with git, and each record that was stable where the branch split, to warn on a changed line (ADR 0071); with `--no-drafts`, the decision file names at the merge base, so only an added draft fails (ADR 0072); the decision records added since the merge base, or untracked or added since HEAD without `--base`, from `review_due.py`'s `added_files`, so only they are held to the length caps (ADR 0073) |
+| `kmctl check` | `checks.py`, with `docs_index.py`, and `summary.py` for the summary's word limit (a warning); nothing checks that the summary is current (ADR 0069) | nothing; with `--fix`, each generated docs folder `README.md` that is missing or out of date (ADR 0022) and each `.okf/` section `index.md`, one entry per concept from its front matter; with `--fix --base`, first each decision record the branch added whose number the base took, moved by `mv.py` to the next number free on both sides; `--base` reads the base's decision file names with git, and each record that was stable where the branch split, to warn on a changed line (ADR 0071); with `--no-drafts`, the decision file names at the merge base, so only an added draft fails (ADR 0072); the decision records added since the merge base, or untracked or added since HEAD without `--base`, from `review_due.py`'s `added_files`, so only they are held to the length caps (ADR 0073) |
 | `kmctl briefing` | `briefing.py` (it shows no due count, ADR 0070), with `kinds.py` for the architecture folder its setup line checks, and `plugin.py` for the skills it names, which the wheel carries as `kmctl/_skills/`, and for okf's four skills and two agents, whose absence at both scopes it reports in one line; the knowledge rules are in each harness's rules folder (`.claude/rules/`, `.agents/rules/`), not the briefing | nothing |
 | `kmctl accept` | `accept.py` (`accepted_text` builds the text, which the action's suggest mode also posts), with `verified.py` for the person check and the entry, and `supersede.py` to find the record; `--by` defaults to the `gh api user` login | the draft record's `status: stable` and one `verified` entry naming the person; only a person accepts, never CI (ADR 0068) |
 | `claims_todo`, `claims_submit`, `claims_list` (MCP tools); `kmaudit claims list` | `verbs.py`, with `sections.py` (the section cutter and keys, reading front matter through its own `frontmatter.py`), `instructions.py`, `models.py` (the answer schema) and `store.py` | only the namespace's store under `.kmaudit/` and `.kmaudit/.gitignore` (`*`), never `.okf/` or `docs/`; no model call (ADR 0036) |
@@ -220,7 +225,7 @@ cached, and the copy on PATH adds the newer-release line from
 | `kmaudit namespaces` | `namespaces.py` | nothing; it reads each store under `.kmaudit/`, and an old `.kmctl/audit.sqlite` as `.okf` |
 | `kmaudit briefing` | `briefing.py`, with `check_verbs.py`'s `status_row` over a read-only store and `sections.py` to count pending sections | nothing; it opens each store read-only (SQLite may add its `-wal` and `-shm` files) and always exits 0 |
 | `kmaudit ui` | `ui.py` (the server and the page's data), `ui.html` (the page), `feedback.py`, with `check_verbs.py` for each claim's status and `judge.py` for a second opinion | only the namespace's store: the `feedback`, `decisions` and `cache` tables (a second opinion on a claim caches the CLI help walk it reads lines from), and on each page load the `sections` table, which it refreshes as `claims_todo` does, deleting the claims, extractions and verdicts of a section that is gone; a server on 127.0.0.1 that answers only local Hosts and writes only JSON from its own Origin; a second opinion is the `judge` call, off until a question is switched on, and Rerun stale checks (`POST /api/rerun`) calls `check_verbs.run`, as `checks_run` does, writing what a rerun writes (ADR 0041) |
-| `kmctl mcp` | `mcp_server.py`, an `MCPServer` from the `mcp` SDK imported only by this verb. Its tools are the bookkeeping the CLI left (ADR 0075): `new` (`concepts.py`, or `docs.py` with `docs_index.py` for a doc), `supersede` (`supersede.py`, with `checks.py` for the index), `mv` (`mv.py`), `check` (`checks.py`), `review_due` (`review_due.py`, ADR 0067), `schema` (`kinds.py`), `decisions` (`decisions.py`), `candidates` (`candidates.py`, reading git history, ADR 0047) and `accept` (`accept.py`) | what each module writes: a concept and its index entry; both decision records and the decisions index; a renamed concept and the links to it, listing other mentions (ADR 0034); the indexes with `fix`; `accept` asks the person through an MCP elicitation resolver and writes `accept.py`'s text only on their Accept, refusing a client with no elicitation capability (ADR 0074); `supersede` requires a reason; the listing tools write nothing |
+| `kmctl mcp` | `mcp_server.py`, an `MCPServer` from the `mcp` SDK imported only by this verb. Its tools are the bookkeeping the CLI left (ADR 0075): `new` (`concepts.py`, or `docs.py` with `docs_index.py` for a doc), `supersede` (`supersede.py`, with `checks.py` for the index), `mv` (`mv.py`), `check` (`checks.py`), `review_due` (`review_due.py`, ADR 0067), `schema` (`kinds.py`), `decisions` (`decisions.py`), `candidates` (`candidates.py`, reading git history, ADR 0047) and `accept` (`accept.py`) | what each module writes: a concept and its index entry; both decision records and the decisions index; a renamed concept and the links to it, listing other mentions (ADR 0034); the indexes with `fix`, and with `fix` and `base` the renumbered decision and the links to it; `accept` asks the person through an MCP elicitation resolver and writes `accept.py`'s text only on their Accept, refusing a client with no elicitation capability (ADR 0074); `supersede` requires a reason; the listing tools write nothing |
 | `kmctl doctor` | `doctor.py`, with `plugin.py` for the hook, MCP entries and lock reader and `antigravity.py` for the hooks file | nothing; it reads `apm.yml`, `apm.lock.yaml` and the files it lists, the settings files, `.mcp.json`, `.agents/hooks.json`, `.agents/mcp_config.json` and agy's trust list, and runs only `uv tool run --offline --from apm-cli==0.39.3 apm --version`; `--online` fetches okf's MCP script URL |
 
 The kmaudit rows above are a separate package, `packages/kmaudit/src/kmaudit/`,
@@ -458,7 +463,8 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
 
 - `.github/workflows/release.yml` runs by hand for one package. It works out the version with
   `scripts/next_release_version.py` from that package's tags, refuses a real run off `main` or a tag
-  that exists, runs the lint and the tests, and builds and checks the wheel
+  that exists, applies the bump and runs prek, `kmctl check` and the tests on
+  the bumped tree (in dry runs too), and builds and checks the wheel
   with `scripts/check_wheel.py` and `scripts/smoke_wheel.py`. A real run
   commits `scripts/release.py set` (the version in `packages/kmctl/apm/apm.yml` and its
   copies in the root `apm.yml`, `packages/kmctl/apm/claude/apm.yml` and
@@ -472,6 +478,19 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   version has that migration guide; the version pull request commits them as
   `.github/release-notes/TAG.md` with a `Drafted-From` trailer and carries
   them as its body.
+- GitHub starts no workflow for a pull request `GITHUB_TOKEN` opens, so
+  `release.yml` posts the four statuses main's ruleset requires (`audit`,
+  `knowledge`, `prek`, `tests`) on the version commit itself, once its tree
+  is the one the checks passed on and `scripts/release.py check-range` says
+  the commit only raises one package's version: what `set` writes, for
+  kmctl the files `apm install` rewrites, and the tag's notes file
+  (ADR 0081). `.github/workflows/ci.yml` starts with a decide job: on a
+  push to `main` whose range passes the same check (a version pull
+  request's merge) every job skips; on a synchronize push to `release/TAG`
+  whose range only edits TAG's notes file, from a commit carrying the four
+  statuses (`has-statuses`), every job skips and a statuses job posts them
+  on the new head, and `.github/workflows/knowledge-audit-pending.yml`
+  leaves `audit` alone. Anything else gets full CI.
 - `.github/workflows/release-tag.yml` runs when a push to `main` changes
   `packages/kmctl/apm/apm.yml` or `packages/kmaudit/apm/apm.yml`, once per package. It reads the commit before the push with
   `scripts/release.py manifest`, which reads the package's `apm.yml` alone
@@ -522,6 +541,8 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   `action/knowledge-ci.sh`, `action/agent.py` (run, previous, status and publish), `action/prompt.md` (the one
   task); `.github/workflows/knowledge-audit.yml`.
 - Releases: `.github/workflows/release.yml`, `.github/workflows/release-tag.yml`,
+  `.github/workflows/ci.yml` (its decide and statuses jobs),
+  `.github/workflows/knowledge-audit-pending.yml` (its decide step),
   `scripts/release.py`, `scripts/next_release_version.py`,
   `scripts/release_notes.py`, `.github/release-notes/`,
   `scripts/check_wheel.py`, `scripts/smoke_wheel.py`, `packages/kmctl/apm/apm.yml`,
