@@ -102,3 +102,5 @@ Two rules hold on every path:
 - [Decision records](reference/decision-records.md): the shape of a record
   and the checks on it.
 - [MCP tools](reference/mcp-tools.md): what your agent can call.
+
+
