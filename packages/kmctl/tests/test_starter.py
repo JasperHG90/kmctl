@@ -337,6 +337,10 @@ OWN_STEP = "      - name: Our own step\n        run: echo ours\n"
 OWN_JOB = "\n  ours:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ours\n"
 OWN_DEP = "    - git: https://github.com/octocat/skills.git\n      ref: main\n"
 OWN_MCP = "  mcp:\n    - name: ours\n      registry: false\n      transport: stdio\n      command: ours\n"
+OWN_HOOK = (
+    "  - repo: local\n    hooks:\n      - id: ours\n        name: ours\n"
+    "        entry: echo ours\n        language: system\n"
+)
 
 
 def _git_commit_all(repo: Path) -> None:
@@ -356,6 +360,8 @@ def _add_own_content(out: Path) -> None:
     apm = out / "apm.yml"
     head, sep, tail = apm.read_text().partition("targets:\n")
     apm.write_text(head + OWN_DEP + OWN_MCP + sep + tail)
+    hooks = out / ".pre-commit-config.yaml"
+    hooks.write_text(hooks.read_text() + OWN_HOOK)
 
 
 def _unmerged(repo: Path) -> list[str]:
@@ -402,6 +408,11 @@ def test_upgrade_keeps_content_added_below_the_pins(
     assert OWN_DEP + OWN_MCP + "targets:" in apm
     assert yaml.safe_load(ci)["jobs"]["ours"]
     assert yaml.safe_load(apm)["dependencies"]["mcp"][0]["name"] == "ours"
+    hooks = (out / ".pre-commit-config.yaml").read_text()
+    assert "<<<<<<<" not in hooks and OLD_REF not in hooks
+    assert hooks.endswith(OWN_HOOK)
+    assert yaml.safe_load(hooks)["repos"][0]["rev"] == TAG
+    assert f"JasperHG90/kmctl@{TAG}" in ci.split("\n  knowledge:")[0]
 
 
 def test_upgrade_moves_apm_version_past_a_stored_answer(
@@ -557,6 +568,227 @@ def test_just_upgrade_from_a_template_without_anchors_stops_on_its_conflicts(
 
     assert _unmerged(out) == [".github/workflows/ci.yml", "apm.yml"]
     _assert_stopped(res, calls)
+
+
+# The pull request flow: suggest, install, kmctl's hook, the README ---------------
+
+KMCTL_REPO = "https://github.com/JasperHG90/kmctl"
+
+
+def _render_ci(template: Path, tmp_path: Path, *data: str) -> dict:
+    """Render the project and return its ci.yml, parsed with ``on`` back under its name."""
+    out = tmp_path / "demo"
+    res = _copier(template, out, *data)
+    assert res.returncode == 0, res.stderr
+    ci = yaml.safe_load((out / ".github" / "workflows" / "ci.yml").read_text())
+    ci["on"] = ci.pop(True)
+    return ci
+
+
+def test_starter_suggest_job_runs_on_ready_pull_requests_before_knowledge(
+    template: Path, tmp_path: Path
+) -> None:
+    """ci.yml reruns when a pull request is marked ready and posts kmctl's comments from a suggest job; knowledge stays last."""
+    ci = _render_ci(template, tmp_path)
+    jobs = ci["jobs"]
+
+    assert ci["on"]["pull_request"] == {
+        "types": ["opened", "synchronize", "reopened", "ready_for_review"]
+    }
+    assert list(jobs)[-1] == "knowledge"
+    assert list(jobs).index("suggest") < list(jobs).index("knowledge")
+    suggest = jobs["suggest"]
+    assert suggest["if"] == "github.event_name == 'pull_request'"
+    assert suggest["permissions"] == {"contents": "read", "pull-requests": "write"}
+    assert suggest["steps"] == [
+        {
+            "uses": "actions/checkout@v4",
+            "with": {"fetch-depth": 0, "persist-credentials": False},
+        },
+        {"uses": f"JasperHG90/kmctl@{TAG}", "with": {"mode": "suggest"}},
+    ]
+
+
+def test_starter_install_job_runs_check_install_before_knowledge(
+    template: Path, tmp_path: Path
+) -> None:
+    """ci.yml checks that the committed agent files match apm.lock.yaml, once the lock exists."""
+    ci = _render_ci(template, tmp_path)
+    jobs = ci["jobs"]
+    steps = jobs["install"]["steps"]
+
+    assert list(jobs).index("install") < list(jobs).index("knowledge")
+    assert steps[0] == {"uses": "actions/checkout@v4"}
+    runs = [s for s in steps if "run" in s]
+    assert runs[-1]["run"] == "just check-install"
+    assert any("rust-just" in s["run"] for s in runs)
+    for step in steps[1:]:
+        assert step["if"] == "hashFiles('apm.lock.yaml') != ''", step
+
+
+def test_starter_hook_runs_kmctl_check_with_fix_first(
+    template: Path, tmp_path: Path
+) -> None:
+    """The pre-commit config runs kmctl's own check hook, with --fix, at kmctl_ref, ahead of an anchor for the project's hooks."""
+    out = tmp_path / "demo"
+    assert _copier(template, out).returncode == 0
+
+    text = (out / ".pre-commit-config.yaml").read_text()
+    config = yaml.safe_load(text)
+
+    assert config["repos"][0] == {
+        "repo": KMCTL_REPO,
+        "rev": TAG,
+        "hooks": [{"id": "kmctl-check", "args": ["--fix"]}],
+    }
+    after = text.split(f"rev: {TAG}", 1)[1]
+    assert ANCHORS.search(after), after
+    assert after.index("# Add your own") < after.index("pre-commit-hooks")
+
+
+@pytest.mark.parametrize("audit", [True, False])
+def test_starter_readme_walks_the_pull_request_flow(
+    template: Path, tmp_path: Path, audit: bool
+) -> None:
+    """The README says how to accept a draft, fix a number clash, require the check, and, with the audit, rerun it."""
+    out = tmp_path / "demo"
+    assert _copier(template, out, f"pr_audit={str(audit).lower()}").returncode == 0
+
+    text = _flat((out / "README.md").read_text())
+
+    for words in (
+        "Commit suggestion",
+        "kmctl accept",
+        "kmctl check --fix --base origin/main",
+        "Renumber this to",
+        "`knowledge`",
+        "up to date",
+    ):
+        assert words in text, words
+    assert ("/audit" in text) is audit
+
+
+#: The last release whose action knows neither suggest nor the audit's
+#: pending and previous modes; they arrived in v1.0.0.
+PRE_SUGGEST_REF = "v0.18.0"
+
+
+def test_starter_suggest_job_left_out_before_kmctl_1_0(
+    template: Path, tmp_path: Path
+) -> None:
+    """At a pin before v1.0.0, whose action fails on mode suggest, ci.yml has no suggest job and the README promises no comments."""
+    ci = _render_ci(template, tmp_path, f"kmctl_ref={PRE_SUGGEST_REF}")
+
+    assert "suggest" not in ci["jobs"]
+    assert list(ci["jobs"])[-1] == "knowledge"
+    text = _flat((tmp_path / "demo" / "README.md").read_text())
+    assert "Commit suggestion" not in text
+    assert "Renumber this to" not in text
+    assert "`knowledge`" in text
+    assert "accepts a decision.\n\n" in (tmp_path / "demo" / "README.md").read_text()
+
+
+def test_starter_pr_audit_needs_kmctl_1_0(template: Path, tmp_path: Path) -> None:
+    """At a pin before v1.0.0, whose action fails on modes pending and previous, pr_audit adds no audit workflows."""
+    out = tmp_path / "demo"
+    res = _copier(template, out, f"kmctl_ref={PRE_SUGGEST_REF}", "pr_audit=true")
+
+    assert res.returncode == 0, res.stderr
+    assert sorted(p.name for p in (out / ".github" / "workflows").iterdir()) == [
+        "ci.yml"
+    ]
+
+
+def test_starter_hooks_recipe_installs_the_commit_hook(
+    template: Path, tmp_path: Path
+) -> None:
+    """just hooks installs the pre-commit hooks as a git hook, and the README says to run it."""
+    out = tmp_path / "demo"
+    assert _copier(template, out).returncode == 0
+
+    justfile = (out / "justfile").read_text()
+    assert "\nhooks:\n    uvx prek@0.5.5 install\n" in justfile
+    readme = (out / "README.md").read_text()
+    assert "Run `just hooks` once" in _flat(readme)
+    assert "accepts a decision.\n\n- **Accept a draft.**" in readme
+
+
+def test_upgrade_from_a_project_made_before_the_suggest_job_gains_it(
+    template: Path, tmp_path: Path
+) -> None:
+    """A project rendered before the suggest and install jobs and kmctl's hook, with its own content, gains all three on copier update without a conflict."""
+    old = tmp_path / "old-template"
+    subprocess.run(
+        ["git", "clone", "-q", str(template), str(old)], check=True, capture_output=True
+    )
+    ci = old / "starter" / ".github" / "workflows" / "ci.yml.jinja"
+    text, count = re.subn(
+        r"(?ms)^  # >>> kmctl's pull request jobs\n.*?^  # <<< kmctl's pull request jobs\n\n",
+        "",
+        ci.read_text(),
+    )
+    assert count == 1
+    ci.write_text(
+        text.replace(
+            "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n",
+            "  pull_request:\n",
+        )
+    )
+    hooks = old / "starter" / ".pre-commit-config.yaml.jinja"
+    text, count = re.subn(
+        r"(?ms)^  # >>> kmctl's hook\n.*?^  # <<< kmctl's hook\n", "", hooks.read_text()
+    )
+    assert count == 1
+    assert "{{" not in text and "{%" not in text
+    hooks.unlink()
+    (old / "starter" / ".pre-commit-config.yaml").write_text(text)
+    for cmd in (
+        ["add", "-A"],
+        ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "old"],
+        ["tag", "v0.0.1"],
+    ):
+        subprocess.run(["git", *cmd], cwd=old, check=True, capture_output=True)
+    out = tmp_path / "demo"
+    res = subprocess.run(
+        [sys.executable, "-m", "copier", "copy", "--defaults", "--vcs-ref", "v0.0.1"]
+        + ["--data", "project_name=demo", "--data", "codeowners=@octocat"]
+        + ["--data", f"kmctl_ref={OLD_REF}"]
+        + ["git+" + old.as_uri(), str(out)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, res.stderr
+    assert (
+        "suggest"
+        not in yaml.safe_load((out / ".github" / "workflows" / "ci.yml").read_text())[
+            "jobs"
+        ]
+    )
+    _add_own_content(out)
+    _git_commit_all(out)
+
+    res = subprocess.run(
+        [sys.executable, "-m", "copier", "update", "--defaults"]
+        + ["--data", f"kmctl_ref={TAG}"],
+        cwd=out,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert _unmerged(out) == []
+    ci_text = (out / ".github" / "workflows" / "ci.yml").read_text()
+    hooks_text = (out / ".pre-commit-config.yaml").read_text()
+    for text in (ci_text, hooks_text):
+        assert "<<<<<<<" not in text and OLD_REF not in text
+    jobs = yaml.safe_load(ci_text)["jobs"]
+    assert {"suggest", "install", "ours"} <= set(jobs)
+    assert ci_text.endswith(OWN_STEP + OWN_JOB)
+    config = yaml.safe_load(hooks_text)
+    assert config["repos"][0]["rev"] == TAG
+    assert hooks_text.endswith(OWN_HOOK)
 
 
 # The adversarial reviewer -------------------------------------------------------
@@ -965,12 +1197,17 @@ def test_pr_audit_refusal_fails_the_audit_check(template: Path, tmp_path: Path) 
     assert code(key, AUDIT_API_KEY="sk-x") == 0
 
 
+#: An older pin the audit workflows render at: the audit needs v1.0.0 or later.
+AUDIT_OLD_REF = "v1.0.0rc1"
+
+
 def test_upgrade_moves_the_audit_pins_and_keeps_own_steps(
     template: Path, tmp_path: Path
 ) -> None:
     """copier update to another kmctl_ref moves both audit pins and keeps a step added below each."""
+    old_ref = AUDIT_OLD_REF
     out = tmp_path / "demo"
-    res = _copier(template, out, f"kmctl_ref={OLD_REF}", "pr_audit=true")
+    res = _copier(template, out, f"kmctl_ref={old_ref}", "pr_audit=true")
     assert res.returncode == 0, res.stderr
     wf_path = out / AUDIT_WF
     anchor = "      # Add your own steps below this line."
@@ -995,7 +1232,7 @@ def test_upgrade_moves_the_audit_pins_and_keeps_own_steps(
     assert res.returncode == 0, res.stdout + res.stderr
     assert _unmerged(out) == []
     text = wf_path.read_text()
-    assert "<<<<<<<" not in text and OLD_REF not in text
+    assert "<<<<<<<" not in text and old_ref not in text
     assert text.count(f"JasperHG90/kmctl@{TAG}") == 3
     wf = yaml.safe_load(text)
     for job in ("previous", "audit", "publish"):

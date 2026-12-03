@@ -80,4 +80,8 @@ upgrade ref:
 # Run the pre-commit hooks on every file.
 lint:
     uvx prek@0.5.5 run --all-files
+
+# Install the pre-commit hooks as a git hook, so they run on each commit.
+hooks:
+    uvx prek@0.5.5 install
 {%- endraw %}

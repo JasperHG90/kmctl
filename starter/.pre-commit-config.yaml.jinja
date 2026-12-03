@@ -1,0 +1,31 @@
+# kmctl's check, then generic hooks; add your language's linters and
+# formatters below. Run them with `just lint` (prek, a fast pre-commit runner).
+# APM writes the agent files below, and apm install writes them again, so
+# the hooks leave them as installed.
+exclude: ^(\.agents/|\.claude/(agents|rules|skills)/)
+repos:
+  # >>> kmctl's hook
+  # kmctl check at the pinned release: with --fix it rewrites the generated
+  # docs/ and .okf/ indexes, so stage what it changed and commit again.
+  - repo: https://github.com/JasperHG90/kmctl
+    rev: {{ kmctl_ref }}
+    hooks:
+      - id: kmctl-check
+        args: [--fix]
+  # Add your own hooks below this line, after the generic hooks. just
+  # upgrade rewrites the kmctl rev above, and content added directly below it
+  # would conflict.
+  # <<< kmctl's hook
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+      - id: detect-private-key

@@ -45,10 +45,9 @@ repository's files, and with okf's skills from GitHub.
   `uvx --from apm-cli==0.39.3 apm` runs it through uv; write that wherever
   this page says `apm`. To put it on your PATH, run `uv tool install apm-cli`.
 - A git repository to install into.
-- GitHub access to the kmctl repository. It is private for now, so APM
-  needs a GitHub token with access to it: set `GITHUB_APM_PAT`, or log in
-  with `gh auth login`, which APM asks after its environment variables.
-  [APM's authentication guide](https://microsoft.github.io/apm/consumer/authentication)
+- Network access to github.com: the kmctl repository is public, so APM
+  needs no token for it. A private dependency of your own needs one; APM's
+  [authentication guide](https://microsoft.github.io/apm/consumer/authentication)
   lists every source it reads.
 
 ## Steps

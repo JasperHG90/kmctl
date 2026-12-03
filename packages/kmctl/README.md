@@ -61,9 +61,6 @@ old kmctl-starter repository.
   runs APM (Agent Package Manager), so you need not install APM. Keep uv
   installed: okf's MCP server, which the package adds, runs with `uv run`.
 - Claude Code, Antigravity (the IDE or the `agy` CLI), or both.
-- While the kmctl repository is private: a GitHub account with access to it,
-  and a GitHub token APM can use; see
-  [Install kmctl with APM](../../docs/how-to/install-kmctl-with-apm.md#before-you-start).
 
 ### 1. Install the kmctl CLI
 

@@ -21,10 +21,7 @@ things only you do.
 ## Install it (once per repository)
 
 You need [uv](https://docs.astral.sh/uv/), `git` and
-[APM](https://microsoft.github.io/apm) (`uv tool install apm-cli`). The
-kmctl repository is private for now, so you also need GitHub access to it:
-APM reads a token from `GITHUB_APM_PAT` or from `gh auth login`, and the kmctl repository's
-Actions access setting must allow your repository to use its action. Pick the
+[APM](https://microsoft.github.io/apm) (`uv tool install apm-cli`). Pick the
 latest release tag, `vX.Y.Z`, and use it everywhere below.
 
 1. Install the CLI:

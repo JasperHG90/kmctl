@@ -73,3 +73,12 @@ files named instead of running over them. Whoever resolves it keeps their
 content below the anchor, or the next upgrade conflicts again. Content
 placed between a pin and its anchor still conflicts, as does a hand edit
 to the pin's own line.
+
+## Corrections
+
+- 2026-12-03: `ci.yml` now has a second kmctl pin, in the `suggest` job.
+  It sits inside the `# >>> kmctl's pull request jobs` block, which the
+  template owns whole, so it has no anchor: a project adds its own jobs
+  at the end of the file, below the `knowledge` job's anchor.
+  `.pre-commit-config.yaml` has a pin too (the `kmctl-check` hook), and
+  that one is followed by an anchor comment.

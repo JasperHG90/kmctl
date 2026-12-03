@@ -22,3 +22,34 @@ In Antigravity, open the repository folder and trust it: Antigravity loads
 
 Run `just` to see the other recipes. `AGENTS.md` says how this repository
 keeps its knowledge.
+
+## How a change goes
+
+Your coding agent writes knowledge as it works: a decision record, as a
+draft, when a choice changes how the team builds, and pages in `docs/` and
+`.okf/`. Only a person accepts a decision.
+
+{% if kmctl_1_or_later -%}
+- **Accept a draft.** In Claude Code the agent asks you in a dialog. You can
+  also run `kmctl accept N` (N is the decision's number), or, once the pull
+  request is ready for review, click **Commit suggestion** on the comment CI
+  posts on the draft. A ready pull request fails the `knowledge` check while
+  it adds a draft nobody accepted.
+- **Fix a decision number clash.** When `main` gave your record's number to
+  another record, CI comments on it. Run `git fetch origin` and
+  `kmctl check --fix --base origin/main`, or ask your agent
+  "Renumber this to NNNN", then commit and push.
+{%- endif %}
+- **Commit.** Run `just hooks` once to install the pre-commit hooks; they then
+  run `kmctl check --fix` as you commit, as `just lint` does, which rewrites
+  the generated indexes; stage what it changed.
+- **Require the check.** In the repository's Settings, add a ruleset for
+  `main` that requires the `knowledge` check and keeps branches up to date
+  before merging, so two pull requests cannot both land a decision with the
+  same number.
+{%- if pr_audit and kmctl_1_or_later %}
+- **The knowledge audit.** When a pull request is marked ready, a model
+  rereads the pages whose sources it changed and comments on the ones it may
+  have outdated. Comment `/audit` on the pull request to run it again after
+  a push.
+{%- endif %}

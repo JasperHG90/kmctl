@@ -45,6 +45,25 @@ adversarial_review:
     uses a general sub-agent.
   default: true
 
+kmctl_ref:
+  type: str
+  help: >-
+    The kmctl release to pin, a tag such as v0.4.0 (v0.4.0 or later: the
+    first release kmctl's package installs from with APM). It is the ref of kmctl's package in
+    apm.yml, the kmctl CLI the justfile runs, and the knowledge checks in CI,
+    so the three always match. The default is the release this template
+    comes from.
+  default: v1.0.0
+  validator: "{% if not (kmctl_ref | regex_search('^v[0-9]+[.][0-9]+[.][0-9]+((a|b|rc)[0-9]+)?$')) %}Pin a release tag such as v0.4.0 or v0.6.0rc1, not a branch: a branch lets the CLI, the package and CI drift apart.{% endif %}"
+
+# Not asked and not stored: whether the pin's action has the pull request
+# modes kmctl v1.0.0 added (suggest, pending, previous). Before that, the
+# template leaves out the jobs that use them.
+kmctl_1_or_later:
+  type: bool
+  default: "{{ (kmctl_ref[1:] | regex_replace('(a|b|rc)[0-9]+$', '')).split('.') | map('int') | list >= [1, 0, 0] }}"
+  when: false
+
 pr_audit:
   type: bool
   help: >-
@@ -55,8 +74,11 @@ pr_audit:
     marks the audit commit status pending on each push, with a link to run
     it, so you can require it. Findings never fail it. It needs the model's
     API key in the AUDIT_API_KEY secret; until you add it, the audit fails
-    and says so.
+    and says so. Asked only at kmctl v1.0.0 or later.
   default: false
+  # The audit workflows use the action's pending and previous modes, which
+  # exist from kmctl v1.0.0 on.
+  when: "{{ kmctl_1_or_later }}"
 
 audit_model:
   type: str
@@ -74,17 +96,6 @@ audit_base_url:
     https://ollama.com/v1. The AUDIT_API_KEY secret holds its key.
   default: https://ollama.com/v1
   validator: "{% if pr_audit and not audit_base_url.startswith('http') %}Give a URL that starts with http:// or https://.{% endif %}"
-
-kmctl_ref:
-  type: str
-  help: >-
-    The kmctl release to pin, a tag such as v0.4.0 (v0.4.0 or later: the
-    first release kmctl's package installs from with APM). It is the ref of kmctl's package in
-    apm.yml, the kmctl CLI the justfile runs, and the knowledge checks in CI,
-    so the three always match. The default is the release this template
-    comes from.
-  default: v1.0.0
-  validator: "{% if not (kmctl_ref | regex_search('^v[0-9]+[.][0-9]+[.][0-9]+((a|b|rc)[0-9]+)?$')) %}Pin a release tag such as v0.4.0 or v0.6.0rc1, not a branch: a branch lets the CLI, the package and CI drift apart.{% endif %}"
 
 # Not asked and not stored in the answers file: every copier update takes the
 # APM version the new template pins, so just upgrade moves it with kmctl_ref.
