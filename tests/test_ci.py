@@ -66,7 +66,8 @@ def test_ci_per_package_jobs_run_prek_then_knowledge_then_the_tests() -> None:
     assert jobs["knowledge"]["needs"] == "prek"
     assert jobs["changes"]["needs"] == "decide"
     assert jobs["kmaudit"]["needs"] == ["knowledge", "changes"]
-    for name in ["kmctl", "repo", "starter"]:
+    assert jobs["kmctl"]["needs"] == ["knowledge", "changes"]
+    for name in ["repo", "starter"]:
         assert jobs[name]["needs"] == "knowledge", name
 
 
@@ -131,7 +132,10 @@ def test_ci_aggregate_tests_job_needs_every_test_job_and_always_runs() -> None:
 
 
 def _aggregate_exit(
-    results: dict[str, str], changes: str = "success", kmaudit_changed: str = "true"
+    results: dict[str, str],
+    changes: str = "success",
+    kmaudit_changed: str = "true",
+    kmctl_changed: str = "true",
 ) -> int:
     """Run the tests job's step with each needed job's result and the changes job's answer; return its exit code."""
     [step] = _job_steps("tests")
@@ -140,11 +144,13 @@ def _aggregate_exit(
         **{name.upper(): f"${{{{ needs.{name}.result }}}}" for name in TEST_JOBS},
         "CHANGES": "${{ needs.changes.result }}",
         "KMAUDIT_CHANGED": "${{ needs.changes.outputs.kmaudit }}",
+        "KMCTL_CHANGED": "${{ needs.changes.outputs.kmctl }}",
     }
     env = {
         **{name.upper(): results[name] for name in TEST_JOBS},
         "CHANGES": changes,
         "KMAUDIT_CHANGED": kmaudit_changed,
+        "KMCTL_CHANGED": kmctl_changed,
     }
     return subprocess.run(
         ["bash", "-e", "-c", step["run"]],
@@ -181,15 +187,18 @@ def test_ci_paths_filter_job_says_whether_kmaudit_changed() -> None:
     job = _ci()["jobs"]["changes"]
     steps = job["steps"]
     checkout = steps[_uses(steps, "actions/checkout")]
-    flt = steps[_uses(steps, "dorny/paths-filter")]
+    [flt, _] = [s for s in steps if s.get("uses", "").startswith("dorny/paths-filter@")]
 
     assert job["needs"] == "decide"
     assert job["if"] == "needs.decide.outputs.skip != 'true'"
     assert job["permissions"] == {"contents": "read", "pull-requests": "read"}
-    assert job["outputs"] == {"kmaudit": "${{ steps.filter.outputs.kmaudit }}"}
+    assert job["outputs"] == {
+        "kmaudit": "${{ steps.filter.outputs.kmaudit }}",
+        "kmctl": "${{ steps.kmctl.outputs.kmctl }}",
+    }
     assert checkout["if"] == "github.event_name == 'push'"
     assert checkout["with"]["fetch-depth"] == 0
-    assert _uses(steps, "actions/checkout") < _uses(steps, "dorny/paths-filter")
+    assert steps.index(checkout) < steps.index(flt)
     assert flt["id"] == "filter"
     assert yaml.safe_load(flt["with"]["filters"]) == {"kmaudit": KMAUDIT_PATHS}
 
@@ -198,6 +207,63 @@ def test_ci_paths_filter_names_files_that_exist() -> None:
     """The two files outside the package that kmaudit's tests open (test_mcp.py, test_cli_slim.py) still exist."""
     assert ROOT.joinpath("docs/reference/kmaudit-commands.md").is_file()
     assert list(ROOT.glob(".okf/decisions/0043-*.md"))
+
+
+#: The kmaudit files kmctl's tests never read: a change that touches only
+#: these skips kmctl's tests. Anything else, kmaudit's pyproject.toml, apm/
+#: and README.md included, runs them.
+KMCTL_SKIPS = [
+    "packages/kmaudit/src/**",
+    "packages/kmaudit/tests/**",
+    "packages/kmaudit/LICENSE",
+]
+
+
+def test_ci_paths_filter_kmctl_runs_unless_only_kmaudit_code_changed() -> None:
+    steps = _ci()["jobs"]["changes"]["steps"]
+    [_, kmctl] = [
+        s for s in steps if s.get("uses", "").startswith("dorny/paths-filter@")
+    ]
+
+    assert kmctl["id"] == "kmctl"
+    assert kmctl["with"]["predicate-quantifier"] == "every"
+    assert yaml.safe_load(kmctl["with"]["filters"]) == {
+        "kmctl": ["**", *(f"!{p}" for p in KMCTL_SKIPS)]
+    }
+
+
+def test_ci_kmctl_gate_runs_kmctl_only_when_its_paths_changed() -> None:
+    assert _ci()["jobs"]["kmctl"]["if"] == "needs.changes.outputs.kmctl == 'true'"
+
+
+@pytest.mark.parametrize(
+    ("changes", "changed", "passes"),
+    [
+        ("success", "false", True),
+        ("success", "true", False),
+        ("failure", "", False),
+        ("skipped", "", False),
+        ("cancelled", "", False),
+    ],
+)
+def test_ci_kmctl_gate_tests_job_passes_a_skipped_kmctl_only_when_nothing_changed(
+    changes: str, changed: str, passes: bool
+) -> None:
+    results = {**dict.fromkeys(TEST_JOBS, "success"), "kmctl": "skipped"}
+
+    assert (_aggregate_exit(results, changes, kmctl_changed=changed) == 0) is passes
+
+
+def test_ci_both_packages_skipped_passes_only_when_neither_changed() -> None:
+    results = {
+        **dict.fromkeys(TEST_JOBS, "success"),
+        "kmctl": "skipped",
+        "kmaudit": "skipped",
+    }
+
+    assert _aggregate_exit(results, "success", "false", "false") == 0
+    assert _aggregate_exit(results, "success", "true", "false") != 0
+    assert _aggregate_exit(results, "success", "false", "true") != 0
 
 
 def test_ci_kmaudit_gate_runs_kmaudit_only_when_its_paths_changed() -> None:
