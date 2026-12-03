@@ -26,9 +26,6 @@ release this page ships with, and the output shown is what it printed.
   uv tool install git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl
   ```
 
-  The kmctl repository is private for now, so this needs a GitHub account
-  with access to it; uv clones it with your git credentials.
-
   `kmctl --version` then prints `kmctl` followed by the version you
   installed.
 

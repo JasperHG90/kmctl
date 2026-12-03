@@ -46,8 +46,7 @@ git clone https://github.com/JasperHG90/kmctl kmctl
 cd kmctl
 ```
 
-The kmctl repository is private for now, so this needs a GitHub account with
-access to it. The agent is one file, `action/agent.py`, and its task is
+The agent is one file, `action/agent.py`, and its task is
 `action/prompt.md` beside it. The script lists its own dependencies, so
 `uv run` installs them the first time you run it.
 

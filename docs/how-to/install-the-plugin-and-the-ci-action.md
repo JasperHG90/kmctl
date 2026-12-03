@@ -53,9 +53,6 @@ How the commands below were run:
 uv tool install git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl
 ```
 
-The kmctl repository is private for now, so this needs a GitHub account
-with access to it; uv clones it with your git credentials.
-
 ### 2. Install kmctl's skills and hook in the repository
 
 Add kmctl's package to `apm.yml` in the repository root, at the tag of the
@@ -196,9 +193,7 @@ jobs:
       - uses: JasperHG90/kmctl@v1.0.0
 ```
 
-While the kmctl repository is private, GitHub runs this action only in
-repositories its Actions access setting allows (Settings, Actions, General,
-Access). The ref is a release tag, `vX.Y.Z`. Keep it the same as the tag you
+The ref is a release tag, `vX.Y.Z`. Keep it the same as the tag you
 installed kmctl from in step 1.
 
 `fetch-depth: 0` gives `kmctl check --base` the history it needs to compare
@@ -327,9 +322,8 @@ It works because the project commits what APM installs (ADR 0030), so a
 committed hand edit to an installed skill shows as a change. Run it
 only on a clean checkout, as CI has: on a working tree, the frozen install
 overwrites an uncommitted edit without a word. A project made from the
-starter template has it as `just check-install`. While the kmctl repository
-is private, the job needs a token that can read it for the install to fetch
-kmctl's package, which is why the starter's workflow leaves the job out.
+starter template has it as `just check-install`, and its workflow runs it in
+an `install` job.
 
 ### 5. Optional: turn on the audit
 

@@ -1,7 +1,11 @@
 name: ci
 
 on:
+  # ready_for_review: marking a pull request ready reruns the knowledge job,
+  # which then fails on a draft decision the pull request adds, and starts
+  # suggest, which skips a draft pull request.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -16,6 +20,45 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Pre-commit hooks
         run: uvx prek@0.5.5 run --all-files --show-diff-on-failure
+
+  # >>> kmctl's pull request jobs
+{%- if kmctl_1_or_later %}
+  # On a pull request, kmctl comments on each decision record it adds: a
+  # Commit suggestion that accepts a filled-in draft, a note naming what an
+  # unfilled draft is missing, or, when the base branch took its number, how
+  # to renumber it. It posts comments and checks nothing, so leave it out of
+  # the required checks.
+  suggest:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: JasperHG90/kmctl@{{ kmctl_ref }}
+        with:
+          mode: suggest
+{%- endif %}
+
+  # Fails when the committed agent files differ from what apm.lock.yaml
+  # installs, such as a hand edit to an installed skill. It waits for
+  # apm.lock.yaml, which just bootstrap writes.
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - if: hashFiles('apm.lock.yaml') != ''
+        uses: astral-sh/setup-uv@v6
+      - if: hashFiles('apm.lock.yaml') != ''
+        name: Install just
+        run: uv tool install rust-just==1.59.0
+      - if: hashFiles('apm.lock.yaml') != ''
+        run: just check-install
+  # <<< kmctl's pull request jobs
 
   knowledge:
     runs-on: ubuntu-latest
