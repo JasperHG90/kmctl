@@ -1,7 +1,7 @@
 # kmctl's rules and hooks for Antigravity (ADR 0020). The rules are written by
 # scripts/sync_antigravity_rules.py from packages/kmctl/apm/claude/; edit those, not these.
 name: kmctl-antigravity
-version: 2.2.0
+version: 1.0.0
 description: kmctl's knowledge rules and session briefing hook for Antigravity.
 targets:
   - antigravity
