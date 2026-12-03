@@ -1057,7 +1057,7 @@ def test_doctor_help_names_checks_exit_codes_and_flags() -> None:
         ),
         "writes nothing and uses no network unless --online",
         "uv tool run --offline --from apm-cli==0.39.3 apm --version",
-        "docs/how-to/upgrade-from-v1-0-to-v2-0.md",
+        "docs/how-to/upgrade-from-v0-18-to-v1-0.md",
         "okf-agents",
         "antigravity.okf-stop",
     ):
@@ -1250,7 +1250,7 @@ def test_not_switched_okf_stop_handler_from_apm_0_33_is_reported_with_the_switch
         "fails at the end of every turn in Antigravity"
     )
     assert check["fix"] == SWITCH_FIX
-    assert "docs/how-to/upgrade-from-v1-0-to-v2-0.md" in check["fix"]
+    assert "docs/how-to/upgrade-from-v0-18-to-v1-0.md" in check["fix"]
     assert result.exit_code == 1
 
 

@@ -59,7 +59,7 @@ HOOK_SCRIPT = "kmctl-briefing.sh"
 #: which APM 0.39 refuses; doctor names it so it can be switched.
 INLINE_HOOK_MARK = "kmctl briefing"
 #: The upgrade guide that switches an install made with APM 0.33.0.
-SWITCH_PAGE = "docs/how-to/upgrade-from-v1-0-to-v2-0.md"
+SWITCH_PAGE = "docs/how-to/upgrade-from-v0-18-to-v1-0.md"
 #: The fix for a piece only APM 0.33.0 wrote.
 SWITCH_FIX = (
     "switch the install to APM 0.39.3 once, as "

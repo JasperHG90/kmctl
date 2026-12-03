@@ -161,8 +161,8 @@ missing, check whether `apm approve --pending` lists kmctl's package.
 
 To upgrade a repository, set `ref` to the new tag and run `apm install`
 again, then `kmctl init` to refresh the kmctl block. An install made with
-APM 0.33.0 (kmctl v1.0.0 or older) needs a one-time switch first:
-[Upgrade from v1.0 to v2.0](upgrade-from-v1-0-to-v2-0.md). Moving from v0.12.2 or older to a later
+APM 0.33.0 (kmctl v0.18 or older) needs a one-time switch first:
+[Upgrade from v0.18 to v1.0](upgrade-from-v0-18-to-v1-0.md). Moving from v0.12.2 or older to a later
 release, also change `path: apm` to `path: packages/kmctl/apm`; the kmctl
 on PATH then runs the new pinned release. To remove the package, run
 `apm uninstall` on kmctl's entry. The steps, with the name `apm uninstall` takes, are in
@@ -195,4 +195,4 @@ The GitHub Action and the pre-commit hook change only their tag.
 
 An install an older kmctl patched holds `.agents/plugins/kmctl/`, and
 files for a harness kmctl no longer supports. Delete them by hand;
-[Upgrade from v1.0 to v2.0](upgrade-from-v1-0-to-v2-0.md) lists them.
+[Upgrade from v0.18 to v1.0](upgrade-from-v0-18-to-v1-0.md#remove-what-kmctl-v018-and-older-wrote) lists them.
