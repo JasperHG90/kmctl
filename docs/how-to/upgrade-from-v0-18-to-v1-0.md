@@ -148,7 +148,8 @@ Change every `uses: JasperHG90/kmctl@` line in your workflows to
 After step 3, which takes kmctl's entry out of `apm.yml` where copier
 would then meet a conflict, put the file back. If `.copier-answers.yml`
 lists `opencode` under `harnesses`, delete that line: v1.0.0 has no
-OpenCode harness. Commit, leaving the tree clean for copier, then
+OpenCode harness. When it was the only one, put `claude` (or
+`antigravity`) in its place, since the list cannot be empty. Commit, leaving the tree clean for copier, then
 upgrade:
 
 ```
@@ -163,7 +164,7 @@ workflows and `.copier-answers.yml`, moves the APM the justfile runs to
 0.39.3, installs the v1.0.0 CLI and runs `apm install`. It runs the v0.18
 recipe, which `just` read before copier rewrote the justfile, so it does
 not run `kmctl init`; `just init` does, refreshing the kmctl block in
-`AGENTS.md`. Together they replace steps 4 to 6. If your `apm.yml` limits
+`CLAUDE.md` and `AGENTS.md`. Together they replace steps 4 to 6. If your `apm.yml` limits
 which packages may run MCP servers, read the end of step 5, then go on to
 step 7.
 
