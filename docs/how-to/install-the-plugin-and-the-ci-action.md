@@ -19,7 +19,7 @@ request. A last, optional step turns on the LLM audit of each pull request.
 
 How the commands below were run:
 
-- `kmctl doctor` was run with kmctl 2.0 in a scratch repository, with
+- `kmctl doctor` was run with kmctl 1.0 in a scratch repository, with
   `CLAUDE_CONFIG_DIR` and `HOME` pointed at scratch folders so no real
   Claude Code config was touched. Before the install, uv's cache held no
   APM yet; then APM 0.39.3 installed kmctl's package from a local copy of
@@ -789,8 +789,8 @@ its `vX.Y.Z` tag. To move to a newer one:
    kmctl init
    ```
 
-   An install made with APM 0.33.0 (kmctl v1.0.0 or older) needs a one-time
-   switch first: [Upgrade from v1.0 to v2.0](upgrade-from-v1-0-to-v2-0.md).
+   An install made with APM 0.33.0 (kmctl v0.18 or older) needs a one-time
+   switch first: [Upgrade from v0.18 to v1.0](upgrade-from-v0-18-to-v1-0.md).
 
    For a user-scope install, change `~/.apm/apm.yml` and run
    `apm install -g`.

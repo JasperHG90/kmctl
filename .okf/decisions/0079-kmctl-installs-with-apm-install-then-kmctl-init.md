@@ -45,3 +45,7 @@ kmctl's own hook and MCP servers.
 - This replaces the install step of
   [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md);
   okf's Stop check no longer arrives in either harness.
+
+## Corrections
+
+- 2026-12-03: the 1.0.0 to 2.2.0 releases were withdrawn and 2.2.0 re-released as v1.0.0, so the APM switch and the dropped skills are now in `docs/how-to/upgrade-from-v0-18-to-v1-0.md`, the one upgrade guide; `upgrade-from-v1-0-to-v2-0.md` is gone.

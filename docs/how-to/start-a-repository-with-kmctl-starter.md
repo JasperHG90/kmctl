@@ -72,9 +72,9 @@ newer or older. It runs `uvx copier update --defaults --data
 kmctl_ref=vX.Y.Z`, which brings in the newest template and rewrites
 `apm.yml`, the justfile, CI and `.copier-answers.yml` for that pin, then
 `just kmctl install init`, which refreshes kmctl's block in `AGENTS.md`.
-Commit the changes, `apm.lock.yaml` among them. A project on kmctl v1.0.0
+Commit the changes, `apm.lock.yaml` among them. A project on kmctl v0.18
 or older, installed with APM 0.33.0, switches once by hand first:
-[Upgrade from v1.0 to v2.0](upgrade-from-v1-0-to-v2-0.md).
+[Upgrade from v0.18 to v1.0](upgrade-from-v0-18-to-v1-0.md).
 
 Add your own CI steps and jobs, APM dependencies and `mcp:` servers below
 the comment that follows each pin in `ci.yml`, `apm.yml`,

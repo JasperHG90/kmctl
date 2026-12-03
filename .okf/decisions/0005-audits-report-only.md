@@ -112,3 +112,4 @@ session.
 ## Corrections
 
 - 2026-12-02: the audit skill, its three review skills and the kmctl-auditor agent are gone from kmctl's package in kmctl 2.0 (`docs/how-to/upgrade-from-v1-0-to-v2-0.md`); report-only now binds the CI audit and kmaudit.
+- 2026-12-03: the 1.0.0 to 2.2.0 releases were withdrawn and 2.2.0 re-released as v1.0.0, so the APM switch and the dropped skills are now in `docs/how-to/upgrade-from-v0-18-to-v1-0.md`, the one upgrade guide; `upgrade-from-v1-0-to-v2-0.md` is gone.

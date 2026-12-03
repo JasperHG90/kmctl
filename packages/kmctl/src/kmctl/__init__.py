@@ -553,7 +553,7 @@ _DOCTOR_EPILOG = (
     ".agents/hooks.json); antigravity.okf-stop (.agents/hooks.json holds no "
     "okf Stop handler as APM 0.33.0 wrote it, which fails there). A failure "
     "only an install made with APM 0.33.0 can have names the one-time switch "
-    "in docs/how-to/upgrade-from-v1-0-to-v2-0.md; "
+    "in docs/how-to/upgrade-from-v0-18-to-v1-0.md; "
     "antigravity.trust (when agy is on PATH, the "
     "repository is in trustedWorkspaces of "
     "~/.gemini/antigravity-cli/settings.json; it warns, not fails, since "

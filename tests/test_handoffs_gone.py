@@ -21,13 +21,12 @@ HISTORY = (
 #: The tracked files that may still name handoffs, each with why.
 ALLOWED = {
     # Upgrade guides: history, and the guide that says handoffs are gone.
-    "docs/how-to/upgrade-from-v0-18-to-v1-0.md": "upgrade guide",
-    "docs/how-to/upgrade-from-v1-0-to-v2-0.md": "upgrade guide",
-    "docs/how-to/upgrade-from-v2-0-to-v2-1.md": "names the removal",
+    "docs/how-to/upgrade-from-v0-18-to-v1-0.md": "names the removal",
     "docs/how-to/README.md": "the generated index lists that guide's description",
     # Tests that assert the removal, or name removed verbs and skills.
     "tests/test_handoffs_gone.py": "this test",
-    "tests/test_skills.py": "asserts the upgrade guides name the removal",
+    "tests/test_skills.py": "asserts the upgrade guide names the dropped skills",
+    "tests/test_upgrade_guide.py": "asserts the upgrade guide names the removal",
     "packages/kmctl/tests/test_handoffs_removed.py": "asserts the removal",
     "packages/kmctl/tests/test_help.py": "lists the CLI verbs v1.0 removed",
     "packages/kmctl/tests/test_apm_package.py": "lists the skills v2.0 removed",

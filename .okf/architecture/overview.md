@@ -321,7 +321,7 @@ briefing.
   `apm audit --ci` passes on a clean install. `kmctl doctor` and the
   briefing report what is missing or left from an APM 0.33.0 install (the
   inline hook, okf's Stop handler in `.agents/hooks.json`) and point at
-  the one-time switch in `docs/how-to/upgrade-from-v1-0-to-v2-0.md`
+  the one-time switch in `docs/how-to/upgrade-from-v0-18-to-v1-0.md`
   (ADR 0079). kmctl writes no agents into Antigravity.
 - **Skills route; kmctl writes.** `write-docs` calls the `new` tool of
   `kmctl mcp`, and `decision-gaps` its `candidates` tool, so the file

@@ -84,3 +84,4 @@ into kmaudit, it moves with it.
 
 - 2026-12-01: review due and new are the review_due and new tools of kmctl's MCP server, not CLI verbs ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
 - 2026-12-02: kmctl 2.0 ships no `/audit` skill; the audit from knowledge toward code is kmaudit's and the CI audit's.
+- 2026-12-03: the 1.0.0 to 2.2.0 releases were withdrawn and 2.2.0 re-released as v1.0.0, so the release that ships no `/audit` skill is v1.0.0.

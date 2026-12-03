@@ -186,13 +186,9 @@ install; each `fail` line names its fix.
 Set `ref` in `apm.yml` to the new tag and run your `apm install` line
 again; the kmctl on PATH then runs the new pinned release. Install a newer CLI only for its own fixes, except when you move
 from v0.12.2 or older, as below. A project made from the starter does all
-of it with `just upgrade vX.Y.Z`. From v0.18 to v1.0, also follow
-[Upgrade from v0.18 to v1.0](../../docs/how-to/upgrade-from-v0-18-to-v1-0.md).
-From v1.0 to v2.0, an install made with APM 0.33.0 needs a one-time switch
-to APM 0.39.3:
-[Upgrade from v1.0 to v2.0](../../docs/how-to/upgrade-from-v1-0-to-v2-0.md).
-From v2.0 to v2.1, also follow
-[Upgrade from v2.0 to v2.1](../../docs/how-to/upgrade-from-v2-0-to-v2-1.md).
+of it with `just upgrade vX.Y.Z`. From v0.18 to v1.0, follow
+[Upgrade from v0.18 to v1.0](../../docs/how-to/upgrade-from-v0-18-to-v1-0.md),
+which includes the one-time switch from APM 0.33.0 to 0.39.3.
 
 From v0.12.2 or older to a later release, kmctl moved into the repository's
 `packages/kmctl` folder, so the steps change and their order matters:
@@ -238,7 +234,7 @@ server in your user `.claude.json`.
 
 An install an older kmctl patched also holds `.agents/plugins/kmctl/`, and
 files for a harness kmctl no longer supports; delete them by hand
-([Upgrade from v1.0 to v2.0](../../docs/how-to/upgrade-from-v1-0-to-v2-0.md)
+([Upgrade from v0.18 to v1.0](../../docs/how-to/upgrade-from-v0-18-to-v1-0.md#remove-what-kmctl-v018-and-older-wrote)
 lists them).
 The steps with the CI action are in
 [Install the plugin and the CI action](../../docs/how-to/install-the-plugin-and-the-ci-action.md).

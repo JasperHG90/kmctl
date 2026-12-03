@@ -22,9 +22,9 @@ def test_write_docs_skill_layout() -> None:
 
 
 def test_dropped_skills_are_gone_and_the_upgrade_guide_names_them() -> None:
-    """kmctl's package ships decision-gaps and write-docs only; the v2.0 upgrade guide names each skill and the agent it dropped."""
+    """kmctl's package ships decision-gaps and write-docs only; the upgrade guide names each skill and the agent it dropped."""
     assert sorted(p.name for p in SKILLS.iterdir()) == ["decision-gaps", "write-docs"]
-    guide = (ROOT / "docs/how-to/upgrade-from-v1-0-to-v2-0.md").read_text()
+    guide = (ROOT / "docs/how-to/upgrade-from-v0-18-to-v1-0.md").read_text()
     for name in (
         "continue",
         "handoff",
@@ -35,22 +35,6 @@ def test_dropped_skills_are_gone_and_the_upgrade_guide_names_them() -> None:
         "kmctl-auditor",
     ):
         assert f"`{name}`" in guide, name
-
-
-def test_v2_1_guide_says_handoffs_are_gone_and_what_to_do() -> None:
-    """The v2.0-to-v2.1 guide names the removed handoffs tool and handoff kind, and tells a user to move what is worth keeping, then delete .okf/handoffs/."""
-    path = ROOT / "docs/how-to/upgrade-from-v2-0-to-v2-1.md"
-    assert path.is_file()
-    text = path.read_text()
-    flat = " ".join(text.split())
-
-    assert text.startswith("---\n") and "\ndescription: " in text
-    assert "v2.1.0" in text
-    assert "`handoffs`" in text
-    assert "`handoff`" in text
-    assert "`.okf/handoffs/`" in text
-    assert "practice" in flat and "proposal" in flat
-    assert re.search(r"\b[Dd]elete (the )?`\.okf/handoffs/`", flat), flat
 
 
 def test_write_docs_grader_joins_metadata(tmp_path: Path) -> None:

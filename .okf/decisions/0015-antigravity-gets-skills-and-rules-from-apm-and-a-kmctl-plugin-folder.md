@@ -154,3 +154,4 @@ Found by the first `kmctl audit checks` run over the whole bundle
 
 - 2026-12-02: APM no longer writes okf's Stop handler for Antigravity, since kmctl's package installs okf's skills only, and kmctl's SessionStart hook there is a shipped script, `kmctl-briefing.sh` ([ADR 0079](0079-kmctl-installs-with-apm-install-then-kmctl-init.md)).
 - 2026-12-02: kmctl 2.0 ships no auditor agent; `agents/` holds only the copies of okf's `bundle-weaver` and `event-analyzer`.
+- 2026-12-03: the 1.0.0 to 2.2.0 releases were withdrawn and 2.2.0 re-released as v1.0.0, so the release whose `agents/` holds only okf's `bundle-weaver` and `event-analyzer` is v1.0.0. `kmctl plugin patch` is gone and kmctl writes nothing of an install: nothing writes `.agents/plugins/kmctl/` or OpenCode's files, and doctor has no `antigravity.plugin` check (ADR 0075, ADR 0079).
