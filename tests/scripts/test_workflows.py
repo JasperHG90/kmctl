@@ -2295,9 +2295,10 @@ def test_main_push_skips_ci_jobs_behind_one_deciding_job() -> None:
         assert jobs[name]["needs"] == "decide", name
         assert SKIP_IF in jobs[name]["if"], name
     assert jobs["knowledge"]["needs"] == "prek"
-    for name in ("kmctl", "repo", "starter"):
+    for name in ("repo", "starter"):
         assert jobs[name]["needs"] == "knowledge", name
-    assert jobs["kmaudit"]["needs"] == ["knowledge", "changes"]
+    for name in ("kmctl", "kmaudit"):
+        assert jobs[name]["needs"] == ["knowledge", "changes"], name
     assert "decide" in jobs["tests"]["needs"]
     assert jobs["tests"]["if"] == f"always() && {SKIP_IF}"
 

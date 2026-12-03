@@ -499,8 +499,11 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   job runs `dorny/paths-filter` and the kmaudit test job runs only when a
   path its tests read changed (`packages/kmaudit/`, the workspace's
   `pyproject.toml` and `uv.lock`, `ci.yml`, kmaudit's command reference and
-  ADR 0043); the required `tests` check passes a skipped kmaudit only when
-  that job succeeded and said nothing changed.
+  ADR 0043), and the kmctl test job unless every changed file is kmaudit's
+  code (its `src/`, `tests/` or `LICENSE`); the three scans of the whole
+  tree that read kmaudit's code too live in `tests/test_repo_scans.py`, which
+  the ungated repo job runs. The required `tests` check passes a skipped
+  kmctl or kmaudit only when that job succeeded and said nothing changed.
 - `.github/workflows/release-tag.yml` runs when a push to `main` changes
   `packages/kmctl/apm/apm.yml` or `packages/kmaudit/apm/apm.yml`, once per package. It reads the commit before the push with
   `scripts/release.py manifest`, which reads the package's `apm.yml` alone

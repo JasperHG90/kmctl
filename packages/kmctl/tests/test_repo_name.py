@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import shutil
-import subprocess
 from pathlib import Path
 
 from kmctl import plugin
@@ -13,34 +12,6 @@ ROOT = Path(__file__).resolve().parents[3]
 #: The repository's name until it was renamed. kmctl moved installs made
 #: then over until the patch verb went (ADR 0075); now nothing names it.
 OLD_REPO = "JasperHG90/Knowledge-management"
-
-
-def _tracked() -> list[str]:
-    """Tracked files outside the records: .okf/decisions/, .loop/ and prototypes' raw results.
-
-    A prototype's ``results/`` folder holds what a run read and wrote, quoting
-    past commits word for word, so it keeps the old name as history does.
-    """
-    out = subprocess.run(
-        ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout.split()
-    return [
-        f
-        for f in out
-        if not f.startswith((".okf/decisions/", ".loop/"))
-        and not (f.startswith(".okf/prototypes/") and "/results/" in f)
-    ]
-
-
-def test_old_name_nowhere_outside_the_records() -> None:
-    old = OLD_REPO.lower()
-    naming = {
-        f
-        for f in _tracked()
-        if (ROOT / f).is_file() and old in (ROOT / f).read_text(errors="ignore").lower()
-    }
-
-    assert {f for f in naming if "/tests/" not in f"/{f}"} == set()
 
 
 def test_new_name_in_entry_hooks_and_generated_files() -> None:

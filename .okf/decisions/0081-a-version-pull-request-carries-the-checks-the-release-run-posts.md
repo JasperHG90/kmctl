@@ -44,3 +44,10 @@ release run already holds the exact tree and only release files change.
 ## Supersedes
 
 - The CI run on the version pull request and on its merge of [ADR 0012](0012-releases-come-from-ci.md): release.yml tests the bumped tree and posts the required statuses itself.
+
+## Corrections
+
+- 2026-12-03: "full CI" means every job runs, except that each package's
+  test job runs only when a path its tests read changed (ci.yml's changes
+  job): a change touching only kmaudit's `src/`, `tests/` or `LICENSE` skips
+  kmctl's tests, and one touching none of kmaudit's paths skips kmaudit's.

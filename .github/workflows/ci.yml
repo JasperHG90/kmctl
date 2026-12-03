@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 # The jobs run one after another: decide, prek, then kmctl's check, then each
-# package's tests (kmaudit's only when the changes job, which runs beside
-# prek, says a path its tests read changed), the repository's own tests and the starter template's
+# package's tests (each only when the changes job, which runs beside prek,
+# says a path its tests read changed), the repository's own tests and the starter template's
 # bootstrap side by side, so a cheap failure stops the run before the slower
 # jobs start. main's ruleset requires the checks prek, knowledge and tests,
 # and a check takes its job's id, so those three jobs carry no name:.
@@ -110,6 +110,7 @@ jobs:
       pull-requests: read
     outputs:
       kmaudit: ${{ steps.filter.outputs.kmaudit }}
+      kmctl: ${{ steps.kmctl.outputs.kmctl }}
     steps:
       - if: github.event_name == 'push'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -126,6 +127,20 @@ jobs:
               - ".github/workflows/ci.yml"
               - "docs/reference/kmaudit-commands.md"
               - ".okf/decisions/0043-*.md"
+      # kmctl's tests read most of the repository, so its filter lists what
+      # they never read: a change counts for kmctl unless every file it
+      # touches is kmaudit's code. kmaudit's pyproject.toml, apm/ and README
+      # stay out, since kmctl's tests read or install them.
+      - id: kmctl
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every
+          filters: |
+            kmctl:
+              - "**"
+              - "!packages/kmaudit/src/**"
+              - "!packages/kmaudit/tests/**"
+              - "!packages/kmaudit/LICENSE"
 
   # The hooks in .pre-commit-config.yaml, at the prek version the justfile
   # pins. The hooks call uv run, which the action does not install, so uv
@@ -186,7 +201,8 @@ jobs:
   # Together the three directories are what the gate's bare uv run pytest
   # collects (tests/test_ci.py checks this).
   kmctl:
-    needs: knowledge
+    needs: [knowledge, changes]
+    if: needs.changes.outputs.kmctl == 'true'
     runs-on: ubuntu-latest
     steps:
       # packages/kmctl/tests/test_starter.py runs the template's just recipes.
@@ -246,8 +262,8 @@ jobs:
         run: uv run pytest tests/scripts/test_release.py -m integration -k real_v2_1_0
 
   # The required tests check. It waits for the three test jobs and fails
-  # unless each succeeded, except that kmaudit may be skipped when the changes
-  # job succeeded and said no kmaudit path changed. It runs always(), because
+  # unless each succeeded, except that kmctl or kmaudit may be skipped when the
+  # changes job succeeded and said none of its paths changed. It runs always(), because
   # a job skipped after a job it needs failed would report as passing to the
   # required check, but not when decide skipped the run.
   tests:
@@ -262,7 +278,9 @@ jobs:
           REPO: ${{ needs.repo.result }}
           CHANGES: ${{ needs.changes.result }}
           KMAUDIT_CHANGED: ${{ needs.changes.outputs.kmaudit }}
+          KMCTL_CHANGED: ${{ needs.changes.outputs.kmctl }}
         run: |
-          echo "kmctl: $KMCTL, kmaudit: $KMAUDIT, repo: $REPO, changes: $CHANGES (kmaudit changed: $KMAUDIT_CHANGED)"
-          [ "$KMCTL" = success ] && [ "$REPO" = success ] || exit 1
+          echo "kmctl: $KMCTL, kmaudit: $KMAUDIT, repo: $REPO, changes: $CHANGES (kmctl changed: $KMCTL_CHANGED, kmaudit changed: $KMAUDIT_CHANGED)"
+          [ "$REPO" = success ] || exit 1
+          [ "$KMCTL" = success ] || { [ "$KMCTL" = skipped ] && [ "$CHANGES" = success ] && [ "$KMCTL_CHANGED" = false ]; } || exit 1
           [ "$KMAUDIT" = success ] || { [ "$KMAUDIT" = skipped ] && [ "$CHANGES" = success ] && [ "$KMAUDIT_CHANGED" = false ]; }
