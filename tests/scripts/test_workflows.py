@@ -2291,12 +2291,13 @@ def test_main_push_skips_ci_jobs_behind_one_deciding_job() -> None:
     assert next(iter(jobs)) == "decide"
     assert "needs" not in jobs["decide"] and "if" not in jobs["decide"]
     assert jobs["decide"]["outputs"]["skip"] == "${{ steps.decide.outputs.skip }}"
-    for name in ("prek", "suggest"):
+    for name in ("prek", "suggest", "changes"):
         assert jobs[name]["needs"] == "decide", name
         assert SKIP_IF in jobs[name]["if"], name
     assert jobs["knowledge"]["needs"] == "prek"
-    for name in ("kmctl", "kmaudit", "repo", "starter"):
+    for name in ("kmctl", "repo", "starter"):
         assert jobs[name]["needs"] == "knowledge", name
+    assert jobs["kmaudit"]["needs"] == ["knowledge", "changes"]
     assert "decide" in jobs["tests"]["needs"]
     assert jobs["tests"]["if"] == f"always() && {SKIP_IF}"
 
