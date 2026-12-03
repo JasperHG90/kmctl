@@ -24,3 +24,5 @@ def _uv_cache(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     else:
         os.environ["UV_CACHE_DIR"] = saved
     shutil.rmtree(cache, ignore_errors=True)
+
+# Throwaway line to check that CI skips kmctl on a kmaudit-only change.
