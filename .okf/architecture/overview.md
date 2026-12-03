@@ -495,7 +495,12 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   whose range only edits TAG's notes file, from a commit carrying the four
   statuses (`has-statuses`), every job skips and a statuses job posts them
   on the new head, and `.github/workflows/knowledge-audit-pending.yml`
-  leaves `audit` alone. Anything else gets full CI.
+  leaves `audit` alone. Anything else gets full CI, except that a changes
+  job runs `dorny/paths-filter` and the kmaudit test job runs only when a
+  path its tests read changed (`packages/kmaudit/`, the workspace's
+  `pyproject.toml` and `uv.lock`, `ci.yml`, kmaudit's command reference and
+  ADR 0043); the required `tests` check passes a skipped kmaudit only when
+  that job succeeded and said nothing changed.
 - `.github/workflows/release-tag.yml` runs when a push to `main` changes
   `packages/kmctl/apm/apm.yml` or `packages/kmaudit/apm/apm.yml`, once per package. It reads the commit before the push with
   `scripts/release.py manifest`, which reads the package's `apm.yml` alone

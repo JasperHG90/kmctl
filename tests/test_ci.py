@@ -50,6 +50,7 @@ def test_ci_per_package_jobs_run_prek_then_knowledge_then_the_tests() -> None:
     assert list(jobs) == [
         "decide",
         "statuses",
+        "changes",
         "prek",
         "knowledge",
         "suggest",
@@ -63,7 +64,9 @@ def test_ci_per_package_jobs_run_prek_then_knowledge_then_the_tests() -> None:
     assert jobs["prek"]["needs"] == "decide"
     assert jobs["suggest"]["needs"] == "decide"
     assert jobs["knowledge"]["needs"] == "prek"
-    for name in [*TEST_JOBS, "starter"]:
+    assert jobs["changes"]["needs"] == "decide"
+    assert jobs["kmaudit"]["needs"] == ["knowledge", "changes"]
+    for name in ["kmctl", "repo", "starter"]:
         assert jobs[name]["needs"] == "knowledge", name
 
 
@@ -121,20 +124,28 @@ def test_ci_aggregate_tests_job_needs_every_test_job_and_always_runs() -> None:
     jobs = _ci()["jobs"]
     tests = jobs["tests"]
 
-    assert sorted(tests["needs"]) == sorted(["decide", *TEST_JOBS])
+    assert sorted(tests["needs"]) == sorted(["decide", "changes", *TEST_JOBS])
     assert tests["if"] == "always() && needs.decide.outputs.skip != 'true'"
     for name in ["prek", "knowledge", "tests"]:
         assert "name" not in jobs[name], name
 
 
-def _aggregate_exit(results: dict[str, str]) -> int:
-    """Run the tests job's step with each needed job's result and return its exit code."""
+def _aggregate_exit(
+    results: dict[str, str], changes: str = "success", kmaudit_changed: str = "true"
+) -> int:
+    """Run the tests job's step with each needed job's result and the changes job's answer; return its exit code."""
     [step] = _job_steps("tests")
     env = {key: str(value) for key, value in step["env"].items()}
     assert env == {
-        name.upper(): f"${{{{ needs.{name}.result }}}}" for name in TEST_JOBS
+        **{name.upper(): f"${{{{ needs.{name}.result }}}}" for name in TEST_JOBS},
+        "CHANGES": "${{ needs.changes.result }}",
+        "KMAUDIT_CHANGED": "${{ needs.changes.outputs.kmaudit }}",
     }
-    env = {name.upper(): results[name] for name in TEST_JOBS}
+    env = {
+        **{name.upper(): results[name] for name in TEST_JOBS},
+        "CHANGES": changes,
+        "KMAUDIT_CHANGED": kmaudit_changed,
+    }
     return subprocess.run(
         ["bash", "-e", "-c", step["run"]],
         env=env,
@@ -152,6 +163,63 @@ def test_ci_aggregate_tests_job_fails_unless_every_test_job_succeeded(
 
     assert _aggregate_exit(passed) == 0
     assert _aggregate_exit({**passed, job: result}) != 0
+
+
+#: What kmaudit's tests read: the package, the workspace's lock and manifest,
+#: this workflow, and the two files outside the package its tests open.
+KMAUDIT_PATHS = [
+    "packages/kmaudit/**",
+    "pyproject.toml",
+    "uv.lock",
+    ".github/workflows/ci.yml",
+    "docs/reference/kmaudit-commands.md",
+    ".okf/decisions/0043-*.md",
+]
+
+
+def test_ci_paths_filter_job_says_whether_kmaudit_changed() -> None:
+    job = _ci()["jobs"]["changes"]
+    steps = job["steps"]
+    checkout = steps[_uses(steps, "actions/checkout")]
+    flt = steps[_uses(steps, "dorny/paths-filter")]
+
+    assert job["needs"] == "decide"
+    assert job["if"] == "needs.decide.outputs.skip != 'true'"
+    assert job["permissions"] == {"contents": "read", "pull-requests": "read"}
+    assert job["outputs"] == {"kmaudit": "${{ steps.filter.outputs.kmaudit }}"}
+    assert checkout["if"] == "github.event_name == 'push'"
+    assert checkout["with"]["fetch-depth"] == 0
+    assert _uses(steps, "actions/checkout") < _uses(steps, "dorny/paths-filter")
+    assert flt["id"] == "filter"
+    assert yaml.safe_load(flt["with"]["filters"]) == {"kmaudit": KMAUDIT_PATHS}
+
+
+def test_ci_paths_filter_names_files_that_exist() -> None:
+    """The two files outside the package that kmaudit's tests open (test_mcp.py, test_cli_slim.py) still exist."""
+    assert ROOT.joinpath("docs/reference/kmaudit-commands.md").is_file()
+    assert list(ROOT.glob(".okf/decisions/0043-*.md"))
+
+
+def test_ci_kmaudit_gate_runs_kmaudit_only_when_its_paths_changed() -> None:
+    assert _ci()["jobs"]["kmaudit"]["if"] == "needs.changes.outputs.kmaudit == 'true'"
+
+
+@pytest.mark.parametrize(
+    ("changes", "changed", "passes"),
+    [
+        ("success", "false", True),
+        ("success", "true", False),
+        ("failure", "", False),
+        ("skipped", "", False),
+        ("cancelled", "", False),
+    ],
+)
+def test_ci_kmaudit_gate_tests_job_passes_a_skipped_kmaudit_only_when_nothing_changed(
+    changes: str, changed: str, passes: bool
+) -> None:
+    results = {**dict.fromkeys(TEST_JOBS, "success"), "kmaudit": "skipped"}
+
+    assert (_aggregate_exit(results, changes, changed) == 0) is passes
 
 
 def _collected(*args: str) -> list[str]:
