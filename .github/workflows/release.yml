@@ -229,6 +229,13 @@ jobs:
     name: Draft the release notes
     needs: resolve
     runs-on: ubuntu-latest
+    # The lab Environment and an OIDC token let lab-auth put the runner on the
+    # lab tailnet, the only way to reach Bifrost (ADR 0064), as the knowledge
+    # audit does. No Vault login.
+    environment: lab
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       sha: ${{ steps.draft.outputs.sha }}
     steps:
@@ -248,6 +255,13 @@ jobs:
           set -euo pipefail
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           uv run scripts/release_notes.py --package "$PACKAGE" "$TAG" --ref HEAD --out "$RUNNER_TEMP/release-notes/$TAG.md"
+      # Joins the lab tailnet as an ephemeral tag:ci node, which reaches the
+      # lab's HTTPS edge only. With no vault-role it logs in to nothing.
+      - name: Join the lab tailnet
+        continue-on-error: true
+        uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
+      # DeepSeek V4.1 Flash through the operator's Bifrost gateway, with the
+      # knowledge audit's Bifrost virtual key (AUDIT_API_KEY, ADR 0064).
       # Every tool is off, so Hermes answers from the draft alone, and a
       # crafted commit subject in the draft can make it do little with the key
       # in its environment (ADR 0035). An error or a timeout leaves no
@@ -257,11 +271,18 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         uses: JasperHG90/toiminnot/actions/hermes@551e8a6cbb23aba74045fa3578bf4c14ffb92893 # v1.2.0
+        # Only lab-auth needs the job's OIDC token. Blanking these keeps the
+        # Hermes action, and whatever it installs, from asking GitHub for one
+        # (ADR 0064 unsets them for the audit's agent the same way).
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
         with:
           system_prompt_file: .github/prompts/release-notes-system.md
           user_message: '@${{ runner.temp }}/release-notes/${{ needs.resolve.outputs.tag }}.md'
-          api_key: ${{ secrets.OLLAMA_API_KEY }}
-          model: deepseek-v4.1-flash
+          api_key: ${{ secrets.AUDIT_API_KEY }}
+          base_url: https://bifrost.lab.orangecluster.nl/v1
+          model: ollama/deepseek-v4.1-flash
           disabled_toolsets: 'browser,clarify,code_execution,delegation,file,memory,project,session_search,skills,terminal,todo,tts,web,vision'
           max_iterations: '3'
       # Keeps Hermes' rewrite as TAG.md only when it passes the checks, else

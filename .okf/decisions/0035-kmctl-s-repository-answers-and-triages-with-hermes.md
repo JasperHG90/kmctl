@@ -117,3 +117,8 @@ Rejected:
   notes step's toolsets, turns and fallback, and
   `tests/scripts/test_hermes_release_notes.py` shows each failed check
   yields the draft byte for byte.
+
+## Corrections
+
+- 2026-12-04: the `/hermes` and issue-triage workflows are removed, and the release notes reach Hermes through Bifrost on the lab tailnet with `AUDIT_API_KEY`, not `OLLAMA_API_KEY`; see [ADR 0085](0085-only-the-release-notes-run-hermes-through-bifrost-on-the-lab-tailnet.md).
+- 2026-12-04: `scripts/hermes_triage.py` and `tests/scripts/test_hermes_triage.py` are removed; `tests/scripts/test_workflows.py` now pins only the release notes step, not the removed workflows' triggers, trusted checkout, cut or label allowlist.
