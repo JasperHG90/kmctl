@@ -50,7 +50,7 @@ How the commands below were run:
 ### 1. Install kmctl
 
 ```
-uv tool install git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl
+uv tool install git+https://github.com/JasperHG90/kmctl@v1.1.0#subdirectory=packages/kmctl
 ```
 
 ### 2. Install kmctl's skills and hook in the repository
@@ -190,7 +190,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: JasperHG90/kmctl@v1.0.0
+      - uses: JasperHG90/kmctl@v1.1.0
 ```
 
 The ref is a release tag, `vX.Y.Z`. Keep it the same as the tag you
@@ -240,7 +240,7 @@ name and runs CI again. The commit writes the same bytes as
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: JasperHG90/kmctl@v1.0.0
+      - uses: JasperHG90/kmctl@v1.1.0
         with:
           mode: suggest
 ```
@@ -489,7 +489,7 @@ Publish mode takes two more:
          base: ${{ steps.kmctl.outputs.base }}
          head: ${{ steps.kmctl.outputs.head }}
        steps:
-         - uses: JasperHG90/kmctl@v1.0.0
+         - uses: JasperHG90/kmctl@v1.1.0
            id: kmctl
            with:
              mode: previous
@@ -516,7 +516,7 @@ Publish mode takes two more:
              ref: ${{ needs.previous.outputs.head }}
              fetch-depth: 0
              persist-credentials: false
-         - uses: JasperHG90/kmctl@v1.0.0
+         - uses: JasperHG90/kmctl@v1.1.0
            timeout-minutes: 40
            env:
              AUDIT_API_KEY: ${{ secrets.AUDIT_API_KEY }}
@@ -542,7 +542,7 @@ Publish mode takes two more:
          - uses: actions/checkout@v4
            with:
              persist-credentials: false
-         - uses: JasperHG90/kmctl@v1.0.0
+         - uses: JasperHG90/kmctl@v1.1.0
            with:
              mode: publish
              pr: ${{ needs.previous.outputs.pr }}
