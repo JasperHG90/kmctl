@@ -57,3 +57,7 @@ then no longer says what was decided at the time.
   judge was not rerun), find 14 of 15 real decisions but only 36% precision,
   so the decision-gaps skill needs the bar in its judge before it is worth
   running again.
+
+## Corrections
+
+- 2026-12-04: a stale fact gets a dated line under one `## Corrections` section, not a `## Correction, YYYY-MM-DD` section; old dated headings still pass.

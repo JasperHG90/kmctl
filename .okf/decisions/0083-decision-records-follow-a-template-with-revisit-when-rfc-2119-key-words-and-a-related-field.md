@@ -51,8 +51,8 @@ can resolve each entry and `mv` can rewrite it; OKF's `sources` would make
 
 - A record **MUST** write each requirement with an RFC 2119 key word in bold
   capitals, read as RFC 8174 reads them.
-- A record **SHOULD** stay under 500 words; `kmctl check` warns past 500 and
-  again past 700.
+- A record **SHOULD** stay under 500 words; `kmctl check` warns when a
+  record a change adds goes past 500 and again past 700.
 - Each `related` entry **MUST** be a path from `.okf/` with a leading `/`.
 
 ## Consequences

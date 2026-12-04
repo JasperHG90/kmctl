@@ -49,3 +49,7 @@ session state themselves.
 
 - [ADR 0008](0008-handoffs-are-okf-concepts.md): kmctl no longer writes or lists handoffs.
 - [ADR 0009](0009-handoff-key-extension-field.md): with no handoff kind, handoff_key is no longer an extension field.
+
+## Corrections
+
+- 2026-12-04: `related` ([ADR 0083](0083-decision-records-follow-a-template-with-revisit-when-rfc-2119-key-words-and-a-related-field.md)) is a second extension field, so `checked` is no longer the only one.
