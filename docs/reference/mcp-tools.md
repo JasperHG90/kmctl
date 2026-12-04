@@ -38,7 +38,7 @@ refusal names the files the earlier moves changed.
 | Tool | What it does | CLI verb for people |
 |---|---|---|
 | `new` | Create a `.okf/` concept or a `docs/` page with its front matter, skeleton and index entry. | none |
-| `accept` | Ask the person, in a dialog, to accept a draft decision; it writes only when they press Accept. | `kmctl accept N` |
+| `accept` | Ask the person, in a dialog, to accept a decision no person has accepted yet; it writes only when they press Accept. | `kmctl accept N` |
 | `supersede` | Mark one decision superseded by another, with the reason, and link the two records both ways. | none |
 | `mv` | Rename a concept and rewrite the links to it. | none |
 | `check` | Check indexes, decision numbers and lengths, front matter and links; `fix` writes the indexes first, and with `base` renumbers a decision whose number the base took. | `kmctl check` |
@@ -47,11 +47,13 @@ refusal names the files the earlier moves changed.
 | `decisions` | List the decision records, and for each draft how a person accepts it. | none |
 | `candidates` | List the changes since the newest decision record that may hold a decision no record covers. | none |
 
-> [!WARNING]
-> Antigravity shows no dialog. It declares the elicitation capability, then
-> answers `cancel` at once, so `accept` writes nothing there. In Antigravity,
-> accept a draft with `kmctl accept N` in a terminal, or commit the
-> suggestion kmctl's CI action posts on the pull request.
+> [!NOTE]
+> Some clients show no dialog. Claude Code in VS Code declares no
+> elicitation capability, so `accept` is refused there. Antigravity declares
+> it, then answers `cancel` at once, so `accept` writes nothing. In both,
+> the agent runs `kmctl accept N` itself, but only once the person has said
+> accept in chat; `--by` defaults to their `gh` login. Otherwise the person
+> commits the suggestion kmctl's CI action posts on the pull request.
 
 ## Details
 
@@ -65,7 +67,7 @@ refusal names the files the earlier moves changed.
 | `doc_type` | `doc` only, and required for it: `tutorial`, `how-to`, `reference` or `explanation`. | none |
 | `sources` | Not for a doc: files or folders the concept describes; each must exist. | none |
 | `stale_after` | Not for a doc: a duration (`30d`, `12w`, `6m`, `1y`) or a date such as `2027-01-15`. | none |
-| `draft` | `decision` only: write `status: draft`. | `false` |
+| `draft` | `decision` only: write `status: draft`. `false` writes `status: stable`, only for a decision its author has already accepted. Leave it out for any other kind. | a decision is a draft |
 | `path` | The repository. | the server's folder |
 
 A decision gets an empty `related` list in its front matter, for the paths
@@ -77,27 +79,29 @@ concept, `id`, `path` and `created_section`; for a doc, `path`,
 
 | Input | Meaning | Default |
 |---|---|---|
-| `number` | The draft's number, `12` or `0012`. Required. | |
+| `number` | The decision's number, `12` or `0012`. Required. | |
 | `path` | The repository. | the server's folder |
 
 It takes no identity: the person gives it. The tool asks through MCP
 elicitation. The dialog quotes the record's title and its Decision sentence
 (an older record's `description` when it has none), and its form has one
 field, who accepts it, filled in with `human:` and the `gh api user` login.
-It has no checkbox. Only the person's Accept writes `status: stable` and
-the `verified` entry, the bytes `kmctl accept` writes. The result
-is JSON:
+It has no checkbox. Only the person's Accept writes, the bytes
+`kmctl accept` writes: a `verified` entry naming them, and `status: stable`
+for a draft. A record with another status, such as `stable` written with no
+person in `verified`, keeps its status. The result is JSON:
 
-- On accept: `accepted: true`, `id`, `path`, `status`, `verified`
-  (`by`, `at`) and a `message` naming them.
+- On accept: `accepted: true`, `id`, `path`, `status` (the record's status
+  now), `verified` (`by`, `at`) and a `message` naming them.
 - On decline: `accepted: false` and "Nothing was written: the person
   declined decision N."
 - On cancel: `accepted: false`, "Nothing was written", and, if no dialog
-  showed, to run `kmctl accept N` or commit the suggestion on the
-  pull request.
+  showed, to run `kmctl accept N` only once the person says accept in chat,
+  or else to push so they commit the suggestion on the pull request.
 
 A client that declared no elicitation capability is refused, naming the
-same two routes. A record that is missing, not a draft or not filled in (an
+same two routes. A record that is missing, already has a `verified` entry
+naming a person, or is not filled in (an
 empty `## Context`, `## Decision`, `## Consequences` or `## Revisit when`
 section or template subsection, or a `TODO`,
 `TBD` or `FIXME` outside code) is refused before anything is asked, and the
@@ -143,7 +147,7 @@ the concept it moves. Returns `old`, `new`, `path`, `updated` and
 | Input | Meaning | Default |
 |---|---|---|
 | `fix` | First write each missing or stale docs folder index and `.okf/` section index. With `base`, first move each decision the branch added whose number the base took to the next number free on both sides, as `mv` does. | `false` |
-| `no_drafts` | Also fail on each draft decision; with `base`, only on those the branch adds. | `false` |
+| `no_drafts` | Also fail on each draft decision, and on each one the change adds with no `verified` entry naming a person (check `unaccepted`); with `base`, only on those the branch adds. | `false` |
 | `base` | The branch this one merges into, such as `origin/main`. | none |
 | `path` | The repository. | the server's folder |
 

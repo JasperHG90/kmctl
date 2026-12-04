@@ -26,9 +26,10 @@ def _invoke(*args: str, env: dict[str, str] | None = None) -> Result:
 
 
 def _repo(root: Path) -> Path:
-    """A git repository with init's decision 0001 and a filled draft decision 0002."""
+    """A git repository with init's decision 0001, accepted, and a filled draft decision 0002."""
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     assert _invoke("init", "--path", str(root)).exit_code == 0
+    accept(root, "1", "human:ada", NOW)
     new_concept(root, "decision", "Use a queue", "Use a queue.", draft=True)
     fill(root / DRAFT)
     return root
@@ -128,12 +129,15 @@ def test_accept_refuses_a_by_that_is_not_a_person(tmp_path: Path, by: str) -> No
     assert (root / DRAFT).read_text() == before
 
 
-def test_accept_refuses_a_record_that_is_not_a_draft(tmp_path: Path) -> None:
+def test_accept_refuses_a_record_a_person_already_accepted(tmp_path: Path) -> None:
     root = _repo(tmp_path / "repo")
     accept(root, "2", "human:ada", NOW)
     before = (root / DRAFT).read_text()
 
-    with pytest.raises(ConceptError, match="has status stable, not draft"):
+    with pytest.raises(
+        ConceptError,
+        match="has status stable and a verified entry naming a person already",
+    ):
         accept(root, "2", "human:ada", NOW)
 
     assert (root / DRAFT).read_text() == before
@@ -239,7 +243,10 @@ def test_accepted_text_refuses_what_accept_refuses(tmp_path: Path) -> None:
     with pytest.raises(ConceptError, match="only a person accepts"):
         accepted_text(raw, "claude-opus/5.5", NOW)
     stable = accepted_text(raw, "human:ada", NOW)
-    with pytest.raises(ConceptError, match="has status stable, not draft"):
+    with pytest.raises(
+        ConceptError,
+        match="has status stable and a verified entry naming a person already",
+    ):
         accepted_text(stable, "human:ada", NOW)
 
 
@@ -415,3 +422,67 @@ def test_accept_takes_a_filled_record_with_a_todo_in_code(tmp_path: Path) -> Non
 
     assert _accept(root, "--by", "human:ada").exit_code == 0
     assert front_matter(path)["status"] == "stable"
+
+
+# An unaccepted record: not a draft, and no verified entry naming a person ----
+
+
+def _unaccepted(root: Path, status: str, verified: str = "") -> Path:
+    """Draft 0002 rewritten with ``status`` and the ``verified`` lines given, as an agent or a hand edit leaves it."""
+    path = root / DRAFT
+    path.write_text(
+        path.read_text().replace("status: draft\n", f"status: {status}\n{verified}")
+    )
+    return path
+
+
+@pytest.mark.parametrize("status", ["stable", "deprecated"])
+def test_accept_unaccepted_record_keeps_its_status_and_adds_the_entry(
+    tmp_path: Path, status: str
+) -> None:
+    """A stable or deprecated record with no human entry is accepted: one entry is added and its status stays."""
+    root = _repo(tmp_path / "repo")
+    path = _unaccepted(root, status)
+    before = path.read_text()
+
+    done = accept(root, "2", "human:ada", NOW)
+
+    head, rest = before.split("\n---\n", 1)
+    assert path.read_text() == head + "\n" + ENTRY + "\n---\n" + rest
+    assert done.status == status
+    assert front_matter(path)["status"] == status
+
+
+def test_accept_unaccepted_record_with_an_agent_entry_is_accepted(
+    tmp_path: Path,
+) -> None:
+    """An entry that names no person, such as an agent's, does not count as accepted."""
+    root = _repo(tmp_path / "repo")
+    path = _unaccepted(
+        root,
+        "stable",
+        "verified:\n  - by: agent:claude\n    at: 2026-01-01T00:00:00Z\n",
+    )
+
+    accept(root, "2", "human:ada", NOW)
+
+    assert [e["by"] for e in front_matter(path)["verified"]] == [
+        "agent:claude",
+        "human:ada",
+    ]
+
+
+def test_accept_unaccepted_refuses_a_record_with_a_human_entry(
+    tmp_path: Path,
+) -> None:
+    """A record with a human entry is accepted already; accepting it again writes nothing."""
+    root = _repo(tmp_path / "repo")
+    path = _unaccepted(
+        root, "stable", "verified:\n  - by: human:bob\n    at: 2026-01-01T00:00:00Z\n"
+    )
+    before = path.read_text()
+
+    with pytest.raises(ConceptError, match="naming a person already"):
+        accept(root, "2", "human:ada", NOW)
+
+    assert path.read_text() == before

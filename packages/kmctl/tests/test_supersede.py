@@ -29,7 +29,7 @@ def _repo(root: Path) -> Path:
     """A bundle with init's decision 0001 and two more; 0002 carries a hand-added decision_status."""
     scaffold(root)
     for title in ("Use a queue", "Use a stream"):
-        new_concept(root, "decision", title, f"{title}.")
+        new_concept(root, "decision", title, f"{title}.", draft=False)
     fill(root / OLD)
     fill(root / NEW)
     old = root / OLD
@@ -190,7 +190,7 @@ def test_supersedes_section_takes_a_second_bullet_before_corrections(
 ) -> None:
     """A second supersede adds its bullet to the same section, which stays before ## Corrections."""
     root = _repo(tmp_path)
-    new_concept(root, "decision", "Use a log", "Use a log.")
+    new_concept(root, "decision", "Use a log", "Use a log.", draft=False)
     fill(root / ".okf/decisions/0004-use-a-log.md")
     new = root / NEW
     new.write_text(new.read_text() + "\n## Corrections\n\n- 2026-11-29: a fact.\n")
@@ -232,7 +232,7 @@ def test_supersedes_section_index_marker_reads_the_new_line(tmp_path: Path) -> N
     supersede(root, "2", "3", "a reason", now=NOW)
     legacy = root / ".okf/decisions/0001-keep-project-knowledge-in-an-okf-bundle.md"
     legacy.write_text(
-        legacy.read_text().replace("status: stable", "status: deprecated")
+        legacy.read_text().replace("status: draft", "status: deprecated")
         + "\n## Correction, 2026-01-01\n\nSuperseded by [ADR 0003](0003-use-a-stream.md).\n"
     )
 
@@ -291,7 +291,7 @@ def test_supersedes_section_part_keeps_a_stable_record_stable(tmp_path: Path) ->
 def test_supersedes_section_part_accepts_a_deprecated_record(tmp_path: Path) -> None:
     """ADR 0072's case: a part of a record another one already deprecated; its status and marker stay."""
     root = _repo(tmp_path)
-    new_concept(root, "decision", "Use a log", "Use a log.")
+    new_concept(root, "decision", "Use a log", "Use a log.", draft=False)
     fill(root / ".okf/decisions/0004-use-a-log.md")
     supersede(root, "2", "3", "a stream keeps order", now=NOW)
     before = (root / OLD).read_text()

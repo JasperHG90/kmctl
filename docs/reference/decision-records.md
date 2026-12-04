@@ -4,6 +4,7 @@ stale_after: 2027-02-28
 sources:
   - packages/kmctl/src/kmctl/kinds.py
   - packages/kmctl/src/kmctl/checks.py
+  - packages/kmctl/src/kmctl/accept.py
 ---
 
 # Decision records
@@ -117,6 +118,22 @@ the records the pull request adds are checked. On a push it passes no
 hook runs without `--base`, so a new record is checked at its first commit.
 When git finds no commit where HEAD split from `--base`, `kmctl check` exits
 2 with the `git fetch` that fixes it, rather than checking every record.
+
+### Draft until a person accepts it
+
+The `new` tool writes a decision with `status: draft`; `draft: false` writes
+it `stable`, only for a choice its author has already accepted. `kmctl init`
+writes its first decision, `0001`, as a draft too. A record is accepted when
+a `verified` entry has `by: human:<id>`, which `kmctl accept`, the MCP
+`accept` tool and the CI action's Commit suggestion all write. Accepting
+makes a draft `stable` and keeps any other status.
+
+A record a change adds that is not a draft but has no `verified` entry
+naming a person is unaccepted: nobody chose it. `kmctl check --no-drafts`
+fails it (check `unaccepted`) as it fails a draft (check `draft`), and the
+CI action posts the same Commit suggestion for it. Never set `status` by
+hand. A rename is not an add, so a record already in the repository is
+never judged unaccepted.
 
 ### Filled in before it is accepted
 

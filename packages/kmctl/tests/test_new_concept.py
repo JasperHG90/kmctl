@@ -207,14 +207,39 @@ def test_new_description_newline_stays_on_one_line(tmp_path: Path) -> None:
     assert "- [Two lines](two-lines.md): First. Second.\n" in index
 
 
-# Draft decisions: draft=true
+# Draft decisions: a draft by default, stable only with draft=false
+
+
+@pytest.mark.parametrize(
+    ("given", "status"), [({}, "draft"), ({"draft": False}, "stable")]
+)
+def test_new_decision_draft_default_is_a_draft(
+    tmp_path: Path, given: dict[str, bool], status: str
+) -> None:
+    """The new tool writes a decision as a draft unless told draft=false, since only a person accepts one."""
+    _repo(tmp_path)
+
+    path = _path(tmp_path, "decision", "Use a queue", **given)
+
+    assert front_matter(path)["status"] == status
+
+
+def test_new_decision_draft_default_leaves_other_kinds_their_status(
+    tmp_path: Path,
+) -> None:
+    """A practice gets its own status with no draft argument: the draft default is for decisions only."""
+    _repo(tmp_path)
+
+    path = _path(tmp_path, "practice", "Pin tools")
+
+    assert front_matter(path).get("status") != "draft"
 
 
 def test_new_decision_draft_writes_status_draft(tmp_path: Path) -> None:
     _repo(tmp_path)
 
     draft = _path(tmp_path, "decision", "Use a queue", draft=True)
-    accepted = _path(tmp_path, "decision", "Use a cache")
+    accepted = _path(tmp_path, "decision", "Use a cache", draft=False)
 
     assert front_matter(draft)["status"] == "draft"
     assert draft.read_text().count("status:") == 1

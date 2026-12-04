@@ -125,10 +125,12 @@ For Antigravity, trust the repository root: open it in the IDE and accept
 the trust prompt, or run `agy` there and choose "Yes, I trust this folder".
 Antigravity loads `.agents/` only from a trusted folder.
 
-> [!WARNING]
-> Antigravity shows no dialog, so kmctl's `accept` tool cannot ask you to
-> accept a decision there. Accept with `kmctl accept N` in a
-> terminal, or commit the suggestion on the pull request.
+> [!NOTE]
+> Antigravity cancels the dialog of kmctl's `accept` tool at once, and
+> Claude Code in VS Code shows none, so the tool cannot ask you to accept a
+> decision there. Once you say accept in chat, the agent runs
+> `kmctl accept N` itself, naming you by your `gh` login. Or commit the
+> suggestion on the pull request.
 
 ## Check it worked
 

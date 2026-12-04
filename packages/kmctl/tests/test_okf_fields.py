@@ -58,7 +58,7 @@ def test_written_keys_are_allowed(tmp_path: Path) -> None:
     _invoke("init", "--path", root)
     for kind in ("decision", "practice", "proposal", "prototype"):
         new_concept(tmp_path, kind, f"One {kind}", "One.")
-    new_concept(tmp_path, "decision", "Two", "Two.")
+    new_concept(tmp_path, "decision", "Two", "Two.", draft=False)
     supersede(tmp_path, "1", "2", "the new record replaces it")
     new_doc(tmp_path, "how-to", "Install")
 
@@ -89,7 +89,7 @@ def test_checked_keys_an_older_ack_wrote_are_allowed(tmp_path: Path) -> None:
     git("commit", "-q", "-m", "init")
     from kmctl.concepts import new_concept
 
-    new_concept(tmp_path, "decision", "Use a queue", "One.")
+    new_concept(tmp_path, "decision", "Use a queue", "One.", draft=False)
     path = tmp_path / ".okf" / "summary.md"
     block = (
         "checked:\n  at: 2026-10-19T10:00:00Z\n  against:\n"

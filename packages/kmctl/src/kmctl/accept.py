@@ -1,9 +1,13 @@
-"""Accept a draft decision record: its status becomes stable, and a ``verified`` entry names the person.
+"""Accept a decision record: a ``verified`` entry names the person, and a draft becomes stable.
 
+A record needs accepting while it is a draft, or while no ``verified``
+entry names a person (``needs_accept``): a record written stable by an
+agent, or set stable by hand, is not accepted until a person is named.
 Only a person accepts (ADR 0068). An agent runs this only when the person it
-names has said yes to the record; CI never does. In the front matter the
-``status`` line changes and one ``verified`` entry is added; the body and
-every other key stay as they were. Every way to accept a decision builds
+names has said yes to the record; CI never does. In the front matter one
+``verified`` entry is added and a draft's ``status`` line becomes stable;
+any other status, such as deprecated, stays. The body and every other key
+stay as they were. Every way to accept a decision builds
 its text with ``accepted_text``, so each one writes the same bytes, and
 none accepts a record that ``unfilled`` says is not filled in.
 """
@@ -18,17 +22,18 @@ from kmctl.concepts import _STAMP, ConceptError
 from kmctl.kinds import CONSEQUENCES, DRAFT, KINDS, STABLE, SUBSECTIONS
 from kmctl.okf import BadFrontMatter, field, split_front_matter
 from kmctl.supersede import _number, _record
-from kmctl.verified import _PERSON, with_entry
+from kmctl.verified import _PERSON, by_person, with_entry
 
 
 @dataclass(frozen=True)
 class Accepted:
-    """What ``accept`` wrote: the record's id and path, who accepted it and when."""
+    """What ``accept`` wrote: the record's id and path, who accepted it and when, and its status now."""
 
     id: str
     path: str
     by: str
     at: str
+    status: str
 
 
 #: The sections a record must fill when it has them: the decision kind's own,
@@ -139,12 +144,21 @@ def gh_person() -> str | None:
     return f"human:{login}" if done.returncode == 0 and login else None
 
 
-def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
-    """The draft decision record ``text`` as ``accept`` writes it, accepted by ``by``; nothing is written.
+def needs_accept(meta: dict[str, object]) -> bool:
+    """Whether a decision record with front matter ``meta`` still needs a person to accept it.
 
-    The ``status`` line becomes stable and one ``verified`` entry is added
-    at the end of the front matter; every other byte stays, line endings
-    included. The CI action's Commit suggestion is built from this, so it
+    It does while its status is draft, or while no ``verified`` entry names
+    a person (``human:<id>``), whatever its status says.
+    """
+    return field(meta, "status") == DRAFT or not by_person(field(meta, "verified"))
+
+
+def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
+    """The decision record ``text`` as ``accept`` writes it, accepted by ``by``; nothing is written.
+
+    One ``verified`` entry is added at the end of the front matter, and a
+    draft's ``status`` line becomes stable; any other status stays. Every
+    other byte stays, line endings included. The CI action's Commit suggestion is built from this, so it
     writes the same bytes as ``kmctl accept``.
 
     Parameters
@@ -166,7 +180,8 @@ def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
     ------
     ConceptError
         When ``by`` is not ``human:<id>``, the front matter is unreadable,
-        the status is not draft, ``unfilled`` names anything, or the
+        the record does not ``needs_accept`` (a person is already named),
+        ``unfilled`` names anything, or the
         ``verified`` field is in a form kmctl cannot extend.
     """
     if not _PERSON.fullmatch(by):
@@ -181,9 +196,10 @@ def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
     except BadFrontMatter as error:
         raise ConceptError(f"{error}; fix its front matter first") from error
     status = field(meta, "status")
-    if status != DRAFT:
+    if not needs_accept(meta):
         raise ConceptError(
-            f"it has status {status or 'none'}, not {DRAFT}; only a draft is accepted"
+            f"it has status {status or 'none'} and a verified entry naming a person "
+            "already, so it is accepted; nothing to do"
         )
     missing = unfilled(plain)
     if missing:
@@ -192,9 +208,11 @@ def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
         )
     at = _stamp(now)
     end = plain.index("\n---", 4)
-    head = re.sub(
-        r"^status:.*$", f"status: {STABLE}", plain[4:end], count=1, flags=re.MULTILINE
-    )
+    head = plain[4:end]
+    if status == DRAFT:
+        head = re.sub(
+            r"^status:.*$", f"status: {STABLE}", head, count=1, flags=re.MULTILINE
+        )
     lines = with_entry(head.split("\n"), by, at)
     new = "---\n" + "\n".join(lines) + plain[end:]
     return new.replace("\n", newline)
@@ -206,7 +224,7 @@ def _stamp(now: datetime | None) -> str:
 
 
 def accept(root: Path, number: str, by: str, now: datetime | None = None) -> Accepted:
-    """Set decision ``number``'s status from draft to stable and add a ``verified`` entry for ``by``.
+    """Accept decision ``number`` as ``by``: add a ``verified`` entry, and make a draft stable.
 
     It writes ``accepted_text`` of the record, and nothing to .okf/log.md
     (ADR 0066); the record names the person.
@@ -226,7 +244,8 @@ def accept(root: Path, number: str, by: str, now: datetime | None = None) -> Acc
     Returns
     -------
     Accepted
-        The record's id, its repository-relative path, the person and the time.
+        The record's id, its repository-relative path, the person, the time,
+        and its status after accepting.
 
     Raises
     ------
@@ -246,4 +265,7 @@ def accept(root: Path, number: str, by: str, now: datetime | None = None) -> Acc
     except ConceptError as error:
         raise ConceptError(f"{cid}: {error}") from error
     path.write_bytes(new.encode("utf-8"))
-    return Accepted(id=cid, path=f".okf/{cid}.md", by=by, at=_stamp(now))
+    status = str(
+        field(split_front_matter(new.replace("\r\n", "\n"))[0], "status") or ""
+    )
+    return Accepted(id=cid, path=f".okf/{cid}.md", by=by, at=_stamp(now), status=status)

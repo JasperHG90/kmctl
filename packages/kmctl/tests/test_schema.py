@@ -223,7 +223,7 @@ def test_schema_matches_what_kmctl_writes(tmp_path: Path) -> None:
 
 def test_schema_matches_what_kmctl_writes_on_supersede(tmp_path: Path) -> None:
     scaffold(tmp_path)
-    new_concept(tmp_path, "decision", "Later", "One.")
+    new_concept(tmp_path, "decision", "Later", "One.", draft=False)
     decisions = tmp_path / ".okf" / "decisions"
     (first,) = decisions.glob("0001-*.md")
     (second,) = decisions.glob("0002-*.md")

@@ -1,11 +1,12 @@
 import json
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 from fixtures.tools import tool
-from helpers import fill
+from helpers import fill, plain
 from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
@@ -1275,7 +1276,7 @@ def _summary_repo(root: Path) -> Path:
     scaffold(root)
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "init")
-    new_concept(root, "decision", "Use a queue", "One.")
+    new_concept(root, "decision", "Use a queue", "One.", draft=False)
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "a concept the summary does not name")
     return root
@@ -1436,7 +1437,7 @@ def test_rewritten_decision_silent_for_mv_link_rewrites(tmp_path: Path) -> None:
 def test_rewritten_decision_silent_for_supersede(tmp_path: Path) -> None:
     """The supersede tool deprecates a stable decision and appends its Correction: no rewrite."""
     record = _accepted_repo(tmp_path)
-    new_concept(tmp_path, "decision", "Use a stream", "Why.")
+    new_concept(tmp_path, "decision", "Use a stream", "Why.", draft=False)
 
     supersede(tmp_path, "2", "3", "the new record replaces it")
 
@@ -1557,6 +1558,136 @@ def test_base_draft_never_blocks_an_mv_link_rewrite(tmp_path: Path) -> None:
 
     assert result.exit_code == 0, result.output
     assert _draft_findings(tmp_path, "--base", "origin/main") == []
+
+
+# Unaccepted: a record a change adds with another status and no human entry --
+
+HUMAN = "verified:\n  - by: human:ada\n    at: 2026-01-01T00:00:00Z\n"
+
+
+def _add_stream(root: Path, status: str = "stable", verified: str = "") -> Path:
+    """On the checked-out branch, write decision 0003, filled in, with ``status`` and ``verified`` lines, uncommitted."""
+    new_concept(
+        root, "decision", "Use a stream", "Jobs go through a stream.", draft=True
+    )
+    path = root / STREAM_FILE
+    fill(path)
+    path.write_text(
+        path.read_text().replace("status: draft\n", f"status: {status}\n{verified}")
+    )
+    return path
+
+
+def _unaccepted_findings(root: Path, *args: str) -> list[dict]:
+    """The unaccepted findings ``kmctl check --no-drafts --json ARGS`` reports."""
+    result = _check(root, "--no-drafts", "--json", *args)
+    return [f for f in json.loads(result.stdout) if f["check"] == "unaccepted"]
+
+
+@pytest.mark.parametrize("status", ["stable", "deprecated"])
+def test_unaccepted_added_record_fails_with_base(tmp_path: Path, status: str) -> None:
+    """A record the branch adds with another status and no human entry fails, naming kmctl accept and the suggestion."""
+    _accepted_repo(tmp_path)
+    _add_stream(tmp_path, status)
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "set stable by hand")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+    [finding] = _unaccepted_findings(tmp_path, "--base", "main")
+
+    assert result.exit_code == 1
+    assert finding["file"] == STREAM_FILE and finding["level"] == "error"
+    assert (
+        f"has status {status} but no verified entry naming a person"
+        in finding["message"]
+    )
+    assert "kmctl accept 3" in finding["message"]
+    assert "suggestion kmctl's CI action posts" in finding["message"]
+    assert "never set status by hand" in finding["message"]
+
+
+def test_unaccepted_added_record_with_a_human_entry_passes(tmp_path: Path) -> None:
+    """A record the branch adds stable with a human verified entry is accepted and passes."""
+    _accepted_repo(tmp_path)
+    _add_stream(tmp_path, verified=HUMAN)
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "an accepted record")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+
+
+def test_unaccepted_base_record_is_never_judged(tmp_path: Path) -> None:
+    """A stable record already on the base with no human entry passes, even when the branch renames it."""
+    _accepted_repo(tmp_path)
+    move_concept(tmp_path, "decisions/0002-use-a-queue", "decisions/0002-use-a-log")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "mv")
+
+    result = _check(tmp_path, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 0, result.output
+    assert _unaccepted_findings(tmp_path, "--base", "main") == []
+
+
+def test_unaccepted_without_base_judges_only_uncommitted_adds(tmp_path: Path) -> None:
+    """Without --base, an untracked unaccepted record fails, and once committed it is no longer new."""
+    _accepted_repo(tmp_path)
+    _add_stream(tmp_path)
+
+    before = _unaccepted_findings(tmp_path)
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "add")
+    after = _unaccepted_findings(tmp_path)
+
+    assert [f["file"] for f in before] == [STREAM_FILE]
+    assert after == []
+
+
+def test_unaccepted_passes_without_no_drafts(tmp_path: Path) -> None:
+    """Like a draft, an unaccepted record passes plain kmctl check: only --no-drafts judges it."""
+    _accepted_repo(tmp_path)
+    _add_stream(tmp_path)
+
+    assert _check(tmp_path).exit_code == 0
+
+
+def test_draft_message_push_a_draft_accepted_on_the_pull_request(
+    tmp_path: Path,
+) -> None:
+    """The draft check's message and the --no-drafts help say a draft is accepted on the pull request; none says to set status by hand."""
+    _accepted_repo(tmp_path, status="draft")
+    [finding] = [
+        f
+        for f in json.loads(_check(tmp_path, "--no-drafts", "--json").stdout)
+        if f["check"] == "draft"
+    ]
+    help_text = " ".join(plain(_check(tmp_path, "--help").output).split())
+
+    assert (
+        "suggestion kmctl's CI action posts on the pull request" in finding["message"]
+    )
+    assert "Pushing a draft is fine" in help_text
+    assert "fails only once the pull request is ready for review" in help_text
+    assert "never set status by hand" in help_text
+
+
+def test_draft_base_in_a_subfolder_bundle_passes(tmp_path: Path) -> None:
+    """With the bundle in a subfolder of the git repository, a draft already on the base still never fails a branch."""
+    outer = tmp_path / "outer"
+    root = outer / "pkg"
+    root.mkdir(parents=True)
+    _accepted_repo(root, status="draft")
+    shutil.move(str(root / ".git"), str(outer / ".git"))
+    _git(outer, "add", "-A")
+    _git(outer, "commit", "-q", "-m", "move the bundle into pkg/")
+    _git(outer, "branch", "-f", "main")
+    _git(outer, "switch", "-q", "-c", "topic2")
+
+    result = _check(root, "--no-drafts", "--base", "main")
+
+    assert result.exit_code == 0, result.output
 
 
 # Decision length: caps on the records a change adds -------------------------
@@ -1714,7 +1845,7 @@ def test_decision_length_new_record_long_description(
 
 def _supersede(root: Path) -> None:
     """Supersede 0002 with a short new decision 0003, through kmctl's library."""
-    new_concept(root, "decision", "Use a stream", "Why.")
+    new_concept(root, "decision", "Use a stream", "Why.", draft=False)
     supersede(root, "2", "3", "the new record replaces it")
 
 

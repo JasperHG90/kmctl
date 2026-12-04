@@ -176,20 +176,26 @@ WHY: in a repository that used kmctl, 29 of the 44 decision records that
 merged pull requests added were still drafts when they merged, so nobody had
 said yes to them.
 
-Write a decision you record for a person as a draft (kmctl's `new` tool
-with `draft` set). Before the pull request is marked ready for
-review, list the drafts it adds with
-kmctl's `decisions` tool with `status` set to `draft`, or
-`kmctl check --no-drafts --base origin/main`,
-and explain each one to its author in a sentence or two. The author says
-accept, change or drop. To accept, call kmctl's `accept` tool: it asks the
-author in a dialog and writes only when they press Accept. Never run
-`kmctl accept` for them. Where no dialog shows (Antigravity, or a
-cancelled dialog), the author runs `kmctl accept <number>` in a
-terminal or clicks Commit suggestion on the comment kmctl's CI action posts.
-To drop one, delete its file and its line in `.okf/decisions/index.md`.
-Never accept a draft the author did not say yes to. kmctl's CI action fails a
-pull request that is ready for review while a draft it adds is left.
+Write a decision you record for a person as a draft: kmctl's `new` tool
+writes a decision as one unless told `draft: false`. You may push a draft
+and open the pull request: kmctl's CI action fails only once the pull
+request is ready for review with a draft it adds still in it, and it posts
+a Commit suggestion on each one that accepts it. Never set `status` by
+hand: `kmctl check --no-drafts` also fails a record the change adds whose
+`verified` names no person, whatever its status says.
+
+Before the pull request is marked ready for review, list the drafts it
+adds with kmctl's `decisions` tool with `status` set to `draft`, or
+`kmctl check --no-drafts --base origin/main`, and explain each one to its
+author in a sentence or two. The author says accept, change or drop. To
+accept, call kmctl's `accept` tool: it asks the author in a dialog and
+writes only when they press Accept. Where no dialog shows (a client
+without elicitation, such as Antigravity or Claude Code in VS Code, or a
+cancelled dialog), run `kmctl accept <number>` yourself, but only once
+the author has said accept in chat, or leave it to them to click Commit
+suggestion on the pull request. To drop one, delete its file and its line
+in `.okf/decisions/index.md`. Never accept a draft the author did not say
+yes to.
 </constraint>
 
 <constraint name="okf-changes-are-validated">

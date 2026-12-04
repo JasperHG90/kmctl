@@ -123,7 +123,10 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: neither rule names .okf/handoffs/ or a handoff note; okf-bundle: ticket
 #: decision-record-template, records follow a template with Consequences
 #: subsections and Revisit when, RFC 2119 key words, a related front matter
-#: field and a 500-word target).
+#: field and a 500-word target; okf-bundle: ticket stable-needs-a-human-accept,
+#: a draft may be pushed and is accepted on the pull request, never by a
+#: hand-set status, and with no dialog the agent runs kmctl accept once the
+#: author says accept in chat).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -139,7 +142,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "a339dd518792355e8baa6d2ff58a77e90ea177d5b6b9975eb2e3827fd3865c63",
+        "f337d68079f795e44a39ce6bb578ef3cb83fd759f57ed4475529a0d44742e647",
     ),
 }
 
@@ -1101,7 +1104,7 @@ def _new_decision_text(tmp_path: Path) -> str:
     from kmctl.concepts import new_concept
 
     assert CliRunner().invoke(app, ["init", "--path", str(tmp_path)]).exit_code == 0
-    made = new_concept(tmp_path, "decision", "Use a queue", "Why.")
+    made = new_concept(tmp_path, "decision", "Use a queue", "Why.", draft=False)
     return (tmp_path / made.path).read_text()
 
 
@@ -1187,8 +1190,24 @@ def test_okf_bundle_routing_names_the_read_and_write_tools(path: Path) -> None:
         assert f"`{tool}`" in flat, (path, tool)
     assert "okf's MCP tools" in flat and "kmctl's MCP tools" in flat
     assert "call kmctl's `accept` tool" in flat
-    assert "Never run `kmctl accept` for them" in flat
     assert "commit suggestion" in flat.lower()
+
+
+@pytest.mark.parametrize(
+    "path", OKF_BUNDLE_COPIES, ids=lambda p: p.relative_to(ROOT).as_posix()
+)
+def test_okf_bundle_rule_push_a_draft_no_dialog(path: Path) -> None:
+    """Each okf-bundle copy says a draft may be pushed and is accepted on the pull request, never by a hand-set status, and gives the no-dialog CLI fallback."""
+    flat = _flat(path.read_text())
+
+    assert "You may push a draft and open the pull request" in flat, path
+    assert "fails only once the pull request is ready for review" in flat, path
+    assert "Never set `status` by hand" in flat, path
+    assert (
+        "run `kmctl accept <number>` yourself, but only once the author has said accept in chat"
+        in flat
+    ), path
+    assert "Never run `kmctl accept` for them" not in flat, path
 
 
 def test_okf_bundle_routing_is_the_same_in_both_shipped_copies() -> None:

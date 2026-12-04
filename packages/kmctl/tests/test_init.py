@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 
 from kmctl import app, plugin
 from kmctl.accept import unfilled
+from kmctl.okf import front_matter
 from kmctl.scaffold import (
     FIRST_DECISION,
     MANIFESTO_LINE,
@@ -698,6 +699,17 @@ TEMPLATE = [
     "Risks we accept",
     "Revisit when",
 ]
+
+
+def test_init_first_decision_draft_default(tmp_path: Path) -> None:
+    """kmctl init writes ADR 0001 as a draft its author accepts, and kmctl check passes it until the pull request is ready."""
+    _init(tmp_path)
+
+    assert front_matter(tmp_path / DECISION)["status"] == "draft"
+    assert _invoke_check(tmp_path).exit_code == 0
+    strict = CliRunner().invoke(app, ["check", "--path", str(tmp_path), "--no-drafts"])
+    assert strict.exit_code == 1
+    assert "kmctl accept 1" in strict.output
 
 
 def test_init_first_decision_in_a_fresh_repo(tmp_path: Path) -> None:

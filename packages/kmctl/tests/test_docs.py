@@ -412,8 +412,7 @@ def test_explainer_is_in_the_folder_index() -> None:
 MCP_TOOLS = DOCS / "reference" / "mcp-tools.md"
 #: The warning Antigravity users get wherever accepting is described.
 ANTIGRAVITY_WARNING = re.compile(
-    r"> \[!WARNING\]\n> Antigravity shows no dialog.*?kmctl accept N.*?suggestion",
-    re.DOTALL,
+    r"> \[!NOTE\]\n> Some clients show no dialog(?:.*\n>.*)*"
 )
 
 
@@ -448,8 +447,18 @@ def test_mcp_explainer_names_the_dialog_and_the_review_due_tool() -> None:
 
 @pytest.mark.parametrize("page", [MCP_TOOLS, EXPLAINER], ids=lambda p: p.name)
 def test_mcp_antigravity_warning_on_the_reference_and_the_explainer(page: Path) -> None:
-    """Both pages warn that Antigravity shows no dialog and name the CLI and the pull request suggestion."""
-    assert ANTIGRAVITY_WARNING.search(page.read_text()), page
+    """Both pages note that VS Code and Antigravity show no dialog, that the agent then runs kmctl accept N once the person says accept in chat, and the pull request suggestion."""
+    note = ANTIGRAVITY_WARNING.search(page.read_text())
+    assert note, page
+    flat = " ".join(note.group(0).replace(">", " ").split())
+    for phrase in (
+        "VS Code",
+        "Antigravity",
+        "kmctl accept N",
+        "accept in chat",
+        "suggestion",
+    ):
+        assert phrase in flat, (page, phrase)
 
 
 def test_mcp_reference_is_linked_from_the_commands_reference() -> None:

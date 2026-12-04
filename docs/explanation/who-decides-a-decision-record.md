@@ -29,19 +29,24 @@ and CI enforces.
 Two parties act. The **author** of the pull request decides. Their **coding
 agent**, in the author's local session, calls every kmctl tool but one:
 to accept a draft, the agent's `accept` tool asks the author in a dialog,
-and only the author's **Accept** writes it. CI only checks.
+and only the author's **Accept** writes it. Where no dialog shows, the
+agent runs `kmctl accept` only once the author has said accept in chat.
+CI only checks.
 
 | Step | Decides | Runs it | Where | How |
 |---|---|---|---|---|
-| Draft | Coding agent | Coding agent | Local | kmctl's `new` tool with `draft` set |
+| Draft | Coding agent | Coding agent | Local | kmctl's `new` tool, which writes a decision as a draft by default |
 | List open drafts | | Coding agent | Local | kmctl's `decisions` tool, or `kmctl check --no-drafts` |
-| Accept or drop | Author | Author | Local, or GitHub once ready | kmctl's `accept` tool, which asks the author in a dialog; `kmctl accept NUMBER` in a terminal; **Commit suggestion** on the comment kmctl's action posts (ADR 0072); or delete the file |
+| Accept or drop | Author | Author | Local, or GitHub once ready | kmctl's `accept` tool, which asks the author in a dialog; `kmctl accept NUMBER` in a terminal, or run by the agent once the author says accept in chat where no dialog shows; **Commit suggestion** on the comment kmctl's action posts (ADR 0072); or delete the file |
 | Mark ready | Author | Author | GitHub | Ready for review |
-| Block drafts | | kmctl's action | CI | `kmctl check --no-drafts --base origin/<base>`: only the drafts the pull request adds |
+| Block drafts | | kmctl's action | CI | `kmctl check --no-drafts --base origin/<base>`: only the drafts the pull request adds, and the records it adds with another status but no `verified` entry naming a person |
 | Review and merge | Reviewer | Reviewer | GitHub | Normal code review |
 
 A record's status moves like this. Each box is a status; the coding agent
-creates every draft.
+creates every draft. Nobody sets `status` by hand: a record a pull
+request adds as `stable` with no `verified` entry naming a person is
+unaccepted, fails CI like a draft, and is accepted the same way, keeping
+its status.
 
 ```mermaid
 flowchart TD
@@ -86,7 +91,9 @@ sequenceDiagram
 **A person says yes.** `stable` has to mean somebody chose it. So only a
 person accepts (ADR 0068): `kmctl accept` refuses a `--by` that is
 not `human:<id>`, the agent's `accept` tool writes only when the author
-presses Accept in its dialog (ADR 0074), and CI never runs it. kmctl adds no
+presses Accept in its dialog (ADR 0074) or, where no dialog shows, runs
+`kmctl accept` only after the author said accept in chat, and CI never runs
+it. kmctl adds no
 log line for it (ADR 0066) and the commit's author may be the agent, so the
 record itself keeps the name, in the `verified` entry accept writes.
 
