@@ -1152,7 +1152,7 @@ def test_release_notes_job_joins_the_tailnet_without_vault_before_hermes() -> No
     assert hermes["env"] == {
         "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "",
         "ACTIONS_ID_TOKEN_REQUEST_URL": "",
-    }, "only lab-auth may ask for an OIDC token (ADR 0064)"
+    }, "the Hermes action may not ask for an OIDC token (ADR 0064)"
 
 
 def test_hermes_release_step_is_pinned_with_every_tool_off() -> None:

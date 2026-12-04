@@ -47,8 +47,8 @@ issue agents because nobody used them while they were broken.
   tailnet, in the `lab` Environment.
 - lab-auth in that job **MUST NOT** log in to Vault.
 - The Hermes step **MUST** run with `ACTIONS_ID_TOKEN_REQUEST_TOKEN` and
-  `ACTIONS_ID_TOKEN_REQUEST_URL` blank, so only lab-auth can ask for an OIDC
-  token, as ADR 0064 asks of the audit's agent.
+  `ACTIONS_ID_TOKEN_REQUEST_URL` blank, so the Hermes action cannot ask for an
+  OIDC token, as ADR 0064 asks of the audit's agent.
 - A job that joins the lab tailnet **MUST NOT** let text from an issue or a
   comment drive an agent with tools.
 - The notes job **SHOULD** keep every Hermes tool off.
@@ -65,16 +65,18 @@ issue agents because nobody used them while they were broken.
 ### What becomes harder
 
 - Nobody triages a new issue automatically, and `/hermes` no longer answers.
-- A release needs the lab tailnet and Bifrost up; when either is down, the
-  draft notes ship.
+- The rewrite needs the lab tailnet and Bifrost up; when either is down, the
+  release still goes out, with the draft notes.
 
 ### Risks we accept
 
 - The notes job joins the tailnet. A crafted commit subject reaches Hermes
   in the draft, and with every tool off it can do little with that.
-- The Hermes action installs packages from PyPI and runs actions pinned by
-  tag, on a runner inside the tailnet; a hijacked one could reach the lab's
-  HTTPS edge, though not the OIDC token.
+- The Hermes action, though pinned by commit, installs packages from PyPI
+  and runs actions it pins only by tag, on a runner inside the tailnet; a
+  hijacked one could reach the lab's HTTPS edge, though not the OIDC token.
+- The Draft the notes step runs this repository's own script with the job's
+  OIDC token in reach.
 - `AUDIT_API_KEY` now serves two workflows, so its name says less than it
   does.
 
