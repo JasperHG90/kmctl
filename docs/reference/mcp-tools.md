@@ -189,8 +189,9 @@ where it lives and what it is for.
 
 Returns a list, one entry per record by number: `number`, `id`, `path`,
 `title`, `status`, `description` and `accept`. For a draft, `accept` names
-the three ways a person accepts it: the `accept` tool, `kmctl accept N` in
-a terminal, and Commit suggestion on the comment kmctl's CI
+the three ways a person accepts it: the `accept` tool, `kmctl accept N`
+(the person runs it, or, where no dialog shows, the agent runs it once the
+person says accept in chat), and Commit suggestion on the comment kmctl's CI
 action posts on the pull request. For any other record it is empty.
 
 ### `candidates`
