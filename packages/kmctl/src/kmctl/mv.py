@@ -26,6 +26,7 @@ from kmctl.checks import (
     decision_renumbers,
 )
 from kmctl.concepts import ConceptError, slug
+from kmctl.kinds import RELATED
 from kmctl.summary import SUMMARY, _git
 
 #: A decision's file name: its four-digit number, a dash, then its name.
@@ -73,7 +74,7 @@ class Moved:
     path : str
         Its new file (a prototype's folder) from the repository root.
     updated : list[str]
-        Each file whose links, title or ``checked.against`` it rewrote, from
+        Each file whose links, title, ``checked.against`` or ``related`` it rewrote, from
         the repository root, sorted; ``.okf/log.md`` is left out.
     mentions : list[Mention]
         The lines, anywhere in the repository but ``.okf/log.md``, that
@@ -286,6 +287,33 @@ def _checked(text: str, old_id: str, new_id: str) -> str:
     return head + text[end:]
 
 
+#: A path in a ``related`` value: after a space, ``[``, ``,`` or quote, up to the next.
+_RELATED_PATH = re.compile(r"(?<=[\s\[,\"'])(/[^\s,\]\"']+)")
+
+
+def _related(text: str, okf: Path, old: Path, new: Path) -> str:
+    """``text``, a decision, with each path in its front matter's ``related`` that points at ``old`` pointing at ``new``."""
+    end = text.find("\n---", 4)
+    if not text.startswith("---\n") or end == -1:
+        return text
+
+    def moved(match: re.Match[str]) -> str:
+        # A / path resolves from the bundle root, whatever page holds it.
+        found = _new_target(match.group(1), okf / "index.md", okf, old, new)
+        return found[0] if found else match.group(1)
+
+    lines = text[:end].split("\n")
+    inside = False
+    for i, line in enumerate(lines):
+        if line.startswith(f"{RELATED}:"):
+            inside = True
+        elif line[:1] not in (" ", "\t", "-"):
+            inside = False
+        if inside:
+            lines[i] = _RELATED_PATH.sub(moved, " " + line)[1:]
+    return "\n".join(lines) + text[end:]
+
+
 def _pages(root: Path) -> list[Path]:
     """The pages whose links ``mv`` rewrites: every visible .md file in .okf/ and docs/ but .okf/log.md."""
     pages = []
@@ -396,6 +424,8 @@ def mv(root: Path, old: str, new: str) -> Moved:
             result = _renumber(result, *numbers)
         if page == root / SUMMARY:
             result = _checked(result, old_id, new_id)
+        if page.parent == okf / "decisions":
+            result = _related(result, okf, old_resolved, new_resolved)
         if result != text:
             page.write_text(result, encoding="utf-8", errors="surrogateescape")
             updated.append(page)

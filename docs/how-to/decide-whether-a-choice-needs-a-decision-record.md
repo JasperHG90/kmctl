@@ -46,8 +46,9 @@ to a draft your agent wrote.
 5. Otherwise ask your agent to write the record in the change that acts on
    the choice. It calls the `new` tool of kmctl's MCP server with kind
    `decision`, a title such as `Use a queue for jobs`, a one-sentence
-   description and `draft` set. Then it fills its Context, Decision (with the alternative you rejected) and
-   Consequences in the short shape
+   description and `draft` set. Then it fills its Context with Who this affects, Decision (with the alternatives you rejected
+   and each requirement in a bold RFC 2119 key word), Consequences and
+   Revisit when, and lists related records in `related`, in the template
    [Decision records](../reference/decision-records.md) gives. Accept it
    with `kmctl accept N` once you agree, or say yes in the agent's dialog.
 

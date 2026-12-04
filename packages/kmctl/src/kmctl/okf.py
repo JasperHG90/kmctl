@@ -73,6 +73,7 @@ ALLOWED_FIELDS: dict[str, str] = {
     "checked": "kmctl extension, ADR 0027",
     "checked.at": "kmctl extension, ADR 0027",
     "checked.against": "kmctl extension, ADR 0027",
+    "related": "kmctl extension, ADR 0083",
 }
 
 #: List fields whose items may be plain strings (the resource itself) instead of mappings.

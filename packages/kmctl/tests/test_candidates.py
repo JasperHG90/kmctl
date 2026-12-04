@@ -313,7 +313,7 @@ def test_decision_0047_records_the_split() -> None:
     """Decision 0047 matches the decision schema, names the verb and the skill, says the user decides, and links ADR 0046 and the prototype."""
     from jsonschema import Draft202012Validator
 
-    from kmctl.kinds import schema, skeleton
+    from kmctl.kinds import schema
     from kmctl.okf import front_matter
 
     record = next((ROOT / ".okf" / "decisions").glob("0047-*.md"))
@@ -322,7 +322,8 @@ def test_decision_0047_records_the_split() -> None:
     headings = [line[3:] for line in text.splitlines() if line.startswith("## ")]
 
     assert list(Draft202012Validator(schema("decision")).iter_errors(meta)) == []
-    assert headings[:3] == skeleton("decision")
+    # The record keeps the three-section shape it was written in.
+    assert headings[:3] == ["Context", "Decision", "Consequences"]
     assert "`kmctl decision candidates` lists" in text
     assert "decision-gaps skill judges every change and reports" in text
     assert "The user decides" in text

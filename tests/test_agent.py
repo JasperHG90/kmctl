@@ -2429,13 +2429,17 @@ def _draft(repo: Path, title: str, decision: str = "", filled: bool = True) -> P
     if decision:
         text = text.replace("## Decision\n", f"## Decision\n\n{decision}\n")
     if filled:
-        for name, line in (
-            ("Context", "Jobs pile up."),
-            ("Decision", "We chose a queue."),
-            ("Consequences", "- Workers poll."),
+        for heading, line in (
+            ("## Context", "Jobs pile up."),
+            ("### Who this affects", "The worker team."),
+            ("## Decision", "We chose a queue."),
+            ("### What becomes easier", "- Workers poll."),
+            ("### What becomes harder", "- One more service."),
+            ("### Risks we accept", "- A full queue drops jobs."),
+            ("## Revisit when", "- Jobs need no retries."),
         ):
-            if f"## {name}\n\n<!--" in text:
-                text = text.replace(f"## {name}\n", f"## {name}\n\n{line}\n")
+            if f"{heading}\n\n<!--" in text:
+                text = text.replace(f"{heading}\n", f"{heading}\n\n{line}\n")
     path.write_text(text)
     return path
 
@@ -2786,7 +2790,7 @@ def test_suggest_unfilled_draft_gets_one_comment_and_no_suggestion(
     assert body.startswith(_unfilled_mark(path, pr_repo))
     assert not body.startswith(agent.SUGGEST_MARK.split("{")[0])
     assert "```suggestion" not in body
-    assert "## Context is empty" in body and "## Consequences is empty" in body
+    assert "## Context is empty" in body and "## Revisit when is empty" in body
     assert "holds TODO: We chose TODO." in body
     assert comment["subject_type"] == "file"
 
@@ -2811,7 +2815,7 @@ def test_suggest_unfilled_comment_is_edited_when_what_is_missing_changes(
     assert comment["id"] == first["id"]
     assert "## Context is empty" in first["body"]
     assert "## Context is empty" not in comment["body"]
-    assert "## Consequences is empty" in comment["body"]
+    assert "## Revisit when is empty" in comment["body"]
 
 
 @pytest.mark.parametrize("outdated", [False, True])
@@ -2830,8 +2834,15 @@ def test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_fill
         store.write_text(json.dumps(comments))
 
     text = path.read_text()
-    for name in ("Context", "Consequences"):
-        text = text.replace(f"## {name}\n", f"## {name}\n\nFilled.\n")
+    for heading in (
+        "## Context",
+        "### Who this affects",
+        "### What becomes easier",
+        "### What becomes harder",
+        "### Risks we accept",
+        "## Revisit when",
+    ):
+        text = text.replace(f"{heading}\n", f"{heading}\n\nFilled.\n")
     path.write_text(text)
     head = _commit_all(pr_repo, "fill it in")
     assert _suggest(pr_repo, head) == 0

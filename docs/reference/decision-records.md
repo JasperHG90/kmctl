@@ -1,5 +1,5 @@
 ---
-description: "The shape of a decision record, its length caps and which records kmctl check holds to them."
+description: "The template of a decision record, its related field, its length caps and which records kmctl check holds to them."
 stale_after: 2027-02-28
 sources:
   - packages/kmctl/src/kmctl/kinds.py
@@ -10,7 +10,7 @@ sources:
 
 ## Summary
 
-A decision record in `.okf/decisions/` has a fixed, short shape.
+A decision record in `.okf/decisions/` follows a fixed template.
 The `new` tool of kmctl's MCP server writes it with a comment under each
 section that says what goes there, and `kmctl check` holds the records a
 change adds to length caps. The `schema` tool returns the same shape for
@@ -26,27 +26,50 @@ record at all is in
 |---|---|
 | Title | The decision as a sentence, such as "Store data in SQLite". |
 | `description` | One short sentence. |
-| `## Context` | At most three sentences: the problem and what forced a choice. |
-| `## Decision` | One sentence, "We chose X over Y because Z.", then, when other options were rejected too, one line: "Also rejected: A, because ...; B, because ...", with a short reason for each. |
-| `## Consequences` | At most three bullets: what changes for the team. |
+| `related` | Front matter: the ADRs, proposals and prototypes the record relates to, one path from `.okf/` with a leading `/` each, such as `/decisions/0012-slug.md`. The `new` tool writes it empty. |
+| `## Context` | About 100 words with its subsection: the problem and what forced a choice. |
+| `### Who this affects` | Under Context: the people and teams who build, run or use what changes. |
+| `## Decision` | About 150 words, in this order: what we decided, why we decided it, and why we prefer it over the alternatives, one or two sentences each, naming each rejected option. Then each requirement as its own bullet. |
+| `## Consequences` | About 200 words in three subsections: `### What becomes easier`, `### What becomes harder` and `### Risks we accept`, a few bullets each. |
+| `## Revisit when` | One to three bullets, about 50 words: what would make the team reopen the choice, such as a limit reached or an assumption that stopped holding. |
 | `## Supersedes` | Optional. The records this one replaces, or a part of one (`- The <part> of [ADR N](file): <reason>.`), each with a link and a reason. A record replaced whole is deprecated; one replaced in part keeps its status. The supersede tool writes it; nobody types it by hand. |
 | `## Corrections` | Optional, and last. One dated line per stale fact in an accepted record: `- YYYY-MM-DD: <fact>.` |
 
 The sections come in that order. Detail that does not fit goes in a linked
 prototype or the pull request.
 
-An older record may end in dated `## Correction, YYYY-MM-DD` sections
-instead of one `## Corrections` section. They still pass `kmctl check`, and
-nobody needs to rewrite them.
+Records written before this template have Context, Decision and
+Consequences only, with plain bullets under Consequences. They still pass
+`kmctl check`, and nobody needs to rewrite them. An older record may also
+end in dated `## Correction, YYYY-MM-DD` sections instead of one
+`## Corrections` section; those pass too.
+
+### Requirement levels
+
+The Decision section writes each requirement with an
+[RFC 2119](https://www.rfc-editor.org/info/rfc2119/) key word in bold
+capitals: **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** or **MAY**. As
+[RFC 8174](https://www.rfc-editor.org/info/rfc8174/) says, the words carry
+that meaning only in capitals; use other words, such as "can", where you
+mean no requirement.
+
+### The `related` field
+
+`related` is a kmctl extension field, not part of OKF v0.2
+([ADR 0083](../../.okf/decisions/0083-decision-records-follow-a-template-with-revisit-when-rfc-2119-key-words-and-a-related-field.md)).
+`kmctl check` fails an entry without a leading `/` or one that names no file
+or folder under `.okf/` (check `related`). The `mv` tool rewrites an entry
+that points at the concept it moves. okf's own graph tools build edges from
+body links and `sources` only, so they do not show `related`.
 
 ### Plain language
 
 The comment at the top of a new record, and kmctl's `okf-bundle` rule, say
 the same thing:
 
-> Write for a teammate who has 30 seconds. Use short words and the active
-> voice. Use a plain word where one works, not jargon. Do not hedge. Put one
-> idea in each sentence.
+> Write for a teammate who has a few minutes. Use short words and the
+> active voice. Use a plain word where one works, not jargon. Do not hedge.
+> Put one idea in each sentence.
 
 ### Length caps
 
@@ -54,9 +77,10 @@ the same thing:
 
 | What | Warning over | Warning naming the higher cap over |
 |---|---|---|
-| Body | 200 words | 400 words |
+| Body | 500 words | 700 words |
 | `description` | 25 words | 40 words |
 
+500 words is a target, not a limit: write as short as the decision allows.
 Both are warnings: they print but pass, unless you give `--strict`. The
 GitHub Action never passes `--strict`, so length never fails a pull request.
 Each finding names the count, the cap and the fix.
@@ -64,8 +88,8 @@ Each finding names the count, the cap and the fix.
 What counts in the body:
 
 - Words outside the front matter, the `#` title included, split on spaces.
-- The "Also rejected" line, and any other section before `## Supersedes`,
-  such as an `## Amended` section in an older record.
+- Every section and subsection before `## Supersedes`, and any other
+  section there, such as an `## Amended` section in an older record.
 
 What does not count:
 
@@ -98,9 +122,13 @@ When git finds no commit where HEAD split from `--base`, `kmctl check` exits
 
 A record is not filled in when:
 
-- a `## Context`, `## Decision` or `## Consequences` section it has holds
-  only blank lines and HTML comments, as the `new` tool leaves it. A record
-  without one of these sections is not caught by this;
+- a `## Context`, `## Decision`, `## Consequences` or `## Revisit when`
+  section it has holds only blank lines and HTML comments, as the `new`
+  tool leaves it. Each template subsection it has must hold more than
+  comments too: Who this affects under Context, and What becomes easier,
+  What becomes harder and Risks we accept under Consequences. A
+  `## Consequences` with subsections is judged by them alone. A record without one
+  of these sections is not caught by this, so older records pass;
 - a line of its body holds `TODO`, `TBD` or `FIXME` as an uppercase word
   outside a code span or a fenced code block. A lowercase `todo`, such as
   the `todo` verb of an audit command, does not count.

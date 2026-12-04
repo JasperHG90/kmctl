@@ -240,7 +240,7 @@ def test_schema_matches_what_kmctl_writes_on_a_stray_section(tmp_path: Path) -> 
     path.write_text(
         "---\ntype: decision\ntitle: X\ndescription: X.\ntags: []\nstatus: stable\n"
         "generated:\n  by: human:x\n  at: 2026-10-16\n---\n\n## Context\n\n"
-        "## Decision\n\n## Consequences\n\n## Notes\n"
+        "## Decision\n\n## Consequences\n\n## Revisit when\n\n## Notes\n"
     )
 
     with pytest.raises(AssertionError):
@@ -317,29 +317,45 @@ def test_schema_decision_correction_is_one_line_per_stale_fact() -> None:
     assert "never rewritten" in description
 
 
-def test_schema_decision_short_shape_and_caps() -> None:
-    """The decision schema names the short shape and the 200/400 body and 25/40 description caps, both warnings."""
+def test_schema_decision_template_and_caps() -> None:
+    """The decision schema names the template, the RFC 2119 key words and the 700/1000 body and 25/40 description caps, both warnings."""
     description = " ".join(_schema("decision")["description"].split())
 
     assert "The title is the decision as a sentence." in description
-    assert "Context holds at most three sentences." in description
-    assert "We chose X over Y because Z" in description
-    assert "Also rejected: A, because ...; B, because ..." in description
-    assert "Consequences holds at most three bullets." in description
-    assert "body over 200 words or a description over 25" in description
-    assert "warns again over 400 or 40" in description
+    assert (
+        "The front matter's related lists the ADRs, proposals and prototypes"
+        in description
+    )
+    assert "RFC 2119" in description and "RFC 8174" in description
+    for word in ("MUST", "MUST NOT", "SHOULD", "SHOULD NOT", "MAY"):
+        assert f"**{word}**" in description, word
+    assert (
+        "three ### subsections: What becomes easier, What becomes harder, "
+        "Risks we accept" in description
+    )
+    assert "Revisit when holds one to three bullets" in description
+    assert "body over 500 words, a target rather than a limit" in description
+    assert "with a ### Who this affects subsection" in description
+    assert "description over 25" in description
+    assert "warns again over 700 or 40" in description
 
 
 def test_schema_decision_corrections_section_order() -> None:
-    """The decision schema lists Context, Decision, Consequences, then optional Supersedes and Corrections, with the dated line form."""
+    """The decision schema lists Context, Decision, Consequences, Revisit when, then optional Supersedes and Corrections."""
     schema = _schema("decision")
     description = " ".join(schema["description"].split())
     then = schema["x-kmctl-then"]["pattern"]
 
-    assert schema["x-kmctl-sections"] == ["Context", "Decision", "Consequences"]
+    assert schema["x-kmctl-sections"] == [
+        "Context",
+        "Decision",
+        "Consequences",
+        "Revisit when",
+    ]
     assert (
-        "Context, Decision, Consequences, then, optionally, ## Supersedes and "
-        "## Corrections, in that order" in description
+        "Context, Decision, Consequences, Revisit when, "
+        "then, optionally, ## Supersedes and ## Corrections, in that order"
+        in description
     )
     assert "- YYYY-MM-DD: <fact>." in description
     assert "a dated line under ## Corrections" in description
@@ -355,7 +371,7 @@ def test_schema_decision_corrections_section_matches_an_old_and_a_new_record(
     head = (
         "---\ntype: decision\ntitle: X\ndescription: X.\ntags: []\nstatus: stable\n"
         "generated:\n  by: human:x\n  at: 2026-10-16\n---\n\n# X\n\n## Context\n\n"
-        "## Decision\n\n## Consequences\n\n"
+        "## Decision\n\n## Consequences\n\n## Revisit when\n\n"
     )
     old, new = tmp_path / "0001-old.md", tmp_path / "0002-new.md"
     old.write_text(head + "## Correction, 2026-10-16\n\nA fact.\n")
@@ -366,3 +382,16 @@ def test_schema_decision_corrections_section_matches_an_old_and_a_new_record(
 
     _check(old, "decision")
     _check(new, "decision")
+
+
+def test_schema_decision_related_field() -> None:
+    """The decision schema allows related, a list of paths from .okf/ with a leading /; no other kind carries it."""
+    schema = _schema("decision")
+    related = schema["properties"]["related"]
+
+    assert related["type"] == "array"
+    assert related["items"] == {"type": "string", "pattern": "^/"}
+    assert "kmctl extension, ADR 0083" in related["description"]
+    assert "related" not in schema["required"]
+    for kind in ("practice", "proposal", "prototype", "manifesto"):
+        assert "related" not in _schema(kind)["properties"], kind

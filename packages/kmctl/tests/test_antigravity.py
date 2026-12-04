@@ -28,7 +28,7 @@ from typer.testing import CliRunner, Result
 
 from kmctl import antigravity, app
 from kmctl.briefing import hook_workspace
-from kmctl.kinds import schema, skeleton
+from kmctl.kinds import schema
 from kmctl.okf import front_matter
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -286,13 +286,14 @@ def test_docs_decision_matches_the_decision_schema() -> None:
     ]
 
     assert errors == []
-    # Later corrections are appended, never written into the skeleton's sections.
+    # Later corrections are appended, never written into the record's sections,
+    # which keep the three-section shape it was written in.
     sections = [
         s
         for s in _sections(_decision().read_text())
         if not s.startswith("Correction, ") and s != "Corrections"
     ]
-    assert sections == skeleton("decision")
+    assert sections == ["Context", "Decision", "Consequences"]
 
 
 def test_docs_decision_records_the_route() -> None:

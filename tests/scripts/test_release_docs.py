@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator
 from typer.testing import CliRunner
 
 from kmctl import app
-from kmctl.kinds import schema, skeleton
+from kmctl.kinds import schema
 from kmctl.okf import front_matter
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,7 +66,11 @@ def test_decision_0012_matches_the_decision_schema() -> None:
 
     assert errors == []
     sections = list(_sections(DECISION.read_text()))
-    assert sections[:3] == skeleton("decision")
+    assert sections[:3] == [
+        "Context",
+        "Decision",
+        "Consequences",
+    ]  # the shape it was written in
     assert all(
         s == "Corrections" or re.fullmatch(r"Correction, \d{4}-\d{2}-\d{2}", s)
         for s in sections[3:]

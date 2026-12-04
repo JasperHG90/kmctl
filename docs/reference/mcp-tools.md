@@ -68,8 +68,10 @@ refusal names the files the earlier moves changed.
 | `draft` | `decision` only: write `status: draft`. | `false` |
 | `path` | The repository. | the server's folder |
 
-Returns, for a concept, `id`, `path` and `created_section`; for a
-doc, `path`, `created_folder` and `warnings`.
+A decision gets an empty `related` list in its front matter, for the paths
+of the records, proposals and prototypes it relates to. Returns, for a
+concept, `id`, `path` and `created_section`; for a doc, `path`,
+`created_folder` and `warnings`.
 
 ### `accept`
 
@@ -96,7 +98,8 @@ is JSON:
 
 A client that declared no elicitation capability is refused, naming the
 same two routes. A record that is missing, not a draft or not filled in (an
-empty `## Context`, `## Decision` or `## Consequences` section, or a `TODO`,
+empty `## Context`, `## Decision`, `## Consequences` or `## Revisit when`
+section or template subsection, or a `TODO`,
 `TBD` or `FIXME` outside code) is refused before anything is asked, and the
 refusal names what is missing.
 
@@ -131,8 +134,9 @@ concept ids.
 | `new` | Its new id, in the same folder. Required. | |
 | `path` | The repository. | the server's folder |
 
-Returns `old`, `new`, `path`, `updated` and `mentions`: the lines that still
-name the old id, to fix by hand.
+It also rewrites a decision's `related` front matter entry that points at
+the concept it moves. Returns `old`, `new`, `path`, `updated` and
+`mentions`: the lines that still name the old id, to fix by hand.
 
 ### `check`
 

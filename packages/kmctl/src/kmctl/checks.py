@@ -39,6 +39,9 @@ The index format, which every kmctl verb that writes an index follows:
   inside the bundle included, although the okf validator only warns about
   those. A ``log.md`` in .okf/ is left out: it is append-only, so a link
   there to a concept renamed later could never be fixed.
+- Each entry of a decision's ``related`` front matter is a path from .okf/
+  with a leading ``/`` to a file or folder that exists (check name
+  ``related``, ``check_related``); each one that is not is an error.
 - The body of .okf/summary.md, outside its front matter, holds at most
   ``WORD_LIMIT`` words (check name ``summary``); a longer one is a warning.
   Nothing checks that it is current: it is best-effort (ADR 0069).
@@ -61,7 +64,9 @@ The index format, which every kmctl verb that writes an index follows:
 - A decision record that is a draft, or that a change adds (new as for
   ``decision-length``), must be filled in (check name
   ``decision-unfilled``): ``kmctl.accept.unfilled`` names each empty
-  ``## Context``, ``## Decision`` or ``## Consequences`` section and each
+  ``## Context``, ``## Decision``, ``## Consequences`` or ``## Revisit
+  when`` section, each empty ``###`` subsection of Context or Consequences,
+  and each
   line with an uppercase ``TODO``, ``TBD`` or ``FIXME`` outside code, and
   each is an error. An accepted record a change does not add is never
   checked.
@@ -95,6 +100,7 @@ from kmctl.kinds import (
     DEPRECATED,
     DESCRIPTION_CAPS,
     DRAFT,
+    RELATED,
     STABLE,
     SUPERSEDES,
 )
@@ -136,9 +142,9 @@ _LATER = re.compile(rf"^## (?:{SUPERSEDES}|{CORRECTIONS}|{CORRECTION})\b", re.MU
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 #: How to cut a decision that is too long, as each length finding says it.
 _CUT = (
-    "cut it to the shape: Context in three sentences, one 'We chose X over Y "
-    "because Z' sentence and an optional 'Also rejected' line, three "
-    "Consequences; move detail to a prototype or the pull request"
+    "cut it toward the shape: about 100 words of Context, 150 of Decision, "
+    "200 across the three Consequences subsections and 50 of Revisit when; "
+    "move detail to a prototype or the pull request"
 )
 
 
@@ -1326,6 +1332,49 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     return findings
 
 
+def check_related(root: Path) -> list[Finding]:
+    """An error for each ``related`` entry of a decision that is not a path from .okf/ with a leading ``/`` to a file or folder that exists inside .okf/ (ADR 0083)."""
+    okf = (root / ".okf").resolve()
+    section = root / ".okf" / "decisions"
+    findings = []
+    for record in sorted(section.glob("*.md")) if section.is_dir() else []:
+        try:
+            text = _read(record)
+            meta, _ = split_front_matter(text)
+        except (_Unreadable, BadFrontMatter):
+            continue  # the index check reports these
+        entries = field(meta, "related")
+        if entries is None:
+            continue
+        rel = record.relative_to(root).as_posix()
+        if not isinstance(entries, list):
+            findings.append(
+                Finding(RELATED, rel, None, f"{RELATED} is not a list of paths")
+            )
+            continue
+        rows = text.splitlines()
+        for entry in entries:
+            line = next((i for i, row in enumerate(rows, 1) if str(entry) in row), None)
+            if not isinstance(entry, str) or not entry.startswith("/"):
+                why = "is not a path from .okf/ with a leading /"
+            elif not (target := (okf / entry.lstrip("/")).resolve()).exists():
+                why = "does not exist"
+            elif target == okf or not target.is_relative_to(okf):
+                why = "is not a concept inside .okf/"
+            else:
+                continue
+            findings.append(
+                Finding(
+                    RELATED,
+                    rel,
+                    line,
+                    f"{RELATED} entry {entry} {why}; write it as "
+                    "/decisions/NNNN-slug.md, or drop it",
+                )
+            )
+    return findings
+
+
 #: A link to a decision record in a ``## Supersedes`` bullet: its target in group 1.
 _ADR_LINK = re.compile(r"\[ADR \d+\]\(([^)\s]+)\)")
 #: A ``## Supersedes`` bullet that replaces only a part of a record.
@@ -1452,6 +1501,7 @@ def run_checks(
         + check_decision_lengths(root, base)
         + check_unfilled_decisions(root, base)
         + check_supersedes(root)
+        + check_related(root)
         + check_links(root)
         + (check_drafts(root, base) if no_drafts else [])
         + (check_rewrites(root, base) if base is not None else [])

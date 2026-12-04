@@ -111,24 +111,47 @@ that title and that description. The tool returns JSON naming the new file,
 `.okf/decisions/0002-store-data-in-sqlite.md`.
 
 kmctl numbered the record after decision 0001 and listed it in
-`.okf/decisions/index.md`. The record has front matter, three empty sections
-and a comment under each that says what goes there:
+`.okf/decisions/index.md`. The record has front matter with an empty
+`related` list, empty sections and a comment under each that says what goes
+there:
 
 ```
 ## Context
 
-<!-- At most three sentences: the problem and what forced a choice. -->
+<!-- About 100 words with the subsection below: the problem and what forced a choice. -->
+
+### Who this affects
+
+<!-- The people and teams who build, run or use what changes. -->
 
 ## Decision
 
-<!-- One sentence: "We chose X over Y because Z." ... -->
+<!-- About 150 words, in this order: what we decided, why, why over the alternatives ... -->
 
 ## Consequences
 
-<!-- At most three bullets: what changes for the team. -->
+<!-- About 200 words across the three subsections, a few bullets each. -->
+
+### What becomes easier
+
+<!-- What the team can now do, or do more simply. -->
+
+### What becomes harder
+
+<!-- What now costs more effort, or can no longer be done. -->
+
+### Risks we accept
+
+<!-- What could go wrong that the team takes on knowingly. -->
+
+## Revisit when
+
+<!-- One to three bullets, about 50 words: what would make the team reopen this choice ... -->
 ```
 
-A comment at the top asks for plain words and gives the length caps.
+A comment at the top asks for plain words and gives the 500-word target.
+The Decision comment asks you to write each requirement with an RFC 2119 key
+word in bold capitals, such as **MUST** or **SHOULD**.
 [Decision records](../reference/decision-records.md) lists the shape and the
 caps.
 
@@ -145,18 +168,38 @@ place of its comment, for example:
 ```
 ## Context
 
-The app runs on one machine and has one user at a time.
+The app runs on one machine and has one user at a time. It keeps a few
+thousand records and no other program reads them.
+
+### Who this affects
+
+The one developer who maintains the app, and its users.
 
 ## Decision
 
-We chose one SQLite file next to the app over PostgreSQL because PostgreSQL
-needs a server to install and run, which this app does not need.
+We store the app's data in one SQLite file next to the app. We chose it over
+PostgreSQL because PostgreSQL needs a server to install and run, which this
+app does not need.
+
+- The app **MUST** open the file through one connection at a time.
 
 ## Consequences
 
+### What becomes easier
+
 - A backup is a file copy.
-- If the app ever needs many writers at once, this decision has to be
-  revisited.
+
+### What becomes harder
+
+- Two copies of the app cannot write at once.
+
+### Risks we accept
+
+- A crash during a write can lose that write.
+
+## Revisit when
+
+- The app needs many writers at once.
 ```
 
 Leave the front matter as it is.

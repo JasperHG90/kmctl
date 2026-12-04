@@ -111,9 +111,12 @@ not. Procedure goes into a skill, and a code-level rule (such as "use arrow
 functions") into a lint.
 
 A decision gets its record at the moment it is made, in the same change that
-acts on it. The record carries Context, Decision (with the rejected
-alternative) and Consequences, then, only when needed, `## Supersedes` and
-`## Corrections`, in that order. `status` is `draft`, `stable` or
+acts on it. The record carries Context with Who this affects, Decision (with the rejected
+alternatives), Consequences and Revisit when, then, only when needed,
+`## Supersedes` and `## Corrections`, in that order. Its front matter's
+`related` lists the ADRs, proposals and prototypes it relates to, each a
+path from `.okf/` with a leading `/`, such as `/decisions/0012-slug.md`;
+`kmctl check` fails one that does not exist. `status` is `draft`, `stable` or
 `deprecated`. A `draft` record holds a choice written down but not yet
 accepted; a proposal in `proposals/` weighs options before there is a
 choice. `kmctl accept` makes a draft `stable` and adds a
@@ -137,22 +140,35 @@ origin/main` warns when a branch changes an accepted record's existing
 lines.
 </constraint>
 
-<constraint name="records-are-short-and-plain">
-WHY: in a repository that used kmctl, the median record ran 516 words and
-49 of 65 passed 400, so few people read them.
+<constraint name="records-follow-the-template">
+WHY: records cut to 200 words lost context a later reader needed, and
+requirements written in loose words could not be told from suggestions.
 
-Write for a teammate who has 30 seconds. Use short words and the active
+Write for a teammate who has a few minutes. Use short words and the active
 voice. Use a plain word where one works, not jargon. Do not hedge. Put one
 idea in each sentence.
 
-The title is the decision as a sentence. Context holds at most three
-sentences. Decision is one sentence, "We chose X over Y because Z", and may
-add one line, "Also rejected: A, because ...; B, because ...", with a short
-reason for each. Consequences holds at most three bullets. Detail goes in a
-linked prototype or the pull request. `kmctl check` warns when a record a
-change adds has a body over 200 words or a `description` over 25, and again
-over 400 or 40, failing only with `--strict`; an edit to an existing record
-is never checked.
+The title is the decision as a sentence. Context, about 100 words, says
+the problem and what forced a choice, and its `### Who this affects` names
+the people and teams who build, run or use what changes. Decision, about
+150 words, says what we decided, why, and why we prefer it over the
+alternatives, one or two sentences each, then each requirement as its own
+bullet. Consequences, about 200 words, holds three subsections:
+`### What becomes easier`, `### What becomes harder` and
+`### Risks we accept`. Revisit when holds one to three bullets, about 50
+words, on what would make the team reopen the choice. Detail goes in a
+linked prototype or the pull request.
+
+Write each requirement with an RFC 2119 key word in bold capitals: **MUST**,
+**MUST NOT**, **SHOULD**, **SHOULD NOT** or **MAY**. As RFC 8174 says, the
+words carry that meaning only in capitals; use other words, such as can,
+where you mean no requirement.
+
+Aim for 500 words in the body, a target and not a limit, and keep it as short
+as the decision allows; `## Supersedes` and `## Corrections` do not count.
+`kmctl check` warns when a record a change adds has a body over 500 words or
+a `description` over 25, and again over 700 or 40,
+failing only with `--strict`; an edit to an existing record is never checked.
 </constraint>
 
 <constraint name="drafts-are-settled-before-review">
