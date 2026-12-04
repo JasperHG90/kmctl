@@ -4,7 +4,7 @@
 # tests/test_repo_apm.py holds the same commit as PINNED and the local
 # package as LOCAL.
 name: kmctl
-version: 1.0.0
+version: 1.1.0
 targets: [claude]
 dependencies:
   apm:

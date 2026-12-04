@@ -5,7 +5,7 @@ manifest_targets:
 dependencies:
 - repo_url: _local/apm
   name: kmctl
-  version: 1.0.0
+  version: 1.1.0
   package_type: apm_package
   deployed_files:
   - .claude/agents/bundle-weaver.md
@@ -85,7 +85,7 @@ dependencies:
     .claude/skills/write-docs/references/tutorial.md: sha256:3d252e1372d60a7822d8af4ad35e14df02bff1da4853f0927c21bf222c3883f9
   source: local
   local_path: ./packages/kmctl/apm
-  content_hash: sha256:25b27010bad1b592519aedf5581c3a8fc3c812b3282e1a882583459d71093236
+  content_hash: sha256:6cb8cbc9fe49048ad3b5920faff8af1b3e83a185a26e851e47c5d806fc840a15
 - repo_url: anthropics/skills
   name: frontend-design
   host: github.com
@@ -287,7 +287,7 @@ dependencies:
   content_hash: sha256:42af25909989d6bdafbc9cb5a6ed98130464f5f5f0e3b897cef97003c1cae050
 - repo_url: _local/antigravity
   name: kmctl-antigravity
-  version: 1.0.0
+  version: 1.1.0
   depth: 2
   resolved_by: _local/apm
   package_type: apm_package
@@ -295,12 +295,12 @@ dependencies:
   local_path: ./antigravity
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/antigravity
-  content_hash: sha256:a02e4afb8150b65cf78b0fd070bff5b0babb6e432a3c23cd7d66a47243b73e16
+  content_hash: sha256:859bf737c4e9766ee6d051e1389aac413a84db1daa69a9c179c18f5a1432eaea
   package_targets:
   - antigravity
 - repo_url: _local/claude
   name: kmctl-claude
-  version: 1.0.0
+  version: 1.1.0
   depth: 2
   resolved_by: _local/apm
   package_type: apm_package
@@ -316,15 +316,15 @@ dependencies:
     .claude/hooks/claude/.apm/instructions/diagrams-stay-current.instructions.md: sha256:a2986f49c151a9a612ebafe5836a87c5279ccf6473d9c5d5092988eda7558594
     .claude/hooks/claude/.apm/instructions/docs-layout.instructions.md: sha256:d49dcc84e973b9d4dc5864897b6c677e0ec4bbee8227ace758c57771df9acbe9
     .claude/hooks/claude/.apm/instructions/manifesto-invariants.instructions.md: sha256:2af631751aa1b0e759b652f1d99a7d088605a23a7bba0a2c395dad7259bf424f
-    .claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md: sha256:152af70fe6750e7775b1b2cb04231f3cc0502c964ff7cf744063f4e8b65e527a
+    .claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md: sha256:669bde06c56103cdcb26e266294915e517800e4c960d6e3a6a8fcdb2b17024a5
     .claude/hooks/claude/LICENSE: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
-    .claude/hooks/claude/apm.yml: sha256:15a13d4ea5b5158d6efaf937026ca76c1eaa857c8c0f3a8443a56d5148ea7a9f
-    .claude/hooks/claude/kmctl-briefing.sh: sha256:d091c52bef68172f70c3d65b95946b4894533a58de9e1e62dcb13a5e2d433d0b
+    .claude/hooks/claude/apm.yml: sha256:3b6c0690c509ef3db0db0dbd5562d4ded343442898f398af70842de34b96976a
+    .claude/hooks/claude/kmctl-briefing.sh: sha256:1455fdbf9858fc1d213576592ab321d67473190f8ed730c801d5b8356cfb2990
   source: local
   local_path: ./claude
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/claude
-  content_hash: sha256:2d30268d9ec52404e99b22fc539bdc5433676a6e734a34ef215627adf417edb1
+  content_hash: sha256:40b8186286d64be41c4b3f8410531c8a901e33a4f54774dd5cb2e0385add1086
   package_targets:
   - claude
 - repo_url: scaccogatto/okf-skills
@@ -493,7 +493,7 @@ deployments:
   owners:
   - local:packages/kmctl/apm/claude
   active_owner: local:packages/kmctl/apm/claude
-  content_hash: sha256:152af70fe6750e7775b1b2cb04231f3cc0502c964ff7cf744063f4e8b65e527a
+  content_hash: sha256:669bde06c56103cdcb26e266294915e517800e4c960d6e3a6a8fcdb2b17024a5
 - kind: project-relative
   target: claude
   value: .claude/hooks/claude/LICENSE
@@ -511,7 +511,7 @@ deployments:
   owners:
   - local:packages/kmctl/apm/claude
   active_owner: local:packages/kmctl/apm/claude
-  content_hash: sha256:15a13d4ea5b5158d6efaf937026ca76c1eaa857c8c0f3a8443a56d5148ea7a9f
+  content_hash: sha256:3b6c0690c509ef3db0db0dbd5562d4ded343442898f398af70842de34b96976a
 - kind: project-relative
   target: claude
   value: .claude/hooks/claude/kmctl-briefing.sh
@@ -520,7 +520,7 @@ deployments:
   owners:
   - local:packages/kmctl/apm/claude
   active_owner: local:packages/kmctl/apm/claude
-  content_hash: sha256:d091c52bef68172f70c3d65b95946b4894533a58de9e1e62dcb13a5e2d433d0b
+  content_hash: sha256:1455fdbf9858fc1d213576592ab321d67473190f8ed730c801d5b8356cfb2990
 - kind: project-relative
   target: claude
   value: .claude/rules/async-python.md
@@ -1204,7 +1204,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:8f61624c2084069b492ff8832e351a66a096855ac8a629e3d0f770ccefc8e89e
+  content_hash: sha256:de360b9e13abd130741efb1e5d0409f1c16e8dff2367800506b37cfeece85b82
 mcp_servers:
 - bundle
 - kmctl
@@ -1226,7 +1226,7 @@ mcp_configs:
     transport: stdio
     args:
     - --from
-    - git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl
+    - git+https://github.com/JasperHG90/kmctl@v1.1.0#subdirectory=packages/kmctl
     - kmctl
     - mcp
     registry: false
