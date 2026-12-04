@@ -566,10 +566,6 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   `scripts/check_wheel.py`, `scripts/smoke_wheel.py`, `packages/kmctl/apm/apm.yml`,
   `packages/kmaudit/apm/apm.yml`,
   `copier.yml` and `starter/`.
-- Repository agents (ADR 0035): `.github/workflows/hermes-interactive.yaml`
-  (`/hermes`), `.github/workflows/hermes-issue-triage.yaml` and
-  `scripts/hermes_triage.py`, with their prompts in `.github/prompts/` and the
-  okf skill in `.github/skills/`.
 - APM: `packages/kmctl/apm/apm.yml` and its pinned okf skill folders; the
   consumer's `apm.yml`, `.claude/settings.json`, `.mcp.json` and
   `.agents/`.

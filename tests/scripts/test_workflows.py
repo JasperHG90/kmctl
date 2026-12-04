@@ -36,10 +36,7 @@ KNOWLEDGE_AUDIT = WORKFLOWS / "knowledge-audit.yml"
 AUDIT_PENDING = WORKFLOWS / "knowledge-audit-pending.yml"
 ACTION = ROOT / "action.yml"
 CI = WORKFLOWS / "ci.yml"
-HERMES_INTERACTIVE = WORKFLOWS / "hermes-interactive.yaml"
-HERMES_TRIAGE = WORKFLOWS / "hermes-issue-triage.yaml"
 PROMPTS = ROOT / ".github" / "prompts"
-MEMBERS = 'contains(fromJSON(\'["MEMBER","OWNER","COLLABORATOR"]\'), github.event.comment.author_association)'
 # The job in each workflow that may write; every other job reads only.
 WRITERS = {RELEASE: {"bump"}, RELEASE_TAG: {"tag"}}
 # Each package builds from packages/<package> (ADR 0044); --package picks its pyproject.
@@ -376,12 +373,20 @@ def test_no_workflow_publishes_to_pypi(path: Path) -> None:
         "pypi.org",
     ):
         assert needle not in text
-    assert "id-token" not in text
+    # PyPI trusted publishing needs an OIDC token; only release.yml's notes
+    # job holds one, to join the lab tailnet for Hermes.
+    holders = {
+        name
+        for name, job in _load(path)["jobs"].items()
+        if "id-token" in (job.get("permissions") or {})
+    }
+    assert holders <= ({"notes"} if path == RELEASE else set())
+    assert "id-token" not in str(_load(path).get("permissions", {}))
 
 
 @pytest.mark.parametrize(
     "path",
-    [RELEASE, RELEASE_TAG, KNOWLEDGE_AUDIT, ACTION, HERMES_INTERACTIVE, HERMES_TRIAGE],
+    [RELEASE, RELEASE_TAG, KNOWLEDGE_AUDIT, ACTION],
     ids=lambda p: p.name,
 )
 def test_every_action_is_pinned_by_commit_sha(path: Path) -> None:
@@ -407,14 +412,21 @@ def test_every_action_is_pinned_by_commit_sha(path: Path) -> None:
 
 @pytest.mark.parametrize("path", [RELEASE, RELEASE_TAG], ids=lambda p: p.name)
 def test_only_the_writing_job_asks_for_write(path: Path) -> None:
-    """The top level reads only; write permissions sit on the one job that writes."""
+    """The top level reads only; write permissions sit on the one job that writes.
+
+    ``id-token: write`` only lets a job ask for an OIDC token, as release.yml's
+    notes job does to join the lab tailnet, so it does not make a writer.
+    """
     data = _load(path)
 
     assert data["permissions"] == {"contents": "read"}
     writers = {
         name
         for name, job in data["jobs"].items()
-        if "write" in (job.get("permissions") or {}).values()
+        if any(
+            level == "write" and scope != "id-token"
+            for scope, level in (job.get("permissions") or {}).items()
+        )
     }
     assert writers == WRITERS[path]
 
@@ -496,76 +508,6 @@ def test_release_workflows_cache_record_names_the_reason() -> None:
         "release.yml" in c and "release-tag.yml" in c and "cache" in c
         for c in corrections
     )
-
-
-def test_hermes_trigger_is_slash_hermes_from_a_member() -> None:
-    """Hermes answers a member's /hermes comment; @hermes would mention another account."""
-    job = _load(HERMES_INTERACTIVE)["jobs"]["respond"]
-    hermes = next(s for s in job["steps"] if "hermes-interactive" in s.get("uses", ""))
-
-    assert hermes["with"]["trigger_phrase"] == "/hermes"
-    assert "contains(github.event.comment.body, '/hermes')" in job["if"]
-    assert MEMBERS in job["if"]
-
-
-def test_hermes_trigger_for_triage_is_an_opened_issue_or_a_member_s_slash_triage() -> (
-    None
-):
-    """Triage runs on a new issue, by hand, or on a member's /triage comment."""
-    data = _load(HERMES_TRIAGE)
-    condition = data["jobs"]["triage"]["if"]
-
-    assert set(data["on"]) == {"issues", "issue_comment", "workflow_dispatch"}
-    assert data["on"]["issues"]["types"] == ["opened"]
-    assert "startsWith(github.event.comment.body, '/triage')" in condition
-    assert MEMBERS in condition
-
-
-@pytest.mark.parametrize(
-    "path",
-    [
-        HERMES_INTERACTIVE,
-        HERMES_TRIAGE,
-        PROMPTS / "interactive-system.md",
-        PROMPTS / "issue-triage-system.md",
-    ],
-    ids=lambda p: p.name,
-)
-def test_hermes_trigger_never_says_at_hermes(path: Path) -> None:
-    """No workflow or prompt says @hermes."""
-    assert "@hermes" not in path.read_text().lower()
-
-
-def test_hermes_trusted_prompt_and_skills_come_from_the_default_branch() -> None:
-    """A pull request cannot rewrite the instructions of the agent that holds the key."""
-    steps = _steps(HERMES_INTERACTIVE, "respond")
-    trusted = next(
-        s for s in steps if s.get("with", {}).get("path") == ".hermes-trusted"
-    )
-    hermes = next(s for s in steps if "hermes-interactive" in s.get("uses", ""))
-
-    assert trusted["with"]["ref"] == "${{ github.event.repository.default_branch }}"
-    assert hermes["with"]["system_prompt_file"].startswith(".hermes-trusted/")
-    assert hermes["with"]["skills_dir"].startswith(".hermes-trusted/")
-
-
-@pytest.mark.parametrize(
-    "path", [HERMES_INTERACTIVE, HERMES_TRIAGE], ids=lambda p: p.name
-)
-def test_hermes_step_outputs_never_expand_into_a_shell_line(path: Path) -> None:
-    """A step output reaches a script through env, so no run: line is built from one."""
-    for job in _load(path)["jobs"]:
-        assert "${{ steps." not in _runs(path, job)
-
-
-def test_hermes_step_outputs_apply_triage_reads_a_quoted_response_file() -> None:
-    """Apply triage takes the response file from RESPONSE_FILE, quoted."""
-    step = next(
-        s for s in _steps(HERMES_TRIAGE, "triage") if s.get("name") == "Apply triage"
-    )
-
-    assert step["env"]["RESPONSE_FILE"] == "${{ steps.hermes.outputs.response_file }}"
-    assert '"$RESPONSE_FILE"' in step["run"]
 
 
 # The release flow per package (ADR 0012): release.yml takes a package, drafts
@@ -1192,16 +1134,37 @@ HERMES_REWRITE = HERMES_DRAFT.replace(
 BEFORE = "kmaudit-v0.2.0.before-hermes.md"
 
 
+def test_release_notes_job_joins_the_tailnet_without_vault_before_hermes() -> None:
+    """The notes job reaches Bifrost as the audit does: lab Environment, OIDC, lab-auth with no Vault role, before Hermes."""
+    job = _load(RELEASE)["jobs"]["notes"]
+    names = [s.get("name") for s in job["steps"]]
+    join = _step(RELEASE, "notes", "Join the lab tailnet")
+    audit = _step(WORKFLOWS / "knowledge-audit.yml", "audit", "Join the lab tailnet")
+
+    assert job["environment"] == "lab"
+    assert job["permissions"] == {"contents": "read", "id-token": "write"}
+    assert join["uses"] == audit["uses"]
+    assert "with" not in join, "no vault-role: the notes job logs in to nothing"
+    assert names.index("Join the lab tailnet") < names.index(
+        "Rewrite the notes with Hermes"
+    )
+    hermes = _step(RELEASE, "notes", "Rewrite the notes with Hermes")
+    assert hermes["env"] == {
+        "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "",
+        "ACTIONS_ID_TOKEN_REQUEST_URL": "",
+    }, "only lab-auth may ask for an OIDC token (ADR 0064)"
+
+
 def test_hermes_release_step_is_pinned_with_every_tool_off() -> None:
     """The notes job's Hermes step: pinned action, key, model, prompt, no tools, 3 turns, may fail, times out."""
     hermes = _step(RELEASE, "notes", "Rewrite the notes with Hermes")
-    triage = next(s for s in _steps(HERMES_TRIAGE, "triage") if s.get("id") == "hermes")
     w = hermes["with"]
 
     assert hermes["id"] == "hermes"
-    assert hermes["uses"] == HERMES_ACTION == triage["uses"]
-    assert w["api_key"] == "${{ secrets.OLLAMA_API_KEY }}"
-    assert w["model"] == "deepseek-v4.1-flash"
+    assert hermes["uses"] == HERMES_ACTION
+    assert w["api_key"] == "${{ secrets.AUDIT_API_KEY }}"
+    assert w["base_url"] == "https://bifrost.lab.orangecluster.nl/v1"
+    assert w["model"] == "ollama/deepseek-v4.1-flash"
     assert w["system_prompt_file"] == ".github/prompts/release-notes-system.md"
     assert (ROOT / w["system_prompt_file"]).is_file()
     assert set(w["disabled_toolsets"].split(",")) == TOOLSETS
