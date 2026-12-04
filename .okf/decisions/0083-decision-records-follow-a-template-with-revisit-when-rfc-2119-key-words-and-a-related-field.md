@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/1.0.0
   at: 2026-12-04T08:17:22Z
-status: draft
+status: stable
 sources:
   - resource: "packages/kmctl/src/kmctl/kinds.py"
   - resource: "packages/kmctl/src/kmctl/accept.py"
@@ -17,6 +17,9 @@ related:
   - /decisions/0071-a-decision-record-is-for-a-choice-that-changes-how-the-team-builds.md
   - /decisions/0027-the-bundle-opens-with-a-summary-that-kmctl-keeps-in-step.md
   - /prototypes/decision-length/README.md
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-04T10:06:16Z
 ---
 
 # ADR 0083: Decision records follow a template with Revisit when, RFC 2119 key words and a related field
