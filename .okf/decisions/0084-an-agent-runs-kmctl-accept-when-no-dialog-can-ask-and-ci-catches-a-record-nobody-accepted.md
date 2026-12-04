@@ -87,3 +87,7 @@ tool, because that adds a second accept path for the same weak proof.
 ## Supersedes
 
 - The accept a decision only through a dialog of [ADR 0074](0074-agents-drive-kmctl-through-its-mcp-server-and-accept-a-decision-only-through-a-dialog.md): with no dialog, the agent runs kmctl accept once the author says accept in chat.
+
+## Corrections
+
+- 2026-12-04: `new` with `draft: false` writes status `stable` but no `verified` entry, so `kmctl check --no-drafts` still fails it as unaccepted; only `kmctl accept` or a Commit suggestion accepts a record.
