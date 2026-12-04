@@ -272,9 +272,42 @@ def test_unfilled_names_each_empty_section_of_the_template(tmp_path: Path) -> No
 
     assert unfilled(text) == [
         "## Context is empty",
+        "### Who this affects is empty",
         "## Decision is empty",
-        "## Consequences is empty",
+        "### What becomes easier is empty",
+        "### What becomes harder is empty",
+        "### Risks we accept is empty",
+        "## Revisit when is empty",
     ]
+
+
+def test_unfilled_template_judges_consequences_by_its_subsections(
+    tmp_path: Path,
+) -> None:
+    """An empty Consequences subsection or Revisit when is named; with each filled, nothing is, and the record is accepted."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    assert _invoke("init", "--path", str(tmp_path)).exit_code == 0
+    path = _template(tmp_path)
+    text = (
+        path.read_text()
+        .replace("## Context\n", "## Context\n\nJobs pile up.\n")
+        .replace("### Who this affects\n", "### Who this affects\n\nThe ops team.\n")
+        .replace("## Decision\n", "## Decision\n\nWe chose a queue.\n")
+        .replace("### What becomes easier\n", "### What becomes easier\n\n- Retries.\n")
+        .replace("### What becomes harder\n", "### What becomes harder\n\n- Ops.\n")
+    )
+
+    assert unfilled(text) == [
+        "### Risks we accept is empty",
+        "## Revisit when is empty",
+    ]
+    done = text.replace(
+        "### Risks we accept\n", "### Risks we accept\n\n- Loss.\n"
+    ).replace("## Revisit when\n", "## Revisit when\n\n- Load drops.\n")
+    assert unfilled(done) == []
+    path.write_text(done)
+    accept(tmp_path, "2", "human:ada", NOW)
+    assert "status: stable" in path.read_text()
 
 
 def test_unfilled_names_each_todo_tbd_and_fixme_line(tmp_path: Path) -> None:
@@ -353,7 +386,8 @@ def test_accept_refuses_an_unfilled_record_naming_what_is_missing(
 
     message = str(caught.value)
     assert "## Context is empty" in message
-    assert "## Consequences is empty" in message
+    assert "### Risks we accept is empty" in message
+    assert "## Revisit when is empty" in message
     assert "## Decision is empty" not in message
     assert "holds TODO: We chose TODO." in message
     assert path.read_text() == before

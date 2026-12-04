@@ -40,35 +40,79 @@ CORRECTIONS = "Corrections"
 
 #: The length caps ``kmctl check`` puts on a decision record a change adds
 #: (check ``decision-length``): words in the body, then in ``description``,
-#: a warning over either number, never an error.
-BODY_CAPS = (200, 400)
+#: a warning over either number, never an error. The first body cap is a
+#: target to write toward, not a limit to fill.
+BODY_CAPS = (500, 700)
 DESCRIPTION_CAPS = (25, 40)
 
 #: How a decision record reads, word for word as the okf-bundle rule and the
 #: comment the ``new`` tool writes on a decision state it.
 PLAIN_RULE = (
-    "Write for a teammate who has 30 seconds. Use short words and the active "
-    "voice. Use a plain word where one works, not jargon. Do not hedge. Put one "
-    "idea in each sentence."
+    "Write for a teammate who has a few minutes. Use short words and the "
+    "active voice. Use a plain word where one works, not jargon. Do not hedge. "
+    "Put one idea in each sentence."
 )
 
+#: How a decision states a requirement, word for word as the okf-bundle rule
+#: and the comment under ## Decision state it.
+KEY_WORDS_RULE = (
+    "Write each requirement with an RFC 2119 key word in bold capitals: "
+    "**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** or **MAY**. As RFC "
+    "8174 says, the words carry that meaning only in capitals; use other "
+    "words, such as can, where you mean no requirement."
+)
+
+#: The ### subsection of a decision's ## Context.
+WHO = "Who this affects"
+#: The ### subsections of a decision's ## Consequences, in order; the
+#: section itself holds only them.
+CONSEQUENCES = "Consequences"
+CONSEQUENCE_PARTS = ["What becomes easier", "What becomes harder", "Risks we accept"]
+#: Each section of a decision that has ### subsections, and those subsections.
+SUBSECTIONS = {"Context": [WHO], CONSEQUENCES: CONSEQUENCE_PARTS}
+#: The section a decision ends with before any ## Supersedes or ## Corrections.
+REVISIT = "Revisit when"
+
+#: The front matter field of a decision that lists the records, proposals
+#: and prototypes it relates to (ADR 0083).
+RELATED = "related"
+
 #: The comments the ``new`` tool writes on a decision: one above the sections, then
-#: one under each section. Words in comments do not count toward the caps.
+#: one under each section and subsection. Words in comments do not count
+#: toward the caps.
 DECISION_GUIDE = {
     "": (
-        f"{PLAIN_RULE} The title is the decision as a sentence. Keep the body "
-        f"to {BODY_CAPS[0]} words and the description to "
-        f"{DESCRIPTION_CAPS[0]}: kmctl check warns past those, and again past "
-        f"{BODY_CAPS[1]} and {DESCRIPTION_CAPS[1]}. Put detail in a linked "
-        "prototype or the pull request."
+        f"{PLAIN_RULE} The title is the decision as a sentence. Aim for "
+        f"{BODY_CAPS[0]} words in the body and keep it as short as the "
+        f"decision allows; keep the description to {DESCRIPTION_CAPS[0]}. "
+        f"kmctl check warns past those, and again past {BODY_CAPS[1]} and "
+        f"{DESCRIPTION_CAPS[1]}. Put further detail in a linked prototype or "
+        f"the pull request. List the ADRs, proposals and prototypes this record "
+        f"relates to in the front matter's {RELATED}, one path from .okf/ "
+        "each, such as /decisions/0012-slug.md."
     ),
-    "Context": "At most three sentences: the problem and what forced a choice.",
+    "Context": (
+        "About 100 words with the subsection below: the problem and what "
+        "forced a choice."
+    ),
+    WHO: "The people and teams who build, run or use what changes.",
     "Decision": (
-        'One sentence: "We chose X over Y because Z." If you rejected more '
-        'options, add one line: "Also rejected: A, because ...; B, because ...", '
-        "with a short reason for each."
+        "About 150 words, in this order:\n"
+        "- What we decided, in one or two sentences.\n"
+        "- Why we decided it, in one or two sentences.\n"
+        "- Why we prefer it over the alternatives, in one or two sentences, "
+        "naming each rejected option.\n"
+        f"Then each requirement as its own bullet. {KEY_WORDS_RULE}"
     ),
-    "Consequences": "At most three bullets: what changes for the team.",
+    CONSEQUENCES: "About 200 words across the three subsections, a few bullets each.",
+    "What becomes easier": "What the team can now do, or do more simply.",
+    "What becomes harder": "What now costs more effort, or can no longer be done.",
+    "Risks we accept": "What could go wrong that the team takes on knowingly.",
+    REVISIT: (
+        "One to three bullets, about 50 words: what would make the team reopen this choice, "
+        "such as a limit reached, a tool replaced or an assumption that "
+        "stopped holding."
+    ),
     SUPERSEDES: (
         f"When this record replaces another, the supersede tool adds a last "
         f"## {SUPERSEDES} section; do not write it by hand. Once the record is "
@@ -198,13 +242,20 @@ KINDS: dict[str, DocumentKind] = {
         where=".okf/decisions/NNNN-SLUG.md",
         purpose="one choice and why it was made",
         detail=(
-            "The title is the decision as a sentence. Context holds at most "
-            "three sentences. Decision is one sentence, We chose X over Y "
-            "because Z, and may add one line, Also rejected: A, because ...; "
-            "B, because .... Consequences holds at most three bullets. kmctl "
-            "check warns when a record a change adds has a body over "
-            f"{BODY_CAPS[0]} words or a description over {DESCRIPTION_CAPS[0]}, "
-            f"and warns again over {BODY_CAPS[1]} or {DESCRIPTION_CAPS[1]}; the body "
+            "The title is the decision as a sentence. Context says the "
+            "problem and what forced a choice, with a ### Who this affects "
+            "subsection. Decision says what was decided, why, and why over "
+            "the alternatives, one or two sentences each, and writes each requirement with an RFC 2119 key "
+            "word in bold capitals (**MUST**, **MUST NOT**, **SHOULD**, "
+            "**SHOULD NOT**, **MAY**), read as RFC 8174 does. Consequences holds "
+            f"three ### subsections: {', '.join(CONSEQUENCE_PARTS)}. "
+            f"{REVISIT} holds one to three bullets on what would reopen the "
+            f"choice. The front matter's {RELATED} lists the ADRs, proposals "
+            "and prototypes it relates to, one path from .okf/ each with a "
+            "leading /; kmctl check fails a path that does not exist. kmctl check warns when a record a change adds has a body "
+            f"over {BODY_CAPS[0]} words, a target rather than a limit, or a "
+            f"description over {DESCRIPTION_CAPS[0]}, and warns again over "
+            f"{BODY_CAPS[1]} or {DESCRIPTION_CAPS[1]}; the body "
             f"counts until ## {SUPERSEDES} or ## {CORRECTIONS}, without HTML "
             "comments. An accepted record's existing text is never rewritten: "
             f"a stale fact gets a dated line under ## {CORRECTIONS}, one line "
@@ -213,11 +264,11 @@ KINDS: dict[str, DocumentKind] = {
             "new tool writes it, as status draft with draft=true until it is "
             "accepted."
         ),
-        fields=(*_CONCEPT, *_REVIEWED, "sources"),
+        fields=(*_CONCEPT, *_REVIEWED, "sources", RELATED),
         required=(*_WRITTEN, "status"),
         type="decision",
         status=STABLE,
-        sections=["Context", "Decision", "Consequences"],
+        sections=["Context", "Decision", CONSEQUENCES, REVISIT],
         then=Pattern(
             rf"{SUPERSEDES}|{CORRECTIONS}|{CORRECTION}, \d{{4}}-\d{{2}}-\d{{2}}",
             f"then, optionally, ## {SUPERSEDES} and ## {CORRECTIONS}, in that "
@@ -426,6 +477,16 @@ _FIELD_SCHEMAS: dict[str, dict[str, Any]] = {
     "status": {
         "enum": list(STATUS_VALUES),
         "description": "How far to trust it.",
+    },
+    "related": {
+        "type": "array",
+        "items": {"type": "string", "pattern": "^/"},
+        "description": (
+            "The ADRs, proposals and prototypes a decision relates to, each a "
+            "path from .okf/ with a leading /, such as /decisions/0012-slug.md; "
+            "kmctl check fails one that does not exist, and the mv tool "
+            "rewrites one it moves."
+        ),
     },
     "stale_after": {
         **_DATE,

@@ -263,9 +263,10 @@ def test_checked_fields_read_through_okf_field(tmp_path: Path) -> None:
 
 def test_checked_named_in_invariant_i4() -> None:
     manifesto = (ROOT / ".okf" / "manifesto.md").read_text(encoding="utf-8")
-    i4 = manifesto[manifesto.index("- **I4.") :].split("\n- **", 1)[0]
+    i4 = " ".join(manifesto[manifesto.index("- **I4.") :].split("\n- **", 1)[0].split())
 
-    assert "There is one: `checked` on the summary" in i4
+    assert "There are two: `checked` on the summary" in i4
+    assert "`related` on a decision (ADR 0083)" in i4
 
 
 # r6: the AGENTS.md block ---------------------------------------------------------

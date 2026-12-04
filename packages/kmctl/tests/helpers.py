@@ -50,20 +50,25 @@ def plain(text: str) -> str:
     return ANSI.sub("", text)
 
 
-#: A line for each section of the decision template, so a test's draft is filled in.
+#: A line for each section and subsection of the decision template, so a test's draft is filled in.
 FILLER = {
-    "Context": "Jobs pile up when the worker restarts.",
-    "Decision": "We chose a queue over direct calls because jobs must survive a restart.",
-    "Consequences": "- Workers read from the queue.",
+    "## Context": "Jobs pile up when the worker restarts.",
+    "### Who this affects": "The team that runs the workers.",
+    "## Decision": "We chose a queue over direct calls because jobs must survive a restart.",
+    "## Consequences": "- Workers read from the queue.",
+    "### What becomes easier": "- Workers read from the queue.",
+    "### What becomes harder": "- The queue is one more service to run.",
+    "### Risks we accept": "- A full queue drops jobs.",
+    "## Revisit when": "- Jobs no longer need to survive a restart.",
 }
 
 
 def fill(path: Path) -> None:
     """Write a line into each empty section of the decision record at ``path``, so it can be accepted."""
     text = path.read_text()
-    for name, line in FILLER.items():
-        if f"## {name} is empty" in unfilled(text):
-            text = text.replace(f"## {name}\n", f"## {name}\n\n{line}\n", 1)
+    for heading, line in FILLER.items():
+        if f"{heading} is empty" in unfilled(text):
+            text = text.replace(f"{heading}\n", f"{heading}\n\n{line}\n", 1)
     path.write_text(text)
 
 

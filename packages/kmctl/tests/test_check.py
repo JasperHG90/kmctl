@@ -1564,9 +1564,9 @@ def test_base_draft_never_blocks_an_mv_link_rewrite(tmp_path: Path) -> None:
 LONG_FILE = ".okf/decisions/0002-use-a-queue.md"
 NEW_FILE = ".okf/decisions/0003-use-a-stream.md"
 CUT = (
-    "cut it to the shape: Context in three sentences, one 'We chose X over Y "
-    "because Z' sentence and an optional 'Also rejected' line, three "
-    "Consequences; move detail to a prototype or the pull request"
+    "cut it toward the shape: about 100 words of Context, 150 of Decision, "
+    "200 across the three Consequences subsections and 50 of Revisit when; "
+    "move detail to a prototype or the pull request"
 )
 
 
@@ -1594,9 +1594,9 @@ def _sized(
 
 
 def _length_repo(root: Path) -> Path:
-    """main holds 0001 and a 900-word accepted decision 0002; the checkout is branch topic, split from main."""
+    """main holds 0001 and a 1500-word accepted decision 0002; the checkout is branch topic, split from main."""
     _good_repo(root)
-    _write(root, LONG_FILE, _sized("ADR 0002: Use a queue", 900))
+    _write(root, LONG_FILE, _sized("ADR 0002: Use a queue", 1500))
     fixed = _check(root, "--fix")
     # Outside git every record is new, so 0002 warns; length never fails.
     assert fixed.exit_code == 0, fixed.output
@@ -1633,10 +1633,12 @@ def _commit(root: Path, message: str = "change") -> None:
     _git(root, "commit", "-q", "-m", message)
 
 
-def test_decision_length_new_record_over_400_body_words_warns(tmp_path: Path) -> None:
-    """A new 450-word record warns without failing, and the message names the count, the 400-word cap and the fix."""
+def test_decision_length_new_record_over_700_body_words_warns(
+    tmp_path: Path,
+) -> None:
+    """A new 750-word record warns without failing, and the message names the count, the 700-word cap and the fix."""
     _length_repo(tmp_path)
-    _add_record(tmp_path, 450)
+    _add_record(tmp_path, 750)
     _commit(tmp_path)
 
     result = _check(tmp_path, "--base", "main")
@@ -1647,14 +1649,14 @@ def test_decision_length_new_record_over_400_body_words_warns(tmp_path: Path) ->
     assert finding["level"] == "warning"
     assert finding["file"] == NEW_FILE
     assert finding["message"] == (
-        f"body has 450 words, over the 400-word cap for a new decision record; {CUT}"
+        f"body has 750 words, over the 700-word cap for a new decision record; {CUT}"
     )
 
 
-def test_decision_length_new_record_over_200_body_words_warns(tmp_path: Path) -> None:
-    """A new 250-word record is a warning, and check still passes."""
+def test_decision_length_new_record_over_500_body_words_warns(tmp_path: Path) -> None:
+    """A new 550-word record is a warning, and check still passes: 500 is a target."""
     _length_repo(tmp_path)
-    _add_record(tmp_path, 250)
+    _add_record(tmp_path, 550)
     _commit(tmp_path)
 
     result = _check(tmp_path, "--base", "main")
@@ -1663,14 +1665,17 @@ def test_decision_length_new_record_over_200_body_words_warns(tmp_path: Path) ->
     assert result.exit_code == 0, result.output
     assert finding["level"] == "warning"
     assert finding["message"] == (
-        f"body has 250 words, over the 200-word cap for a new decision record; {CUT}"
+        f"body has 550 words, over the 500-word cap for a new decision record; {CUT}"
     )
 
 
 def test_decision_length_new_record_within_the_caps_passes(tmp_path: Path) -> None:
-    """200 body words and a 25-word description are within the caps."""
+    """450 and 500 body words, with a 25-word description, are within the caps."""
     _length_repo(tmp_path)
-    _add_record(tmp_path, 200, description_words=25)
+    _add_record(tmp_path, 450, description_words=25)
+    _commit(tmp_path)
+    assert _length_findings(tmp_path, "--base", "main") == []
+    _add_record(tmp_path, 500, description_words=25)
     _commit(tmp_path)
 
     assert _length_findings(tmp_path, "--base", "main") == []
@@ -1720,7 +1725,7 @@ def _supersede(root: Path) -> None:
 def test_decision_length_existing_record_edits_never_count(
     tmp_path: Path, edit: str
 ) -> None:
-    """A 900-word record already on the base gets no length finding, whatever the branch does to it."""
+    """A 1500-word record already on the base gets no length finding, whatever the branch does to it."""
     record = _length_repo(tmp_path)
     if edit == "accept":
         record.write_text(record.read_text().replace("status: stable", "status: draft"))
@@ -1751,9 +1756,9 @@ def test_decision_length_existing_record_edits_never_count(
 
 
 def test_decision_length_existing_record_beside_a_new_long_one(tmp_path: Path) -> None:
-    """The plan's outcome: a branch adds a 450-word record and accepts, supersedes and edits the old one; one warning, on the new record."""
+    """The plan's outcome: a branch adds a 750-word record and accepts, supersedes and edits the old one; one warning, on the new record."""
     record = _length_repo(tmp_path)
-    _add_record(tmp_path, 450)
+    _add_record(tmp_path, 750)
     record.write_text(
         record.read_text()
         + "\n"
@@ -1772,12 +1777,12 @@ def test_decision_length_existing_record_beside_a_new_long_one(tmp_path: Path) -
 @pytest.mark.parametrize(
     ("extra", "words"),
     [
-        ("\n## Corrections\n\n" + "- 2026-11-30: " + _words(300) + "\n", 150),
-        ("\n## Correction, 2026-11-30\n\n" + _words(300) + "\n", 150),
-        ("\n## Supersedes\n\n- [ADR 0001](0001-first.md): " + _words(300) + "\n", 150),
-        ("\n<!-- " + _words(300) + " -->\n", 150),
-        ("\nAlso rejected: " + _words(98) + "\n", 250),
-        ("\n## Amended\n\n" + _words(98) + "\n", 250),
+        ("\n## Corrections\n\n" + "- 2026-11-30: " + _words(300) + "\n", 450),
+        ("\n## Correction, 2026-11-30\n\n" + _words(300) + "\n", 450),
+        ("\n## Supersedes\n\n- [ADR 0001](0001-first.md): " + _words(300) + "\n", 450),
+        ("\n<!-- " + _words(300) + " -->\n", 450),
+        ("\nAlso rejected: " + _words(98) + "\n", 550),
+        ("\n## Amended\n\n" + _words(98) + "\n", 550),
     ],
     ids=[
         "corrections",
@@ -1791,12 +1796,12 @@ def test_decision_length_existing_record_beside_a_new_long_one(tmp_path: Path) -
 def test_decision_length_counting(tmp_path: Path, extra: str, words: int) -> None:
     """Corrections, Supersedes and HTML comments do not count; an Also rejected line and an Amended section do."""
     _length_repo(tmp_path)
-    _add_record(tmp_path, 150, extra=extra)
+    _add_record(tmp_path, 450, extra=extra)
     _commit(tmp_path)
 
     findings = _length_findings(tmp_path, "--base", "main")
 
-    if words <= 200:
+    if words <= 500:
         assert findings == []
     else:
         [finding] = findings
@@ -1806,7 +1811,7 @@ def test_decision_length_counting(tmp_path: Path, extra: str, words: int) -> Non
 def test_decision_length_without_base_untracked_record_warns(tmp_path: Path) -> None:
     """Without --base, an untracked long record is new: it warns, and fails only with --strict."""
     _length_repo(tmp_path)
-    _add_record(tmp_path, 450)
+    _add_record(tmp_path, 750)
 
     [finding] = _length_findings(tmp_path)
 
@@ -1818,7 +1823,7 @@ def test_decision_length_without_base_untracked_record_warns(tmp_path: Path) -> 
 def test_decision_length_without_base_staged_record_warns(tmp_path: Path) -> None:
     """Without --base, a long record staged but not committed is new."""
     _length_repo(tmp_path)
-    _add_record(tmp_path, 450)
+    _add_record(tmp_path, 750)
     _git(tmp_path, "add", "-A")
 
     assert [(f["level"], f["file"]) for f in _length_findings(tmp_path)] == [
@@ -1831,7 +1836,7 @@ def test_decision_length_without_base_committed_record_is_existing(
 ) -> None:
     """Without --base, a committed long record gives nothing, edited or not."""
     record = _length_repo(tmp_path)
-    _add_record(tmp_path, 450)
+    _add_record(tmp_path, 750)
     _commit(tmp_path)
 
     assert _length_findings(tmp_path) == []
@@ -1857,7 +1862,7 @@ def test_decision_length_without_base_outside_git_every_record_counts(
 ) -> None:
     """Outside a git repository every record is new."""
     _good_repo(tmp_path)
-    _write(tmp_path, LONG_FILE, _sized("ADR 0002: Use a queue", 450))
+    _write(tmp_path, LONG_FILE, _sized("ADR 0002: Use a queue", 750))
     assert _check(tmp_path, "--fix").exit_code == 0
 
     assert [(f["level"], f["file"]) for f in _length_findings(tmp_path)] == [
@@ -1910,11 +1915,11 @@ def test_corrections_section_old_dated_headings_pass_check(tmp_path: Path) -> No
 
 
 def test_corrections_section_words_never_count_toward_a_cap(tmp_path: Path) -> None:
-    """A new record of 190 words keeps no finding with 400 more words under Supersedes and Corrections."""
+    """A new record of 490 words keeps no finding with 400 more words under Supersedes and Corrections."""
     _length_repo(tmp_path)
     _add_record(
         tmp_path,
-        190,
+        490,
         extra="\n## Supersedes\n\n- [ADR 0001](0001-first.md): "
         + _words(200)
         + "\n\n## Corrections\n\n- 2026-11-30: "
@@ -2147,3 +2152,54 @@ def test_unfilled_every_record_in_this_repository_is_filled() -> None:
     assert {
         r.name: unfilled(r.read_text()) for r in records if unfilled(r.read_text())
     } == {}
+
+
+# check related: a decision's related front matter names real .okf/ paths ----
+
+
+@pytest.mark.parametrize(
+    ("entries", "messages"),
+    [
+        ('["/decisions/0001-first.md", "/manifesto.md"]', []),
+        ("[]", []),
+        (
+            '["/decisions/0009-gone.md"]',
+            ["related entry /decisions/0009-gone.md does not exist"],
+        ),
+        (
+            '["decisions/0001-first.md"]',
+            [
+                (
+                    "related entry decisions/0001-first.md is not a path from "
+                    ".okf/ with a leading /"
+                )
+            ],
+        ),
+        ('"/decisions/0001-first.md"', ["related is not a list of paths"]),
+        ('["/"]', ["related entry / is not a concept inside .okf/"]),
+        (
+            '["/../docs/README.md"]',
+            ["related entry /../docs/README.md is not a concept inside .okf/"],
+        ),
+    ],
+    ids=["real", "empty", "missing", "no-slash", "not-a-list", "root", "outside"],
+)
+def test_related_entries_must_exist(
+    tmp_path: Path, entries: str, messages: list[str]
+) -> None:
+    """kmctl check fails a related entry that is not a /-path to something that exists inside .okf/, and passes real ones."""
+    _good_repo(tmp_path)
+    _write(
+        tmp_path,
+        ".okf/decisions/0002-second.md",
+        '---\ntype: decision\ntitle: "ADR 0002: Second"\ndescription: "A note."\n'
+        f"status: stable\nrelated: {entries}\n---\n\n# ADR 0002: Second\n",
+    )
+    _check(tmp_path, "--fix")
+
+    result = _check(tmp_path, "--json")
+    found = [f for f in json.loads(result.stdout) if f["check"] == "related"]
+
+    assert [f["message"].split(";")[0] for f in found] == messages
+    assert all(f["level"] == "error" for f in found)
+    assert result.exit_code == (1 if messages else 0), result.output

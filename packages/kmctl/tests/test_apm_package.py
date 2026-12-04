@@ -36,7 +36,7 @@ from typer.testing import CliRunner, Result
 
 from kmctl import antigravity, app, plugin
 from kmctl.doctor import run_doctor
-from kmctl.kinds import PLAIN_RULE, schema, skeleton
+from kmctl.kinds import KEY_WORDS_RULE, PLAIN_RULE, schema
 from kmctl.okf import front_matter
 from kmctl.scaffold import BLOCK
 from scripts.release import (
@@ -120,7 +120,10 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: unchanged bar; okf-bundle: ADR 0079, okf's validate skill by its plain
 #: name, and kmctl init, not update, writes a missing summary; docs-layout
 #: and okf-bundle: ticket drop-handoffs, kmctl 2.1.0 has no handoffs, so
-#: neither rule names .okf/handoffs/ or a handoff note).
+#: neither rule names .okf/handoffs/ or a handoff note; okf-bundle: ticket
+#: decision-record-template, records follow a template with Consequences
+#: subsections and Revisit when, RFC 2119 key words, a related front matter
+#: field and a 500-word target).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -136,7 +139,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "e8772c7e18c887e891b6cbdd653f0b1544823af2cc769d3eafddbfd31942f014",
+        "a339dd518792355e8baa6d2ff58a77e90ea177d5b6b9975eb2e3827fd3865c63",
     ),
 }
 
@@ -588,7 +591,7 @@ def _flat(text: str) -> str:
 
 
 def test_docs_decision_matches_the_decision_schema() -> None:
-    """The new decision's front matter validates and its sections are the decision skeleton, then dated corrections."""
+    """The decision's front matter validates and its sections are the three-section shape it was written in, then dated corrections."""
     validator = Draft202012Validator(schema("decision"))
 
     errors = [
@@ -597,7 +600,7 @@ def test_docs_decision_matches_the_decision_schema() -> None:
 
     assert errors == []
     sections = list(_sections(DECISION.read_text()))
-    assert sections[:3] == skeleton("decision")
+    assert sections[:3] == ["Context", "Decision", "Consequences"]
     assert all(
         re.fullmatch(r"Correction, \d{4}-\d{2}-\d{2}", s) or s == "Corrections"
         for s in sections[3:]
@@ -1111,15 +1114,21 @@ def test_plain_language_rule_in_every_okf_bundle_copy_and_the_template(
     assert PLAIN_RULE in template
     for path in OKF_BUNDLE_COPIES:
         flat = _flat(path.read_text())
-        assert '<constraint name="records-are-short-and-plain">' in path.read_text()
+        assert '<constraint name="records-follow-the-template">' in path.read_text()
         assert PLAIN_RULE in flat, path
+        assert KEY_WORDS_RULE in flat, path
         assert "The title is the decision as a sentence." in flat, path
-        assert "Context holds at most three sentences." in flat, path
-        assert '"We chose X over Y because Z"' in flat, path
-        assert '"Also rejected: A, because ...; B, because ..."' in flat, path
-        assert "Consequences holds at most three bullets." in flat, path
-        assert "body over 200 words or a `description` over 25" in flat, path
-        assert "and again over 400 or 40, failing only with `--strict`" in flat, path
+        assert "Its front matter's `related` lists the ADRs" in flat, path
+        assert (
+            "`### What becomes easier`, `### What becomes harder` and "
+            "`### Risks we accept`" in flat
+        ), path
+        assert "Revisit when holds one to three bullets" in flat, path
+        assert "Aim for 500 words in the body, a target and not a limit" in flat, path
+        assert "`## Supersedes` and `## Corrections` do not count" in flat, path
+        assert "its `### Who this affects` names" in flat, path
+        assert "body over 500 words or a `description` over 25" in flat, path
+        assert "and again over 700 or 40, failing only with `--strict`" in flat, path
         assert "an edit to an existing record is never checked" in flat, path
 
 
@@ -1140,13 +1149,13 @@ def test_corrections_section_is_a_dated_line_on_every_surface(path: Path) -> Non
 
 
 def test_corrections_section_order_in_the_rules() -> None:
-    """Every okf-bundle copy puts Supersedes, then Corrections, after the three sections, with the dated line form."""
+    """Every okf-bundle copy puts Supersedes, then Corrections, after the template's sections, with the dated line form."""
     for path in OKF_BUNDLE_COPIES:
         flat = _flat(path.read_text())
         assert (
-            "Context, Decision (with the rejected alternative) and Consequences, "
-            "then, only when needed, `## Supersedes` and `## Corrections`, in that "
-            "order" in flat
+            "Decision (with the rejected alternatives), Consequences and Revisit "
+            "when, then, only when needed, `## Supersedes` and `## Corrections`, "
+            "in that order" in flat
         ), path
         assert "`- YYYY-MM-DD: <fact>.`" in flat, path
 

@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from kmctl.concepts import _STAMP, ConceptError
-from kmctl.kinds import DRAFT, KINDS, STABLE
+from kmctl.kinds import CONSEQUENCES, DRAFT, KINDS, STABLE, SUBSECTIONS
 from kmctl.okf import BadFrontMatter, field, split_front_matter
 from kmctl.supersede import _number, _record
 from kmctl.verified import _PERSON, with_entry
@@ -31,7 +31,8 @@ class Accepted:
     at: str
 
 
-#: The sections a record must fill when it has them: the decision kind's own.
+#: The sections a record must fill when it has them: the decision kind's own,
+#: and the ### subsections in ``SUBSECTIONS``.
 SECTIONS = KINDS["decision"].sections
 #: A placeholder word left for later; uppercase only, so the ``todo`` verb is not one.
 _PLACEHOLDER = re.compile(r"\b(?:TODO|TBD|FIXME)\b")
@@ -41,7 +42,7 @@ _CODE_SPAN = re.compile(
     r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n).)+?)(?<!`)\1(?!`)", re.DOTALL
 )
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-_HEADING = re.compile(r"^#{1,2} ")
+_HEADING = re.compile(r"^(#{1,3}) ")
 
 
 def _blank(text: str) -> str:
@@ -71,9 +72,13 @@ def _without_code(lines: list[str]) -> list[str]:
 def unfilled(text: str) -> list[str]:
     """What the decision record ``text`` leaves unfilled, one line each; empty when it is filled in.
 
-    A ``## Context``, ``## Decision`` or ``## Consequences`` section the
-    record has is empty when it holds only blank lines and HTML comments,
-    as the ``new`` template leaves it; a missing section is not empty. Each
+    A ``## Context``, ``## Decision``, ``## Consequences`` or ``## Revisit
+    when`` section the record has is empty when it holds only blank lines
+    and HTML comments, as the ``new`` template leaves it; a missing section
+    is not empty. Each ``###`` subsection of the template it has (Who this
+    affects under Context; What becomes easier, What becomes harder and
+    Risks we accept under Consequences) must hold more than comments too, and
+    a ``## Consequences`` with subsections is judged by them alone. Each
     line that holds ``TODO``, ``TBD`` or ``FIXME`` as an uppercase word
     outside the front matter, a code span and a fenced code block is named
     with its line number. Code spans are found over the whole body, so one
@@ -85,14 +90,27 @@ def unfilled(text: str) -> list[str]:
         start = next((i + 1 for i, row in enumerate(lines[1:], 1) if row == "---"), 0)
     plain = [""] * start + _without_code(lines[start:])
     found = []
-    section, content = "", []
-    for row, raw in zip([*plain, "# end"], [*lines, ""], strict=True):
-        if _HEADING.match(row):
-            if section in SECTIONS and not _COMMENT.sub("", "\n".join(content)).strip():
-                found.append(f"## {section} is empty")
-            section, content = row.lstrip("#").strip(), []
+    # Each heading's level, name, its own lines, and the ### parts under a ##.
+    heads: list[tuple[int, str, list[str], int]] = [(1, "", [], 0)]
+    for row, raw in zip(plain, lines, strict=True):
+        if heading := _HEADING.match(row):
+            level = len(heading.group(1))
+            heads.append((level, row.lstrip("#").strip(), [], 0))
+            if level == 3:
+                up = max(i for i, h in enumerate(heads) if h[0] <= 2)
+                heads[up] = (*heads[up][:3], heads[up][3] + 1)
         else:
-            content.append(raw)
+            heads[-1][2].append(raw)
+    parent = ""
+    for level, name, content, parts in heads:
+        blank = not _COMMENT.sub("", "\n".join(content)).strip()
+        if level <= 2:
+            parent = name
+            # Consequences holds only its subsections, so they are judged instead.
+            if name in SECTIONS and blank and not (name == CONSEQUENCES and parts):
+                found.append(f"## {name} is empty")
+        elif name in SUBSECTIONS.get(parent, []) and blank:
+            found.append(f"### {name} is empty")
     for number, row in enumerate(plain, 1):
         words = sorted(set(_PLACEHOLDER.findall(row)))
         if words:

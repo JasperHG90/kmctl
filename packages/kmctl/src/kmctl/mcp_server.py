@@ -460,7 +460,8 @@ async def mv(
 ) -> CallToolResult:
     """Rename a concept in .okf/ and rewrite the links to it in .okf/ and docs/.
 
-    Returns old, new, path, updated and mentions: lines that still name the
+    A decision's related front matter entry that points at the concept
+    follows it too. Returns old, new, path, updated and mentions: lines that still name the
     old id, which you fix by hand.
     """
     root = repo_root(path)

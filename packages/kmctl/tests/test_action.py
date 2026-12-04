@@ -1224,7 +1224,9 @@ def test_script_shows_a_rewritten_decision_warning_and_passes(tmp_path: Path) ->
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
     _git(repo, "switch", "-q", "-c", "feature")
     [record] = (repo / ".okf" / "decisions").glob("0001-*.md")
-    record.write_text(record.read_text().replace("over\na wiki", "over\na shared wiki"))
+    record.write_text(
+        record.read_text().replace("a wiki drifts", "a shared wiki drifts")
+    )
     _git(repo, "commit", "-qam", "rewrite")
     event = tmp_path / "event.json"
     event.write_text(json.dumps({"pull_request": {"draft": False}}))
@@ -1500,19 +1502,19 @@ def _long_record(repo: Path, number: str, words: int) -> Path:
 
 
 def _length_branch(tmp_path: Path) -> Path:
-    """main holds a 900-word accepted record and is origin/main; branch feature adds a 450-word one, committed."""
+    """main holds a 1500-word accepted record and is origin/main; branch feature adds a 1050-word one, committed."""
     repo = tmp_path / "r"
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "main")
     _kmctl(repo, "init")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "init")
-    _long_record(repo, "0002", 900)
+    _long_record(repo, "0002", 1500)
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "a long record on main")
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
     _git(repo, "switch", "-q", "-c", "feature")
-    _long_record(repo, "0003", 450)
+    _long_record(repo, "0003", 1050)
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "a long record on the branch")
     return repo
@@ -1556,7 +1558,7 @@ def test_length_base_passed_on_every_pull_request(
     assert "--base origin/main" in log.read_text()
     assert proc.returncode == 0, summary
     assert "warning  decision-length  .okf/decisions/0003-long.md" in summary
-    assert "over the 400-word cap" in summary
+    assert "over the 700-word cap" in summary
     assert "0002-long.md" not in summary
 
 

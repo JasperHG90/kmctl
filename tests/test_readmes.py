@@ -160,7 +160,7 @@ def test_direction_decision_states_both_directions() -> None:
     """Decision 0046 matches the decision schema, says which way each package works and links ADR 0043."""
     from jsonschema import Draft202012Validator
 
-    from kmctl.kinds import schema, skeleton
+    from kmctl.kinds import schema
     from kmctl.okf import front_matter
 
     meta = json.loads(json.dumps(front_matter(DIRECTION), default=str))
@@ -170,7 +170,11 @@ def test_direction_decision_states_both_directions() -> None:
     decision = " ".join(text.split("## Decision", 1)[1].split("## ", 1)[0].split())
 
     assert errors == []
-    assert headings[:3] == skeleton("decision")
+    assert headings[:3] == [
+        "Context",
+        "Decision",
+        "Consequences",
+    ]  # the shape it was written in
     assert "**kmctl starts from the code and the decisions**" in decision
     assert "**kmaudit starts from `docs/` and `.okf/`**" in decision
     assert "(0043-the-audit-is-its-own-library-kmaudit-served-over-mcp.md)" in text

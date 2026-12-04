@@ -285,9 +285,10 @@ and a record the branch removed are not compared, so a line added under
 check only with `--strict`.
 
 A decision record a change adds is held to length caps (check
-`decision-length`): a body over 200 words or a `description` over 25 words
-is a `warning`, and so is a body over 400 words or a `description` over 40
-words, whose message names that higher cap. Like any warning, length fails
+`decision-length`): a body over 500 words, a target rather than a limit, or
+a `description` over 25 words is a `warning`, and so is a body over 700
+words or a `description` over 40 words, whose message names that higher
+cap. Like any warning, length fails
 the check only with `--strict`. The body counts the words outside the front
 matter, up to the first `## Supersedes`, `## Corrections` or older `## Correction` heading,
 without HTML comments. The caps check new records only: with `--base REF`, a
@@ -298,10 +299,17 @@ checked, however long it is. Each finding names the count, the cap and the
 fix. kmctl's CI action passes `--base` on every pull request.
 [Decision records](decision-records.md) gives the shape and the caps.
 
+Each entry of a decision's `related` front matter must be a path from
+`.okf/` with a leading `/` to a file or folder that exists inside it, such as
+`/decisions/0012-slug.md` (check `related`); one that is not is an `error`.
+
 A decision record that is a draft, or that is new as the caps count new,
 must be filled in (check `decision-unfilled`): each `## Context`,
-`## Decision` or `## Consequences` section it has that holds only blank
-lines and HTML comments is an error, and so is each line that holds `TODO`,
+`## Decision`, `## Consequences` or `## Revisit when` section it has that
+holds only blank lines and HTML comments is an error, as is each such
+template subsection (Who this affects under Context; What becomes easier,
+What becomes harder and Risks we accept under Consequences, which is then
+judged by them alone), and so is each line that holds `TODO`,
 `TBD` or `FIXME` as an uppercase word outside a code span or a fenced code
 block. A missing section and a lowercase `todo` pass. An accepted record
 that is not new is never checked.

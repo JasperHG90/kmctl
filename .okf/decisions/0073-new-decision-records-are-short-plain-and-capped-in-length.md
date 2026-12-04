@@ -41,3 +41,7 @@ had it, because old records end in a pile of headings.
   on every pull request.
 - A stale fact gets a dated line under one `## Corrections` section; old
   dated headings still pass.
+
+## Corrections
+
+- 2026-12-04: the short shape and length caps are superseded by [ADR 0083](0083-decision-records-follow-a-template-with-revisit-when-rfc-2119-key-words-and-a-related-field.md).

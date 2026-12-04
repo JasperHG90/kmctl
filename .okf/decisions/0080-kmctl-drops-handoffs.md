@@ -49,3 +49,8 @@ session state themselves.
 
 - [ADR 0008](0008-handoffs-are-okf-concepts.md): kmctl no longer writes or lists handoffs.
 - [ADR 0009](0009-handoff-key-extension-field.md): with no handoff kind, handoff_key is no longer an extension field.
+
+## Corrections
+
+- 2026-12-04: `related` ([ADR 0083](0083-decision-records-follow-a-template-with-revisit-when-rfc-2119-key-words-and-a-related-field.md)) is a second extension field, so `checked` is no longer the only one.
+- 2026-12-04: the 1.0.0 to 2.2.0 releases were withdrawn and 2.2.0 re-released as v1.0.0, so the release that drops handoffs is v1.0.0, and the guide is `docs/how-to/upgrade-from-v0-18-to-v1-0.md`, not a v2.0-to-v2.1 one.

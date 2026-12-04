@@ -14,7 +14,15 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
 
-from kmctl.kinds import DECISION_GUIDE, DRAFT, KINDS, SUPERSEDES, skeleton
+from kmctl.kinds import (
+    DECISION_GUIDE,
+    DRAFT,
+    KINDS,
+    RELATED,
+    SUBSECTIONS,
+    SUPERSEDES,
+    skeleton,
+)
 from kmctl.okf import as_datetime, source_candidates
 
 Kind = Literal["decision", "practice", "proposal", "prototype"]
@@ -198,7 +206,8 @@ def _front_matter(
     """The front matter block for a new concept.
 
     ``sources`` are written as ``resource`` mappings, in order. ``draft``
-    writes ``status: draft`` in place of the kind's own status.
+    writes ``status: draft`` in place of the kind's own status. A decision
+    gets an empty ``related`` list to fill in.
     """
     stamp = now.strftime(_STAMP)
     lines = [
@@ -218,6 +227,8 @@ def _front_matter(
     if sources:
         lines.append("sources:")
         lines += [f"  - resource: {json.dumps(s)}" for s in sources]
+    if kind == "decision":
+        lines.append(f"{RELATED}: []")
     return "\n".join([*lines, "---", ""])
 
 
@@ -227,12 +238,18 @@ def _append_entry(index: Path, entry: str) -> None:
 
 
 def _body(kind: Kind) -> str:
-    """The body skeleton of a new ``kind``: its ``##`` sections, and for a decision the comments that say how it reads."""
+    """The body skeleton of a new ``kind``: its ``##`` sections, and for a decision the comments that say how it reads.
+
+    A decision also gets the ``###`` subsections of its Context and its
+    Consequences.
+    """
     if kind != "decision":
         return "\n\n".join(f"## {h}" for h in skeleton(kind))
     parts = [f"<!-- {DECISION_GUIDE['']} -->"]
     for h in skeleton(kind):
         parts += [f"## {h}", f"<!-- {DECISION_GUIDE[h]} -->"]
+        for part in SUBSECTIONS.get(h, []):
+            parts += [f"### {part}", f"<!-- {DECISION_GUIDE[part]} -->"]
     return "\n\n".join([*parts, f"<!-- {DECISION_GUIDE[SUPERSEDES]} -->"])
 
 

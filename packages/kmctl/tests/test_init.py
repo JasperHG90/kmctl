@@ -9,6 +9,7 @@ from helpers import DECISION_BAR, DECISION_LEAD, HAND_LOG, okf_validate
 from typer.testing import CliRunner
 
 from kmctl import app, plugin
+from kmctl.accept import unfilled
 from kmctl.scaffold import (
     FIRST_DECISION,
     MANIFESTO_LINE,
@@ -683,7 +684,20 @@ def test_init_agents_import_documented() -> None:
 
 
 def _sections(text: str) -> list[str]:
-    return re.findall(r"^## (.+)$", text, re.MULTILINE)
+    return re.findall(r"^##+ (.+)$", text, re.MULTILINE)
+
+
+#: The sections and subsections of a filled-in decision.
+TEMPLATE = [
+    "Context",
+    "Who this affects",
+    "Decision",
+    "Consequences",
+    "What becomes easier",
+    "What becomes harder",
+    "Risks we accept",
+    "Revisit when",
+]
 
 
 def test_init_first_decision_in_a_fresh_repo(tmp_path: Path) -> None:
@@ -691,7 +705,7 @@ def test_init_first_decision_in_a_fresh_repo(tmp_path: Path) -> None:
 
     text = (tmp_path / DECISION).read_text()
     assert f'title: "ADR 0001: {FIRST_DECISION}"' in text
-    assert _sections(text) == ["Context", "Decision", "Consequences"]
+    assert _sections(text) == TEMPLATE
     decision = text.split("## Decision", 1)[1].split("## Consequences", 1)[0]
     for alternative in ("wiki", "README", "nothing"):
         assert alternative in decision, alternative
@@ -703,52 +717,50 @@ def test_init_first_decision_in_a_fresh_repo(tmp_path: Path) -> None:
     assert validate.returncode == 0, validate.stdout + validate.stderr
 
 
-#: One "We chose X over Y because Z." sentence: no sentence ends inside it.
-ONE_CHOICE = (
-    r"We chose (?:(?![.?!]\s).)+ over (?:(?![.?!]\s).)+ because (?:(?![.?!]\s).)+\."
-)
-
-
-def test_init_first_decision_short_shape_passes_the_caps_in_a_fresh_git_repo(
+def test_init_first_decision_template_filled_and_within_the_caps(
     tmp_path: Path,
 ) -> None:
-    """kmctl init in a fresh git repository writes a first decision that kmctl check passes with no decision-length finding."""
+    """kmctl init in a fresh git repository writes a filled-in first decision in the template, with an RFC 2119 requirement, that kmctl check passes with no decision-length finding."""
     _git(tmp_path, "init", "-q")
     assert _init(tmp_path).exit_code == 0
 
     result = CliRunner().invoke(app, ["check", "--path", str(tmp_path), "--json"])
     text = (tmp_path / DECISION).read_text()
     decision = text.split("## Decision", 1)[1].split("## Consequences", 1)[0]
-    sentence, also = (" ".join(p.split()) for p in decision.strip().split("\n\n"))
 
     assert result.exit_code == 0, result.output
     assert [
         f for f in json.loads(result.stdout) if f["check"] == "decision-length"
     ] == []
-    assert re.fullmatch(ONE_CHOICE, sentence), sentence
-    assert also.startswith("Also rejected: ")
+    assert unfilled(text) == []
+    assert _sections(text) == TEMPLATE
+    assert "We chose it over a wiki because" in " ".join(decision.split())
+    assert re.search(r"^- .*\*\*MUST\*\*", decision, re.MULTILINE), decision
     assert "<!--" not in text
 
 
-def test_init_first_decision_short_shape_in_the_tutorial() -> None:
-    """The get-started tutorial's sample decision follows the shape: one We chose sentence, three sentences of context at most."""
+def test_init_decision_template_named_in_the_duty_text(tmp_path: Path) -> None:
+    """The duty text kmctl init writes names the template's sections and the 500-word aim, and this repository's AGENTS.md and CLAUDE.md carry it."""
+    assert _init(tmp_path).exit_code == 0
+    duty = "Context with Who this affects, Decision (requirements in bold RFC 2119 key words such as **MUST**), Consequences and Revisit when, aiming for 500 words as its comments say."
+
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        written = tmp_path / name
+        if written.exists():
+            assert duty in written.read_text(), name
+        assert duty in (ROOT / name).read_text(), name
+        assert "kept short as its comments say" not in (ROOT / name).read_text()
+
+
+def test_init_first_decision_template_in_the_tutorial() -> None:
+    """The get-started tutorial's sample decision follows the template: the sections, the three Consequences subsections and a bold RFC 2119 key word."""
     page = (ROOT / "docs" / "tutorials" / "get-started-with-kmctl.md").read_text()
     sample = page.split("### 5. Write the decision", 1)[1].split("### 6.", 1)[0]
-    sections = dict(
-        re.findall(
-            r"^## (\w+)\n\n(.*?)(?=\n## |\n```)", sample, re.MULTILINE | re.DOTALL
-        )
-    )
+    code = sample.split("```\n", 1)[1].split("```", 1)[0]
 
-    assert list(sections) == ["Context", "Decision", "Consequences"]
-    assert len(re.findall(r"[.!?](?:\s|$)", sections["Context"])) <= 3
-    first, *rest = sections["Decision"].strip().split("\n\n")
-    assert re.fullmatch(ONE_CHOICE, " ".join(first.split())), first
-    assert all(r.startswith("Also rejected: ") for r in rest)
-    bullets = [
-        line for line in sections["Consequences"].splitlines() if line.startswith("- ")
-    ]
-    assert 1 <= len(bullets) <= 3
+    assert _sections(code) == TEMPLATE
+    assert re.search(r"^- .*\*\*MUST\*\*", code, re.MULTILINE), code
+    assert "We chose" in code
 
 
 def _invoke_check(root: Path):

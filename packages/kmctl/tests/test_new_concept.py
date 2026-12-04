@@ -19,7 +19,12 @@ from kmctl.kinds import PLAIN_RULE
 from kmctl.okf import ALLOWED_FIELDS, as_datetime, front_matter
 
 SKELETONS = {
-    "decision": ["## Context", "## Decision", "## Consequences"],
+    "decision": [
+        "## Context",
+        "## Decision",
+        "## Consequences",
+        "## Revisit when",
+    ],
     "practice": ["## What happened", "## The lesson", "## Evidence"],
     "proposal": ["## Problem", "## Proposal", "## Open questions"],
     "prototype": ["## Question", "## Method", "## Results", "## Conclusion"],
@@ -446,33 +451,90 @@ def _comments(text: str) -> list[str]:
     return [" ".join(c.split()) for c in re.findall(r"<!--(.*?)-->", text, re.DOTALL)]
 
 
-def test_new_decision_short_shape_has_a_comment_per_section(tmp_path: Path) -> None:
-    """A new decision holds the plain-language comment, then one comment under each section, then the Supersedes note."""
+def test_new_decision_template_has_a_comment_per_section(tmp_path: Path) -> None:
+    """A new decision holds related: [] in its front matter, the plain-language comment, then each section and Consequences subsection with its comment, then the Supersedes note; no callout or Related work section."""
     _repo(tmp_path)
 
     text = _path(tmp_path, "decision", "Use a queue").read_text()
     body = text.split("# ADR 0002: Use a queue", 1)[1]
-    intro, context, decision, consequences, supersedes = _comments(body)
+    (
+        intro,
+        context,
+        who,
+        decision,
+        consequences,
+        easier,
+        harder,
+        risks,
+        revisit,
+        supersedes,
+    ) = _comments(body)
 
-    assert re.findall(r"^## (.+)$", body, re.MULTILINE) == [
-        "Context",
-        "Decision",
-        "Consequences",
+    assert re.findall(r"^(##+ .+)$", body, re.MULTILINE) == [
+        "## Context",
+        "### Who this affects",
+        "## Decision",
+        "## Consequences",
+        "### What becomes easier",
+        "### What becomes harder",
+        "### Risks we accept",
+        "## Revisit when",
     ]
-    assert body.index(intro) < body.index("## Context")
+    assert ">" not in re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
+    flat = " ".join(body.split())  # comments are compared with whitespace collapsed
+    assert flat.index(intro) < flat.index("## Context")
     assert PLAIN_RULE in intro
     assert "The title is the decision as a sentence." in intro
-    assert "200" in intro and "400" in intro and "25" in intro and "40" in intro
-    assert "At most three sentences" in context
-    assert body.index("## Context") < body.index(context) < body.index("## Decision")
-    assert '"We chose X over Y because Z."' in decision
-    assert '"Also rejected: A, because ...; B, because ..."' in decision
-    assert "a short reason for each" in decision
-    assert body.index("## Decision") < body.index(decision)
-    assert "At most three bullets" in consequences
-    assert body.index("## Consequences") < body.index(consequences)
+    assert "500" in intro and "700" in intro and "25" in intro and "40" in intro
+    order = [
+        ("## Context", context),
+        ("### Who this affects", who),
+        ("## Decision", decision),
+        ("## Consequences", consequences),
+        ("### What becomes easier", easier),
+        ("### What becomes harder", harder),
+        ("### Risks we accept", risks),
+        ("## Revisit when", revisit),
+    ]
+    for (heading, comment), (after, _) in zip(order, [*order[1:], ("", "")]):
+        assert flat.index(heading) < flat.index(comment), heading
+        if after:
+            assert flat.index(comment) < flat.index(after), heading
+    assert "About 100 words" in context
+    assert "people and teams" in who
+    assert "\nrelated: []\n" in text.split("\n---", 1)[0] + "\n"
+    assert "front matter's related" in intro
+    parts = [
+        "- What we decided, in one or two sentences.",
+        "- Why we decided it, in one or two sentences.",
+        "- Why we prefer it over the alternatives, in one or two sentences",
+        "Then each requirement as its own bullet.",
+    ]
+    for part in parts:
+        assert part in decision, part
+    assert [decision.index(p) for p in parts] == sorted(
+        decision.index(p) for p in parts
+    ), "the Decision comment lists its parts out of order"
+    assert "One to three bullets" in revisit
     assert "the supersede tool adds a last ## Supersedes section" in supersedes
     assert "do not write it by hand" in supersedes
+
+
+def test_new_decision_rfc_2119_key_words_in_the_decision_comment(
+    tmp_path: Path,
+) -> None:
+    """The comment under ## Decision asks for requirements in the bold-capital RFC 2119 key words, as RFC 8174 reads them."""
+    _repo(tmp_path)
+
+    text = _path(tmp_path, "decision", "Use a queue").read_text()
+    decision = " ".join(
+        text.split("## Decision", 1)[1].split("## Consequences", 1)[0].split()
+    )
+
+    assert "RFC 2119" in decision and "RFC 8174" in decision
+    for word in ("MUST", "MUST NOT", "SHOULD", "SHOULD NOT", "MAY"):
+        assert f"**{word}**" in decision, word
+    assert "only in capitals" in decision
 
 
 def test_new_decision_short_shape_template_counts_no_words(tmp_path: Path) -> None:

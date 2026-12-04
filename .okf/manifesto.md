@@ -146,9 +146,11 @@ Each is `planned` until the test named for it passes, then `enforced`.
   that the line naming okf's missing pieces on a broken install may break. Status: enforced by `packages/kmctl/tests/test_briefing.py::test_briefing_token_budget`.
 - **I4. kmctl reads OKF as it is.** It uses the fields the OKF v0.2 spec
   defines (`stale_after`, `verified`, `sources`, `status`) plus the extension
-  fields an ADR names. There is one: `checked` on the summary (ADR 0027),
+  fields an ADR names. There are two: `checked` on the summary (ADR 0027),
   which kmctl wrote before ADR 0048 and now reads nowhere (the ack went with ADR 0069), though the `mv` tool
-  still rewrites a renamed id in it; a covers
+  still rewrites a renamed id in it; and `related` on a decision (ADR 0083),
+  the paths of the concepts it relates to, which `kmctl check` resolves and
+  the `mv` tool rewrites; a covers
   field is out of scope
   (ADR 0006, ADR 0067). `docs/` pages may carry four of those
   fields (`description`, `stale_after`, `verified`, `sources`) with their OKF

@@ -275,3 +275,36 @@ def test_mv_stages_a_tracked_rename_and_skips_loop_history(tmp_path: Path) -> No
     files = {m["file"] for m in result["mentions"]}
     assert "AGENTS.md" in files
     assert not any(f.startswith(".loop/") for f in files)
+
+
+def test_mv_rewrites_related_paths_in_front_matter(tmp_path: Path) -> None:
+    """A decision's related entry, block or flow style, follows the concept mv moves; other entries stay."""
+    root = _repo(tmp_path)
+    new_concept(root, "prototype", "Parser speed", "Speed.")
+    queue = root / ".okf/decisions/0002-use-a-queue.md"
+    queue.write_text(
+        queue.read_text().replace(
+            "related: []\n",
+            "related:\n  - /decisions/0003-use-a-stream.md\n"
+            '  - "/prototypes/parser-speed/README.md"\n'
+            "  - /decisions/0001-keep-project-knowledge-in-an-okf-bundle.md\n",
+        )
+    )
+    stream = root / OLD
+    stream.write_text(
+        stream.read_text().replace(
+            "related: []\n", "related: [/prototypes/parser-speed]\n"
+        )
+    )
+
+    _mv(root)
+    _mv(root, "prototypes/parser-speed", "prototypes/parser-timing")
+
+    related = front_matter(queue)["related"]
+    assert related == [
+        f"/{NEW_ID}.md",
+        "/prototypes/parser-timing/README.md",
+        "/decisions/0001-keep-project-knowledge-in-an-okf-bundle.md",
+    ]
+    assert front_matter(root / NEW)["related"] == ["/prototypes/parser-timing"]
+    assert _invoke("check", "--path", str(root)).exit_code == 0

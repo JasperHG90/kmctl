@@ -66,7 +66,7 @@ Start at `.okf/summary.md`, which links down to the rest. The rules for writing 
 
 Your duties while you work:
 
-1. When a choice meets this bar, write its draft record in the same change, without being asked: A decision record is written when a choice changes how the team builds software (process, architecture, conventions, the toolchain), even when a file in the change holds it, unless a check (a test or a lint that fails when someone breaks the choice) already enforces it. A product feature is not a decision by itself, and neither is a detail inside a choice already recorded: "we use prek" needs a record; "we add a pytest hook to prek" does not. Write it with the `new` tool of kmctl's MCP server (kind `decision`, a title and a one-sentence description), then its Context, Decision ("We chose X over Y because Z") and Consequences, kept short as its comments say. Never rewrite an accepted record: give a stale fact a dated line under `## Corrections`, or write a superseding record.
+1. When a choice meets this bar, write its draft record in the same change, without being asked: A decision record is written when a choice changes how the team builds software (process, architecture, conventions, the toolchain), even when a file in the change holds it, unless a check (a test or a lint that fails when someone breaks the choice) already enforces it. A product feature is not a decision by itself, and neither is a detail inside a choice already recorded: "we use prek" needs a record; "we add a pytest hook to prek" does not. Write it with the `new` tool of kmctl's MCP server (kind `decision`, a title and a one-sentence description), then its Context with Who this affects, Decision (requirements in bold RFC 2119 key words such as **MUST**), Consequences and Revisit when, aiming for 500 words as its comments say. Never rewrite an accepted record: give a stale fact a dated line under `## Corrections`, or write a superseding record.
 2. When a concept describes code, name that code in `sources` so the `review_due` tool lists the concept once the code changes; give anything time-bound a `stale_after` (`30d`, `6m`, or a date like `2027-01-15`).
 3. Keep `.okf/architecture/` matching the code: add or update a page when the design changes.
 4. A `docs/` page may carry `description`, `stale_after` and `sources` front matter; the `new` tool (kind `doc`) writes them. Never edit a folder `README.md` index: run `kmctl check --fix`.
@@ -111,22 +111,42 @@ People and agents need one place to learn why the project works the way it
 does. Knowledge kept in someone's head or in chat is lost when they move on.
 An agent that starts a session cannot read it either.
 
+### Who this affects
+
+Everyone who works on the project, and the agents that work with them.
+
 ## Decision
 
-We chose an OKF bundle in `.okf/`, next to the code and checked by kmctl, over
-a wiki because a wiki drifts away from the code and an agent cannot read it.
+We keep project knowledge in an OKF bundle in `.okf/`, next to the code and
+checked by kmctl. We chose it over a wiki because a wiki drifts away from the
+code and an agent cannot read it. Also rejected: README notes, because one
+file mixes what users and maintainers need; nothing, because each new person
+and session would have to find the reasons again.
 
-Also rejected: README notes, because one file mixes what users and
-maintainers need; nothing, because each new person and session would have to
-find the reasons again.
+- A choice that changes how the team builds **MUST** get a decision record
+  in the change that makes it.
+- Knowledge **SHOULD** live in `.okf/` rather than in chat or a wiki.
 
 ## Consequences
 
-- A choice that changes how the team builds gets a decision record when it is
-  made.
+### What becomes easier
+
+- A new person or agent finds why the project works as it does in one place.
 - `kmctl check` keeps the indexes and links in step, so a reader can trust
   them.
-- A record costs a few minutes and saves rereading the code to find out why.
+
+### What becomes harder
+
+- A record costs a few minutes to write in each change that makes a choice.
+
+### Risks we accept
+
+- Records can go stale when nobody reviews them; kmctl's `review_due` tool
+  lowers that risk but does not remove it.
+
+## Revisit when
+
+- The team stops reading the records, or a tool replaces kmctl's checks.
 """
 
 
