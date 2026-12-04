@@ -6,12 +6,15 @@ tags: [decision]
 generated:
   by: process:kmctl/1.1.0
   at: 2026-12-04T18:54:11Z
-status: draft
+status: stable
 related:
   - /decisions/0035-kmctl-s-repository-answers-and-triages-with-hermes.md
   - /decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet.md
 sources:
   - resource: ".github/workflows/release.yml"
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-04T19:25:41Z
 ---
 
 # ADR 0085: Only the release notes run Hermes, through Bifrost on the lab tailnet
