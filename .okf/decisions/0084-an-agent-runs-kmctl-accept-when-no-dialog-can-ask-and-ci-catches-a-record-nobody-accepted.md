@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/1.1.0
   at: 2026-12-04T15:15:17Z
-status: draft
+status: stable
 sources:
   - resource: "packages/kmctl/src/kmctl/mcp_server.py"
   - resource: "packages/kmctl/src/kmctl/checks.py"
@@ -16,6 +16,9 @@ related:
   - /decisions/0074-agents-drive-kmctl-through-its-mcp-server-and-accept-a-decision-only-through-a-dialog.md
   - /decisions/0068-accepting-a-draft-decision-names-the-person.md
   - /decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-04T16:46:33Z
 ---
 
 # ADR 0084: An agent runs kmctl accept when no dialog can ask, and CI catches a record nobody accepted
