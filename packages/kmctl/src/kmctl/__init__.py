@@ -222,7 +222,12 @@ def _echo_left(mentions: list[Mention], as_json: bool) -> None:
         "record, such as two records new on the branch, is left to you.\n\n"
         "With --no-drafts and --base, only the draft decisions this branch adds "
         "fail: a draft already in .okf/decisions/ where the branch split from the "
-        "base never does, even when the branch edits it.\n\n"
+        "base never does, even when the branch edits it. A record the branch "
+        "adds with another status but no verified entry naming a person fails "
+        "too (check unaccepted): nobody accepted it, so never set status by "
+        "hand. Pushing a draft is fine: kmctl's CI action fails only once the "
+        "pull request is ready for review, and posts a suggestion the author "
+        "commits to accept each one.\n\n"
         "A decision record a change adds warns over 500 body words, a target "
         "rather than a limit, or a 25-word description, and again over 700 "
         "or 40; like any warning, it fails "
@@ -291,10 +296,12 @@ def check(
         typer.Option(
             "--no-drafts",
             help=(
-                "Also fail on, and list, each decision record whose status is draft; "
-                "with --base, only each draft this branch adds. kmctl's CI action "
+                "Also fail on, and list, each decision record whose status is draft, "
+                "and each one the change adds with no verified entry naming a "
+                "person; with --base, only those this branch adds. kmctl's CI action "
                 "sets it on pull requests that are ready for review, with --base "
-                "(ADR 0072). Default: off, so drafts pass."
+                "(ADR 0072), so a pushed draft passes until then. Default: off, so "
+                "drafts pass."
             ),
         ),
     ] = False,
@@ -443,14 +450,17 @@ def briefing(
         "Examples:\n\n"
         "  kmctl accept 12\n\n"
         "  kmctl accept 0012 --by human:jasper --json\n\n"
-        "It sets the record's status from draft to stable and adds a verified "
-        "entry naming the person and the UTC time (by: human:<id>, at), and "
-        "changes no other line of the record. kmctl check --no-drafts then "
-        "stops listing it.\n\n"
-        "Only a person accepts a decision (ADR 0068). A person runs this in a "
-        "terminal; an agent asks through the accept tool of kmctl's MCP server, "
-        "which shows the person a dialog; CI never accepts. To drop a draft "
-        "instead, delete its file and its line in .okf/decisions/index.md."
+        "It adds a verified entry naming the person and the UTC time (by: "
+        "human:<id>, at), sets a draft's status to stable, keeps any other "
+        "status, and changes no other line of the record. It also accepts a "
+        "record written stable with no verified entry naming a person. kmctl "
+        "check --no-drafts then stops listing it.\n\n"
+        "Only a person accepts a decision (ADR 0068). An agent asks through the "
+        "accept tool of kmctl's MCP server, which shows the person a dialog; "
+        "where no dialog shows, the agent runs this only once the person said "
+        "accept in chat. CI never accepts: it posts a suggestion the author "
+        "commits. To drop a draft instead, delete its file and its line in "
+        ".okf/decisions/index.md."
     ),
 )
 def accept(
@@ -459,9 +469,9 @@ def accept(
         typer.Argument(
             metavar="12",
             help=(
-                "The number of the draft decision to accept, as in its file name "
+                "The number of the decision to accept, as in its file name "
                 "(0012-...) or without the zeros. kmctl check --no-drafts lists "
-                "the drafts."
+                "the ones no person has accepted."
             ),
         ),
     ],
@@ -495,7 +505,7 @@ def accept(
         ),
     ] = False,
 ) -> None:
-    """Accept a draft decision record: its status becomes stable and a verified entry names the person."""
+    """Accept a decision record: a verified entry names the person, and a draft becomes stable."""
     if by is None:
         by = gh_person()
     if by is None:

@@ -81,7 +81,9 @@ The rest is for an agent such as Claude Code working in the repository.
 what the agent should do as it works. The rules for writing knowledge come
 with kmctl's skills in its APM package, the first step the `Next:` line
 names; this tutorial does not need them. Decision 0001 records the first choice: keep the
-project's knowledge in `.okf/`.
+project's knowledge in `.okf/`. kmctl writes it as a draft, because only
+you can say a choice is yours. A draft passes `kmctl check`; you accept it
+before your first pull request goes to review, with `kmctl accept 1`.
 
 `.gitattributes` tells git to keep the lines of both branches when two of
 them add to an index, so a merge does not stop on those files. kmctl keeps
@@ -108,7 +110,8 @@ Start an agent session in `my-project` and ask:
 
 The agent calls the `new` tool of kmctl's MCP server with kind `decision`,
 that title and that description. The tool returns JSON naming the new file,
-`.okf/decisions/0002-store-data-in-sqlite.md`.
+`.okf/decisions/0002-store-data-in-sqlite.md`. Like decision 0001, it is a
+draft.
 
 kmctl numbered the record after decision 0001 and listed it in
 `.okf/decisions/index.md`. The record has front matter with an empty
@@ -202,7 +205,8 @@ app does not need.
 - The app needs many writers at once.
 ```
 
-Leave the front matter as it is.
+Leave the front matter as it is. Its `status: draft` stays until you
+accept the record; never set it by hand.
 
 ### 6. Check again
 
@@ -272,6 +276,9 @@ To add a page the right way, ask your agent: kmctl's `new` tool with kind
   entry) with kmctl's `new` tool, and you write the prose.
 - `kmctl check` fails when an index and its folder disagree, and
   `kmctl check --fix` writes the docs folder indexes for you.
+- A decision starts as a draft, and only you accept it.
+  [Accept or drop draft decisions before review](../how-to/accept-or-drop-draft-decisions-before-review.md)
+  shows how.
 
 Next:
 

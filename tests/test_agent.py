@@ -2577,6 +2577,96 @@ def test_suggest_posts_one_suggestion_per_added_draft_that_accepts_it(
     assert _apply(text, comment) == accepted_text(text, "human:ada", SUGGEST_TIME)
 
 
+@pytest.mark.parametrize("status", ["stable", "deprecated"])
+def test_suggest_unaccepted_record_gets_the_accept_suggestion(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: str
+) -> None:
+    """An added record set to another status with no human entry gets the suggestion, which adds the entry and keeps its status."""
+    from kmctl.accept import accepted_text
+
+    path = _draft(pr_repo, "Use a stream", "We chose a stream over a queue.")
+    path.write_text(path.read_text().replace("status: draft\n", f"status: {status}\n"))
+    head = _commit_all(pr_repo, "add a record set stable by hand")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    text = path.read_text()
+    assert (
+        f"has status {status}, but no verified entry names a person" in comment["body"]
+    )
+    assert "is a draft decision" not in comment["body"]
+    applied = _apply(text, comment)
+    assert applied == accepted_text(text, "human:ada", SUGGEST_TIME)
+    assert f"status: {status}\n" in applied and "by: human:ada" in applied
+
+
+def test_suggest_unaccepted_skips_a_record_a_person_accepted(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An added stable record with a human verified entry gets no suggestion."""
+    path = _draft(pr_repo, "Use a stream", "We chose a stream over a queue.")
+    path.write_text(
+        path.read_text().replace(
+            "status: draft\n",
+            "status: stable\nverified:\n  - by: human:bob\n    at: 2026-01-01T00:00:00Z\n",
+        )
+    )
+    head = _commit_all(pr_repo, "add an accepted record")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+
+    assert json.loads(store.read_text()) == []
+
+
+def test_suggest_unaccepted_skips_a_renamed_base_record(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stable record already on the base with no human entry is never asked to be accepted, even when the pull request renames it."""
+    _git(pr_repo, "switch", "-q", "main")
+    path = _draft(pr_repo, "Use a stream", "We chose a stream over a queue.")
+    path.write_text(path.read_text().replace("status: draft\n", "status: stable\n"))
+    _commit_all(pr_repo, "main: an old record nobody accepted")
+    _git(pr_repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(pr_repo, "switch", "-q", "feature")
+    _git(pr_repo, "merge", "-q", "--ff-only", "main")
+    _git(pr_repo, "mv", str(path), str(path.with_name("0003-use-a-log.md")))
+    head = _commit_all(pr_repo, "rename it")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+
+    assert json.loads(store.read_text()) == []
+
+
+def test_suggest_unaccepted_record_in_a_subfolder_bundle_gets_the_suggestion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With the bundle in a subfolder of the git repository, as the action's path input allows, an added unaccepted record gets its suggestion, on the path and link GitHub names from the repository root."""
+    outer = tmp_path / "outer"
+    pkg = outer / "pkg"
+    pkg.mkdir(parents=True)
+    _git(outer, "init", "-q", "-b", "main")
+    _kmctl(pkg, "init")
+    _commit_all(outer, "main")
+    _git(outer, "update-ref", "refs/remotes/origin/main", "main")
+    _git(outer, "switch", "-q", "-c", "feature")
+    path = _draft(pkg, "Use a stream", "We chose a stream over a queue.")
+    path.write_text(path.read_text().replace("status: draft\n", "status: stable\n"))
+    head = _commit_all(outer, "add a record set stable by hand")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pkg, head) == 0
+
+    comments = json.loads(store.read_text())
+    rooted = path.relative_to(outer).as_posix()
+    assert [c["path"] for c in comments] == [rooted], "GitHub names files from the root"
+    assert f"https://github.com/o/r/blob/{head}/{rooted}" in comments[0]["body"]
+    assert "no verified entry names a person" in comments[0]["body"]
+
+
 def test_suggest_quotes_the_description_of_an_old_record(
     pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2872,9 +2962,14 @@ def test_suggest_unfilled_after_a_suggestion_removes_the_stale_suggestion(
 
 
 def _stable(repo: Path, title: str) -> Path:
-    """Write stable decision ``title``, filled in, with kmctl's library and return its path."""
+    """Write stable decision ``title``, filled in and accepted by human:ada, with kmctl's library and return its path."""
     path = _draft(repo, title)
-    path.write_text(path.read_text().replace("status: draft", "status: stable"))
+    path.write_text(
+        path.read_text().replace(
+            "status: draft\n",
+            "status: stable\nverified:\n  - by: human:ada\n    at: 2026-01-01T00:00:00Z\n",
+        )
+    )
     return path
 
 
@@ -2926,6 +3021,30 @@ def test_suggest_renumber_comment_posted_with_the_cli_and_the_agent_fix(
     assert "kmctl check --fix --base origin/main" in body
     assert '"Renumber this to 0004"' in body
     assert "```suggestion" not in body
+
+
+def test_suggest_renumber_comment_in_a_subfolder_bundle_names_the_root_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With the bundle in a subfolder, the renumber comment sits on the path GitHub names from the repository root."""
+    outer = tmp_path / "outer"
+    pkg = outer / "pkg"
+    pkg.mkdir(parents=True)
+    _git(outer, "init", "-q", "-b", "main")
+    _kmctl(pkg, "init")
+    _draft(pkg, "Use a queue")
+    _commit_all(outer, "main")
+    _git(outer, "update-ref", "refs/remotes/origin/main", "main")
+    _git(outer, "switch", "-q", "-c", "feature")
+    path, head = _clash_pr(pkg)
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pkg, head) == 0
+
+    [comment] = _renumber_comments(store)
+    rooted = path.relative_to(outer).as_posix()
+    assert comment["path"] == rooted
+    assert f"https://github.com/o/r/blob/{head}/{rooted}" in comment["body"]
 
 
 def test_suggest_renumber_comment_lifecycle_current_edited_deleted(

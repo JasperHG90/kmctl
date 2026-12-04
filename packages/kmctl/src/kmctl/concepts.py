@@ -261,7 +261,7 @@ def new_concept(
     now: datetime | None = None,
     stale_after: str | None = None,
     sources: list[str] | None = None,
-    draft: bool = False,
+    draft: bool | None = None,
 ) -> NewConcept:
     """Write a new concept of ``kind`` under ``root``'s .okf/ and index it.
 
@@ -286,9 +286,11 @@ def new_concept(
         The files or folders the concept describes, written
         in order as its ``sources``. Each must exist, found the way the
         ``review_due`` tool finds sources, so a change to one makes the concept due.
-    draft : bool
-        Decisions only: write ``status: draft`` instead of ``stable``, for a
-        choice written down but not yet accepted (ADR 0031).
+    draft : bool | None
+        Decisions only: whether to write ``status: draft``, for a choice
+        written down but not yet accepted (ADR 0031). None, the default,
+        means a draft for a decision, since only a person accepts one, and
+        the kind's own status otherwise; False writes a decision stable.
 
     Returns
     -------
@@ -314,8 +316,9 @@ def new_concept(
     )  # one line, so the index entry stays one line
     if not description:
         raise ConceptError("description is empty; give one sentence about the concept")
-    if draft and kind != "decision":
+    if draft is not None and kind != "decision":
         raise ConceptError("draft is for decisions only; leave it out")
+    draft = kind == "decision" if draft is None else draft
     when = stale_after_time(stale_after, now) if stale_after is not None else None
     name = SECTIONS[kind]
     section = okf / name

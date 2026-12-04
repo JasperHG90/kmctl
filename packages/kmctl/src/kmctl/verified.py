@@ -1,4 +1,4 @@
-"""The ``verified`` front matter field: who may be named in it, and how to add an entry.
+"""The ``verified`` front matter field: who may be named in it, how to add an entry, and whether a person did.
 
 ``kmctl accept`` writes the one entry kmctl writes (ADR 0068).
 """
@@ -14,6 +14,21 @@ _PERSON = re.compile(r"human:[A-Za-z0-9._@+-]+")
 _KEY = re.compile(r"[^\s#-][^:]*:")
 #: A trailing YAML comment and the space before it.
 _COMMENT = re.compile(r"(?:^|\s+)#.*$")
+
+
+def by_person(verified: object) -> bool:
+    """Whether the parsed ``verified`` value holds an entry whose ``by`` is ``human:<id>``.
+
+    ``verified`` is the field as the front matter parser returns it: a list
+    of mappings, one mapping, or anything else, which holds no entry.
+    """
+    items = [verified] if isinstance(verified, dict) else verified
+    if not isinstance(items, list):
+        return False
+    return any(
+        isinstance(item, dict) and _PERSON.fullmatch(str(item.get("by", "")).strip())
+        for item in items
+    )
 
 
 def _block(lines: list[str], start: int) -> int:

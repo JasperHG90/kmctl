@@ -209,7 +209,9 @@ gives a link to the run's summary page, for example
 
 On a pull request that is ready for review, it runs
 `kmctl check --no-drafts --base origin/<base branch>`, so a draft decision
-the pull request adds fails the job. A draft already on the base branch never
+the pull request adds fails the job, and so does a record it adds with
+another status but no `verified` entry naming a person (check `unaccepted`),
+such as one set to `stable` by hand. A draft already on the base branch never
 fails it, even when the pull request edits that draft, for example when
 kmctl's `mv` tool rewrites a link inside it (ADR 0072). Accept or drop those
 drafts with `kmctl accept` once, from a checkout. A draft pull request and a
@@ -221,7 +223,8 @@ push, or to `pass` to never check them.
 
 **Accept a draft from the pull request.** Add a `suggest` job to the same
 workflow. On each push to a pull request it posts one review comment per
-draft decision the pull request adds. The comment quotes the record's
+draft decision the pull request adds, and per added record that no person
+has accepted, whatever its status. The comment quotes the record's
 Decision sentence, links the whole record at the pull request's head, and
 holds a suggested change that accepts it as the pull request's author. The
 author clicks **Commit suggestion**, which makes a commit under their own

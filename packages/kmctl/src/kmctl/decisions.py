@@ -42,9 +42,13 @@ def accept_routes(number: str) -> list[str]:
     return [
         (
             f"the accept tool of kmctl's MCP server with number {number}, which asks "
-            "the person in a dialog (Claude Code shows one; Antigravity cannot)"
+            "the person in a dialog where the client shows one (Claude Code in VS "
+            "Code and Antigravity do not)"
         ),
-        f"the person runs kmctl accept {number} in a terminal",
+        (
+            f"kmctl accept {number}: the person runs it, or, where no dialog shows, "
+            "the agent runs it once the person says accept in chat"
+        ),
         (
             "the person clicks Commit suggestion on the comment kmctl's CI action "
             "posts on the pull request that adds the draft"

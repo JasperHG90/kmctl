@@ -230,8 +230,9 @@ OpenCode is no longer a target.
 
 - `mode: checks` runs `kmctl check` alone; ask your agent for the pages due
   for review.
-- A ready pull request fails only on the draft decisions it adds, not on
-  drafts already on the base branch. To accept a draft from the pull request,
+- A ready pull request fails on the draft decisions it adds, and
+  on each record it adds whose `verified` entry names no person, but
+  never on drafts already on the base branch. To accept a draft from the pull request,
   see [Accept or drop draft decisions before review](accept-or-drop-draft-decisions-before-review.md).
 - Accepting a draft writes `status: stable` and a `verified` entry naming
   the person.

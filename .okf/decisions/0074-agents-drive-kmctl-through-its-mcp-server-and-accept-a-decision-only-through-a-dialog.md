@@ -51,3 +51,7 @@ release tag keeps its tools in step with the skills.
 - Agents read with okf's MCP tools and write with kmctl's.
 
 <!-- When this record replaces another, the supersede tool adds a last ## Supersedes section; do not write it by hand. Once the record is accepted, a stale fact gets a dated line under ## Corrections: - YYYY-MM-DD: <fact>. -->
+
+## Corrections
+
+- 2026-12-04: the accept a decision only through a dialog is superseded by [ADR 0084](0084-an-agent-runs-kmctl-accept-when-no-dialog-can-ask-and-ci-catches-a-record-nobody-accepted.md).

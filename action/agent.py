@@ -24,7 +24,8 @@ report as an artifact and nothing else from the agent's job, so nothing the
 agent changed runs with the token.
 
 ``suggest`` posts one review comment per draft decision a pull request adds,
-whose Commit suggestion accepts it with the bytes ``kmctl accept``
+and per added record with another status but no ``verified`` entry naming a
+person, whose Commit suggestion accepts it with the bytes ``kmctl accept``
 writes (ADR 0072), and one comment per decision record whose number the
 base took, saying how to renumber it with the CLI or an agent.
 """
@@ -1644,6 +1645,16 @@ def git_text(repo: Path, *args: str) -> str | None:
     return proc.stdout.decode("utf-8", errors="replace")
 
 
+def repo_prefix(repo: Path) -> str:
+    """The path from the git repository's root to ``repo``, with a trailing slash, or "" at the root.
+
+    GitHub names a review comment's file, and a blob link's, from the
+    repository root, while suggest works from the bundle's folder (the
+    action's path input), so each posted path starts with this.
+    """
+    return (git_text(repo, "rev-parse", "--show-prefix") or "").strip()
+
+
 def diff_ranges(repo: Path, fork: str, head: str) -> dict[str, list[tuple[int, int]]]:
     """Each decision record changed from ``fork`` to ``head``, with the head-side line ranges its diff shows.
 
@@ -1808,17 +1819,32 @@ def _send(method: str, url: str, payload: dict) -> None:
 
 
 def suggestion_body(
-    mark: str, link: str, name: str, quote: str, by: str, number: int, lines: list[str]
+    mark: str,
+    link: str,
+    name: str,
+    quote: str,
+    by: str,
+    number: int,
+    lines: list[str],
+    status: str = "draft",
 ) -> str:
     """The text of a Commit suggestion that accepts the record ``name`` as ``by``.
 
     It is addressed to the author ``by`` names, since a reviewer who committed it
-    would put the author's name on a yes the author never gave.
+    would put the author's name on a yes the author never gave. ``status`` is
+    the record's: a draft is called one, and any other status is named with
+    the fact that no person has accepted it.
     """
     author = by.removeprefix("human:")
     block = "\n".join(line.removesuffix("\r") for line in lines)
+    what = (
+        "is a draft decision"
+        if status == "draft"
+        else f"has status {status or 'none'}, but no verified entry names a "
+        "person, so nobody has accepted it"
+    )
     return (
-        f"{mark}\n**[{name}]({link})** is a draft decision. It says:\n\n"
+        f"{mark}\n**[{name}]({link})** {what}. It says:\n\n"
         f"> {quote or '(no Decision sentence or description)'}\n\n"
         f"Read the whole record at the link. This suggestion is for {author}, the "
         "pull request's author: it records them as the person who accepted the "
@@ -1840,10 +1866,11 @@ def file_comment_body(mark: str, link: str, name: str, number: int) -> str:
 
 
 def unfilled_body(mark: str, link: str, name: str, missing: list[str]) -> str:
-    """The text of the comment on a draft that is not filled in: what is missing, and no suggestion."""
+    """The text of the comment on a record no person accepted that is not filled in: what is missing, and no suggestion."""
     gaps = "".join(f"- {gap}\n" for gap in missing)
     return (
-        f"{mark}\n**[{name}]({link})** is a draft decision that is not filled in, "
+        f"{mark}\n**[{name}]({link})** is a decision nobody has accepted yet, and "
+        "it is not filled in, "
         "so it gets no Commit suggestion and kmctl accept refuses it:\n\n"
         f"{gaps}\nFill each section and replace each TODO, TBD or FIXME, then push. "
         "The next run deletes this comment. If this pull request adds the record, "
@@ -1940,8 +1967,11 @@ def _flag_renumbers(
     """
     from kmctl.checks import decision_renumbers
 
-    listed = git_text(repo, "ls-tree", "--name-only", f"{args.base}:./.okf/decisions")
+    listed = git_text(
+        repo, "ls-tree", "--full-tree", "--name-only", f"{args.base}:./.okf/decisions"
+    )
     on_base = (listed or "").splitlines()
+    prefix = repo_prefix(repo)
     wanted: dict[str, str] = {}
     for old, new in decision_renumbers(repo, args.base):
         path = f".okf/{old}.md"
@@ -1951,7 +1981,7 @@ def _flag_renumbers(
         if path in ranges:
             wanted[path] = renumber_body(
                 RENUMBER_MARK.format(path=path),
-                f"{blob}/{path}",
+                f"{blob}/{prefix}{path}",
                 name,
                 args.base,
                 taken,
@@ -1972,7 +2002,7 @@ def _flag_renumbers(
                 args.pr,
                 {
                     "commit_id": args.head,
-                    "path": path,
+                    "path": f"{prefix}{path}",
                     "body": body,
                     "subject_type": "file",
                 },
@@ -2062,7 +2092,7 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     """
     if skip_draft("suggest"):
         return 0
-    from kmctl.accept import accepted_text, unfilled
+    from kmctl.accept import accepted_text, needs_accept, unfilled
     from kmctl.concepts import ConceptError
     from kmctl.okf import BadFrontMatter, field, split_front_matter
 
@@ -2092,9 +2122,18 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
             "fetch the base and full history (actions/checkout with fetch-depth: 0)."
         )
     fork = fork.strip()
-    listed = git_text(repo, "ls-tree", "--name-only", f"{fork}:./.okf/decisions")
+    listed = git_text(
+        repo, "ls-tree", "--full-tree", "--name-only", f"{fork}:./.okf/decisions"
+    )
     on_base = set((listed or "").splitlines())
+    # Records the pull request adds, as kmctl check counts them: a rename is
+    # not an add, so a renamed old record is never asked to be accepted.
+    since = ["--relative", "--name-only", "--diff-filter=A", "-M", fork, args.head]
+    added = set(
+        (git_text(repo, "diff", *since, "--", ".okf/decisions") or "").splitlines()
+    )
     ranges = diff_ranges(repo, fork, args.head)
+    prefix = repo_prefix(repo)
     by = f"human:{pr.author.login}"
     blob = f"{pr.url.rsplit('/pull/', 1)[0]}/blob/{args.head}"
     try:
@@ -2104,18 +2143,22 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
         return 1
     failed = 0
     for path, hunks in sorted(ranges.items()):
-        text = git_text(repo, "show", f"{args.head}:{path}")
+        text = git_text(repo, "show", f"{args.head}:./{path}")
         try:
             meta, _ = split_front_matter((text or "").replace("\r\n", "\n"))
         except BadFrontMatter:
             continue
-        draft = field(meta, "status") == "draft"
-        missing = unfilled(text or "") if draft else []
+        status = field(meta, "status")
+        draft = status == "draft"
+        # An added record written stable, or set stable by hand, that names no
+        # person is not accepted yet either, so it gets the same suggestion.
+        unaccepted = not draft and path in added and needs_accept(meta)
+        missing = unfilled(text or "") if draft or unaccepted else []
         mark = SUGGEST_MARK.format(path=path)
         match = DECISION_FILE.fullmatch(path)
         number = int(match.group(1)) if match else 0
-        name, link = Path(path).name, f"{blob}/{path}"
-        payload: dict[str, object] = {"commit_id": args.head, "path": path}
+        name, link = Path(path).name, f"{blob}/{prefix}{path}"
+        payload: dict[str, object] = {"commit_id": args.head, "path": f"{prefix}{path}"}
         try:
             if missing and (hunks or name not in on_base):
                 body = unfilled_body(
@@ -2129,7 +2172,7 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
             print(f"agent: {err}", file=sys.stderr)
             failed = 1
             continue
-        if not draft or missing:
+        if not (draft or unaccepted) or missing:
             continue
         if has_current(comments, mark):
             print(f"agent: {path} already has a current suggestion.", file=sys.stderr)
@@ -2143,7 +2186,14 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
         if any(low <= start and end <= high for low, high in hunks):
             payload |= {
                 "body": suggestion_body(
-                    mark, link, name, decision_quote(text or ""), by, number, lines
+                    mark,
+                    link,
+                    name,
+                    decision_quote(text or ""),
+                    by,
+                    number,
+                    lines,
+                    status=str(status or ""),
                 ),
                 "line": end,
                 "side": "RIGHT",
@@ -2388,7 +2438,9 @@ def parser() -> argparse.ArgumentParser:
         help="Post a Commit suggestion that accepts each draft decision a pull request adds.",
         description=(
             "For each draft decision record the pull request adds since it split "
-            "from --base (its file is not there at git merge-base), post one review "
+            "from --base, and each record it adds with another status but no "
+            "verified entry naming a person (its file is not there at git "
+            "merge-base), post one review "
             "comment whose suggestion accepts it as human:<author login>, quoting "
             "its Decision sentence and linking the record at --head; committing it "
             "writes what kmctl accept writes. A draft already on the base "

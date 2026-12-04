@@ -11,6 +11,7 @@ import pytest
 import yaml
 from helpers import fill
 
+from kmctl.accept import accept
 from kmctl.docs_index import folder_index
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -780,7 +781,7 @@ def test_publish_step_tolerates_missing_artifact() -> None:
 
 
 def _draft_repo(path: Path) -> Path:
-    """A committed repository from kmctl init with one draft decision, 0002."""
+    """A committed repository from kmctl init, its ADR 0001 accepted, with one draft decision, 0002."""
     from typer.testing import CliRunner
 
     from kmctl import app
@@ -791,6 +792,7 @@ def _draft_repo(path: Path) -> Path:
 
     runner = CliRunner()
     assert runner.invoke(app, ["init", "--path", str(path)]).exit_code == 0
+    accept(path, "1", "human:ada")
     new_concept(path, "decision", "Use a queue", "Use a queue.", draft=True)
     fill(max((path / ".okf/decisions").glob("0*.md")))
     _git(path, "add", "-A")
@@ -1177,13 +1179,13 @@ def test_script_passes_base_to_check_on_a_pull_request(tmp_path: Path) -> None:
     _git(repo, "commit", "-qam", "accept")
     _git(repo, "branch", "topic")
     for title in ("Use a stream", "Use a log"):
-        new_concept(repo, "decision", title, "Why.")
+        new_concept(repo, "decision", title, "Why.", draft=False)
         fill(max((repo / ".okf/decisions").glob("0*.md")))
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "main")
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
     _git(repo, "checkout", "-q", "topic")
-    new_concept(repo, "decision", "Use a file", "Why.")
+    new_concept(repo, "decision", "Use a file", "Why.", draft=False)
     fill(max((repo / ".okf/decisions").glob("0*.md")))
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "branch")
@@ -1219,6 +1221,7 @@ def test_script_shows_a_rewritten_decision_warning_and_passes(tmp_path: Path) ->
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "main")
     assert CliRunner().invoke(app, ["init", "--path", str(repo)]).exit_code == 0
+    accept(repo, "1", "human:ada")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "init")
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
@@ -1485,7 +1488,8 @@ def _long_record(repo: Path, number: str, words: int) -> Path:
     path = repo / ".okf" / "decisions" / f"{number}-long.md"
     path.write_text(
         f'---\ntype: decision\ntitle: "ADR {number}: Long"\ndescription: "Long."\n'
-        "status: stable\n---\n\n# Long\n\n## Context\n\n"
+        "status: stable\nverified:\n  - by: human:ada\n    at: 2026-01-01T00:00:00Z\n"
+        "---\n\n# Long\n\n## Context\n\n"
         + " ".join(["word"] * words)
         + "\n\n## Decision\n\nchosen\n\n## Consequences\n\nsome\n"
     )

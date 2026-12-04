@@ -27,7 +27,7 @@ package in this repository. Its commands are in
 | `kmctl init` | Create `docs/`, a starter `.okf/` bundle and a `CLAUDE.md` block; re-run to refresh the block. |
 | `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, `--base` fails a new decision whose number the base branch took and warns when the branch rewrites an accepted decision, and a decision record the change adds is held to length caps. |
 | `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, and the rule for reading knowledge. |
-| `kmctl accept` | Accept a draft decision record: its status becomes stable and a verified entry names the person. |
+| `kmctl accept` | Accept a decision record: a verified entry names the person, and a draft becomes stable. |
 | `kmctl doctor` | Check kmctl's tools, its installed package per harness and the `kmctl init` files. |
 | `kmctl mcp` | Serve kmctl's verbs as MCP tools over stdio, for a harness that speaks MCP. [MCP tools](mcp-tools.md) lists them. |
 
@@ -85,7 +85,9 @@ Set a repository up. It writes:
   `.md` file other than `index.md`, in it or in a folder inside it. Any other
   record counts, whatever its title, so a repository that records the same
   choice in its own words, or moves its decision log into `.okf/decisions/`,
-  gets no copy. In a fresh bundle it is `0001`;
+  gets no copy. In a fresh bundle it is `0001`. It is written as a draft,
+  so the repository's author accepts it on their first pull request, or
+  with `kmctl accept 1`;
 - a union merge for the bookkeeping files in `.gitattributes`:
   `.okf/log.md merge=union`, `.okf/index.md merge=union` and
   `.okf/*/index.md merge=union`, under a comment saying what they do. Every
@@ -326,7 +328,16 @@ error (check `draft`), at the line of its `status`, with the
 passes. With `--base REF` too, only a draft the branch adds fails: one whose
 file is not in `.okf/decisions/` at `git merge-base HEAD REF`. A draft already
 there never fails, even when the branch edits it (ADR 0072). kmctl's CI action
-sets both flags on a pull request that is ready for review.
+sets both flags on a pull request that is ready for review, so a pushed
+draft passes until then.
+
+With `--no-drafts`, a decision record the change adds whose `status` is not
+`draft` and whose `verified` has no entry with `by: human:<id>` is an error
+too (check `unaccepted`): it was written stable, by an agent or by hand, and
+nobody accepted it. Added means added since the split with `--base`, and
+added since HEAD or untracked without it. A rename, such as `mv` makes, is
+not an add, so the records a repository already holds are never judged.
+Never set `status` by hand; `kmctl accept` clears this error too.
 
 In both, every markdown link must reach a file or folder that exists (check
 `link`). A relative link resolves from the page's folder. A `/` link
@@ -348,7 +359,7 @@ nothing to check.
 | `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. A changed line of a decision that was stable at the split is a warning. A decision record is new, and held to the length caps, only when the branch added its file since the split. | none: a record is new when it is untracked or added since HEAD |
 | `--json` | Print a JSON list of findings (`check`, `file`, `line`, `message`, `level`). | off |
 | `--strict` | Fail on warnings too, such as a summary over 500 words. | off |
-| `--no-drafts` | Also fail on, and list, each decision record whose `status` is `draft`; with `--base`, only each draft the branch adds. | off |
+| `--no-drafts` | Also fail on, and list, each decision record whose `status` is `draft`, and each one the change adds with no `verified` entry naming a person (check `unaccepted`); with `--base`, only those the branch adds. kmctl's CI action sets it once a pull request is ready for review. | off |
 
 Exit codes: 0 when nothing fails (warnings included, unless `--strict`), 1
 when a check fails or, with `--strict`, when there is a warning, 2 when git
@@ -406,9 +417,11 @@ Exit code: 2 when `--json` and `--format antigravity` are given together.
 
 `kmctl accept NUMBER [--by human:<id>]`
 
-Accept a draft decision record. Its `status` changes from `draft` to
-`stable`, and it gets one `verified` entry naming the person and the UTC time
-to the second:
+Accept a decision record that no person has accepted yet: a draft, or a
+record with another status whose `verified` names no person. It gets one
+`verified` entry naming the person and the UTC time to the second, and a
+draft's `status` changes from `draft` to `stable`; any other status, such as
+`stable` or `deprecated`, stays as it is:
 
 ```yaml
 status: stable
@@ -429,20 +442,24 @@ record that is not filled in: an empty `## Context`, `## Decision` or
 
 Only a person accepts a decision (ADR 0068). A person runs this in a
 terminal. An agent asks through the `accept` tool of kmctl's MCP server,
-which shows the person a dialog and writes only when they press Accept; CI
-never accepts. It replaces `decision accept`, which is gone with no alias. To
+which shows the person a dialog and writes only when they press Accept.
+Where the client shows no dialog, the agent runs this itself, but only once
+the person has said accept in chat; `--by` then names them by their `gh`
+login. CI never accepts: it posts a Commit suggestion the author commits.
+It replaces `decision accept`, which is gone with no alias. To
 drop a draft instead, delete its file and its line in
 `.okf/decisions/index.md`.
 
 | Argument or option | Meaning | Default |
 |---|---|---|
-| `NUMBER` | The number of the draft decision, for example `12` or `0012`. Required. | |
+| `NUMBER` | The number of the decision, for example `12` or `0012`. `kmctl check --no-drafts` lists the ones no person has accepted. Required. | |
 | `--by human:ID` | The person who accepts it: a name or email address after `human:`, written as the entry's `by`. Anything else is refused. | `human:` and the login `gh api user` gives |
 | `--path DIR` | The repository to write in: an existing folder. | `.` |
-| `--json` | Print one JSON object (`id`, `path`, `by`, `at`). | off |
+| `--json` | Print one JSON object (`id`, `path`, `by`, `at`, `status`, the record's status now). | off |
 
 Exit code: 1 when kmctl refuses, with the reason on stderr: the record is
-missing, not a draft or not filled in (the refusal names each empty section
+missing, already has a `verified` entry naming a person, or is not filled
+in (the refusal names each empty section
 and each line with a TODO), `--by` is not a person, its `verified` field is in a
 form kmctl cannot extend, or `--by` is left out and `gh api user` gives no
 login (gh is missing or not signed in; the refusal says to give `--by`).

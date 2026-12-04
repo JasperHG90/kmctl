@@ -12,7 +12,7 @@ import pytest
 from typer.testing import CliRunner, Result
 
 from kmctl import app, plugin
-from kmctl.briefing import RULES, TOKEN_BUDGET, estimate_tokens
+from kmctl.briefing import ROUTING, RULES, TOKEN_BUDGET, estimate_tokens
 from kmctl.concepts import new_concept
 from kmctl.review_due import review_due
 from kmctl.scaffold import scaffold
@@ -373,7 +373,7 @@ def test_briefing_without_a_summary_starts_at_the_index(tmp_path: Path) -> None:
 def test_briefing_carries_no_summary_state(tmp_path: Path) -> None:
     """ADR 0069: the summary is best-effort, so the briefing says nothing of its freshness."""
     root = _git_repo(tmp_path)
-    new_concept(root, "decision", "One", "One.")
+    new_concept(root, "decision", "One", "One.", draft=False)
 
     out = _briefing(root).stdout
     data = json.loads(_briefing(root, "--json").stdout)
@@ -835,3 +835,11 @@ def test_okf_missing_for_antigravity_names_skills_only(tmp_path: Path) -> None:
         "kmctl's package depends on it; ask the user to run apm install (apm "
         "install -g for a user-scope install), then kmctl doctor."
     )
+
+
+def test_briefing_push_a_draft_and_never_set_status_by_hand() -> None:
+    """The briefing tells an agent to push drafts for the author to accept, and never to set status by hand."""
+    flat = " ".join(ROUTING.split())
+
+    assert "Push drafts: the author accepts each on the pull request" in flat
+    assert "never set status by hand" in flat

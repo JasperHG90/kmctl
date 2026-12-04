@@ -14,13 +14,19 @@ verified:
 
 # Accept or drop draft decisions before review
 
-Your coding agent writes a decision record as a draft (the `new` tool of
-kmctl's MCP server, with `draft` set) when it records a choice for you. A draft is
-fine while the pull request is a draft too. Before review, you say yes or
-no to each one: the agent asks you to accept it in a dialog, or, once you
-mark the pull request ready, you accept it there with **Commit suggestion**. kmctl's CI action fails a pull request
+Your coding agent writes each decision record as a draft (the `new` tool of
+kmctl's MCP server does so by default) when it records a choice for you. You
+can push drafts: CI does not fail them while the pull request is a draft
+too. Before review, you say yes or no to each one: the agent asks you to
+accept it in a dialog, or, once you mark the pull request ready, you accept
+it there with **Commit suggestion**. kmctl's CI action fails a pull request
 that is ready for review while a draft it adds is left. A draft already on
 the base branch never fails it (ADR 0072).
+
+A record your pull request adds with another status, such as `stable`, but
+no `verified` entry that names a person, counts as a draft: nobody has
+accepted it, so CI fails it too (check `unaccepted`) and posts the same
+suggestion. Never set `status` by hand; accept the record instead.
 
 ## Before you start
 
@@ -49,7 +55,8 @@ the base branch never fails it (ADR 0072).
      your `gh api user` login. Press **Accept**. The record's `status`
      becomes `stable`, and a `verified` entry names you and the time. The
      agent cannot answer the dialog for you. In a terminal,
-     `kmctl accept 12` does the same.
+     `kmctl accept 12` does the same. A record with another status keeps
+     it; accepting only adds the `verified` entry.
    - **Change.** Tell the agent what to change. It edits the record, and
      you answer again.
    - **Drop.** The agent deletes the record's file and its line in
@@ -57,9 +64,11 @@ the base branch never fails it (ADR 0072).
 
    The agent never accepts a draft you did not say yes to.
 
-   > [!WARNING]
-   > Antigravity shows no dialog, so the `accept` tool writes nothing
-   > there. Run `kmctl accept 12` in a terminal, or commit the
+   > [!NOTE]
+   > Some clients show no dialog: Claude Code in VS Code declares none,
+   > and Antigravity cancels it at once. The `accept` tool then writes
+   > nothing. Once you say accept in chat, the agent runs `kmctl accept 12`
+   > itself, which names you by your `gh` login. Or push, and commit the
    > suggestion on the pull request, below.
 
 3. Push, then mark the pull request ready for review.
@@ -68,7 +77,7 @@ the base branch never fails it (ADR 0072).
 
 When the repository's CI runs the action's `suggest` job
 ([Install the plugin and the CI action](install-the-plugin-and-the-ci-action.md)),
-each draft decision your pull request adds gets a review comment from
+each draft or unaccepted decision your pull request adds gets a review comment from
 `github-actions` once you mark the pull request ready for review; the job
 posts nothing while it is a draft. You need no checkout.
 
@@ -79,9 +88,9 @@ posts nothing while it is a draft. You need no checkout.
    request's author should: the suggestion names them as the person who
    accepted it, so a reviewer who commits it puts the author's name on a yes
    they never gave. GitHub commits the
-   accepted record under your name: `status: stable` and a `verified` entry
-   that names you as `human:<your GitHub login>`. CI runs again on that
-   commit.
+   accepted record under your name: a `verified` entry that names you as
+   `human:<your GitHub login>`, and `status: stable` for a draft. CI runs
+   again on that commit.
 3. If you do not, leave the suggestion and tell your agent to change or drop
    the record. A change that touches the suggested lines makes GitHub mark
    the comment outdated, and the next push posts a new one.
@@ -104,7 +113,8 @@ it with `kmctl accept N`.
   `kmctl check` heading, says `Draft decisions fail (drafts: fail-when-ready).`,
   which means it checked for drafts.
 
-If the job fails with `error  draft`, a draft the pull request adds is left:
+If the job fails with `error  draft` or `error  unaccepted`, a record the
+pull request adds is not accepted yet:
 go back to step 1, or commit the suggestion on the pull request. Drafts that
 were on the base branch before do not fail a pull request; list them with
 `kmctl check --no-drafts` on `main`, and accept or drop each once with the

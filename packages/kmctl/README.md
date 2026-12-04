@@ -166,10 +166,11 @@ repository root once:
 
 Antigravity installs per repository only; there is no user-scope install.
 
-> [!WARNING]
-> Antigravity shows no dialog, so the agent cannot ask you to accept a
-> decision there. Accept with `kmctl accept N` in a terminal, or commit the
-> suggestion on the pull request.
+> [!NOTE]
+> Antigravity cancels the accept dialog at once, and Claude Code in VS Code
+> shows none, so the agent cannot ask you in a dialog there. Once you say
+> accept in chat, the agent runs `kmctl accept N` itself, naming you by your
+> `gh` login. Or commit the suggestion on the pull request.
 
 #### Both
 
@@ -270,7 +271,7 @@ still true; that takes judgment. So kmctl does two things instead:
 - **The `kmctl` CLI**, for people and scripts, with six commands: `init`
   sets a repository up and refreshes it after `apm install`,
   `check` checks that indexes and links agree, `briefing` prints the session
-  briefing, `accept` accepts a draft decision, `doctor` checks the install,
+  briefing, `accept` accepts a decision no person has accepted yet, `doctor` checks the install,
   and `mcp` serves kmctl's MCP server.
 - **An MCP server**, `kmctl mcp`, through which the agent creates decisions,
   docs pages and other concepts with their index entries, renames and
@@ -321,8 +322,10 @@ the block. Then ask in plain words:
   ([Find unrecorded decisions](../../docs/how-to/find-unrecorded-decisions.md)).
 - "Which draft decisions are on this branch?" before you mark a pull request
   ready. The agent explains each draft, and on your yes asks you to accept it
-  in a dialog, or you run `kmctl accept N` or click Commit
-  suggestion on the pull request; CI fails a ready pull request while a draft it adds is left
+  in a dialog (where none shows, it runs `kmctl accept N` for you), or you
+  run `kmctl accept N` or click Commit suggestion on the pull request. Drafts
+  may be pushed: CI fails a pull request only once it is ready while a draft
+  it adds is left
   ([Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)).
 - "Fix the decision number clash." when CI says main took your record's
   number. The agent runs `check` with `fix` and `base`, which moves your
@@ -335,8 +338,8 @@ the block. Then ask in plain words:
 kmctl init                       # docs/, a starter .okf/ bundle and a CLAUDE.md block
 kmctl check                      # indexes agree with their folders, links resolve
 kmctl check --fix                # also rewrite the generated docs/ folder indexes
-kmctl check --no-drafts          # also fail on draft decisions
-kmctl accept 12                  # accept draft decision 12, as yourself
+kmctl check --no-drafts          # also fail on draft and unaccepted decisions
+kmctl accept 12                  # accept decision 12, as yourself
 kmctl doctor                     # check the tools and the install
 ```
 

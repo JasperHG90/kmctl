@@ -32,7 +32,7 @@ def _repo(root: Path) -> Path:
     """A bundle with decisions 0001-0003, links to 0003 from .okf/ and docs/, and a mention outside them."""
     scaffold(root)
     for title in ("Use a queue", "Use a stream"):
-        new_concept(root, "decision", title, f"{title}.")
+        new_concept(root, "decision", title, f"{title}.", draft=False)
     for record in (root / ".okf/decisions").glob("000[23]-*.md"):
         fill(record)
     new_doc(root, "how-to", "Pick a queue")

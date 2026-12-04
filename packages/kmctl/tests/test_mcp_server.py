@@ -28,7 +28,7 @@ from typer.main import get_command
 from typer.testing import CliRunner
 
 from kmctl import app
-from kmctl.accept import accepted_text
+from kmctl.accept import accept, accepted_text
 from kmctl.concepts import new_concept
 from kmctl.decisions import decision_sentence
 from kmctl.docs import new_doc
@@ -71,9 +71,10 @@ def _lib(value: Any) -> Any:
 
 
 def _make_repo(root: Path) -> Path:
-    """A committed git repository: init's bundle, a draft 0002 with a Decision sentence, and a stable 0003."""
+    """A committed git repository: init's bundle with 0001 accepted, a draft 0002 with a Decision sentence, and an accepted stable 0003."""
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     scaffold(root)
+    accept(root, "1", "human:ada")
     new_concept(root, "decision", "Use a queue", "Use a queue.", draft=True)
     draft = root / DRAFT
     draft.write_text(
@@ -83,7 +84,14 @@ def _make_repo(root: Path) -> Path:
         )
     )
     fill(draft)
-    new_concept(root, "decision", "Use a stream", "Use a stream.")
+    new_concept(root, "decision", "Use a stream", "Use a stream.", draft=False)
+    [stream] = (root / ".okf" / "decisions").glob("0003-*.md")
+    stream.write_text(
+        stream.read_text().replace(
+            "status: stable\n",
+            "status: stable\nverified:\n  - by: human:ada\n    at: 2026-01-01T00:00:00Z\n",
+        )
+    )
     subprocess.run([*GIT, "-C", str(root), "add", "-A"], check=True)
     subprocess.run([*GIT, "-C", str(root), "commit", "-qm", "start"], check=True)
     return root
@@ -530,7 +538,7 @@ def test_accept_elicit_refuses_a_stable_record_without_asking(
         gh_bin=gh_bin,
     )
 
-    assert error and "refused:" in text and "only a draft is accepted" in text
+    assert error and "refused:" in text and "naming a person already" in text
     assert seen == []
 
 
@@ -592,14 +600,16 @@ def _help_verbs() -> set[tuple[str, ...]]:
     return walk(get_command(app), ())
 
 
-def test_accept_no_elicitation_is_refused_with_both_routes(repo: Path) -> None:
-    """A client that declared no elicitation capability is refused, and the file stays as it was."""
+def test_accept_no_dialog_no_elicitation_is_refused_with_the_cli_fallback(
+    repo: Path,
+) -> None:
+    """A client that declared no elicitation capability is refused, told to run kmctl accept once the person says accept in chat, and the file stays as it was."""
     before = (repo / DRAFT).read_bytes()
 
     error, text = drive(repo, lambda c: call(c, "accept", number="2"))
 
     assert error and text.startswith("Error executing tool accept: refused: ")
-    assert "kmctl accept 2" in text
+    assert "only once they say accept in chat, run kmctl accept 2 yourself" in text
     assert "suggestion" in text and "pull request" in text
     assert (repo / DRAFT).read_bytes() == before
     assert ("accept",) in _help_verbs()
@@ -626,7 +636,7 @@ def test_no_elicitation_client_gets_every_other_tool(repo: Path) -> None:
     assert [error for error, _ in results] == [False] * len(results), results
 
 
-def test_accept_cancel_at_once_says_nothing_was_written_and_names_both_routes(
+def test_accept_no_dialog_cancel_says_nothing_was_written_and_names_the_fallback(
     repo: Path, gh_bin: Path
 ) -> None:
     """agy 1.5.20 declares elicitation and answers cancel at once, with no dialog."""
@@ -643,7 +653,7 @@ def test_accept_cancel_at_once_says_nothing_was_written_and_names_both_routes(
     message = got["message"]
     assert message.startswith("Nothing was written")
     assert "If no dialog showed" in message
-    assert "kmctl accept 2" in message
+    assert "only once they say accept in chat, run kmctl accept 2 yourself" in message
     assert "suggestion" in message and "pull request" in message
 
 
@@ -670,6 +680,17 @@ def test_routes_in_the_accept_description_and_the_instructions(repo: Path) -> No
         flat = " ".join(text.split())
         assert "kmctl accept N" in flat
         assert "suggestion" in flat and "pull request" in flat
+    flat = " ".join(instructions.split())
+    assert "only once they say accept in chat, run kmctl accept N yourself" in flat
+
+
+def test_instructions_push_a_draft_and_never_set_status_by_hand(repo: Path) -> None:
+    """The instructions say new writes a draft, a draft may be pushed and is accepted on the pull request, and status is never set by hand."""
+    flat = " ".join(INSTRUCTIONS.split())
+
+    assert "new writes a decision as a draft: push it and open the pull request" in flat
+    assert "CI fails only once the pull request is ready for review" in flat
+    assert "Never set status by hand." in flat
     assert ("accept",) in _help_verbs()
 
 
@@ -703,6 +724,8 @@ def test_decisions_draft_names_every_accept_route(repo: Path) -> None:
     routes = " | ".join(draft["accept"])
     assert "accept tool" in routes
     assert "kmctl accept 2" in routes
+    assert "the agent runs it once the person says accept in chat" in routes
+    assert "Claude Code in VS Code" in routes
     assert "Commit suggestion" in routes and "pull request" in routes
 
 

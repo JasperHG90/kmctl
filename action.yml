@@ -6,7 +6,7 @@ description: >-
   the pull request changed and keep its report as an artifact; with mode:
   publish, in a later job, post that report as one pull request comment.
   With mode: suggest on a pull request, post a Commit suggestion that
-  accepts each draft decision it adds, and a comment on each decision record
+  accepts each draft or unaccepted decision it adds, and a comment on each decision record
   whose number the base took, saying how to renumber it.
 inputs:
   path:
@@ -22,6 +22,8 @@ inputs:
       origin/ and the base branch, so only a draft the pull request adds fails;
       a draft already on the base never does (ADR 0072). Add ready_for_review to the workflow's
       pull_request types, so marking a pull request ready runs the check again.
+      A record the pull request adds with another status but no verified
+      entry naming a person is unaccepted and fails the same way.
       fail always fails on a draft; pass never does.
     required: false
     default: fail-when-ready
@@ -36,7 +38,8 @@ inputs:
       ready_for_review to the workflow's pull_request types. suggest, in a job of its own on pull_request
       with pull-requests: write, after actions/checkout with fetch-depth: 0
       and persist-credentials: false, posts one review comment per draft
-      decision the pull request adds, whose Commit suggestion accepts it as
+      decision the pull request adds, and per added record with another
+      status but no verified entry naming a person, whose Commit suggestion accepts it as
       the pull request's author with the bytes kmctl accept writes
       (ADR 0072); it posts nothing again for a record whose comment is still
       current. A decision record the pull request adds whose number the base

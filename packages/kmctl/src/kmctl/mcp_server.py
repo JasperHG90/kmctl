@@ -39,7 +39,7 @@ from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, Field, create_model
 
 from kmctl.accept import accept as accept_decision
-from kmctl.accept import gh_person, unfilled
+from kmctl.accept import gh_person, needs_accept, unfilled
 from kmctl.candidates import candidates as list_candidates
 from kmctl.checks import fix_okf_indexes, run_checks
 from kmctl.concepts import ConceptError, new_concept
@@ -62,10 +62,17 @@ from kmctl.verified import _PERSON
 
 
 def no_dialog_routes(number: str) -> str:
-    """The two ways a person accepts decision ``number`` without a dialog, as one sentence."""
+    """What an agent does when no dialog can accept decision ``number``, as one clause.
+
+    Once the person has said accept in chat, the agent runs ``kmctl accept``,
+    which names them by their gh login; otherwise the person commits the
+    suggestion kmctl's CI action posts.
+    """
     return (
-        f"run kmctl accept {number} in a terminal, or commit the "
-        "suggestion kmctl's CI action posts on the pull request"
+        f"ask the person; only once they say accept in chat, run kmctl accept "
+        f"{number} yourself (it names them by their gh login; add --by human:<id> "
+        "if that is not theirs). Otherwise push: they commit the suggestion "
+        "kmctl's CI action posts on the pull request"
     )
 
 
@@ -80,7 +87,10 @@ Write with new (any concept kind, or a docs/ page), supersede, mv and check \
 (fix=true writes the indexes, and with base renumbers a decision whose \
 number the base took; never edit an index by hand). decisions lists the \
 decision records, and with status=draft the open ones and how to accept \
-each. candidates lists the changes since the newest decision that may hold \
+each. new writes a decision as a draft: push it and open the pull request; \
+CI fails only once the pull request is ready for review with a draft it \
+adds still in it, and kmctl's CI action posts a suggestion its author \
+commits to accept it. Never set status by hand. candidates lists the changes since the newest decision that may hold \
 one no record covers. review_due lists pages due for review, and schema a \
 document kind's shape.
 
@@ -92,8 +102,9 @@ number the person names when it differs.
 
 Only a person accepts a decision. The accept tool asks them in a dialog and \
 writes only when they press Accept. A client that cannot show one gets a \
-refusal; then tell the person to {no_dialog_routes("N")} (N is the \
-decision's number). Never accept for them another way. A refused call is a \
+refusal, and a cancelled dialog writes nothing; then {no_dialog_routes("N")} \
+(N is the decision's number). Never accept a decision the person did not \
+say yes to. A refused call is a \
 tool error that names the fix."""
 
 server = MCPServer(
@@ -207,11 +218,16 @@ async def new(
         ),
     ] = None,
     draft: Annotated[
-        bool,
+        bool | None,
         Field(
-            description="decision only: write status draft, for a choice not yet accepted; only a person accepts it."
+            description=(
+                "decision only. Default: a decision is written with status draft, "
+                "since only a person accepts it; push it, and its author accepts it "
+                "on the pull request. false writes it stable, only for a decision "
+                "its author has already accepted. Leave it out for any other kind."
+            )
         ),
-    ] = False,
+    ] = None,
 ) -> CallToolResult:
     """Create a .okf/ concept or a docs/ page with its front matter, skeleton and index entry.
 
@@ -228,7 +244,7 @@ async def new(
         given = {
             "sources": sources is not None,
             "stale_after": stale_after is not None,
-            "draft=true": draft,
+            "a draft argument": draft is not None,
         }
         extra = [name for name, set_ in given.items() if set_]
         if extra:
@@ -306,15 +322,16 @@ async def _ask(number: str, ctx: Context, path: str = ".") -> Elicit[BaseModel]:
     if caps is None or caps.elicitation is None:
         raise ToolError(
             "refused: this client declared no elicitation capability, so it cannot "
-            f"ask the person, and only a person accepts a decision; tell them to "
+            "show the person a dialog, and only a person accepts a decision; "
             f"{no_dialog_routes(short)}"
         )
     root = repo_root(path)
     rel, meta, body = await anyio.to_thread.run_sync(lambda: _record_text(root, number))
     status = field(meta, "status")
-    if status != DRAFT:
+    if not needs_accept(meta):
         raise ToolError(
-            f"refused: {rel} has status {status or 'none'}, not {DRAFT}; only a draft is accepted"
+            f"refused: {rel} has status {status or 'none'} and a verified entry "
+            "naming a person already, so it is accepted; nothing to do"
         )
     missing = await anyio.to_thread.run_sync(
         lambda: unfilled((root / rel).read_text(encoding="utf-8"))
@@ -327,9 +344,14 @@ async def _ask(number: str, ctx: Context, path: str = ".") -> Elicit[BaseModel]:
     quoted = decision_sentence(body) or str(field(meta, "description", "") or "")
     title = str(field(meta, "title", rel))
     form = await anyio.to_thread.run_sync(_identity_form)
+    becomes = (
+        f"sets its status to {STABLE} and records you"
+        if status == DRAFT
+        else f"keeps its status, {status or 'none'}, and records you"
+    )
     message = (
-        f'Accept {title}? It says: "{quoted}" Accept sets its status to '
-        f"{STABLE} and records you in its verified entry ({rel}). Decline or "
+        f'Accept {title}? It says: "{quoted}" Accept {becomes} in its '
+        f"verified entry ({rel}). Decline or "
         "cancel writes nothing."
     )
     return Elicit(message, form)
@@ -341,13 +363,14 @@ async def accept(
     answer: Annotated[ElicitationResult[BaseModel], Resolve(_ask)],
     path: RepoPath = ".",
 ) -> CallToolResult:
-    """Ask the person, in a dialog, to accept a draft decision; it is written only when they press Accept.
+    """Ask the person, in a dialog, to accept a decision; it is written only when they press Accept.
 
-    The person, not the agent, answers. Accept sets status stable and adds a
-    verified entry naming them; decline or cancel writes nothing. A client
-    that cannot show a dialog is refused: then the person runs kmctl accept N
-    in a terminal, or commits the suggestion kmctl's CI action posts
-    on the pull request.
+    The person, not the agent, answers. Accept adds a verified entry naming
+    them and sets a draft's status to stable; a record written stable with
+    no person named is accepted the same way and keeps its status. Decline
+    or cancel writes nothing. A client that cannot show a dialog is refused:
+    then, only once the person says accept in chat, run kmctl accept N; or
+    they commit the suggestion kmctl's CI action posts on the pull request.
     """
     short = short_number(number)
     if answer.action == "decline":
@@ -386,10 +409,10 @@ async def accept(
             "action": "accept",
             "id": done["id"],
             "path": done["path"],
-            "status": STABLE,
+            "status": done["status"],
             "verified": {"by": done["by"], "at": done["at"]},
             "message": (
-                f"Wrote {done['path']}: status {STABLE} and a verified entry by "
+                f"Wrote {done['path']}: status {done['status']} and a verified entry by "
                 f"{done['by']} at {done['at']}."
             ),
         }
@@ -480,7 +503,12 @@ async def check(
     no_drafts: Annotated[
         bool,
         Field(
-            description="Also fail on each draft decision; with base, only on those the branch adds."
+            description=(
+                "Also fail on each draft decision, and on each record the change "
+                "adds whose verified names no person (check unaccepted); with "
+                "base, only on those the branch adds. A pushed draft passes "
+                "until then: CI sets it once the pull request is ready for review."
+            )
         ),
     ] = False,
     base: Annotated[

@@ -31,7 +31,8 @@ You do nothing yet. As your agent works, it writes or updates pages in
 
 When it makes a choice worth keeping, it writes a decision record: a short
 note that says what was chosen, what was turned down, and why. It marks the
-record as a draft, because only you can say the choice is yours.
+record as a draft, because only you can say the choice is yours. It can
+push drafts; nothing fails until you mark the pull request ready.
 
 ## 3. You accept each draft once
 
@@ -42,10 +43,11 @@ and adds your name to it. The agent cannot answer the dialog for you. In a
 terminal, `kmctl accept N` does the same, where `N` is the
 record's number.
 
-> [!WARNING]
-> Antigravity shows no dialog, so the agent cannot ask you there. Accept
-> with `kmctl accept N` in a terminal, or commit the suggestion on
-> the pull request, as below.
+> [!NOTE]
+> Some clients show no dialog: Claude Code in VS Code declares none, and
+> Antigravity cancels it at once. There, once you say accept in chat, the
+> agent runs `kmctl accept N` itself, which names you by your `gh` login.
+> Or commit the suggestion on the pull request, as below.
 
 Or accept it on the pull request, once you mark it ready for review: the
 `suggest` job posts nothing while the pull request is a draft. Then each
@@ -57,7 +59,9 @@ diff does not show gets a file comment naming `kmctl accept N`. Read it, and if 
 the same change `kmctl accept` makes.
 
 You accept each draft once. If you do not agree, ask your agent to change
-the record or to delete it.
+the record or to delete it. Nobody sets a record's `status` by hand: a
+record your pull request adds as `stable` with no `verified` entry naming a
+person counts as unaccepted, and you accept it the same way.
 
 ## 4. The pull request checks run
 
@@ -67,8 +71,9 @@ that each folder's index lists its pages and that links work. It costs
 nothing and calls no AI model.
 
 It also checks for draft decisions, but only once you mark the pull request
-ready for review, and only the drafts your pull request adds. A draft it adds
-that is still left fails the check; if that happens, go back to step 3. A
+ready for review, and only the drafts your pull request adds. A draft or
+unaccepted record it adds that is still left fails the check; if that
+happens, go back to step 3. A
 draft that was already on `main` never fails your pull request
 ([ADR 0072](../../.okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md)).
 Whether a failed check blocks the merge is up to your repository's branch

@@ -48,7 +48,11 @@ The index format, which every kmctl verb that writes an index follows:
 - With ``--no-drafts`` (``run_checks(no_drafts=True)``), a decision record
   whose ``status`` is draft fails (check name ``draft``). With ``--base REF``
   too, only a draft the branch adds fails: one whose file was not in
-  .okf/decisions/ where the branch split from REF.
+  .okf/decisions/ where the branch split from REF. A record the change adds
+  that is not a draft but has no ``verified`` entry naming a person fails
+  too (check name ``unaccepted``): it was written stable, or set stable by
+  hand, and no person accepted it. Added means added since the fork with
+  ``--base`` and since HEAD without, or untracked; a rename is not an add.
 - With ``--base REF``, a decision that was stable where the branch split
   from REF and whose existing lines the branch changed is a warning (check
   name ``rewrite``, ``check_rewrites``): an accepted record keeps its text.
@@ -113,6 +117,7 @@ from kmctl.okf import (
 )
 from kmctl.review_due import added_files
 from kmctl.summary import SUMMARY, WORD_LIMIT, body_words
+from kmctl.verified import by_person
 
 RESERVED = {"index.md", "log.md"}
 _TARGET = r"(<[^<>\n]*>|[^<)\s][^)\s]*)(?:\s+(?:\"[^\"]*\"|'[^']*'))?"
@@ -409,13 +414,19 @@ def fix_okf_indexes(root: Path) -> tuple[list[str], list[str]]:
 
 
 def _decision_names(root: Path, commit: str) -> list[str]:
-    """The file names in .okf/decisions/ at ``commit``; none when it has no such folder."""
+    """The file names in .okf/decisions/ at ``commit``; none when it has no such folder.
+
+    ``--full-tree`` matters when ``root`` is a subfolder of the git
+    repository: without it ls-tree keeps only entries under that subfolder's
+    path, which the decisions tree never holds, and lists nothing.
+    """
     listed = subprocess.run(
         [
             "git",
             "-C",
             str(root),
             "ls-tree",
+            "--full-tree",
             "--name-only",
             f"{commit}:./.okf/decisions",
         ],
@@ -1277,7 +1288,7 @@ def check_unfilled_decisions(root: Path, base: str | None = None) -> list[Findin
 
 
 def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
-    """One error for each decision record whose ``status`` is draft.
+    """One error for each decision record that no person has accepted yet.
 
     A draft is a choice written down but not yet accepted (ADR 0031). Before
     a pull request is reviewed, its author accepts each draft with
@@ -1288,6 +1299,14 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     in .okf/decisions/ at ``git merge-base HEAD base``. A draft already
     there never fails, even when the branch edits it (ADR 0072).
 
+    A record the change adds whose status is not draft and that has no
+    ``verified`` entry naming a person fails too (check name
+    ``unaccepted``): its status was written stable, by an agent or by hand,
+    but nobody accepted it. Added means added since the fork with ``base``
+    and since HEAD without, or untracked; a rename, as ``mv`` makes, is not
+    an add, and nothing outside git is, so the records a repository already
+    holds are never judged.
+
     Raises
     ------
     ValueError
@@ -1295,9 +1314,11 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
         it, as in a shallow clone; it never falls back to every draft.
     """
     on_base: set[str] = set()
+    fork: str | None = None
     if base is not None:
         fork = _fork_of(root, base, "which drafts this branch adds")
         on_base = set(_decision_names(root, fork))
+    added = added_files(root, fork) or set()
     section = root / ".okf" / "decisions"
     findings = []
     for record in sorted(section.glob("*.md")) if section.is_dir() else []:
@@ -1309,7 +1330,11 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
             meta, _ = split_front_matter(text)
         except (_Unreadable, BadFrontMatter):
             continue
-        if field(meta, "status") != DRAFT:
+        number = int(match.group(1))
+        status = field(meta, "status")
+        if status != DRAFT and (
+            _rel(root, record) not in added or by_person(field(meta, "verified"))
+        ):
             continue
         line = next(
             (
@@ -1319,14 +1344,23 @@ def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
             ),
             None,
         )
+        if status == DRAFT:
+            name, problem = DRAFT, "decision is still a draft"
+        else:
+            name = "unaccepted"
+            problem = (
+                f"decision has status {status or 'none'} but no verified entry "
+                "naming a person, so nobody accepted it; never set status by hand"
+            )
         findings.append(
             Finding(
-                DRAFT,
+                name,
                 record.relative_to(root).as_posix(),
                 line,
-                "decision is still a draft; accept it with kmctl accept "
-                f"{int(match.group(1))} once its author says yes, or delete it and "
-                "its index entry",
+                f"{problem}. Its author accepts it by committing the suggestion "
+                f"kmctl's CI action posts on the pull request, or with kmctl accept "
+                f"{number} (an agent runs it only once they say yes); or delete it "
+                "and its index entry",
             )
         )
     return findings

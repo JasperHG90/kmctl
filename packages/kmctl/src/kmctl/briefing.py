@@ -53,7 +53,8 @@ writes indexes; never edit one), mv, supersede; accept asks the person; schema
 gives a kind's shape, candidates changes no decision covers, review_due what
 is due. A decision number clash (CI's comment, or "Renumber this to NNNN"):
 check with fix and base origin/BASE, or mv to the number the person names.
-People run kmctl check --fix and kmctl accept N."""
+People run kmctl check --fix. Push drafts: the author accepts each on the pull
+request or with kmctl accept N; never set status by hand."""
 
 #: ROUTING for a bundle with no .okf/summary.md yet (kmctl init writes one).
 ROUTING_NO_SUMMARY = ROUTING.replace(

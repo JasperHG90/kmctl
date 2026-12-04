@@ -51,3 +51,4 @@ same entry.
 ## Corrections
 
 - 2026-11-30: The draft check fails a pull request only on the drafts it adds, and a draft is also accepted by Commit suggestion; see [ADR 0072](0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md).
+- 2026-12-04: accept also takes a record that is not a draft but whose `verified` names no person: it adds the `verified` entry and keeps the status; only a draft's status becomes `stable`. See [ADR 0084](0084-an-agent-runs-kmctl-accept-when-no-dialog-can-ask-and-ci-catches-a-record-nobody-accepted.md).

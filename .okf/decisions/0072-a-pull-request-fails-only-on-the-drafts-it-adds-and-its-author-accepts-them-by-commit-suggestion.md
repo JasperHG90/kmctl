@@ -59,3 +59,4 @@ must never fail another person's pull request.
 
 - 2026-12-02: the CLI verb is `kmctl accept N`; there is no `kmctl decision accept`.
 - 2026-12-03: a draft already on the base also gets a Commit suggestion when the pull request's diff shows its status line; otherwise accept or drop it with the CLI.
+- 2026-12-04: the ready check also fails a record the pull request adds whose `verified` names no person, whatever its status says, and the CI action posts the accept suggestion for it too; see [ADR 0084](0084-an-agent-runs-kmctl-accept-when-no-dialog-can-ask-and-ci-catches-a-record-nobody-accepted.md).

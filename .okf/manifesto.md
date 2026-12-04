@@ -58,15 +58,15 @@ ADR 0069), `manifesto.md` (the root concept), `decisions/`, `architecture/`, `pr
   pre-commit hook runs it, ADR 0022), and warns when the bundle summary
   runs over 500 words (it is otherwise best-effort, ADR 0069);
   `kmctl briefing` serves the briefing injected into context; `kmctl accept`
-  accepts a draft decision in the name of the person who said yes
-  (ADR 0068); `kmctl doctor` checks the install and writes nothing; and
+  accepts a decision no person has accepted yet, in the name of the person
+  who said yes (ADR 0068); `kmctl doctor` checks the install and writes nothing; and
   `kmctl mcp` serves the bookkeeping to agents. Its tools create a concept
   or page with its index entry (`new`), supersede and rename decisions and
   concepts (`supersede`, `mv`), list what is due for review (`review_due`,
   ADR 0067), decisions and open drafts
   (`decisions`), unrecorded-decision candidates (`candidates`) and a kind's
-  schema (`schema`), run the checks (`check`), and accept a draft only when
-  the person answers a dialog (`accept`, ADR 0074). kmctl holds no audit:
+  schema (`schema`), run the checks (`check`), and accept a decision only
+  when the person answers a dialog (`accept`, ADR 0074). kmctl holds no audit:
   that is kmaudit's (ADR 0043).
 - **kmaudit, a package of its own** in `packages/kmaudit/` of this
   repository, which installs and runs without kmctl (ADR 0043). Agents
