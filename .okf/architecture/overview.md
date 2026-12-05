@@ -117,6 +117,8 @@ flowchart LR
     langsmith["LangSmith (optional)"]
     otlp["OTLP collector (optional):<br/>MLflow, Phoenix, Langfuse, LangSmith"]
     summary["job summary and<br/>pull request comment"]
+    ovSync[".github/workflows/openviking-sync.yaml<br/>on a docs/ or .okf/ change on main"]
+    ovBucket[("ov-sync bucket, JasperHG90/kmctl/ prefix,<br/>read into OpenViking")]
 
     consumer -- "SessionStart hook:<br/>kmctl briefing" --> briefing
     agConsumer -- "SessionStart hook:<br/>kmctl briefing --format antigravity" --> briefing
@@ -199,6 +201,8 @@ flowchart LR
     apmPkg -- "merged to main" --> releaseTag
     releaseTag -- "compare old and new" --> releasePy
     releaseTag -- "uv build --package, then check" --> wheelChecks
+    repo -- "merged to main" --> ovSync
+    ovSync -- "localstack lab-auth, then openviking-sync" --> ovBucket
     releaseTag -- "refuse without the notes file,<br/>tag after the build,<br/>gh release create --notes-file" --> ghRelease
     app -. "kmctl --version reads it<br/>through pyproject's regex source" .-> apmPkg
 ```
@@ -526,6 +530,16 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   that release. `packages/kmctl/tests/test_starter.py` renders it, and bootstraps a
   generated project from a `file://` clone of the tree.
 
+## OpenViking sync
+
+`.github/workflows/openviking-sync.yaml` copies `docs/` and `.okf/` into the
+`JasperHG90/kmctl/` prefix of the lab's ov-sync bucket, which OpenViking
+reads, so agents searching OpenViking find kmctl's current knowledge. It runs
+on a push to `main` that changes either folder, or by hand, never on a pull
+request. Two actions from JasperHG90/localstack do the work: `lab-auth` joins
+the lab tailnet and logs in to Vault as `kmctl-openviking-sync`, a role that
+accepts only this file on `main`, and `openviking-sync` uploads what changed.
+
 ## Depicts
 
 - Invariants: I1 (the SessionStart hook kmctl writes never blocks), I2 (nothing
@@ -566,6 +580,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   `scripts/check_wheel.py`, `scripts/smoke_wheel.py`, `packages/kmctl/apm/apm.yml`,
   `packages/kmaudit/apm/apm.yml`,
   `copier.yml` and `starter/`.
+- OpenViking sync: `.github/workflows/openviking-sync.yaml`.
 - APM: `packages/kmctl/apm/apm.yml` and its pinned okf skill folders; the
   consumer's `apm.yml`, `.claude/settings.json`, `.mcp.json` and
   `.agents/`.

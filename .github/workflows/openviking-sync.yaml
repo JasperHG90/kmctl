@@ -1,0 +1,43 @@
+name: openviking-sync
+
+# Mirrors docs/ and .okf/ into this repository's prefix of the ov-sync bucket,
+# where ov-sync-consumer picks the changes up for OpenViking. Copied from
+# loop-engineering-harness. Never on pull_request: a fork's code would run
+# with this job's OIDC token.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".okf/**"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+# One run at a time: two runs racing on the manifest would lose a write. A
+# newer queued run replaces an older queued one, which is fine because each
+# run mirrors its whole checkout.
+concurrency:
+  group: openviking-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: lab
+    # The first sync uploads every tracked file in docs/ and .okf/; later runs
+    # upload only changes.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # localstack publishes no tags, so the pins name its branch and date.
+      # lab-auth picks the Tailscale identity that matches this job's OIDC
+      # subject. The kmctl-openviking-sync role accepts only this file on main.
+      - uses: JasperHG90/localstack/.github/actions/lab-auth@92cc297a39e4737323022727c1698b68212de264 # main, 2026-12-04
+        with:
+          vault-role: kmctl-openviking-sync
+
+      - uses: JasperHG90/localstack/.github/actions/openviking-sync@92cc297a39e4737323022727c1698b68212de264 # main, 2026-12-04

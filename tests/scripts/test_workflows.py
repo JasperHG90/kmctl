@@ -34,6 +34,7 @@ RELEASE = WORKFLOWS / "release.yml"
 RELEASE_TAG = WORKFLOWS / "release-tag.yml"
 KNOWLEDGE_AUDIT = WORKFLOWS / "knowledge-audit.yml"
 AUDIT_PENDING = WORKFLOWS / "knowledge-audit-pending.yml"
+OPENVIKING_SYNC = WORKFLOWS / "openviking-sync.yaml"
 ACTION = ROOT / "action.yml"
 CI = WORKFLOWS / "ci.yml"
 PROMPTS = ROOT / ".github" / "prompts"
@@ -386,7 +387,7 @@ def test_no_workflow_publishes_to_pypi(path: Path) -> None:
 
 @pytest.mark.parametrize(
     "path",
-    [RELEASE, RELEASE_TAG, KNOWLEDGE_AUDIT, ACTION],
+    [RELEASE, RELEASE_TAG, KNOWLEDGE_AUDIT, ACTION, OPENVIKING_SYNC],
     ids=lambda p: p.name,
 )
 def test_every_action_is_pinned_by_commit_sha(path: Path) -> None:
@@ -2424,3 +2425,30 @@ def test_notes_edit_skips_the_pending_audit() -> None:
     assert mark["if"] == "steps.decide.outputs.skip != 'true'"
     names = [s.get("name") for s in steps]
     assert names.index(DECIDE) < names.index("Mark the audit pending")
+
+
+def test_openviking_sync_runs_only_on_main_pushes_to_the_knowledge_or_by_hand() -> None:
+    """openviking-sync.yaml runs on a push to main touching docs/ or .okf/, or by hand; never on a pull request."""
+    on = _load(OPENVIKING_SYNC)["on"]
+
+    assert set(on) == {"push", "workflow_dispatch"}
+    assert on["push"] == {"branches": ["main"], "paths": ["docs/**", ".okf/**"]}
+
+
+def test_openviking_sync_logs_in_to_the_lab_as_its_own_role_then_syncs() -> None:
+    """The one job runs in the lab environment, one run at a time, and syncs after lab-auth logs in as kmctl-openviking-sync."""
+    data = _load(OPENVIKING_SYNC)
+    [job] = data["jobs"].values()
+    uses = [step.get("uses", "") for step in job["steps"]]
+    [auth] = [i for i, u in enumerate(uses) if "/.github/actions/lab-auth@" in u]
+    [sync] = [i for i, u in enumerate(uses) if "/.github/actions/openviking-sync@" in u]
+
+    assert data["permissions"] == {"id-token": "write", "contents": "read"}
+    assert data["concurrency"] == {
+        "group": "openviking-sync",
+        "cancel-in-progress": False,
+    }
+    assert "permissions" not in job
+    assert job["environment"] == "lab"
+    assert job["steps"][auth]["with"]["vault-role"] == "kmctl-openviking-sync"
+    assert auth < sync
