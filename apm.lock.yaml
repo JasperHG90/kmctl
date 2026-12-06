@@ -75,8 +75,8 @@ dependencies:
     .claude/skills/decision-gaps/evals/write-named-record-no-scan/prompt.md: sha256:a71adbe028d40df276da3f515c2433bad55c585dba0294c7b2c942b19adcc0fb
     .claude/skills/decision-gaps/references/judging.md: sha256:1460c83097ed4c4eb8bca6ffc34f3778f758e90543ec884e1fe303ad2c39a0d4
     .claude/skills/write-docs/LICENSE: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
-    .claude/skills/write-docs/SKILL.md: sha256:4333724700f345b24fed577f5da53241fdfc3968c3f89bd098d830088b8f741f
-    .claude/skills/write-docs/evals/evals.json: sha256:ae010726ed25024200942bcbe6ca267c3779e6c793bbd60ffb553a5b4e5ae172
+    .claude/skills/write-docs/SKILL.md: sha256:122aa8bcfec5c1efb4dec5063178b11b9bae4a1cc30eee7cef1b4525adba137a
+    .claude/skills/write-docs/evals/evals.json: sha256:9da2f6a1e753c0f848c4bcdc0999abafa098223c0a7480dd29ea6e876f1a3e34
     .claude/skills/write-docs/evals/grade.py: sha256:5f2fd6a560ad3df2761854729150567189f6068b8c164780c3682e7c6204b6e8
     .claude/skills/write-docs/evals/results.md: sha256:3e5d70f130bde7978e3bc4b286bfefe8e0dc73762c2dd43004d1874cfe719d57
     .claude/skills/write-docs/references/explanation.md: sha256:527dbf013240c8931892724388cb0325f6fed530063b0b36603d60946258f8ef
@@ -85,7 +85,7 @@ dependencies:
     .claude/skills/write-docs/references/tutorial.md: sha256:3d252e1372d60a7822d8af4ad35e14df02bff1da4853f0927c21bf222c3883f9
   source: local
   local_path: ./packages/kmctl/apm
-  content_hash: sha256:e5d8c070a3477d9348f17f03fb06683b37da553c77758317c139860b3b49eff2
+  content_hash: sha256:45e0c0398c2160df858a047768547f6e059bea788028a1b18aee6a0ac3c8a50e
 - repo_url: anthropics/skills
   name: frontend-design
   host: github.com
@@ -295,7 +295,7 @@ dependencies:
   local_path: ./antigravity
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/antigravity
-  content_hash: sha256:f52a1421715bfa8938861713e26a68d6dcaa31f0f58c57939db8c47e2ae663ae
+  content_hash: sha256:7b3d9e3489205f75518af092d0112af2ef7b0f6a93ff1d4e244188b942338d99
   package_targets:
   - antigravity
 - repo_url: _local/claude
@@ -314,7 +314,7 @@ dependencies:
   - .claude/hooks/claude/kmctl-briefing.sh
   deployed_file_hashes:
     .claude/hooks/claude/.apm/instructions/diagrams-stay-current.instructions.md: sha256:a2986f49c151a9a612ebafe5836a87c5279ccf6473d9c5d5092988eda7558594
-    .claude/hooks/claude/.apm/instructions/docs-layout.instructions.md: sha256:d49dcc84e973b9d4dc5864897b6c677e0ec4bbee8227ace758c57771df9acbe9
+    .claude/hooks/claude/.apm/instructions/docs-layout.instructions.md: sha256:f02e72866d9fba86dac111ef6ad1a87e1c3d4542b45269dc3219afe17ca70c1b
     .claude/hooks/claude/.apm/instructions/manifesto-invariants.instructions.md: sha256:2af631751aa1b0e759b652f1d99a7d088605a23a7bba0a2c395dad7259bf424f
     .claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md: sha256:727bae889c3d46508c969c274cbee3c2e627a050c6c97e0e73eb0172324d09e1
     .claude/hooks/claude/LICENSE: sha256:a380864ce219f165281de4ef3624ed98df595458b8222cf9d20c665a7736ff44
@@ -324,7 +324,7 @@ dependencies:
   local_path: ./claude
   declaring_parent: ./packages/kmctl/apm
   anchored_local_path: packages/kmctl/apm/claude
-  content_hash: sha256:97d744163fa9b19fa9f9f7fb5fe726b4f6a591996dd38f140055e47aca9b5a7a
+  content_hash: sha256:fb6c3bec4405ce906a08b464a450d76e5076c95b3baf48bd55040bc3e58c0532
   package_targets:
   - claude
 - repo_url: scaccogatto/okf-skills
@@ -475,7 +475,7 @@ deployments:
   owners:
   - local:packages/kmctl/apm/claude
   active_owner: local:packages/kmctl/apm/claude
-  content_hash: sha256:d49dcc84e973b9d4dc5864897b6c677e0ec4bbee8227ace758c57771df9acbe9
+  content_hash: sha256:f02e72866d9fba86dac111ef6ad1a87e1c3d4542b45269dc3219afe17ca70c1b
 - kind: project-relative
   target: claude
   value: .claude/hooks/claude/.apm/instructions/manifesto-invariants.instructions.md
@@ -1123,7 +1123,7 @@ deployments:
   owners:
   - ./packages/kmctl/apm
   active_owner: ./packages/kmctl/apm
-  content_hash: sha256:4333724700f345b24fed577f5da53241fdfc3968c3f89bd098d830088b8f741f
+  content_hash: sha256:122aa8bcfec5c1efb4dec5063178b11b9bae4a1cc30eee7cef1b4525adba137a
 - kind: project-relative
   target: claude
   value: .claude/skills/write-docs/evals/evals.json
@@ -1132,7 +1132,7 @@ deployments:
   owners:
   - ./packages/kmctl/apm
   active_owner: ./packages/kmctl/apm
-  content_hash: sha256:ae010726ed25024200942bcbe6ca267c3779e6c793bbd60ffb553a5b4e5ae172
+  content_hash: sha256:9da2f6a1e753c0f848c4bcdc0999abafa098223c0a7480dd29ea6e876f1a3e34
 - kind: project-relative
   target: claude
   value: .claude/skills/write-docs/evals/grade.py

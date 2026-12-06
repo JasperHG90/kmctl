@@ -12,6 +12,7 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -205,3 +206,38 @@ def test_rules_managed_from_apm() -> None:
     assert not re.search(r"\baim\b", text, re.IGNORECASE)
     pyproject = (ROOT / "pyproject.toml").read_text()
     assert not re.search(r"\baim\b", pyproject, re.IGNORECASE)
+
+
+#: Each folder of kmctl's local APM package and where apm install deploys it here.
+DEPLOYED = [
+    *(
+        (f"packages/kmctl/apm/.apm/skills/{name}", f".claude/skills/{name}")
+        for name in ("decision-gaps", "write-docs")
+    ),
+    (
+        "packages/kmctl/apm/claude/.apm/instructions",
+        ".claude/hooks/claude/.apm/instructions",
+    ),
+]
+
+
+def _tree(root: Path) -> dict[str, bytes]:
+    """Every file under ``root``, by its path relative to ``root``, with its bytes."""
+    return {
+        p.relative_to(root).as_posix(): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and "__pycache__" not in p.parts
+    }
+
+
+@pytest.mark.parametrize(("source", "deployed"), DEPLOYED)
+def test_deployed_copy_matches_its_source(source: str, deployed: str) -> None:
+    """A change to the package's skill or rule source redeploys this repo's copy in the same change.
+
+    The release workflow runs apm install, which refuses a deployed file that
+    differs from what it last wrote; a stale copy fails the release. Fix it
+    with apm install (move the stale copy aside first).
+    """
+    assert _tree(ROOT / deployed) == _tree(ROOT / source), (
+        f"{deployed} differs from {source}: run apm install"
+    )

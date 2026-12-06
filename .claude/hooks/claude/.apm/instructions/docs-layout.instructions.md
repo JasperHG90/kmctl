@@ -49,10 +49,15 @@ is git-ignored inside the folder, not kept elsewhere.
 
 <constraint name="docs-describe-what-exists">
 WHY: a user page about a feature that does not exist yet is a hallucination
-with a table of contents.
+with a table of contents, and a feature a user can see with no page is one
+only its author can use.
 
-A `docs/` page lands in the same change as the behavior it describes. Until
-then the design lives in `.okf/manifesto.md` and `.okf/proposals/`.
+A `docs/` page lands in the same change as the behavior it describes, not
+before and not after. Until then the design lives in `.okf/manifesto.md` and
+`.okf/proposals/`. A change that alters what someone using the project sees
+(a command, option, API, config key, action input or error message) adds or
+updates its page with kmctl's `new` tool (kind `doc`); an internal change
+needs none.
 </constraint>
 
 <constraint name="index-tracks-the-folder">
