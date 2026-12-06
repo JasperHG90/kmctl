@@ -49,7 +49,10 @@ With no command, `kmctl` prints its help.
 Set a repository up. It writes:
 
 - `docs/README.md`, the docs root index, which you write and which links
-  each docs folder;
+  each docs folder; init's copy also says that a change to what a user sees
+  lands with its page, written with kmctl's `new` tool (kind `doc`). init
+  writes no Diataxis folder or page: the `new` tool creates a folder with its
+  first page;
 - each Diataxis folder's `README.md` index under `docs/`, generated from its
   pages, when the folder exists and the index is missing or generated and out
   of date (see `kmctl check`);
@@ -69,8 +72,11 @@ Set a repository up. It writes:
   fails when someone breaks it) already enforces it, never rewriting an accepted
   record, name the code a concept describes in `sources` and give anything
   time-bound a `stale_after`, keep
-  `.okf/architecture/` matching the code, give `docs/` pages their front
-  matter and never edit a folder index by hand (run `kmctl check --fix`),
+  `.okf/architecture/` matching the code, add or update a `docs/` page in
+  its Diataxis folder with the `new` tool (kind `doc`) in the same change
+  when the change alters what someone using the project sees (a command,
+  option, API, config key, action input or error message; internal changes
+  need none) and never edit a folder index by hand (run `kmctl check --fix`),
   update `.okf/summary.md` when a change makes it wrong (nothing checks
   that it is current), and run `kmctl check` before finishing. A `CLAUDE.md` that is a
   symlink to `AGENTS.md` gets one block, and stays a symlink;
@@ -231,6 +237,12 @@ In `docs/`:
   shape (check `front-matter`): `description` a string, `stale_after` a date
   or UTC timestamp, `verified` a list of `{by, at}`, `sources` a list of paths
   or `{resource}` mappings. A page with none passes.
+- When `.okf/` holds a concept beyond what `kmctl init` writes (its
+  manifesto, summary and first decision) and no Diataxis folder holds a
+  page, check warns that `docs/` has no page for people who use the project,
+  counting any pages outside the four folders (check `docs-empty`). It is a
+  warning, so check exits 0 for it unless `--strict` is given
+  ([ADR 0087](../../.okf/decisions/0087-check-warns-never-fails-on-a-grown-bundle-with-no-user-docs.md)).
 
 In `.okf/`, each section's `index.md` (such as `.okf/decisions/index.md`)
 must list every concept in its folder, and every entry must link a file that
@@ -379,7 +391,16 @@ in under 500 tokens. Its first line after the title says
 whether the repository is set up: `kmctl init` has run, `.okf/manifesto.md`
 has text beyond its headings, and `.okf/architecture/` has a page other than
 its index. When one is missing, it tells the agent to ask the user to fill
-them in together before any other work; `--json` gives the three as `setup`.
+them in together before any other work. When `.okf/` holds a concept beyond
+what `kmctl init` writes and no Diataxis folder holds a page, the line ends
+with a softer note: `Docs: no page in docs/ yet; write one when a change
+alters what a user sees.` `--json` gives the four as `setup`
+(`initialized`, `manifesto_written`, `architecture_detailed`,
+`docs_unstarted`). Its Verbs line names the `new` tool for a draft decision
+and, with kind `doc`, for a tutorial, how-to, reference or explanation page
+when a change alters what a user sees. Each skill's line is its SKILL.md's
+`metadata.summary` when it has one, else its description's first sentence
+cut at 12 words.
 It has no due count, because the `review_due` tool runs on demand
 (ADR 0070). The rules for writing knowledge are not
 in it: APM puts them in each harness's rules folder with kmctl's package, so

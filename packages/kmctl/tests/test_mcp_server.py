@@ -797,3 +797,10 @@ def test_instructions_say_how_to_renumber() -> None:
     assert '"Renumber this to NNNN"' in flat
     assert "check with fix and base" in flat
     assert "mv to the number the person names" in flat
+
+
+def test_instructions_give_the_docs_trigger() -> None:
+    """The server instructions say when new writes a docs/ page: a change to what a user sees (#135)."""
+    flat = " ".join(INSTRUCTIONS.split())
+
+    assert "a docs/ page when a change alters what a user sees" in flat

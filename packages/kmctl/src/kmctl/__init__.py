@@ -181,6 +181,8 @@ def _report_init(result: ScaffoldResult, as_json: bool, installed: bool) -> None
                 "fill the purpose and invariants in .okf/manifesto.md (its values "
                 "are the operator's to write)",
                 "add a diagram page to .okf/architecture/ once there is code",
+                "write a first page in docs/ with the new tool (kind doc) once the "
+                "project has something a user can run, call or configure",
                 "record a choice that changes how the team builds with the new tool "
                 "of kmctl's MCP server",
             )

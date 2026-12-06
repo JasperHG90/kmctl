@@ -27,7 +27,9 @@ notes live and how to work with them. You do not need to read it.
 ## 2. Your agent writes pages and draft decisions
 
 You do nothing yet. As your agent works, it writes or updates pages in
-`docs/` and `.okf/` when the change calls for it.
+`docs/` and `.okf/` when the change calls for it. A change to what someone
+using the project sees, such as a new command, option or config key, gets
+its `docs/` page in the same change; an internal change gets none.
 
 When it makes a choice worth keeping, it writes a decision record: a short
 note that says what was chosen, what was turned down, and why. It marks the

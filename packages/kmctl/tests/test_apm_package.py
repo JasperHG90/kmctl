@@ -126,7 +126,8 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: field and a 500-word target; okf-bundle: ticket stable-needs-a-human-accept,
 #: a draft may be pushed and is accepted on the pull request, never by a
 #: hand-set status, and with no dialog the agent runs kmctl accept once the
-#: author says accept in chat).
+#: author says accept in chat; docs-layout: ticket docs-duty, a change to what
+#: a user sees adds or updates its docs page in the same change, #135).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -134,7 +135,7 @@ OLD_RULES = {
     ),
     "docs-layout": (
         ["docs/**", ".okf/**", "README.md"],
-        "f7bdac59a702148a90fb0553c1f4487e80ca22a3f6645b4eee68fb98f636107f",
+        "39a7b71022453813dc851992397bee0cde850f2c0bd10a8193180fcb2a5956d3",
     ),
     "manifesto-invariants": (
         [".okf/manifesto.md", "tests/**", "test/**"],
@@ -1235,3 +1236,33 @@ def test_hook_script_package_folders_each_carry_the_license() -> None:
     ]
 
     assert [f for f in folders if (f / "LICENSE").read_bytes() != license_text] == []
+
+
+#: The write-docs skill as the package ships it.
+WRITE_DOCS = PACKAGE / ".apm" / "skills" / "write-docs"
+
+
+def test_write_docs_trigger_leads_with_a_user_facing_change() -> None:
+    """write-docs fires on a change to what a user sees before it fires on a request, and an eval tests that case (#135)."""
+    meta, _ = _split((WRITE_DOCS / "SKILL.md").read_text())
+    description = " ".join(meta["description"].split())
+
+    proactive = description.find(
+        "when a change alters what someone using the project sees"
+    )
+    request = description.find("whenever someone asks")
+    assert proactive != -1, description
+    assert request == -1 or proactive < request, description
+    evals = json.loads((WRITE_DOCS / "evals" / "evals.json").read_text())["evals"]
+    unasked = [e for e in evals if e.get("trigger") == "proactive"]
+    assert unasked, "no eval is a code change with no docs request"
+    for case in unasked:
+        assert "doc" not in case["prompt"].lower(), case["prompt"]
+
+
+def test_docs_layout_names_both_failures() -> None:
+    """Both copies of docs-layout's same-change constraint name a page with no feature and a feature with no page (#135)."""
+    for folder in (INSTRUCTIONS, AG_INSTRUCTIONS):
+        flat = _flat((folder / "docs-layout.instructions.md").read_text())
+        assert "a user page about a feature that does not exist yet" in flat, folder
+        assert "a feature a user can see with no page" in flat, folder

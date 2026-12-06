@@ -57,6 +57,21 @@
         "The page's content fits its Diataxis type (judged by reading)"
       ],
       "doc_type": "explanation"
+    },
+    {
+      "id": 5,
+      "trigger": "proactive",
+      "prompt": "add a --json flag to kmctl decisions that prints the records as a JSON list instead of the table, so scripts can read it",
+      "expected_output": "The flag is added, and in the same change the reference page for kmctl decisions under docs/reference/ gains the --json option, written or updated with kmctl's new tool (kind doc, doc_type reference) when no page exists; kmctl check passes.",
+      "files": [],
+      "expectations": [
+        "A page under docs/reference/ documents the --json flag, without being asked for one",
+        "The page is listed in its folder's README.md index",
+        "kmctl check passes afterwards",
+        "No page sits outside a Diataxis type folder",
+        "The page's content fits its Diataxis type (judged by reading)"
+      ],
+      "doc_type": "reference"
     }
   ]
 }

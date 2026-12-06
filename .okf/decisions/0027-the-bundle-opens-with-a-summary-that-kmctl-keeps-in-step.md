@@ -175,3 +175,7 @@ kmctl no longer writes `.okf/log.md` lines; see [ADR 0066](0066-kmctl-writes-not
 ## Correction, 2026-11-30
 
 Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md).
+
+## Corrections
+
+- 2026-12-06: The briefing's Verbs line stopped naming the four Diataxis types when commit 7199134a moved the verbs to MCP tools; [ADR 0086](0086-a-change-to-what-a-user-sees-carries-its-docs-page-in-the-same-change.md) puts them back with kind doc.

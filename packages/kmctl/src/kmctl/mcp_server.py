@@ -83,7 +83,8 @@ folder the server started in, walking up to the first folder with .git; an \
 absolute path is safest. To search and read knowledge, use okf's MCP server \
 (search_concepts, read_concept, get_neighbors); this one does not.
 
-Write with new (any concept kind, or a docs/ page), supersede, mv and check \
+Write with new (any concept kind, or a docs/ page when a change alters what a \
+user sees), supersede, mv and check \
 (fix=true writes the indexes, and with base renumbers a decision whose \
 number the base took; never edit an index by hand). decisions lists the \
 decision records, and with status=draft the open ones and how to accept \
