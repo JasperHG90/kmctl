@@ -69,7 +69,7 @@ Your duties while you work:
 1. When a choice meets this bar, write its draft record in the same change, without being asked: A decision record is written when a choice changes how the team builds software (process, architecture, conventions, the toolchain), even when a file in the change holds it, unless a check (a test or a lint that fails when someone breaks the choice) already enforces it. A product feature is not a decision by itself, and neither is a detail inside a choice already recorded: "we use prek" needs a record; "we add a pytest hook to prek" does not. Write it with the `new` tool of kmctl's MCP server (kind `decision`, a title and a one-sentence description; it writes a draft, which you push for its author to accept on the pull request, never by setting `status` by hand), then its Context with Who this affects, Decision (requirements in bold RFC 2119 key words such as **MUST**), Consequences and Revisit when, aiming for 500 words as its comments say. Never rewrite an accepted record: give a stale fact a dated line under `## Corrections`, or write a superseding record.
 2. When a concept describes code, name that code in `sources` so the `review_due` tool lists the concept once the code changes; give anything time-bound a `stale_after` (`30d`, `6m`, or a date like `2027-01-15`).
 3. Keep `.okf/architecture/` matching the code: add or update a page when the design changes.
-4. A `docs/` page may carry `description`, `stale_after` and `sources` front matter; the `new` tool (kind `doc`) writes them. Never edit a folder `README.md` index: run `kmctl check --fix`.
+4. When a change alters what someone using the project sees (a command, option, API, config key, action input, error message or other behaviour), add or update its page in `docs/`, in the Diataxis folder for its type (tutorials, how-to, reference or explanation), in the same change. Write it with the `new` tool (kind `doc`), which also writes its `description`, `stale_after` and `sources` front matter; the `write-docs` skill says which type a page is. Internal changes need no page. Never edit a folder `README.md` index: run `kmctl check --fix`.
 5. Update `.okf/summary.md` when a change makes it wrong. It distils what the knowledge says as a whole in 500 words at most, citing concepts as evidence (the indexes list the concepts). Nothing checks that it is current.
 6. Run `kmctl check` before you finish.
 {BLOCK_END}
@@ -184,7 +184,11 @@ def _files(now: datetime) -> dict[str, str]:
             "# Documentation\n\n"
             "Pages for people who use this project, one folder per Diataxis type\n"
             "(tutorials, how-to, reference, explanation). Each folder is linked\n"
-            "here, and its README.md, which kmctl check --fix writes, lists its pages.\n"
+            "here, and its README.md, which kmctl check --fix writes, lists its pages.\n\n"
+            "When a change alters what someone using the project sees (a command,\n"
+            "option, API, config key or error message), its page lands in the same\n"
+            "change. kmctl's `new` tool (kind `doc`) writes the page, its folder\n"
+            "and the folder's link here.\n"
         ),
         ".okf/index.md": (
             f'---\nokf_version: "{OKF_VERSION}"\n---\n\n'

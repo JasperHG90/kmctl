@@ -1040,8 +1040,44 @@ def test_init_block_names_freshness(tmp_path: Path) -> None:
     assert "name that code in `sources`" in block
     assert "the `review_due` tool lists the concept" in block
     assert "`stale_after`" in block
-    assert "the `new` tool (kind `doc`) writes them" in block
+    assert "the `new` tool (kind `doc`)" in block
     assert "--source" not in block and "kmctl review due" not in block
+
+
+def test_init_block_makes_docs_a_docs_duty(tmp_path: Path) -> None:
+    """Duty 4 tells the agent to write a docs page when a change alters what a user sees, not that a page may carry front matter (#135)."""
+    _init(tmp_path)
+
+    flat = " ".join(_block((tmp_path / "CLAUDE.md").read_text()).split())
+    [duty] = [d for d in re.split(r" (?=\d\. )", flat) if d.startswith("4. ")]
+
+    assert "When a change alters what someone using the project sees" in duty
+    for cue in (
+        "command",
+        "option",
+        "API",
+        "config key",
+        "action input",
+        "error message",
+    ):
+        assert cue in duty, cue
+    for folder in ("tutorials", "how-to", "reference", "explanation"):
+        assert folder in duty, folder
+    assert "the `new` tool (kind `doc`)" in duty
+    assert "`write-docs` skill" in duty
+    assert "Internal changes need no page" in duty
+    assert "may carry" not in duty
+
+
+def test_init_docs_readme_or_next_names_the_docs_duty(tmp_path: Path) -> None:
+    """init's docs/README.md names the trigger and the new tool, and its Next: line names a first docs page (#135)."""
+    result = _init(tmp_path)
+
+    readme = " ".join((tmp_path / "docs/README.md").read_text().split())
+    assert "what someone using the project sees" in readme
+    assert "kmctl's `new` tool (kind `doc`)" in readme
+    last = result.stdout.strip().splitlines()[-1]
+    assert "write a first page in docs/" in last, last
 
 
 # consumer-surfaces r4: the block names each installed harness's rules folder (#23)

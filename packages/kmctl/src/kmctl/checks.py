@@ -12,6 +12,9 @@ The index format, which every kmctl verb that writes an index follows:
   indexes the concepts in that section, and ``kmctl check --fix`` writes it
   from their front matter (``section_index``); .okf/index.md indexes the
   sections and any concept at the bundle root.
+- When .okf/ holds a concept beyond what kmctl init writes and no Diataxis
+  folder holds a page, check warns, never fails, that docs/ has no page for
+  people who use the project (check name ``docs-empty``; ``docs_unstarted``).
 - A docs/ page may carry front matter: ``description``, ``stale_after``,
   ``verified`` and ``sources``, the OKF v0.2 fields of those names (check
   name ``front-matter``). Each one present must have its OKF shape.
@@ -93,9 +96,11 @@ from kmctl.concepts import index_entry, link_text
 from kmctl.docs_index import (
     FOLDER_TITLES,
     diataxis_folders,
+    docs_unstarted,
     folder_index,
     folder_pages,
     is_generated,
+    loose_pages,
 )
 from kmctl.kinds import (
     BODY_CAPS,
@@ -634,6 +639,30 @@ def check_docs(root: Path) -> list[Finding]:
         if page.name != "README.md":
             findings += _check_front_matter(root, page)
     return findings
+
+
+def check_docs_started(root: Path) -> list[Finding]:
+    """Warn when the bundle has grown past what kmctl init writes and docs/ has no page in a Diataxis folder (#135).
+
+    A warning, never an error: not every project has something a user runs,
+    and ``--strict`` turns it into a failure as it does every warning.
+    """
+    if not docs_unstarted(root):
+        return []
+    loose = len(loose_pages(root))
+    outside = f" ({loose} pages outside the Diataxis folders)" if loose else ""
+    return [
+        Finding(
+            "docs-empty",
+            "docs/",
+            None,
+            f"docs/ has no page for people who use the project{outside}; when "
+            "the project has something a user can run, call or configure, write "
+            "a page with kmctl's new tool, kind doc, in tutorials, how-to, "
+            "reference or explanation",
+            "warning",
+        )
+    ]
 
 
 def check_okf(root: Path, base: str | None = None) -> list[Finding]:
@@ -1529,6 +1558,7 @@ def run_checks(
     """
     return (
         check_docs(root)
+        + check_docs_started(root)
         + check_okf(root, base)
         + check_prototypes(root)
         + check_summary(root)

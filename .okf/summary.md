@@ -60,6 +60,10 @@ command to that release
   [ADR 0011](decisions/0011-kmctl-init-writes-knowledge-rules-and-a-claude-md-block-for-claude-code.md)).
   Antigravity also relays okf's Stop check
   ([ADR 0018](decisions/0018-kmctl-runs-okf-s-stop-check-for-antigravity.md)).
+  A change a user sees carries its `docs/` page, and check warns when
+  `docs/` never started
+  ([ADR 0086](decisions/0086-a-change-to-what-a-user-sees-carries-its-docs-page-in-the-same-change.md),
+  [ADR 0087](decisions/0087-check-warns-never-fails-on-a-grown-bundle-with-no-user-docs.md)).
 - **OKF as it is.** kmctl uses the spec's fields, so any bundle works;
   staleness comes from
   `stale_after`, `sources` and each page's last commit, with no `covers`

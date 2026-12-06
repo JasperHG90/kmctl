@@ -1,6 +1,8 @@
 ---
 name: write-docs
-description: Write one page in a repository's docs/ for the people who use the project, filed by Diataxis type (tutorial, how-to, reference or explanation). Use this whenever someone asks to document a feature, write a guide, a getting-started walkthrough, a how-to, a CLI or config reference, or a page explaining why something works the way it does, in a repository with a docs/ folder or a kmctl set-up. Not for decisions, design notes or spikes; those go in .okf/.
+description: Write one page in a repository's docs/ for the people who use the project, filed by Diataxis type (tutorial, how-to, reference or explanation). Use this when a change alters what someone using the project sees (a command, option, API, config key, action input, error message or other behaviour), to write or update its page in the same change, and whenever someone asks to document a feature, write a guide, a getting-started walkthrough, a how-to, a CLI or config reference, or a page explaining why something works the way it does, in a repository with a docs/ folder or a kmctl set-up. Internal changes need no page. Not for decisions, design notes or spikes; those go in .okf/.
+metadata:
+  summary: Write a docs/ page, a tutorial, how-to, reference or explanation, when a change alters what a user sees, or on request.
 ---
 
 # Write a docs/ page

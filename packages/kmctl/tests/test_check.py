@@ -12,6 +12,7 @@ from typer.testing import CliRunner, Result
 
 from kmctl import app
 from kmctl.concepts import new_concept
+from kmctl.docs import new_doc
 from kmctl.docs_index import folder_index
 from kmctl.mv import mv as move_concept
 from kmctl.scaffold import scaffold
@@ -1271,9 +1272,13 @@ def test_fix_leaves_unattributed_clash_without_base(tmp_path: Path) -> None:
 
 
 def _summary_repo(root: Path) -> Path:
-    """A git repository set up by kmctl init, committed, then a decision added and committed."""
+    """A git repository set up by kmctl init and a docs page, committed, then a decision added and committed.
+
+    The docs page keeps check's docs-empty warning out of the --strict runs.
+    """
     _git(root, "init", "-q", "-b", "main")
     scaffold(root)
+    new_doc(root, "how-to", "Install the tool", "How to install it.")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "init")
     new_concept(root, "decision", "Use a queue", "One.", draft=False)
@@ -2334,3 +2339,63 @@ def test_related_entries_must_exist(
     assert [f["message"].split(";")[0] for f in found] == messages
     assert all(f["level"] == "error" for f in found)
     assert result.exit_code == (1 if messages else 0), result.output
+
+
+def _grown_bundle(root: Path) -> None:
+    """A freshly initialised repository whose bundle then gains one practice, as the Leo repository's did."""
+    scaffold(root)
+    new_concept(root, "practice", "Retry flaky network calls", "Retry them.")
+
+
+def _docs_empty(root: Path, *args: str) -> tuple[list[dict], int]:
+    """The ``docs-empty`` findings of ``kmctl check --json`` on ``root``, and its exit code."""
+    result = _check(root, "--json", *args)
+    found = [f for f in json.loads(result.stdout) if f["check"] == "docs-empty"]
+    return found, result.exit_code
+
+
+@pytest.mark.parametrize("shape", ["no-pages", "loose-pages", "no-docs-folder"])
+def test_check_docs_empty_warns_on_a_grown_bundle_with_no_diataxis_page(
+    tmp_path: Path, shape: str
+) -> None:
+    """A bundle past what init writes, with no page in a Diataxis folder, gets one warning and exit 0 (#135)."""
+    _grown_bundle(tmp_path)
+    if shape == "loose-pages":
+        for name in ("POC.md", "signing.md", "pipeline-comparison.md"):
+            _write(tmp_path, f"docs/{name}", f"# {name}\n")
+        index = tmp_path / "docs/README.md"
+        index.write_text(
+            index.read_text()
+            + "\n- [POC](POC.md)\n- [Signing](signing.md)\n"
+            + "- [Pipelines](pipeline-comparison.md)\n"
+        )
+    elif shape == "no-docs-folder":
+        shutil.rmtree(tmp_path / "docs")
+
+    [finding], code = _docs_empty(tmp_path)
+
+    assert finding["level"] == "warning"
+    assert "new tool, kind doc" in finding["message"]
+    for folder in ("tutorials", "how-to", "reference", "explanation"):
+        assert folder in finding["message"], folder
+    if shape == "loose-pages":
+        assert "3 pages outside the Diataxis folders" in finding["message"]
+    assert code == 0
+    assert _docs_empty(tmp_path, "--strict")[1] == 1
+
+
+def test_check_docs_empty_is_silent_on_a_fresh_init(tmp_path: Path) -> None:
+    """kmctl init writes a manifesto, a summary and a first decision; that is not a grown bundle."""
+    scaffold(tmp_path)
+
+    assert _docs_empty(tmp_path) == ([], 0)
+
+
+def test_check_docs_empty_is_silent_once_a_diataxis_page_exists(tmp_path: Path) -> None:
+    _grown_bundle(tmp_path)
+    new_doc(tmp_path, "how-to", "Install the tool", "How to install it.")
+
+    found, code = _docs_empty(tmp_path)
+
+    assert found == []
+    assert code == 0

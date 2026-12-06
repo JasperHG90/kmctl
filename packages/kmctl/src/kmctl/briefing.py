@@ -20,6 +20,7 @@ import yaml
 from pydantic import BaseModel, Field, ValidationError
 
 from kmctl import plugin
+from kmctl.docs_index import docs_unstarted
 from kmctl.kinds import ARCHITECTURE
 
 #: The most tokens the briefing may take, estimated at CHARS_PER_TOKEN.
@@ -48,10 +49,11 @@ Knowledge in this repository:
 - Skills do repeatable tasks; the rules your tool loads cover writing knowledge.
 Verbs: read with okf's MCP tools search_concepts, read_concept, get_neighbors;
 find open drafts with kmctl's decisions tool; write with kmctl's tools new (a
-draft decision unasked when a choice meets the bar), check when done (fix
-writes indexes; never edit one), mv, supersede; accept asks the person; schema
-gives a kind's shape, candidates changes no decision covers, review_due what
-is due. A decision number clash (CI's comment, or "Renumber this to NNNN"):
+draft decision unasked when a choice meets the bar; kind doc, a tutorial,
+how-to, reference or explanation page, when a change alters what a user sees),
+check when done (fix writes indexes; never edit one), mv, supersede; accept
+asks the person; schema gives a kind's shape, candidates changes no decision
+covers, review_due what is due. A decision number clash (CI's comment, or "Renumber this to NNNN"):
 check with fix and base origin/BASE, or mv to the number the person names.
 People run kmctl check --fix. Push drafts: the author accepts each on the pull
 request or with kmctl accept N; never set status by hand."""
@@ -80,11 +82,15 @@ class Setup:
         ``.okf/manifesto.md`` has text under its headings, not only init's scaffold.
     architecture_detailed : bool
         ``.okf/architecture/`` has a page other than its index.
+    docs_unstarted : bool
+        The bundle has grown past what init writes and no Diataxis folder
+        under docs/ holds a page (``docs_index.docs_unstarted``).
     """
 
     initialized: bool
     manifesto_written: bool
     architecture_detailed: bool
+    docs_unstarted: bool = False
 
 
 @dataclass(frozen=True)
@@ -99,7 +105,10 @@ class Briefing:
 
 
 def _skill_summary(skill_md: Path) -> str:
-    """The first sentence of a SKILL.md description, cut at 12 words, or a pointer to the file.
+    """A SKILL.md's ``metadata.summary`` whole, else its description's first sentence cut at 12 words, else a pointer to the file.
+
+    The Agent Skills format keeps keys of its own under ``metadata``, so a
+    hand-written summary sits there, where every harness loads the skill.
 
     SKILL.md front matter is Claude Code's skill format, not an OKF concept, so
     it is parsed here rather than read through ``okf.front_matter`` (I4 covers OKF).
@@ -114,6 +123,10 @@ def _skill_summary(skill_md: Path) -> str:
         )
     except yaml.YAMLError:
         data = None
+    metadata = data.get("metadata") if isinstance(data, dict) else None
+    summary = metadata.get("summary") if isinstance(metadata, dict) else None
+    if isinstance(summary, str) and summary.strip():
+        return " ".join(summary.split())
     description = data.get("description") if isinstance(data, dict) else None
     if not isinstance(description, str) or not description.strip():
         return "see its SKILL.md."
@@ -169,6 +182,7 @@ def read_setup(root: Path) -> Setup:
         manifesto_written=_manifesto_written(okf / "manifesto.md"),
         architecture_detailed=architecture.is_dir()
         and any(p.name != "index.md" for p in architecture.glob("*.md")),
+        docs_unstarted=docs_unstarted(root),
     )
 
 
@@ -222,8 +236,20 @@ def okf_line(missing: list[str]) -> str:
     )
 
 
+#: Appended to the setup line while ``Setup.docs_unstarted``; softer than "Setup first", since not every project has users.
+DOCS_NOTE = (
+    "Docs: no page in docs/ yet; write one when a change alters what a user sees."
+)
+
+
 def setup_line(setup: Setup) -> str:
-    """The briefing's setup line: all done, or what is missing and that it comes first."""
+    """The briefing's setup line: all done, or what is missing and that it comes first, then the docs note when it applies."""
+    line = _setup_state(setup)
+    return f"{line} {DOCS_NOTE}" if setup.docs_unstarted else line
+
+
+def _setup_state(setup: Setup) -> str:
+    """The setup line without the docs note."""
     if not setup.initialized:
         return (
             "Setup first: kmctl is not initialized. Ask the user to run kmctl "

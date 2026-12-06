@@ -83,6 +83,57 @@ def diataxis_folders(root: Path) -> list[Path]:
     return [docs / name for name in FOLDER_TITLES if (docs / name).is_dir()]
 
 
+#: The concepts kmctl init writes, relative to .okf/; a bundle with only these has not grown yet.
+INIT_CONCEPTS = frozenset({"manifesto.md", "summary.md"})
+#: The end of the file name of the first decision kmctl init records.
+INIT_DECISION_SUFFIX = "-keep-project-knowledge-in-an-okf-bundle.md"
+
+
+def _grown_past_init(root: Path) -> bool:
+    """True when root's .okf/ holds a concept other than an index or what kmctl init writes."""
+    okf = root / ".okf"
+    for page in okf.rglob("*.md"):
+        rel = page.relative_to(okf)
+        if any(part.startswith(".") for part in rel.parts) or page.name == "index.md":
+            continue
+        if rel.as_posix() in INIT_CONCEPTS:
+            continue
+        if rel.parent.as_posix() == "decisions" and page.name.endswith(
+            INIT_DECISION_SUFFIX
+        ):
+            continue
+        return True
+    return False
+
+
+def loose_pages(root: Path) -> list[Path]:
+    """The visible pages under root's docs/ outside the Diataxis folders, docs/README.md left out."""
+    docs = root / "docs"
+    if not docs.is_dir():
+        return []
+    folders = diataxis_folders(root)
+    return sorted(
+        p
+        for p in docs.rglob("*.md")
+        if p != docs / "README.md"
+        and not any(part.startswith(".") for part in p.relative_to(docs).parts)
+        and not any(p.is_relative_to(f) for f in folders)
+    )
+
+
+def docs_unstarted(root: Path) -> bool:
+    """True when root's bundle has grown past what kmctl init writes and no Diataxis folder holds a page.
+
+    The briefing's setup line and ``kmctl check``'s ``docs-empty`` warning
+    both read this, so they cannot disagree (#135).
+    """
+    return (
+        (root / ".okf").is_dir()
+        and _grown_past_init(root)
+        and not any(folder_pages(f) for f in diataxis_folders(root))
+    )
+
+
 def fix_folder_indexes(root: Path) -> tuple[list[str], list[str]]:
     """Write each Diataxis folder's README.md that is missing, or generated and out of date.
 

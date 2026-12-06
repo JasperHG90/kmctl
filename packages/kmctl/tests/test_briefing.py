@@ -14,6 +14,7 @@ from typer.testing import CliRunner, Result
 from kmctl import app, plugin
 from kmctl.briefing import ROUTING, RULES, TOKEN_BUDGET, estimate_tokens
 from kmctl.concepts import new_concept
+from kmctl.docs import new_doc
 from kmctl.review_due import review_due
 from kmctl.scaffold import scaffold
 
@@ -95,7 +96,7 @@ def test_briefing_new_tool_writes_a_draft_unasked(tmp_path: Path) -> None:
 
     assert (
         "write with kmctl's tools new (a draft decision unasked when a choice"
-        " meets the bar)" in flat
+        " meets the bar;" in flat
     )
 
 
@@ -112,6 +113,69 @@ def test_briefing_token_budget(tmp_path: Path) -> None:
     out = _briefing(_repo(tmp_path)).stdout
 
     assert estimate_tokens(out) < TOKEN_BUDGET, estimate_tokens(out)
+
+
+def test_briefing_token_budget_worst_case(tmp_path: Path) -> None:
+    """Setup first with the docs note, every skill and the full routing still fit TOKEN_BUDGET."""
+    repo = _repo(tmp_path)
+    new_concept(repo, "practice", "Retry flaky calls", "Retry them.")
+
+    out = _briefing(repo).stdout
+
+    assert out.splitlines()[1].startswith("Setup first:")
+    assert "no page in docs/ yet" in out
+    assert estimate_tokens(out) < TOKEN_BUDGET, estimate_tokens(out)
+
+
+def test_briefing_verbs_name_new_kind_doc_with_its_trigger(tmp_path: Path) -> None:
+    """The Verbs line names new with kind doc, the four Diataxis types and when to write one (#135, ADR 0027)."""
+    flat = " ".join(_briefing(_repo(tmp_path)).stdout.split())
+    verbs = flat[flat.index("Verbs:") :]
+
+    assert "kind doc" in verbs
+    for kind in ("tutorial", "how-to", "reference", "explanation"):
+        assert kind in verbs, kind
+    assert "when a change alters what a user sees" in verbs
+
+
+def test_briefing_write_docs_line_is_its_hand_written_summary(tmp_path: Path) -> None:
+    """The write-docs line is the skill's metadata.summary, whole, not a clipped description."""
+    out = _briefing(_repo(tmp_path)).stdout
+    [line] = [x for x in out.splitlines() if x.startswith("- write-docs:")]
+
+    assert not line.endswith("..."), line
+    assert "when a change alters what a user sees" in line
+
+
+def test_skill_summary_prefers_metadata_summary(tmp_path: Path) -> None:
+    from kmctl.briefing import _skill_summary
+
+    skill = tmp_path / "SKILL.md"
+    skill.write_text(
+        "---\nname: x\ndescription: " + " ".join(["word"] * 30) + "\n"
+        "metadata:\n  summary: Do the one thing, when it matters.\n---\n"
+    )
+
+    assert _skill_summary(skill) == "Do the one thing, when it matters."
+
+
+@pytest.mark.parametrize("shape", ["grown", "fresh", "with-page"])
+def test_briefing_docs_setup_note(tmp_path: Path, shape: str) -> None:
+    """The setup line notes a missing docs side, softly, only once the bundle has grown past init with no Diataxis page."""
+    repo = _repo(tmp_path)
+    if shape != "fresh":
+        new_concept(repo, "practice", "Retry flaky calls", "Retry them.")
+    if shape == "with-page":
+        new_doc(repo, "how-to", "Install the tool", "How to install it.")
+
+    line = _briefing(repo).stdout.splitlines()[1]
+    setup = json.loads(_briefing(repo, "--json").stdout)["setup"]
+
+    note = (
+        "Docs: no page in docs/ yet; write one when a change alters what a user sees."
+    )
+    assert (note in line) is (shape == "grown"), line
+    assert setup["docs_unstarted"] is (shape == "grown")
 
 
 def test_briefing_rules_are_not_in_the_rule_files() -> None:
@@ -280,6 +344,7 @@ def test_briefing_setup_after_init_puts_the_scaffold_first(tmp_path: Path) -> No
         "initialized": True,
         "manifesto_written": False,
         "architecture_detailed": False,
+        "docs_unstarted": False,
     }
 
 
@@ -296,6 +361,7 @@ def test_briefing_setup_done(tmp_path: Path) -> None:
     (architecture / "index.md").write_text("# Architecture\n")
     assert "no architecture pages" in _briefing(tmp_path).stdout
     (architecture / "overview.md").write_text("# Overview\n")
+    new_doc(tmp_path, "how-to", "Install the tool", "How to install it.")
 
     out = _briefing(tmp_path).stdout
 
