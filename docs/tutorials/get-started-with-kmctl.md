@@ -23,7 +23,7 @@ release this page ships with, and the output shown is what it printed.
 - kmctl installed:
 
   ```
-  uv tool install git+https://github.com/JasperHG90/kmctl@v1.2.0#subdirectory=packages/kmctl
+  uv tool install git+https://github.com/JasperHG90/kmctl@v1.3.0#subdirectory=packages/kmctl
   ```
 
   `kmctl --version` then prints `kmctl` followed by the version you
