@@ -1610,6 +1610,9 @@ def publish(args: argparse.Namespace) -> int:
 
 #: Marks each suggest comment with the record it accepts, so a later run finds it.
 SUGGEST_MARK = "<!-- kmctl-accept: {path} -->"
+#: Follows SUGGEST_MARK on each suggestion of an accept split over several, so
+#: each part is found on its own and all of them by SUGGEST_MARK.
+PART_MARK = "<!-- part {part} of {count} -->"
 #: Marks the comment that says a draft is not filled in, so a later run edits or deletes it.
 UNFILLED_MARK = "<!-- kmctl:unfilled {path} -->"
 #: Marks the comment that says the base took a record's number, so a later run edits or deletes it.
@@ -1655,13 +1658,18 @@ def repo_prefix(repo: Path) -> str:
     return (git_text(repo, "rev-parse", "--show-prefix") or "").strip()
 
 
-def diff_ranges(repo: Path, fork: str, head: str) -> dict[str, list[tuple[int, int]]]:
-    """Each decision record changed from ``fork`` to ``head``, with the head-side line ranges its diff shows.
+def diff_hunks(
+    repo: Path, fork: str, head: str
+) -> tuple[dict[str, list[tuple[int, int]]], dict[str, set[int]]]:
+    """Each decision record changed from ``fork`` to ``head``: the head-side line ranges its diff shows, and where it deletes.
 
     The ranges are the hunks of a three-line-context diff, as a pull request
     shows them, so a review comment may sit on any line inside one. A
     record renamed with no other change has no ranges. Deleted records are
-    left out.
+    left out. The second map gives, for each record, the head-side lines that a
+    deleted row of the diff sits just before. GitHub will not apply a
+    suggestion whose range holds a deleted row, so a range from ``start``
+    to ``end`` is safe only when no such line ``n`` has ``start < n <= end``.
 
     Raises
     ------
@@ -1674,7 +1682,8 @@ def diff_ranges(repo: Path, fork: str, head: str) -> dict[str, list[tuple[int, i
     ranges: dict[str, list[tuple[int, int]]] = {
         n: [] for n in names if DECISION_FILE.fullmatch(n)
     }
-    current, header = None, False
+    cuts: dict[str, set[int]] = {n: set() for n in ranges}
+    current, header, at = None, False, 0
     for line in git_lines(repo, "diff", "--unified=3", *spec, *folder):
         if line.startswith("diff --git "):
             current, header = None, True
@@ -1683,9 +1692,16 @@ def diff_ranges(repo: Path, fork: str, head: str) -> dict[str, list[tuple[int, i
         elif match := HUNK.match(line):
             header = False
             start, count = int(match.group(1)), int(match.group(2) or "1")
+            at = start
             if current in ranges and count:
                 ranges[current].append((start, start + count - 1))
-    return ranges
+        elif header or current not in cuts:
+            continue
+        elif line.startswith("-"):
+            cuts[current].add(at)
+        elif line.startswith((" ", "+")):
+            at += 1
+    return ranges, cuts
 
 
 def changed_lines(old: str, new: str) -> tuple[int, int, list[str]]:
@@ -1705,6 +1721,41 @@ def changed_lines(old: str, new: str) -> tuple[int, int, list[str]]:
     if p == len(a) - s:
         p -= 1
     return p + 1, len(a) - s, b[p : len(b) - s]
+
+
+def edits(old: str, new: str) -> list[tuple[int, int, list[str]]]:
+    """Each separate edit that turns ``old`` into ``new``, as ``changed_lines`` gives one.
+
+    An edit is the 1-based first and last lines of ``old`` it replaces and
+    the lines that replace them; a pure insertion takes in the line before
+    it, since a suggestion must replace at least one line.
+    """
+    import difflib
+
+    a, b = old.split("\n"), new.split("\n")
+    found = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b).get_opcodes():
+        if tag == "equal":
+            continue
+        if i1 == i2:
+            found.append((i1, i1, a[i1 - 1 : i1] + b[j1:j2]))
+        else:
+            found.append((i1 + 1, i2, b[j1:j2]))
+    return found
+
+
+def shown(first: int, last: int, hunks: list[tuple[int, int]]) -> bool:
+    """True when head-side lines ``first`` to ``last`` lie inside one of the diff's ``hunks``."""
+    return any(low <= first and last <= high for low, high in hunks)
+
+
+def clean(first: int, last: int, hunks: list[tuple[int, int]], cuts: set[int]) -> bool:
+    """True when a suggestion may cover lines ``first`` to ``last``: the diff shows them and no deleted row sits inside.
+
+    ``cuts`` are the head-side lines a deleted row sits just before, as
+    ``diff_hunks`` gives them.
+    """
+    return shown(first, last, hunks) and not any(first < n <= last for n in cuts)
 
 
 def decision_quote(text: str) -> str:
@@ -1827,8 +1878,12 @@ def suggestion_body(
     number: int,
     lines: list[str],
     status: str = "draft",
+    part: tuple[int, int] | None = None,
 ) -> str:
     """The text of a Commit suggestion that accepts the record ``name`` as ``by``.
+
+    ``part`` is (this one, how many) when the accept is split over several
+    suggestions, which the author must commit together as one batch.
 
     It is addressed to the author ``by`` names, since a reviewer who committed it
     would put the author's name on a yes the author never gave. ``status`` is
@@ -1843,12 +1898,23 @@ def suggestion_body(
         else f"has status {status or 'none'}, but no verified entry names a "
         "person, so nobody has accepted it"
     )
+    click = "click **Commit suggestion**"
+    batch = ""
+    if part:
+        click = "commit them"
+        batch = (
+            f"This is part {part[0]} of {part[1]}: this pull request deletes lines "
+            "between the lines that accept the record, and GitHub cannot apply one "
+            f"suggestion over deleted lines. Click **Add suggestion to batch** on all "
+            f"{part[1]}, then **Commit suggestions**; one alone leaves the record "
+            "half accepted. "
+        )
     return (
         f"{mark}\n**[{name}]({link})** {what}. It says:\n\n"
         f"> {quote or '(no Decision sentence or description)'}\n\n"
         f"Read the whole record at the link. This suggestion is for {author}, the "
         "pull request's author: it records them as the person who accepted the "
-        f"decision (`{by}`), so only {author} should click **Commit suggestion**. "
+        f"decision (`{by}`), so only {author} should {click}. {batch}"
         f"The commit runs CI. `kmctl accept {number}` does the same from "
         "a checkout.\n\n"
         f"```suggestion\n{block}\n```\n"
@@ -1862,6 +1928,17 @@ def file_comment_body(mark: str, link: str, name: str, number: int) -> str:
         "but the lines that accept it are not in the pull request's diff, so no "
         "suggestion can change them. Read it, and if you stand behind it, accept it "
         f"from a checkout with `kmctl accept {number}` and push.\n"
+    )
+
+
+def split_fallback_body(mark: str, link: str, name: str, number: int) -> str:
+    """The text of a file comment for a record already on the base whose accept no suggestion can make."""
+    return (
+        f"{mark}\n**[{name}]({link})** is a decision this pull request sets to draft "
+        "or leaves unaccepted, but some of the lines that accept it are not in the "
+        "pull request's diff, so no suggestion can change them. Read it, and if you "
+        f"stand behind it, accept it from a checkout with `kmctl accept {number}` "
+        "and push.\n"
     )
 
 
@@ -2064,8 +2141,9 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
 
     A draft is added when its file is not in .okf/decisions/ at
     ``git merge-base HEAD BASE``; a draft already there gets a suggestion
-    only when the diff shows the lines that accept it, and otherwise
-    nothing. An added draft whose lines the diff does not show gets a file
+    only when the diff shows the lines that accept it, a file comment
+    naming ``kmctl accept`` when the diff shows its status line but not
+    every line that accepts it, and otherwise nothing. An added draft whose lines the diff does not show gets a file
     comment naming ``kmctl accept``. A record with a current
     comment of ours is skipped, so a push does not repost; an outdated one
     is posted again. A draft the pull request adds or changes that
@@ -2083,7 +2161,11 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     A pull request from a fork or by a bot gets a notice and nothing. On a draft pull request's event it posts nothing and says
     so; it runs once the pull request is marked ready for review. The
     suggested lines come from ``kmctl.accept.accepted_text``, so committing
-    one writes what ``kmctl accept`` writes.
+    one writes what ``kmctl accept`` writes. When the diff deletes rows
+    inside that one range, which GitHub will not apply a suggestion over, the
+    accept is split into one suggestion per edit, marked with ``PART_MARK``
+    and committed as a batch; a later run reposts the whole set when any part
+    of it is outdated.
 
     Raises
     ------
@@ -2132,7 +2214,7 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
     added = set(
         (git_text(repo, "diff", *since, "--", ".okf/decisions") or "").splitlines()
     )
-    ranges = diff_ranges(repo, fork, args.head)
+    ranges, deleted = diff_hunks(repo, fork, args.head)
     prefix = repo_prefix(repo)
     by = f"human:{pr.author.login}"
     blob = f"{pr.url.rsplit('/pull/', 1)[0]}/blob/{args.head}"
@@ -2174,37 +2256,67 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
             continue
         if not (draft or unaccepted) or missing:
             continue
-        if has_current(comments, mark):
-            print(f"agent: {path} already has a current suggestion.", file=sys.stderr)
-            continue
         try:
             new = accepted_text(text or "", by, now)
         except ConceptError as err:
             print(f"agent: no suggestion for {path}: {err}", file=sys.stderr)
             continue
-        start, end, lines = changed_lines(text or "", new)
-        if any(low <= start and end <= high for low, high in hunks):
-            payload |= {
-                "body": suggestion_body(
-                    mark,
-                    link,
-                    name,
-                    decision_quote(text or ""),
-                    by,
-                    number,
-                    lines,
-                    status=str(status or ""),
-                ),
-                "line": end,
-                "side": "RIGHT",
-            }
-            if start < end:
-                payload |= {"start_line": start, "start_side": "RIGHT"}
+        cuts = deleted.get(path, set())
+        # The fallback is for a record whose status line the diff shows, as a
+        # suggestion would be; one on the base with it outside gets nothing.
+        status_line = next(
+            (
+                n
+                for n, line in enumerate((text or "").split("\n"), 1)
+                if line.startswith("status:")
+            ),
+            0,
+        )
+        whole = changed_lines(text or "", new)
+        parts = [whole] if clean(*whole[:2], hunks, cuts) else edits(text or "", new)
+        posts: list[dict[str, object]] = []
+        if all(clean(first, last, hunks, cuts) for first, last, _ in parts):
+            count = len(parts)
+            for i, (first, last, lines) in enumerate(parts, 1):
+                part = (i, count) if count > 1 else None
+                tag = mark + (PART_MARK.format(part=i, count=count) if part else "")
+                post = payload | {
+                    "body": suggestion_body(
+                        tag,
+                        link,
+                        name,
+                        decision_quote(text or ""),
+                        by,
+                        number,
+                        lines,
+                        status=str(status or ""),
+                        part=part,
+                    ),
+                    "line": last,
+                    "side": "RIGHT",
+                }
+                if first < last:
+                    post |= {"start_line": first, "start_side": "RIGHT"}
+                posts.append(post)
         elif name not in on_base:
-            payload |= {
-                "body": file_comment_body(mark, link, name, number),
-                "subject_type": "file",
-            }
+            posts.append(
+                payload
+                | {
+                    "body": file_comment_body(mark, link, name, number),
+                    "subject_type": "file",
+                }
+            )
+        elif any(
+            first <= status_line <= last and shown(first, last, hunks)
+            for first, last, _ in parts
+        ):
+            posts.append(
+                payload
+                | {
+                    "body": split_fallback_body(mark, link, name, number),
+                    "subject_type": "file",
+                }
+            )
         else:
             print(
                 f"agent: {path} was a draft on the base already and the diff does not "
@@ -2212,8 +2324,18 @@ def suggest(args: argparse.Namespace, now: datetime | None = None) -> int:
                 file=sys.stderr,
             )
             continue
+        tags = [str(p["body"]).split("\n", 1)[0] for p in posts]
+        if all(has_current(comments, tag) for tag in tags):
+            print(f"agent: {path} already has a current suggestion.", file=sys.stderr)
+            continue
         try:
-            post_review_comment(args.pr, payload)
+            if len(posts) > 1:
+                # A split accept is all or nothing: drop what is left of an
+                # older one so no half of it stays beside the new pair.
+                for old in bot_comments(comments, mark):
+                    delete_review_comment(old["id"])
+            for post in posts:
+                post_review_comment(args.pr, post)
             print(f"agent: posted a suggestion to accept {path}.", file=sys.stderr)
         except GhFailed as err:
             print(f"agent: {err}", file=sys.stderr)
