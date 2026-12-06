@@ -95,6 +95,12 @@ posts nothing while it is a draft. You need no checkout.
    the record. A change that touches the suggested lines makes GitHub mark
    the comment outdated, and the next push posts a new one.
 
+When your pull request returns an accepted record to draft and deletes lines
+between the lines that accept it, such as an old `verified` entry, you get two
+suggestions, part 1 and part 2, because GitHub cannot apply one suggestion
+over deleted lines. Click **Add suggestion to batch** on both, then **Commit
+suggestions**. Committing one alone leaves the record half accepted.
+
 When the comment is a file comment with no suggestion, the diff does not show
 the lines that accept the draft. Accept it with the command the comment
 names, as in step 2 above.

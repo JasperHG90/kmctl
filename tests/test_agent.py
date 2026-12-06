@@ -2820,6 +2820,155 @@ def test_suggest_base_draft_gets_a_suggestion_only_when_its_status_line_is_in_th
     assert _apply(text, comment) == accepted_text(text, "human:ada", SUGGEST_TIME)
 
 
+def _return_to_draft(repo: Path, base_head: str, head_head: str) -> Path:
+    """Accept record 0002 on main as ``base_head`` front matter says, then set it back to draft on feature as ``head_head`` says.
+
+    Each argument is the front matter between the ``generated`` block and the
+    closing ``---``. This is the shape of a pull request that rewrites an
+    accepted record and returns it to draft, as JasperHG90/Leo#7 did.
+    """
+    path = repo / ".okf" / "decisions" / "0002-use-a-queue.md"
+    text = path.read_text()
+    top, rest = text.split("status: draft\n", 1)
+    body = rest.split("---\n", 1)[1]
+    _git(repo, "switch", "-q", "main")
+    path.write_text(top + base_head + "---\n" + body)
+    _commit_all(repo, "accept 0002")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "feature")
+    _git(repo, "reset", "-q", "--hard", "main")
+    path.write_text(top + head_head + "---\n" + body)
+    return path
+
+
+def _deleted_rows(repo: Path, head: str, rel: str) -> set[int]:
+    """The head-side lines of ``rel`` that a deleted row of the diff from origin/main sits just before."""
+    cuts, line = set(), 0
+    diff = _git(repo, "diff", "--unified=3", "origin/main", head, "--", rel)
+    for row in diff.splitlines():
+        if match := re.match(r"^@@ -\S+ \+(\d+)", row):
+            line = int(match.group(1))
+        elif row.startswith("-") and not row.startswith("---"):
+            cuts.add(line)
+        elif row.startswith((" ", "+")) and not row.startswith("+++"):
+            line += 1
+    return cuts
+
+
+def _apply_all(text: str, comments: list[dict]) -> str:
+    """``text`` with every comment's suggestion applied, bottom first, as a batch commit does."""
+    for comment in sorted(comments, key=lambda c: c["line"], reverse=True):
+        text = _apply(text, comment)
+    return text
+
+
+_ACCEPTED = (
+    "status: stable\n"
+    "sources:\n"
+    '  - resource: "src/queue.py"\n'
+    "verified:\n"
+    "  - by: human:bob\n"
+    "    at: 2026-11-01T00:00:00Z\n"
+)
+_BACK_TO_DRAFT = 'status: draft\nsources:\n  - resource: "src/queue.py"\nrelated: []\n'
+
+
+def test_suggest_splits_around_deleted_lines(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A record set back to draft with its verified block deleted gets one suggestion per edit, none over a deleted row."""
+    from kmctl.accept import accepted_text
+
+    path = _return_to_draft(pr_repo, _ACCEPTED, _BACK_TO_DRAFT)
+    head = _commit_all(pr_repo, "return 0002 to draft")
+    store = _review_gh(tmp_path, monkeypatch)
+    rel = path.relative_to(pr_repo).as_posix()
+
+    assert _suggest(pr_repo, head) == 0
+
+    comments = json.loads(store.read_text())
+    assert len(comments) == 2
+    cuts = _deleted_rows(pr_repo, head, rel)
+    assert cuts, "the fixture must delete lines inside the accept range"
+    for comment in comments:
+        start = comment.get("start_line") or comment["line"]
+        assert comment["side"] == "RIGHT"
+        assert not any(start < cut <= comment["line"] for cut in cuts), comment
+        assert comment["body"].startswith(agent.SUGGEST_MARK.format(path=rel))
+        assert "batch" in comment["body"]
+    text = path.read_text()
+    assert _apply_all(text, comments) == accepted_text(text, "human:ada", SUGGEST_TIME)
+
+
+def test_suggest_falls_back_to_kmctl_accept(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The status line is in the diff but the end of the front matter is not: a file comment names kmctl accept 2."""
+    sources = "".join(f'  - resource: "src/part{n}.py"\n' for n in range(10))
+    base = (
+        "status: stable\nverified:\n  - by: human:bob\n    at: 2026-11-01T00:00:00Z\n"
+        f"sources:\n{sources}related: []\n"
+    )
+    path = _return_to_draft(
+        pr_repo, base, f"status: draft\nsources:\n{sources}related: []\n"
+    )
+    head = _commit_all(pr_repo, "return 0002 to draft")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["subject_type"] == "file"
+    assert comment["path"] == path.relative_to(pr_repo).as_posix()
+    assert "kmctl accept 2" in comment["body"]
+    assert "```suggestion" not in comment["body"]
+    assert "this pull request adds" not in comment["body"]
+
+
+def test_suggest_base_draft_with_only_its_last_lines_in_the_diff_gets_nothing(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A draft already on the base whose diff shows the end of its front matter but not its status line is not this pull request's to accept."""
+    sources = "".join(f'  - resource: "src/part{n}.py"\n' for n in range(10))
+    draft = f"status: draft\nsources:\n{sources}"
+    _return_to_draft(
+        pr_repo, draft + "related: []\n", draft + 'related: ["/decisions/0001.md"]\n'
+    )
+    head = _commit_all(pr_repo, "edit the end of the front matter")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+
+    assert json.loads(store.read_text()) == []
+
+
+def test_suggest_split_pair_is_posted_once_and_again_when_half_goes_stale(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A current pair is left alone; a pair with one outdated half is removed and posted whole again."""
+    from kmctl.accept import accepted_text
+
+    path = _return_to_draft(pr_repo, _ACCEPTED, _BACK_TO_DRAFT)
+    head = _commit_all(pr_repo, "return 0002 to draft")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+    assert _suggest(pr_repo, head) == 0
+    first = json.loads(store.read_text())
+    assert len(first) == 2
+
+    first[0]["line"] = None  # GitHub's REST API: an outdated comment has no line
+    store.write_text(json.dumps(first))
+    assert _suggest(pr_repo, head) == 0
+
+    again = json.loads(store.read_text())
+    assert len(again) == 2
+    assert all(c["line"] is not None for c in again)
+    text = path.read_text()
+    assert _apply_all(text, again) == accepted_text(text, "human:ada", SUGGEST_TIME)
+
+
 def test_suggest_refuses_when_git_cannot_compare_with_the_base(
     pr_repo: Path,
     tmp_path: Path,
