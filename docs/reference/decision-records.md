@@ -26,6 +26,7 @@ record at all is in
 | Part | What it holds |
 |---|---|
 | Title | The decision as a sentence, such as "Store data in SQLite". |
+| Superseded-by line | Only in a record another one replaced: `> Superseded by [ADR N](file) on YYYY-MM-DD.` directly under the title, where a reader starts, and "Superseded by ADR N." at the start of its `description`, so a search result says it too. A part replaced gets `> The <part> is superseded by [ADR N](file) on YYYY-MM-DD.` instead and keeps its description. The supersede tool writes them, and `kmctl check --fix` adds them to a deprecated record that names its replacement only at its end. Adding them to an accepted record is not a rewrite. |
 | `description` | One short sentence. |
 | `related` | Front matter: the ADRs, proposals and prototypes the record relates to, one path from `.okf/` with a leading `/` each, such as `/decisions/0012-slug.md`. The `new` tool writes it empty. |
 | `## Context` | About 100 words with its subsection: the problem and what forced a choice. |
@@ -43,7 +44,13 @@ Records written before this template have Context, Decision and
 Consequences only, with plain bullets under Consequences. They still pass
 `kmctl check`, and nobody needs to rewrite them. An older record may also
 end in dated `## Correction, YYYY-MM-DD` sections instead of one
-`## Corrections` section; those pass too.
+`## Corrections` section; those pass too. An older deprecated record may
+name its replacement only in a `Superseded by [ADR N](file)` line or a dated
+`superseded by` line near its end; `kmctl check --fix` adds the line under
+its title and the description prefix, and keeps the old line.
+
+In `.okf/decisions/index.md`, `kmctl check --fix` lists the live records
+first and the deprecated ones under a `## Superseded` heading after them.
 
 ### Requirement levels
 

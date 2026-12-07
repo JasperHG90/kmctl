@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0021: APM installs kmctl's package; kmctl plugin patch adds the rest"
-description: "kmctl plugin install, update and remove give way to apm install, apm uninstall and kmctl plugin patch, which writes only what APM cannot install yet."
+description: "Superseded by ADR 0075. kmctl plugin install, update and remove give way to apm install, apm uninstall and kmctl plugin patch, which writes only what APM cannot install yet."
 tags: [adr, decision, install, apm]
 generated:
   by: process:kmctl/0.3.0
@@ -19,6 +19,8 @@ verified:
 ---
 
 # ADR 0021: APM installs kmctl's package; kmctl plugin patch adds the rest
+
+> Superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md) on 2026-11-30.
 
 ## Context
 

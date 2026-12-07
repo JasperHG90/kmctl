@@ -135,7 +135,12 @@ fact (a path, a count, a SHA) gets a dated line under `## Corrections`,
 new value (the section is the record's last, and a record that has none
 gets one), and a changed decision gets a superseding record: write the new one with
 kmctl's `new` tool, then call its `supersede` tool with the reason, which
-deprecates the old record and links the two. `kmctl check --base
+deprecates the old record and links the two. It writes
+`> Superseded by [ADR N](file) on YYYY-MM-DD.` directly under the old
+record's title, where a reader starts, and starts its `description` with
+"Superseded by ADR N."; `kmctl check --fix` adds both to a deprecated record
+that names its replacement only at its end. These marks add a line or edit
+front matter, so they are not a rewrite. `kmctl check --base
 origin/main` warns when a branch changes an accepted record's existing
 lines.
 </constraint>

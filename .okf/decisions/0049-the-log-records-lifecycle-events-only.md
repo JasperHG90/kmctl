@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0049: The log records lifecycle events only"
-description: "kmctl and its rules write a line to .okf/log.md only when a concept is created, renamed, superseded, deprecated, removed, regenerated, accepted or verified, not when it is edited."
+description: "Superseded by ADR 0066. kmctl and its rules write a line to .okf/log.md only when a concept is created, renamed, superseded, deprecated, removed, regenerated, accepted or verified, not when it is edited."
 tags: [decision]
 generated:
   by: process:kmctl/0.15.0
@@ -19,6 +19,8 @@ verified:
 ---
 
 # ADR 0049: The log records lifecycle events only
+
+> Superseded by [ADR 0066](0066-kmctl-writes-nothing-to-the-log.md) on 2026-11-30.
 
 ## Context
 

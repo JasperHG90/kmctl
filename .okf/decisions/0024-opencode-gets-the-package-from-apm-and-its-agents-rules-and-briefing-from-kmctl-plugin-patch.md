@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0024: OpenCode gets the package from APM and its agents, rules and briefing from kmctl plugin patch"
-description: "apm install --target opencode brings the skills and okf's MCP server; kmctl plugin patch rewrites the agents into OpenCode's format and writes the rules, their instructions entry and a briefing plugin."
+description: "Superseded by ADR 0075. apm install --target opencode brings the skills and okf's MCP server; kmctl plugin patch rewrites the agents into OpenCode's format and writes the rules, their instructions entry and a briefing plugin."
 tags: [adr, decision, install, apm, opencode]
 generated:
   by: process:kmctl/0.4.1
@@ -19,6 +19,8 @@ verified:
 ---
 
 # ADR 0024: OpenCode gets the package from APM and its agents, rules and briefing from kmctl plugin patch
+
+> Superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md) on 2026-11-30.
 
 ## Context
 

@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0054: A verify does not put the summary behind"
-description: "The summary's freshness check ignores a change that touches only the fields kmctl verify writes."
+description: "Superseded by ADR 0069. The summary's freshness check ignores a change that touches only the fields kmctl verify writes."
 tags: [decision]
 generated:
   by: process:kmctl/0.16.1
@@ -17,6 +17,8 @@ verified:
 ---
 
 # ADR 0054: A verify does not put the summary behind
+
+> Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md) on 2026-11-30.
 
 ## Context
 

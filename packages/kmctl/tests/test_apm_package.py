@@ -127,7 +127,9 @@ KMAUDIT_AGENTS = ("kmctl-claims-extractor.md", "kmctl-check-writer.md")
 #: a draft may be pushed and is accepted on the pull request, never by a
 #: hand-set status, and with no dialog the agent runs kmctl accept once the
 #: author says accept in chat; docs-layout: ticket docs-duty, a change to what
-#: a user sees adds or updates its docs page in the same change, #135).
+#: a user sees adds or updates its docs page in the same change, #135;
+#: okf-bundle: ticket superseded-records-stand-out, supersede and check --fix
+#: put the superseded-by line under the title and in the description).
 OLD_RULES = {
     "diagrams-stay-current": (
         [".okf/**", "src/**", "lib/**", "app/**", "pkg/**", "cmd/**"],
@@ -143,7 +145,7 @@ OLD_RULES = {
     ),
     "okf-bundle": (
         [".okf/**"],
-        "f337d68079f795e44a39ce6bb578ef3cb83fd759f57ed4475529a0d44742e647",
+        "3aeb3fb1f2328de47b630001b6cdf8ae98000a9f9b87d41ec69ba13e3585e171",
     ),
 }
 

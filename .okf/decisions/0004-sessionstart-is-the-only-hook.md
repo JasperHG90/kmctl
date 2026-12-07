@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0004: SessionStart is the only hook"
-description: "The plugin's only hook relays the briefing at session start; the operator rejected a nudge after code edits, a reminder at Stop and a commit gate."
+description: "Superseded by ADR 0028. The plugin's only hook relays the briefing at session start; the operator rejected a nudge after code edits, a reminder at Stop and a commit gate."
 generated:
   by: claude-opus/5.5
   at: 2026-10-15
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0004: SessionStart is the only hook
+
+> Superseded by [ADR 0028](0028-two-hooks-the-session-briefing-and-the-summary-nudge.md) on 2026-10-18.
 
 - Status: Accepted
 - Date: 2026-10-15
