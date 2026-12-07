@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0029: The session briefing is kmctl's only hook again"
-description: "kmctl drops the PostToolUse summary nudge for every harness; the briefing, the AGENTS.md duty and kmctl review due say when the summary is behind."
+description: "Superseded by ADR 0070. kmctl drops the PostToolUse summary nudge for every harness; the briefing, the AGENTS.md duty and kmctl review due say when the summary is behind."
 tags: [adr, decision, okf]
 generated:
   by: process:kmctl/0.9.1
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0029: The session briefing is kmctl's only hook again
+
+> Superseded by [ADR 0070](0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md) on 2026-11-30.
 
 ## Context
 

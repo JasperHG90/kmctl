@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0013: kmctl installs through APM too"
-description: "APM installs kmctl's skills, agent and hook from the apm subfolder package as a second route beside kmctl plugin install; the CLI is still installed with uv tool install."
+description: "Superseded by ADR 0014. APM installs kmctl's skills, agent and hook from the apm subfolder package as a second route beside kmctl plugin install; the CLI is still installed with uv tool install."
 tags: [adr, decision, install]
 generated:
   by: claude-opus/5.5
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0013: kmctl installs through APM too
+
+> Superseded by [ADR 0014](0014-apm-is-the-only-install-route.md) on 2026-10-16.
 
 - Status: Accepted
 - Date: 2026-10-16

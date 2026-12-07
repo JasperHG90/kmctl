@@ -56,7 +56,7 @@ from kmctl.mv import fix_decision_numbers
 from kmctl.mv import mv as move_concept
 from kmctl.okf import BadFrontMatter, field, split_front_matter
 from kmctl.review_due import review_due as list_due
-from kmctl.supersede import _number, _record
+from kmctl.supersede import _number, _record, fix_superseded
 from kmctl.supersede import supersede as supersede_decision
 from kmctl.verified import _PERSON
 
@@ -447,8 +447,9 @@ async def supersede(
                 "When only part of the old decision is replaced, that part, such as "
                 "'draft check'. The bullet then reads '- The <part> of [ADR OLD](file): "
                 "<reason>.', and the old record keeps its status (it may already be "
-                "deprecated) and gets '- YYYY-MM-DD: the <part> is superseded by "
-                "[ADR NEW](file).' under ## Corrections, with no index marker"
+                "deprecated) and description, and gets '> The <part> is superseded "
+                "by [ADR NEW](file) on YYYY-MM-DD.' under its title, with no index "
+                "marker"
             )
         ),
     ] = None,
@@ -456,11 +457,13 @@ async def supersede(
 ) -> CallToolResult:
     """Mark one decision superseded by another and link the two records both ways.
 
-    The old record gets status deprecated and a dated 'superseded by' line
-    under its ## Corrections; the new one gets a ## Supersedes bullet with
-    the reason. With part, only that part is replaced: the old record keeps
-    its status and gets a dated 'the <part> is superseded by' line. Returns
-    old and new, both concept ids.
+    The old record gets status deprecated, '> Superseded by [ADR NEW](file)
+    on YYYY-MM-DD.' directly under its # title, and a description starting
+    'Superseded by ADR NEW.'; no body line changes, and its index entry moves
+    under ## Superseded. The new one gets a ## Supersedes bullet with the
+    reason. With part, only that part is replaced: the old record keeps its
+    status and description and gets '> The <part> is superseded by ...'
+    under its title. Returns old and new, both concept ids.
     """
     root = repo_root(path)
     return await _run(
@@ -498,7 +501,7 @@ async def check(
     fix: Annotated[
         bool,
         Field(
-            description="First write each docs/ folder README.md and .okf/ section index.md that is missing or out of date; with base, first move each decision this branch added whose number base took to the next number free on both sides."
+            description="First give each deprecated decision that names its replacement only at its end the superseded-by line under its title and the 'Superseded by ADR N.' description prefix, then write each docs/ folder README.md and .okf/ section index.md that is missing or out of date (decisions/index.md lists deprecated records under ## Superseded); with base, first move each decision this branch added whose number base took to the next number free on both sides."
         ),
     ] = False,
     no_drafts: Annotated[
@@ -539,6 +542,7 @@ async def check(
                 mentions = [asdict(m) for m in renumbered.mentions]
             for created, updated in (
                 fix_folder_indexes(root),
+                fix_superseded(root),
                 fix_okf_indexes(root),
             ):
                 fixed += [rel for rel in created + updated if rel not in fixed]

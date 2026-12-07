@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0006: Staleness comes from OKF's own fields; a covers field is out of scope"
-description: "kmctl decides what is due for review from stale_after, verified and sources, which OKF v0.2 already defines; a field mapping concepts to code paths is deferred."
+description: "Superseded by ADR 0067. kmctl decides what is due for review from stale_after, verified and sources, which OKF v0.2 already defines; a field mapping concepts to code paths is deferred."
 generated:
   by: claude-opus/5.5
   at: 2026-10-15
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0006: Staleness comes from OKF's own fields; a covers field is out of scope
+
+> Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md) on 2026-11-30.
 
 - Status: Accepted
 - Date: 2026-10-15

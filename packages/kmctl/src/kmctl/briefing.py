@@ -1,4 +1,4 @@
-"""The session briefing: where knowledge lives, which skill to use, and one reading rule (ADR 0002).
+"""The session briefing: where knowledge lives, which skill to use, and the reading rules (ADR 0002).
 
 The SessionStart hook in kmctl's APM package relays it, so it is read
 at the start of every session in every harness. It reads state and writes
@@ -36,7 +36,11 @@ RULES = [
             "page's last commit, or its stale_after passed) as a lead to check, "
             "not a fact."
         ),
-    )
+    ),
+    (
+        "superseded",
+        "A deprecated record is replaced; use the one its top line names.",
+    ),
 ]
 
 ROUTING = """\

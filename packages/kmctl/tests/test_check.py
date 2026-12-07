@@ -784,16 +784,16 @@ def _entry(index: Path, rel: str) -> str:
     return line
 
 
-def test_superseded_marker_kept_for_a_deprecated_record_with_the_line(
+def test_superseded_marker_said_once_for_a_deprecated_record_with_the_line(
     tmp_path: Path,
 ) -> None:
-    """A deprecated record with the Superseded-by line keeps its marker in the generated entry."""
+    """A deprecated record's entry names its replacement once: the description prefix, with no trailing marker."""
     index = _superseded_repo(tmp_path)
 
     assert _check(tmp_path, "--fix").exit_code == 0
 
     assert _entry(index, "0002-old.md") == (
-        "- [ADR 0002: Old](0002-old.md): A choice. (superseded by ADR 0003)"
+        "- [ADR 0002: Old](0002-old.md): Superseded by ADR 0003. A choice."
     )
 
 
@@ -2399,3 +2399,222 @@ def test_check_docs_empty_is_silent_once_a_diataxis_page_exists(tmp_path: Path) 
 
     assert found == []
     assert code == 0
+
+
+# check --fix marks deprecated records at their top --------------------------------
+
+OLD_STYLE = ".okf/decisions/0002-old.md"
+DATED = ".okf/decisions/0006-dated.md"
+
+
+def _marked_repo(root: Path) -> Path:
+    """_superseded_repo plus 0006, deprecated with only supersede's dated Corrections line."""
+    index = _superseded_repo(root)
+    _write(
+        root,
+        DATED,
+        _deprecated(
+            "ADR 0006: Dated",
+            "- Status: Accepted\n\nChose it.\n\n## Corrections\n\n"
+            "- 2026-11-29: superseded by [ADR 0003](0003-new.md).",
+        ),
+    )
+    return index
+
+
+def test_fix_superseded_top_line_added_to_old_style_and_dated_records(
+    tmp_path: Path,
+) -> None:
+    """--fix adds the top line under each record's title and keeps the line at its end."""
+    _marked_repo(tmp_path)
+    old_before = (tmp_path / OLD_STYLE).read_text()
+    dated_before = (tmp_path / DATED).read_text()
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 0, result.output
+    old = (tmp_path / OLD_STYLE).read_text()
+    dated = (tmp_path / DATED).read_text()
+    assert (
+        "# ADR 0002: Old\n\n> Superseded by [ADR 0003](0003-new.md) on 2026-11-30.\n\n"
+        "Chose it.\n"
+    ) in old
+    assert (
+        "# ADR 0006: Dated\n\n> Superseded by [ADR 0003](0003-new.md) on 2026-11-29.\n\n"
+        "- Status: Accepted\n"
+    ) in dated
+    assert old.endswith(old_before.split("\n---\n", 1)[1].split("Chose it.", 1)[1])
+    assert dated.endswith(dated_before.split("\n---\n", 1)[1].split("Chose it.", 1)[1])
+    assert f"fixed {OLD_STYLE}" in result.stdout
+    assert f"fixed {DATED}" in result.stdout
+
+
+def test_fix_superseded_top_line_without_a_date(tmp_path: Path) -> None:
+    """An old-style line with no dated heading above it gets a top line with no date."""
+    _good_repo(tmp_path)
+    _write(
+        tmp_path,
+        OLD_STYLE,
+        _deprecated(
+            "ADR 0002: Old", "Chose it.\n\nSuperseded by [ADR 0001](0001-first.md)."
+        ),
+    )
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    assert (
+        "\n\n> Superseded by [ADR 0001](0001-first.md).\n\nChose it."
+        in (tmp_path / OLD_STYLE).read_text()
+    )
+
+
+def test_fix_superseded_top_line_leaves_others_alone(tmp_path: Path) -> None:
+    """A stable record with the line, a deprecated one without it, and a marked one are left alone."""
+    _marked_repo(tmp_path)
+    assert _check(tmp_path, "--fix").exit_code == 0
+    names = ("0003-new.md", "0004-dropped.md", "0005-quoted.md")
+    before = {n: (tmp_path / ".okf/decisions" / n).read_text() for n in names}
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    for name in names:
+        assert "> Superseded" not in before[name], name
+        assert (tmp_path / ".okf/decisions" / name).read_text() == before[name]
+
+
+def test_fix_superseded_top_line_second_run_changes_nothing(tmp_path: Path) -> None:
+    _marked_repo(tmp_path)
+    assert _check(tmp_path, "--fix").exit_code == 0
+    before = {p: p.read_bytes() for p in (tmp_path / ".okf").rglob("*.md")}
+
+    result = _check(tmp_path, "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert "fixed" not in result.stdout
+    assert {p: p.read_bytes() for p in (tmp_path / ".okf").rglob("*.md")} == before
+
+
+def test_fix_superseded_top_line_through_the_mcp_tool(tmp_path: Path) -> None:
+    """The check tool with fix marks the record as the CLI does."""
+    _marked_repo(tmp_path)
+
+    result = tool("check", fix=True, path=str(tmp_path))
+
+    assert OLD_STYLE in result["fixed"]
+    assert "> Superseded by [ADR 0003]" in (tmp_path / OLD_STYLE).read_text()
+
+
+def test_fix_superseded_description_prefixed_once(tmp_path: Path) -> None:
+    """--fix starts a superseded record's description with "Superseded by ADR N." once."""
+    from kmctl.okf import front_matter
+
+    _marked_repo(tmp_path)
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    for rel in (OLD_STYLE, DATED):
+        assert front_matter(tmp_path / rel)["description"] == (
+            "Superseded by ADR 0003. A choice."
+        ), rel
+        assert (tmp_path / rel).read_text().count("Superseded by ADR 0003.") == 1
+    for name in ("0003-new.md", "0004-dropped.md", "0005-quoted.md"):
+        assert front_matter(tmp_path / ".okf/decisions" / name)["description"] == (
+            "A choice."
+        )
+
+
+# The decisions index puts superseded records in their own section ----------------
+
+
+def test_superseded_section_lists_live_records_then_deprecated_ones(
+    tmp_path: Path,
+) -> None:
+    """Live records first; every deprecated one, superseded or dropped, under ## Superseded."""
+    index = _marked_repo(tmp_path)
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    text = index.read_text()
+    live, old = text.split("\n\n## Superseded\n\n")
+    assert [line.split("](")[1].split(")")[0] for line in old.splitlines()] == [
+        "0002-old.md",
+        "0004-dropped.md",
+        "0006-dated.md",
+    ]
+    assert [
+        x.split("](")[1].split(")")[0] for x in live.splitlines() if x.startswith("- ")
+    ] == ["0001-first.md", "0003-new.md", "0005-quoted.md"]
+    assert text.count("## Superseded") == 1
+    assert text.endswith("\n")
+
+
+def test_superseded_section_a_rerun_and_an_appended_entry(tmp_path: Path) -> None:
+    """A second --fix leaves the index as it was, and moves a live entry appended after the section up."""
+    index = _marked_repo(tmp_path)
+    assert _check(tmp_path, "--fix").exit_code == 0
+    written = index.read_text()
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+    assert index.read_text() == written
+
+    _write(tmp_path, ".okf/decisions/0007-later.md", CONCEPT.format(title="ADR 0007"))
+    index.write_text(written + "- [ADR 0007](0007-later.md): A note.\n")
+    assert _check(tmp_path).exit_code == 0
+    assert _check(tmp_path, "--fix").exit_code == 0
+    text = index.read_text()
+    assert text.index("0007-later.md") < text.index("## Superseded")
+    assert _check(tmp_path, "--fix").exit_code == 0
+    assert index.read_text() == text
+
+
+def test_superseded_section_check_passes_an_old_flat_index(tmp_path: Path) -> None:
+    """kmctl check judges which entries an index lists, not their order or section."""
+    index = _marked_repo(tmp_path)
+    assert _check(tmp_path, "--fix").exit_code == 0
+    flat = "".join(
+        line + "\n"
+        for line in index.read_text().splitlines()
+        if line.strip() and line != "## Superseded"
+    )
+    index.write_text(flat)
+
+    result = _check(tmp_path)
+
+    assert result.exit_code == 0, result.output
+    assert index.read_text() == flat
+
+
+def test_superseded_section_one_heading_when_every_record_is_superseded(
+    tmp_path: Path,
+) -> None:
+    _good_repo(tmp_path)
+    _write(
+        tmp_path,
+        ".okf/decisions/0001-first.md",
+        _deprecated("ADR 0001: First", "Superseded by [ADR 0001](0001-first.md)."),
+    )
+    index = tmp_path / ".okf/decisions/index.md"
+
+    assert _check(tmp_path, "--fix").exit_code == 0
+    written = index.read_text()
+    assert _check(tmp_path, "--fix").exit_code == 0
+
+    assert index.read_text() == written
+    assert written.count("## Superseded") == 1
+    assert written.startswith("# Decisions\n\n## Superseded\n\n- [ADR 0001: First]")
+
+
+def test_superseded_section_only_in_decisions(tmp_path: Path) -> None:
+    """Other sections keep a flat index, deprecated concepts and all."""
+    _good_repo(tmp_path)
+    _write(
+        tmp_path,
+        ".okf/practices/0001-gone.md",
+        '---\ntype: practice\ntitle: "Gone"\ndescription: "Old."\nstatus: deprecated\n---\n\n# Gone\n',
+    )
+    _write(tmp_path, ".okf/practices/index.md", "# Practices\n")
+
+    _check(tmp_path, "--fix")
+
+    assert "## Superseded" not in (tmp_path / ".okf/practices/index.md").read_text()

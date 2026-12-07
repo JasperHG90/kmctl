@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0050: Drafts are settled before review, and only a person accepts one"
-description: "kmctl decision accept makes a draft decision stable and logs who accepted it, and the CI action runs kmctl check --no-drafts on pull requests that are ready for review, so no draft reaches review."
+description: "Superseded by ADR 0068. kmctl decision accept makes a draft decision stable and logs who accepted it, and the CI action runs kmctl check --no-drafts on pull requests that are ready for review, so no draft reaches review."
 tags: [decision]
 generated:
   by: process:kmctl/0.15.0
@@ -19,6 +19,8 @@ verified:
 ---
 
 # ADR 0050: Drafts are settled before review, and only a person accepts one
+
+> Superseded by [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md) on 2026-11-30.
 
 ## Context
 

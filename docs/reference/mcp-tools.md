@@ -120,12 +120,14 @@ refusal names what is missing.
 The new record gets `- [ADR OLD](file): <reason>.`, or
 `- The <part> of [ADR OLD](file): <reason>.`, under its `## Supersedes`. The
 old record gets
-`status: deprecated` and `- YYYY-MM-DD: superseded by [ADR NEW](file).`
-under its `## Corrections`, and its index entry ends in
-"(superseded by ADR NEW)". With `part`, only that part goes: the old record
-keeps its status, and may already be deprecated, and gets
-`- YYYY-MM-DD: the <part> is superseded by [ADR NEW](file).` under its
-`## Corrections` and adds no index marker.
+`status: deprecated`, `> Superseded by [ADR NEW](file) on YYYY-MM-DD.`
+directly under its `#` title, and a `description` that starts with
+"Superseded by ADR NEW."; its index entry moves under `## Superseded`,
+where that description names the replacement. No line of its body changes, so this is
+no rewrite of an accepted record. With `part`, only that part goes: the old
+record keeps its status and description, and may already be deprecated, and
+gets `> The <part> is superseded by [ADR NEW](file) on YYYY-MM-DD.` under
+its title, below any such line already there, and adds no index marker.
 `kmctl check` holds a whole-record bullet's record to `deprecated`, and a
 part bullet only to a link that resolves. Returns `old` and `new`, both
 concept ids.

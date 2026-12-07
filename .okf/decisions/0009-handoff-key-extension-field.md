@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0009: handoff_key is kmctl's one OKF extension field"
-description: "A handoff carries handoff_key, the Claude Code session id, so a second /handoff in one session updates the same concept; it is the only extension field kmctl writes, and invariant I4 now allows fields an ADR names."
+description: "Superseded by ADR 0080. A handoff carries handoff_key, the Claude Code session id, so a second /handoff in one session updates the same concept; it is the only extension field kmctl writes, and invariant I4 now allows fields an ADR names."
 generated:
   by: claude-opus/5.5
   at: 2026-10-15
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0009: handoff_key is kmctl's one OKF extension field
+
+> Superseded by [ADR 0080](0080-kmctl-drops-handoffs.md) on 2026-12-02.
 
 - Status: Accepted
 - Date: 2026-10-15
