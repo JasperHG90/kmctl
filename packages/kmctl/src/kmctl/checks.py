@@ -77,6 +77,11 @@ The index format, which every kmctl verb that writes an index follows:
   line with an uppercase ``TODO``, ``TBD`` or ``FIXME`` outside code, and
   each is an error. An accepted record a change does not add is never
   checked.
+- A decision record a change adds (new as for ``decision-length``) that is
+  not a draft holds no HTML comment outside its front matter, code spans
+  and fenced code (check name ``decision-comment``): each one is an error
+  at its line. ``kmctl accept`` removes them, so only a record written
+  stable, or edited after accepting, can fail.
 - Each bullet under a decision's ``## Supersedes`` links the record it
   replaces, which exists and, unless the bullet names only a part of it
   (``- The <part> of [ADR N](file): ...``), has status deprecated (check
@@ -1316,6 +1321,59 @@ def check_unfilled_decisions(root: Path, base: str | None = None) -> list[Findin
     return findings
 
 
+def check_decision_comments(root: Path, base: str | None = None) -> list[Finding]:
+    """One error for each HTML comment outside code in a written decision record a change adds.
+
+    A written record is one that is not a draft. The comments ``new`` writes
+    are tips for writing a draft, and ``kmctl accept`` removes every one, so
+    a record that is accepted, or written stable, should hold none. A record
+    is new as for ``check_decision_lengths``; a record already merged keeps
+    its old text and never fails, and a draft still needs the tips.
+
+    Raises
+    ------
+    ValueError
+        When ``base`` is given and git finds no commit where HEAD split from it.
+    """
+    # Imported here: kmctl.accept imports kmctl.supersede, which imports this module.
+    from kmctl.accept import comment_lines
+
+    section = root / ".okf" / "decisions"
+    if not section.is_dir():
+        return []
+    since = (
+        _fork_of(root, base, "which decision records this branch adds")
+        if base is not None
+        else None
+    )
+    added = added_files(root, since)
+    findings = []
+    for record in sorted(section.glob("*.md")):
+        rel = _rel(root, record)
+        if not _RECORD.fullmatch(record.name) or (
+            added is not None and rel not in added
+        ):
+            continue
+        try:
+            text = _read(record)
+            meta, _ = split_front_matter(text)
+        except (_Unreadable, BadFrontMatter):
+            continue  # the index check and the okf validator report these
+        if field(meta, "status") == DRAFT:
+            continue
+        findings += [
+            Finding(
+                "decision-comment",
+                rel,
+                line,
+                "a written decision record holds no HTML comments; delete this "
+                "one (kmctl accept removes them when it accepts a draft)",
+            )
+            for line in comment_lines(text)
+        ]
+    return findings
+
+
 def check_drafts(root: Path, base: str | None = None) -> list[Finding]:
     """One error for each decision record that no person has accepted yet.
 
@@ -1542,8 +1600,8 @@ def run_checks(
     base : str | None
         A branch or commit, such as ``origin/main``, whose decision numbers a
         record it lacks may not take (see ``_check_decisions``), and since
-        whose fork a decision record is new (see ``check_decision_lengths``
-        and ``check_unfilled_decisions``).
+        whose fork a decision record is new (see ``check_decision_lengths``,
+        ``check_unfilled_decisions`` and ``check_decision_comments``).
 
     Returns
     -------
@@ -1564,6 +1622,7 @@ def run_checks(
         + check_summary(root)
         + check_decision_lengths(root, base)
         + check_unfilled_decisions(root, base)
+        + check_decision_comments(root, base)
         + check_supersedes(root)
         + check_related(root)
         + check_links(root)

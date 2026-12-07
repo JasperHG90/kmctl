@@ -2541,6 +2541,64 @@ def _suggest(repo: Path, head: str) -> int:
     return agent.suggest(args, now=SUGGEST_TIME)
 
 
+def _quoted(body: str) -> str:
+    """The quoted lines of a comment ``body``: the decision it shows, not the suggested text."""
+    return "\n".join(line for line in body.splitlines() if line.startswith(">"))
+
+
+def _base_draft_without_comments(repo: Path) -> Path:
+    """Strip the template's comments from draft 0002 on main, which feature then starts from."""
+    from kmctl.accept import without_comments
+
+    path = repo / ".okf" / "decisions" / "0002-use-a-queue.md"
+    _git(repo, "switch", "-q", "main")
+    path.write_text(without_comments(path.read_text()))
+    _commit_all(repo, "drop the draft's comments")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "feature")
+    _git(repo, "reset", "-q", "--hard", "main")
+    return path
+
+
+def test_suggest_added_draft_html_comments_are_gone_once_applied(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The one suggestion for a draft new wrote removes all its comments, as kmctl accept does."""
+    from kmctl.accept import accepted_text
+
+    path = _draft(pr_repo, "Use a stream", "We chose a stream over a queue.")
+    head = _commit_all(pr_repo, "add a draft")
+    store = _review_gh(tmp_path, monkeypatch)
+    text = path.read_text()
+    assert "<!--" in text
+
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    applied = _apply(text, comment)
+    assert applied == accepted_text(text, "human:ada", SUGGEST_TIME)
+    assert "<!--" not in applied
+
+
+def test_suggest_base_draft_html_comments_outside_the_diff_fall_back_to_kmctl_accept(
+    pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A draft on the base with comments the diff does not show gets a file comment naming kmctl accept, never a partial suggestion."""
+    path = pr_repo / ".okf" / "decisions" / "0002-use-a-queue.md"
+    path.write_text(
+        re.sub(r"(?m)^  at: .*$", "  at: 2026-11-30T00:00:00Z", path.read_text())
+    )
+    head = _commit_all(pr_repo, "edit next to the status line")
+    store = _review_gh(tmp_path, monkeypatch)
+
+    assert _suggest(pr_repo, head) == 0
+
+    [comment] = json.loads(store.read_text())
+    assert comment["subject_type"] == "file"
+    assert "kmctl accept 2" in comment["body"]
+    assert "```suggestion" not in comment["body"]
+
+
 def _apply(text: str, comment: dict) -> str:
     """``text`` with ``comment``'s suggestion applied, as Commit suggestion does."""
     block = re.search(r"```suggestion\n(.*?)```", comment["body"], re.DOTALL)
@@ -2571,7 +2629,7 @@ def test_suggest_posts_one_suggestion_per_added_draft_that_accepts_it(
     assert comment["side"] == "RIGHT"
     assert comment["body"].startswith(agent.SUGGEST_MARK.format(path=rel))
     assert f"> {sentence}\n" in comment["body"]
-    assert "Also rejected" not in comment["body"]
+    assert "Also rejected" not in _quoted(comment["body"])
     assert "`human:ada`" in comment["body"]
     assert f"https://github.com/o/r/blob/{head}/{rel}" in comment["body"]
     assert _apply(text, comment) == accepted_text(text, "human:ada", SUGGEST_TIME)
@@ -2679,7 +2737,7 @@ def test_suggest_quotes_the_description_of_an_old_record(
 
     [comment] = json.loads(store.read_text())
     assert "> Use a log.\n" in comment["body"]
-    assert "Logs are kept" not in comment["body"]
+    assert "Logs are kept" not in _quoted(comment["body"])
 
 
 def test_suggest_second_run_posts_nothing_and_an_outdated_comment_is_reposted(
@@ -2801,7 +2859,7 @@ def test_suggest_base_draft_gets_a_suggestion_only_when_its_status_line_is_in_th
 ) -> None:
     from kmctl.accept import accepted_text
 
-    path = pr_repo / ".okf" / "decisions" / "0002-use-a-queue.md"
+    path = _base_draft_without_comments(pr_repo)
     path.write_text(path.read_text() + "\n- Workers poll every 5 seconds.\n")
     far = _commit_all(pr_repo, "edit the body")
     store = _review_gh(tmp_path, monkeypatch)
@@ -2824,11 +2882,14 @@ def _return_to_draft(repo: Path, base_head: str, head_head: str) -> Path:
     """Accept record 0002 on main as ``base_head`` front matter says, then set it back to draft on feature as ``head_head`` says.
 
     Each argument is the front matter between the ``generated`` block and the
-    closing ``---``. This is the shape of a pull request that rewrites an
+    closing ``---``. The body loses the template's comments, as an accepted
+    record has none. This is the shape of a pull request that rewrites an
     accepted record and returns it to draft, as JasperHG90/Leo#7 did.
     """
+    from kmctl.accept import without_comments
+
     path = repo / ".okf" / "decisions" / "0002-use-a-queue.md"
-    text = path.read_text()
+    text = without_comments(path.read_text())
     top, rest = text.split("status: draft\n", 1)
     body = rest.split("---\n", 1)[1]
     _git(repo, "switch", "-q", "main")

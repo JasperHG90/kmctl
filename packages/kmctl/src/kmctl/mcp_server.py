@@ -367,7 +367,8 @@ async def accept(
     """Ask the person, in a dialog, to accept a decision; it is written only when they press Accept.
 
     The person, not the agent, answers. Accept adds a verified entry naming
-    them and sets a draft's status to stable; a record written stable with
+    them, sets a draft's status to stable and removes every HTML comment
+    outside code, such as the writing tips new leaves; a record written stable with
     no person named is accepted the same way and keeps its status. Decline
     or cancel writes nothing. A client that cannot show a dialog is refused:
     then, only once the person says accept in chat, run kmctl accept N; or

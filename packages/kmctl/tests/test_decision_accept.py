@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -52,7 +53,12 @@ def _accept(root: Path, *extra: str, env: dict[str, str] | None = None) -> Resul
     return _invoke("accept", "2", "--path", str(root), *extra, env=env)
 
 
-def test_accept_changes_only_the_status_line_and_adds_one_verified_entry(
+def _no_template_comments(body: str) -> str:
+    """``body`` as ``new`` writes it, filled in, without each comment and the blank line before it."""
+    return re.sub(r"\n\n<!--.*?-->(?=\n)", "", body, flags=re.DOTALL)
+
+
+def test_accept_changes_the_status_line_adds_one_verified_entry_and_drops_html_comments(
     tmp_path: Path,
 ) -> None:
     root = _repo(tmp_path / "repo")
@@ -62,7 +68,9 @@ def test_accept_changes_only_the_status_line_and_adds_one_verified_entry(
 
     head, body = before.split("\n---\n", 1)
     expected = head.replace("status: draft", "status: stable") + "\n" + ENTRY
-    assert (root / DRAFT).read_text() == expected + "\n---\n" + body
+    assert (root / DRAFT).read_text() == (
+        expected + "\n---\n" + _no_template_comments(body)
+    )
     assert front_matter(root / DRAFT)["verified"] == [
         {"by": "human:ada", "at": datetime(2026, 11, 30, 12, 0, tzinfo=UTC)}
     ]
@@ -233,7 +241,8 @@ def test_accepted_text_equals_the_bytes_accept_writes(
     assert path.read_bytes() == raw, "accepted_text writes nothing"
     accept(root, "2", "human:ada", NOW)
     assert text.encode("utf-8") == path.read_bytes()
-    assert text.count(newline) == raw.decode("utf-8").count(newline) + 3
+    stripped = _no_template_comments(raw.decode("utf-8").replace(newline, "\n"))
+    assert text.count(newline) == stripped.count("\n") + 3
 
 
 def test_accepted_text_refuses_what_accept_refuses(tmp_path: Path) -> None:
@@ -424,6 +433,90 @@ def test_accept_takes_a_filled_record_with_a_todo_in_code(tmp_path: Path) -> Non
     assert front_matter(path)["status"] == "stable"
 
 
+# HTML comments: a written record holds none outside code -------------------
+
+
+def test_accept_removes_every_html_comment_new_wrote(tmp_path: Path) -> None:
+    """The record new wrote, filled and accepted, holds no comment, no doubled blank line and one final newline."""
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    assert path.read_text().count("<!--") == 10
+
+    assert _accept(root, "--by", "human:ada").exit_code == 0
+
+    text = path.read_text()
+    assert "<!--" not in text and "-->" not in text
+    assert "\n\n\n" not in text
+    assert text.endswith("\n") and not text.endswith("\n\n")
+    assert unfilled(text) == []
+
+
+def test_accept_html_comment_inside_code_stays(tmp_path: Path) -> None:
+    """A comment in a code span or a fenced block is text the author wrote, so accept keeps it."""
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    span = "Init writes `<!-- kmctl:start -->` to CLAUDE.md."
+    fence = "```html\n<!-- kept -->\n```"
+    path.write_text(
+        path.read_text().replace("restarts.\n", f"restarts.\n\n{span}\n\n{fence}\n", 1)
+    )
+
+    accept(root, "2", "human:ada", NOW)
+
+    text = path.read_text()
+    assert span in text and fence in text
+    assert text.count("<!--") == 2
+
+
+def test_accept_html_comment_inside_a_line_is_cut_and_the_line_kept(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    path.write_text(
+        path.read_text().replace(
+            "Jobs pile up when", "Jobs pile up <!-- at night? --> when", 1
+        )
+    )
+
+    accept(root, "2", "human:ada", NOW)
+
+    assert "Jobs pile up when the worker restarts." in path.read_text()
+
+
+@pytest.mark.parametrize(
+    ("line", "kept"),
+    [
+        ("<!-- why --> Jobs pile up.", "Jobs pile up."),
+        ("Jobs pile up. <!-- why -->", "Jobs pile up."),
+        ("Jobs <!-- why --> pile up.", "Jobs pile up."),
+    ],
+)
+def test_accept_html_comment_inside_a_line_takes_one_space_with_it(
+    tmp_path: Path, line: str, kept: str
+) -> None:
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    path.write_text(
+        path.read_text().replace("restarts.\n", f"restarts.\n\n{line}\n", 1)
+    )
+
+    accept(root, "2", "human:ada", NOW)
+
+    assert f"\n{kept}\n" in path.read_text()
+
+
+def test_accept_html_comment_removal_keeps_crlf_line_endings(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "repo")
+    path = root / DRAFT
+    raw = path.read_text().replace("\n", "\r\n")
+
+    text = accepted_text(raw, "human:ada", NOW)
+
+    assert "<!--" not in text
+    assert "\n" not in text.replace("\r\n", "")
+
+
 # An unaccepted record: not a draft, and no verified entry naming a person ----
 
 
@@ -448,7 +541,9 @@ def test_accept_unaccepted_record_keeps_its_status_and_adds_the_entry(
     done = accept(root, "2", "human:ada", NOW)
 
     head, rest = before.split("\n---\n", 1)
-    assert path.read_text() == head + "\n" + ENTRY + "\n---\n" + rest
+    assert path.read_text() == (
+        head + "\n" + ENTRY + "\n---\n" + _no_template_comments(rest)
+    )
     assert done.status == status
     assert front_matter(path)["status"] == status
 
