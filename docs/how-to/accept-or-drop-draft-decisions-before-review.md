@@ -53,10 +53,11 @@ suggestion. Never set `status` by hand; accept the record instead.
    - **Accept.** The agent calls kmctl's `accept` tool, and Claude Code
      shows you a dialog with the decision and your name, filled in from
      your `gh api user` login. Press **Accept**. The record's `status`
-     becomes `stable`, and a `verified` entry names you and the time. The
-     agent cannot answer the dialog for you. In a terminal,
+     becomes `stable`, a `verified` entry names you and the time, and every
+     HTML comment outside code goes, such as the writing tips the `new`
+     tool left. The agent cannot answer the dialog for you. In a terminal,
      `kmctl accept 12` does the same. A record with another status keeps
-     it; accepting only adds the `verified` entry.
+     it; accepting adds the `verified` entry and removes the comments.
    - **Change.** Tell the agent what to change. It edits the record, and
      you answer again.
    - **Drop.** The agent deletes the record's file and its line in
