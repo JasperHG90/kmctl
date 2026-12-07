@@ -12,7 +12,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
-from kmctl.accept import unfilled
+from kmctl.accept import unfilled, without_comments
 
 ROOT = Path(__file__).resolve().parents[3]
 VALIDATOR = ROOT / "tests" / "vendor" / "okf" / "okf_validate.py"
@@ -64,11 +64,17 @@ FILLER = {
 
 
 def fill(path: Path) -> None:
-    """Write a line into each empty section of the decision record at ``path``, so it can be accepted."""
+    """Write a line into each empty section of the decision record at ``path``, so it can be accepted.
+
+    A record that is not a draft is written, so its author deletes the
+    template's comments too, as kmctl check asks (check decision-comment).
+    """
     text = path.read_text()
     for heading, line in FILLER.items():
         if f"{heading} is empty" in unfilled(text):
             text = text.replace(f"{heading}\n", f"{heading}\n\n{line}\n", 1)
+    if "\nstatus: draft\n" not in text.split("\n---\n", 1)[0] + "\n":
+        text = without_comments(text)
     path.write_text(text)
 
 

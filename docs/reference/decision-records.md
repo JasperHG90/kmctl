@@ -133,7 +133,17 @@ it `stable`, only for a choice its author has already accepted. `kmctl init`
 writes its first decision, `0001`, as a draft too. A record is accepted when
 a `verified` entry has `by: human:<id>`, which `kmctl accept`, the MCP
 `accept` tool and the CI action's Commit suggestion all write. Accepting
-makes a draft `stable` and keeps any other status.
+makes a draft `stable`, keeps any other status, and removes every HTML
+comment outside code, such as the writing tips the `new` tool leaves.
+
+A written record holds no HTML comments. `kmctl check` fails a record a
+change adds that is not a draft and still holds one outside its front
+matter, a code span or a fenced code block (check `decision-comment`),
+naming its line. A draft keeps the tips until it is accepted, and a record
+already merged is never checked. When a draft already on the base branch
+has comments on lines the pull request does not change, the CI action
+cannot suggest removing them, so it posts a comment that names
+`kmctl accept N` instead of a Commit suggestion.
 
 A record a change adds that is not a draft but has no `verified` entry
 naming a person is unaccepted: nobody chose it. `kmctl check --no-drafts`

@@ -11,6 +11,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from typer.testing import CliRunner, Result
 
 from kmctl import app
+from kmctl.accept import without_comments
 from kmctl.concepts import new_concept
 from kmctl.docs import new_doc
 from kmctl.docs_index import folder_index
@@ -1571,14 +1572,19 @@ HUMAN = "verified:\n  - by: human:ada\n    at: 2026-01-01T00:00:00Z\n"
 
 
 def _add_stream(root: Path, status: str = "stable", verified: str = "") -> Path:
-    """On the checked-out branch, write decision 0003, filled in, with ``status`` and ``verified`` lines, uncommitted."""
+    """On the checked-out branch, write decision 0003, filled in, with ``status`` and ``verified`` lines, uncommitted.
+
+    It is written, so it holds none of the template's comments.
+    """
     new_concept(
         root, "decision", "Use a stream", "Jobs go through a stream.", draft=True
     )
     path = root / STREAM_FILE
     fill(path)
     path.write_text(
-        path.read_text().replace("status: draft\n", f"status: {status}\n{verified}")
+        without_comments(path.read_text()).replace(
+            "status: draft\n", f"status: {status}\n{verified}"
+        )
     )
     return path
 
@@ -2195,6 +2201,88 @@ def test_supersedes_section_adr_0072_part_line_in_adr_0050() -> None:
     )
     assert text.count(f"]({new.name})") == 1
     assert f"- The draft check of [ADR 0050]({old.name}): " in new.read_text()
+
+
+# decision-comment: a written record a change adds holds no HTML comment ------
+
+COMMENT = "<!-- Write for a teammate who has a few minutes. -->"
+
+
+def _comment_findings(root: Path, *args: str) -> list[tuple[str, int | None]]:
+    """The file and line of each decision-comment error ``kmctl check --json ARGS`` reports."""
+    result = _check(root, "--json", *args)
+    assert result.exit_code in (0, 1), result.output
+    return [
+        (f["file"], f["line"])
+        for f in json.loads(result.stdout)
+        if f["check"] == "decision-comment" and f["level"] == "error"
+    ]
+
+
+def _with_comment(text: str) -> str:
+    """``text`` with ``COMMENT`` on its own line under ``## Decision``."""
+    return text.replace("## Decision\n", f"## Decision\n\n{COMMENT}\n", 1)
+
+
+def test_html_comment_in_an_accepted_record_a_change_adds_fails_naming_its_line(
+    tmp_path: Path,
+) -> None:
+    _accepted_repo(tmp_path)
+    _write(tmp_path, NEW_FILE, _with_comment(STREAM.format(status="stable")))
+    assert _check(tmp_path, "--fix").exit_code == 1
+    _commit(tmp_path, "add a record")
+    line = (tmp_path / NEW_FILE).read_text().split("\n").index(COMMENT) + 1
+
+    assert _check(tmp_path, "--base", "main").exit_code == 1
+    assert _comment_findings(tmp_path, "--base", "main") == [(NEW_FILE, line)]
+    assert _comment_findings(tmp_path) == []  # committed, so not new without --base
+
+
+def test_html_comment_in_an_untracked_accepted_record_fails_without_base(
+    tmp_path: Path,
+) -> None:
+    _accepted_repo(tmp_path)
+    _write(tmp_path, NEW_FILE, _with_comment(STREAM.format(status="stable")))
+    _check(tmp_path, "--fix")
+    line = (tmp_path / NEW_FILE).read_text().split("\n").index(COMMENT) + 1
+
+    assert _comment_findings(tmp_path) == [(NEW_FILE, line)]
+
+
+def test_html_comment_in_an_added_draft_passes(tmp_path: Path) -> None:
+    """A draft still needs the template's tips; accept removes them."""
+    _accepted_repo(tmp_path)
+    _write(tmp_path, NEW_FILE, _with_comment(STREAM.format(status="draft")))
+    _check(tmp_path, "--fix")
+    _commit(tmp_path, "add a draft")
+
+    assert _comment_findings(tmp_path, "--base", "main") == []
+    assert _comment_findings(tmp_path) == []
+
+
+def test_html_comment_in_an_accepted_record_already_on_the_base_passes(
+    tmp_path: Path,
+) -> None:
+    """A record merged with old comments, such as this repo's 0074, never fails."""
+    record = _accepted_repo(tmp_path)
+    record.write_text(_with_comment(record.read_text()))
+    _git(tmp_path, "commit", "-qam", "old comments on main")
+    _git(tmp_path, "branch", "-qf", "main")
+
+    assert _comment_findings(tmp_path, "--base", "main") == []
+    assert _comment_findings(tmp_path) == []
+
+
+def test_html_comment_only_in_code_passes(tmp_path: Path) -> None:
+    _accepted_repo(tmp_path)
+    quoted = (
+        "Init writes `<!-- kmctl:start -->` to CLAUDE.md.\n\n```\n<!-- x -->\n```\n"
+    )
+    _write(tmp_path, NEW_FILE, STREAM.format(status="stable") + "\n" + quoted)
+    _check(tmp_path, "--fix")
+    _commit(tmp_path, "add a record")
+
+    assert _comment_findings(tmp_path, "--base", "main") == []
 
 
 # decision-unfilled: a draft or a record a change adds must be filled in --------
