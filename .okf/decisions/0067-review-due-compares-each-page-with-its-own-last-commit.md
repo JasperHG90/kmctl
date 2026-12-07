@@ -49,3 +49,7 @@ pages on the list for good, while an edit is something the author already makes.
 - [ADR 0023](0023-kmctl-verify-records-a-person-s-check.md): `kmctl verify` is gone, so no `verified` entry clears a page.
 - [ADR 0055](0055-one-verify-for-the-pages-a-branch-made-due.md): its `kmctl verify` of several ids is gone with the verb, while `kmctl review due --base` stays.
 - [ADR 0059](0059-kmctl-verify-takes-a-folder-id.md): `kmctl verify` is gone, so it takes no folder id.
+
+## Corrections
+
+- 2026-12-07: review due skips a concept with `status: deprecated`, such as a superseded decision record: it is never listed and gets no notice.

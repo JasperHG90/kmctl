@@ -89,9 +89,9 @@ You merge the pull request as usual. Nothing else is needed.
 
 Code changes, and a note about that code can fall behind. When you want to
 know which notes may be out of date, ask your agent what is due for review.
-It answers with its `review_due` tool, which lists each note whose code
-changed since the note was last edited, or whose review date has passed. Ask
-it to bring each one up to date.
+It answers with its `review_due` tool, which lists each current note whose
+code changed since the note was last edited, or whose review date has passed;
+a superseded record is never listed. Ask it to bring each one up to date.
 
 Nothing reminds you of this step. Do it when it suits you, for example
 before a release.
