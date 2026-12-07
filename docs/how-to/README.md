@@ -9,3 +9,4 @@
 - [Keep decision numbers unique](keep-decision-numbers-unique.md): Renumber a decision record whose number another branch took, and turn on the GitHub setting that keeps a duplicate number off main.
 - [Start a repository with kmctl-starter](start-a-repository-with-kmctl-starter.md): Start a new repository from kmctl's copier template, keep it current with just upgrade, and move a project made from the old kmctl-starter repository.
 - [Upgrade from v0.18 to v1.0](upgrade-from-v0-18-to-v1-0.md): Move a repository on kmctl v0.18 to v1.0: switch the install from APM 0.33.0 to 0.39.3, replace the CLI verbs that left, drop handoffs, and change a workflow that runs the audit.
+- [Upgrade from v1.3 to v1.4](upgrade-from-v1-3-to-v1-4.md): Move a repository on kmctl v1.3 to v1.4: upgrade, run kmctl check --fix once, and commit its rewrite of the decisions index and superseded records on its own.

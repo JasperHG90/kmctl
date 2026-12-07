@@ -189,7 +189,9 @@ again; the kmctl on PATH then runs the new pinned release. Install a newer CLI o
 from v0.12.2 or older, as below. A project made from the starter does all
 of it with `just upgrade vX.Y.Z`. From v0.18 to v1.0, follow
 [Upgrade from v0.18 to v1.0](../../docs/how-to/upgrade-from-v0-18-to-v1-0.md),
-which includes the one-time switch from APM 0.33.0 to 0.39.3.
+which includes the one-time switch from APM 0.33.0 to 0.39.3. From v1.3
+to v1.4, follow [Upgrade from v1.3 to v1.4](../../docs/how-to/upgrade-from-v1-3-to-v1-4.md),
+which has you commit the first `kmctl check --fix` on its own.
 
 From v0.12.2 or older to a later release, kmctl moved into the repository's
 `packages/kmctl` folder, so the steps change and their order matters:
