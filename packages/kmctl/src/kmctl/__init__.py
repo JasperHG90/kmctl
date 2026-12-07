@@ -28,6 +28,7 @@ from kmctl.mv import Mention, fix_decision_numbers
 from kmctl.pin import add_notices, briefing_notices, hand_off
 from kmctl.plugin import APM_CLI, Scope, package_installed
 from kmctl.scaffold import AGENT_FILES, ScaffoldResult, scaffold
+from kmctl.supersede import fix_superseded
 
 app = typer.Typer(
     help="kmctl: keep a repository's docs/ and .okf/ knowledge current.",
@@ -216,7 +217,12 @@ def _echo_left(mentions: list[Mention], as_json: bool) -> None:
         "  kmctl check --no-drafts --base origin/main\n\n"
         "--fix rebuilds each .okf/ section index.md from the concepts in its "
         "folder, one entry per concept as kmctl's new tool writes it, so an index left "
-        "with merge conflict lines is fixed by running it again.\n\n"
+        "with merge conflict lines is fixed by running it again. "
+        ".okf/decisions/index.md lists deprecated records last, under "
+        "## Superseded. First, a deprecated decision that names its replacement "
+        "only at its end gets '> Superseded by [ADR N](file) on YYYY-MM-DD.' "
+        "under its title and a description starting 'Superseded by ADR N.'; "
+        "no line of its body changes.\n\n"
         "Two decision records with one number (two branches that both wrote a "
         "decision) fail, naming the call to kmctl's mv tool that moves one to the "
         "next free number. --base names which one: the record the base lacks, "
@@ -274,9 +280,11 @@ def check(
         typer.Option(
             "--fix",
             help=(
-                "First write each docs/ folder README.md index kmctl generates and "
-                "each .okf/ section index.md that is missing or out of date, then "
-                "check. With --base, first move each decision record this branch "
+                "First mark each deprecated decision that names its replacement "
+                "only at its end (a superseded-by line under its title, a "
+                "'Superseded by ADR N.' description prefix), write each docs/ "
+                "folder README.md index kmctl generates and each .okf/ section "
+                "index.md that is missing or out of date, then check. With --base, first move each decision record this branch "
                 "added whose number the base took, as kmctl's mv tool does, to the "
                 "next number free on both sides, rewriting its title and every "
                 "link to it. Without --base, it changes no other file."
@@ -341,7 +349,11 @@ def check(
                 renumbered = fix_decision_numbers(path, base)
                 fixed += renumbered.changed
                 left = renumbered.mentions
-            for created, updated in (fix_folder_indexes(path), fix_okf_indexes(path)):
+            for created, updated in (
+                fix_folder_indexes(path),
+                fix_superseded(path),
+                fix_okf_indexes(path),
+            ):
                 fixed += [rel for rel in created + updated if rel not in fixed]
             for rel in fixed:
                 typer.echo(f"fixed {rel}", err=as_json)
@@ -429,7 +441,7 @@ def briefing(
         ),
     ] = "text",
 ) -> None:
-    """Print the session briefing: where knowledge lives, the skills, and the rule for reading knowledge."""
+    """Print the session briefing: where knowledge lives, the skills, and the rules for reading knowledge."""
     if output_format == "antigravity":
         if as_json:
             raise typer.BadParameter(

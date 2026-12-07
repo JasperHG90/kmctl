@@ -260,7 +260,9 @@ KINDS: dict[str, DocumentKind] = {
             "comments. An accepted record's existing text is never rewritten: "
             f"a stale fact gets a dated line under ## {CORRECTIONS}, one line "
             "per stale fact, and a changed decision gets a superseding record, "
-            "for which kmctl's supersede tool sets status deprecated. kmctl's "
+            "for which kmctl's supersede tool sets status deprecated and adds "
+            "'> Superseded by [ADR N](file) on YYYY-MM-DD.' under the old "
+            "record's title. kmctl's "
             "new tool writes it, as status draft with draft=true until it is "
             "accepted."
         ),

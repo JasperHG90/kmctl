@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0023: kmctl verify records a person's check"
-description: "kmctl verify writes the verified entry a person's check earns, so a concept or docs page leaves kmctl review due; an agent runs it only on that person's confirmation, never on an audit verdict."
+description: "Superseded by ADR 0067. kmctl verify writes the verified entry a person's check earns, so a concept or docs page leaves kmctl review due; an agent runs it only on that person's confirmation, never on an audit verdict."
 tags: [decision]
 generated:
   by: claude-opus/5.5
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0023: kmctl verify records a person's check
+
+> Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md) on 2026-11-30.
 
 - Status: Accepted
 - Date: 2026-10-17

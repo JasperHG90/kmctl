@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0048: kmctl summary ack writes one file per ack, so branches merge without a conflict"
-description: "kmctl summary ack writes a file with its own name under .okf/.acks/ and no longer the checked block in the summary, which every ack rewrote, so two branches that both acked always conflicted."
+description: "Superseded by ADR 0069. kmctl summary ack writes a file with its own name under .okf/.acks/ and no longer the checked block in the summary, which every ack rewrote, so two branches that both acked always conflicted."
 tags: [decision]
 generated:
   by: process:kmctl/0.14.0
@@ -18,6 +18,8 @@ verified:
 ---
 
 # ADR 0048: kmctl summary ack writes one file per ack, so branches merge without a conflict
+
+> Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md) on 2026-11-30.
 
 ## Context
 

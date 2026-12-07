@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0018: kmctl runs okf's Stop check for Antigravity"
-description: "kmctl's plugin folder runs okf's Stop check from the repository root and in Antigravity's format, and takes APM's broken copy out of .agents/hooks.json."
+description: "Superseded by ADR 0075. kmctl's plugin folder runs okf's Stop check from the repository root and in Antigravity's format, and takes APM's broken copy out of .agents/hooks.json."
 tags: [adr, decision, install, antigravity, hooks]
 generated:
   by: process:kmctl/0.3.0
@@ -19,6 +19,8 @@ verified:
 ---
 
 # ADR 0018: kmctl runs okf's Stop check for Antigravity
+
+> Superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md) on 2026-11-30.
 
 ## Context
 

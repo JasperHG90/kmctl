@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0027: The bundle opens with a summary that kmctl keeps in step"
-description: "kmctl init writes .okf/summary.md, a page of at most 500 words that the briefing points to first; kmctl review due lists it when a concept changed in a commit after it, and kmctl summary ack, which writes the checked extension field, clears that."
+description: "Superseded by ADR 0069. kmctl init writes .okf/summary.md, a page of at most 500 words that the briefing points to first; kmctl review due lists it when a concept changed in a commit after it, and kmctl summary ack, which writes the checked extension field, clears that."
 tags: [adr, decision, okf, briefing]
 generated:
   by: process:kmctl/0.7.0
@@ -21,6 +21,8 @@ verified:
 ---
 
 # ADR 0027: The bundle opens with a summary that kmctl keeps in step
+
+> Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md) on 2026-11-30.
 
 ## Context
 

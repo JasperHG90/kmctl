@@ -142,12 +142,16 @@ _ADR = re.compile(r"ADR (\d+)\b")
 #: A line git writes around a merge conflict.
 _CONFLICT = re.compile(r"^(<{7}|={7}|>{7}|\|{7})(\s|$)")
 _ITEM = re.compile(r"^\s*[-*+]\s")
-#: The line supersede writes into the record it deprecates: the dated line
-#: under ## Corrections, or the "Superseded by" line older records carry.
+#: A line naming the record that replaced a deprecated one: the top line
+#: supersede writes under its title, its older dated line under
+#: ## Corrections, or the "Superseded by" line older records carry.
 _SUPERSEDED = re.compile(
-    r"^(?:Superseded by|- \d{4}-\d{2}-\d{2}: superseded by) \[ADR (\d+)\]\(",
+    r"^(?:> Superseded by|Superseded by|- \d{4}-\d{2}-\d{2}: superseded by) "
+    r"\[ADR (\d+)\]\(",
     re.MULTILINE,
 )
+#: The heading above the deprecated records in a decisions index.
+SUPERSEDED_HEADING = "## Superseded"
 #: An inline link, its text in group 1, as a rewrite check reads it (``_comparable``).
 _LINK_PARTS = re.compile(r"!?\[([^\]]*)\]\(" + _TARGET + r"\)")
 #: ``ADR`` and a number in a link's text, which the ``mv`` tool renumbers.
@@ -336,9 +340,12 @@ def _concept_entry(section: Path, page: Path) -> str:
 
     A page without a ``title`` is named by its file (a prototype by its
     folder). A deprecated decision whose body holds the
-    "- YYYY-MM-DD: superseded by [ADR N](...)." line supersede writes under
+    "> Superseded by [ADR N](...)" line supersede writes under its title, its
+    older "- YYYY-MM-DD: superseded by [ADR N](...)." line under
     ## Corrections, or an older record's "Superseded by [ADR N](...)" line,
-    gets " (superseded by ADR N)" after its description.
+    gets " (superseded by ADR N)" after its description, unless the
+    description already opens with "Superseded by ADR N.", as supersede and
+    ``kmctl check --fix`` write it.
     """
     rel = page.relative_to(section).as_posix()
     try:
@@ -358,6 +365,9 @@ def _concept_entry(section: Path, page: Path) -> str:
         section.name == "decisions"
         and field(meta, "status") == DEPRECATED
         and superseded
+        and not str(description or "").startswith(
+            f"Superseded by ADR {superseded[-1]}."
+        )
     ):
         entry += f" (superseded by ADR {superseded[-1]})"
     return entry
@@ -368,10 +378,13 @@ def section_index(section: Path) -> str:
 
     It keeps the index's lines above its first list item, such as the
     heading, without git's conflict lines, then lists one entry per concept
-    in path order (see ``_concept_entry``). Anything below the first list
-    item is rebuilt, so a merge conflict or a union merge's leftovers there
-    are gone. A missing or unreadable index gets the heading the ``new`` tool
-    writes.
+    in path order (see ``_concept_entry``). In decisions/, the deprecated
+    records come last, after a blank line and ``## Superseded``, so a reader
+    sees the live decisions apart. Anything below the first list item is
+    rebuilt, so a merge conflict or a union merge's leftovers there are gone.
+    A missing or unreadable index gets the heading the ``new`` tool writes.
+    ``kmctl check`` judges only which entries an index lists, so an index in
+    the old flat order still passes.
     """
     header = [f"# {section.name.capitalize()}"]
     index = section / "index.md"
@@ -387,10 +400,29 @@ def section_index(section: Path) -> str:
                 break
             if not _CONFLICT.match(line):
                 kept.append(line)
+        if SUPERSEDED_HEADING in kept:
+            # Every entry sat under the heading: it is rebuilt below.
+            kept = kept[: kept.index(SUPERSEDED_HEADING)]
         if any(line.strip() for line in kept):
             header = kept
-    entries = [_concept_entry(section, page) for page in _section_concepts(section)]
-    return "\n".join(header + entries) + "\n"
+    live: list[str] = []
+    old: list[str] = []
+    for page in _section_concepts(section):
+        replaced = section.name == "decisions" and _deprecated(page)
+        (old if replaced else live).append(_concept_entry(section, page))
+    lines = header + live
+    if old:
+        lines += ([""] if lines[-1].strip() else []) + [SUPERSEDED_HEADING, ""] + old
+    return "\n".join(lines) + "\n"
+
+
+def _deprecated(page: Path) -> bool:
+    """True when ``page``'s front matter says ``status: deprecated``."""
+    try:
+        meta, _ = split_front_matter(_read(page))
+    except (_Unreadable, BadFrontMatter):
+        return False
+    return field(meta, "status") == DEPRECATED
 
 
 def fix_okf_indexes(root: Path) -> tuple[list[str], list[str]]:

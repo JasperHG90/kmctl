@@ -102,11 +102,22 @@ def test_briefing_new_tool_writes_a_draft_unasked(tmp_path: Path) -> None:
 
 def test_briefing_lead_rule_follows_review_due() -> None:
     """The lead rule names what review due lists, not a missing verified entry (ADR 0067)."""
-    [(name, text)] = RULES
+    name, text = RULES[0]
 
     assert name == "due-is-a-lead"
     assert "review_due tool" in text and "lead to check, not a fact" in text
     assert "unverified" not in name and "no verified entry" not in text
+
+
+def test_briefing_superseded_rule_names_the_top_line(tmp_path: Path) -> None:
+    """The briefing says a deprecated record is replaced and to act on the one its top line names, in 80 characters."""
+    [text] = [text for name, text in RULES if name == "superseded"]
+    line = f"- superseded: {text}"
+
+    assert "deprecated" in text and "top line" in text
+    assert len(line) <= 80, len(line)
+    assert line in _briefing(_repo(tmp_path)).stdout.splitlines()
+    assert TOKEN_BUDGET == 500
 
 
 def test_briefing_token_budget(tmp_path: Path) -> None:
@@ -327,7 +338,7 @@ def test_briefing_unchanged_by_the_seeded_files(tmp_path: Path) -> None:
 
     for key in ("routing", "rules", "skills"):
         assert with_seed[key] == without[key], key
-    assert [r["name"] for r in with_seed["rules"]] == ["due-is-a-lead"]
+    assert [r["name"] for r in with_seed["rules"]] == ["due-is-a-lead", "superseded"]
 
 
 def test_briefing_setup_after_init_puts_the_scaffold_first(tmp_path: Path) -> None:

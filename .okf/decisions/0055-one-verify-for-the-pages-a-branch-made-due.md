@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0055: One verify for the pages a branch made due"
-description: "kmctl review due --base lists what a branch made due, and kmctl verify takes several ids and writes nothing if one is refused."
+description: "Superseded by ADR 0067. kmctl review due --base lists what a branch made due, and kmctl verify takes several ids and writes nothing if one is refused."
 tags: [decision]
 generated:
   by: process:kmctl/0.16.1
@@ -18,6 +18,8 @@ verified:
 ---
 
 # ADR 0055: One verify for the pages a branch made due
+
+> Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md) on 2026-11-30.
 
 ## Context
 

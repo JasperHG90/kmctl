@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0016: Antigravity rules come from the kmctl plugin folder"
-description: "kmctl writes its four knowledge rules for Antigravity into .agents/plugins/kmctl/rules/ in the form agy reads, and deletes the copies APM writes to .agents/rules/."
+description: "Superseded by ADR 0020. kmctl writes its four knowledge rules for Antigravity into .agents/plugins/kmctl/rules/ in the form agy reads, and deletes the copies APM writes to .agents/rules/."
 tags: [adr, decision, install, antigravity]
 generated:
   by: process:kmctl/0.3.0
@@ -19,6 +19,8 @@ verified:
 ---
 
 # ADR 0016: Antigravity rules come from the kmctl plugin folder
+
+> Superseded by [ADR 0020](0020-apm-installs-the-hooks-mcp-server-and-rules-kmctl-patches-the-rest.md) on 2026-10-17.
 
 ## Context
 

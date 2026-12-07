@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0010: The CI audit runs Hermes Agent against any OpenAI-compatible provider"
-description: "The CI audit runs Hermes Agent with a read-only kmctl plugin against any OpenAI-compatible model endpoint, replacing the Claude Code runner, so the audit ties no repository to one model vendor."
+description: "Superseded by ADR 0017. The CI audit runs Hermes Agent with a read-only kmctl plugin against any OpenAI-compatible model endpoint, replacing the Claude Code runner, so the audit ties no repository to one model vendor."
 tags: [adr, decision, ci, audit]
 generated:
   by: claude-opus/5.5
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0010: The CI audit runs Hermes Agent against any OpenAI-compatible provider
+
+> Superseded by [ADR 0017](0017-the-ci-audit-is-a-standalone-pydanticai-agent-script.md) on 2026-10-17.
 
 - Status: Accepted
 - Date: 2026-10-15
