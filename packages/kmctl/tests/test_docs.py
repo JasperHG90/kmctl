@@ -162,7 +162,7 @@ def test_reference_rows_quote_the_help_they_summarize() -> None:
 
     for name in ("kmctl briefing",):
         assert rows[name].replace("`", "") == helps[name], name
-    assert "the rule for reading knowledge" in helps["kmctl briefing"]
+    assert "the rules for reading knowledge" in helps["kmctl briefing"]
 
 
 def test_reference_new_keys_match_the_tool() -> None:

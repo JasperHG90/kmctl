@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0059: kmctl verify takes a folder id"
-description: "kmctl verify takes a folder, such as decisions, for every page under it that review due lists, and a repository-root path with .md, so a person who read a whole section verifies it in one short command."
+description: "Superseded by ADR 0067. kmctl verify takes a folder, such as decisions, for every page under it that review due lists, and a repository-root path with .md, so a person who read a whole section verifies it in one short command."
 tags: [decision]
 generated:
   by: claude-opus/5.5
@@ -16,6 +16,8 @@ verified:
 ---
 
 # ADR 0059: kmctl verify takes a folder id
+
+> Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md) on 2026-11-30.
 
 ## Context
 

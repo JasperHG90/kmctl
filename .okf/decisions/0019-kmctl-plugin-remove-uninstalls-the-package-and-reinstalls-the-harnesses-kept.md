@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0019: kmctl plugin remove uninstalls the package and reinstalls the harnesses kept"
-description: "kmctl plugin remove runs apm uninstall on kmctl's entry, removes the hook, MCP entry and plugin folder kmctl wrote, and installs the kept harnesses again at their ref."
+description: "Superseded by ADR 0021. kmctl plugin remove runs apm uninstall on kmctl's entry, removes the hook, MCP entry and plugin folder kmctl wrote, and installs the kept harnesses again at their ref."
 tags: [adr, decision, install, remove]
 generated:
   by: process:kmctl/0.3.0
@@ -18,6 +18,8 @@ verified:
 ---
 
 # ADR 0019: kmctl plugin remove uninstalls the package and reinstalls the harnesses kept
+
+> Superseded by [ADR 0021](0021-apm-installs-kmctl-s-package-kmctl-plugin-patch-adds-the-rest.md) on 2026-10-17.
 
 ## Context
 

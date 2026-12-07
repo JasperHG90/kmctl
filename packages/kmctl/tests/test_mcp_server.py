@@ -759,7 +759,7 @@ def test_supersede_reason_and_part_land_in_the_bullet(repo: Path) -> None:
 
     old = (repo / STABLE).read_text()
     assert "status: stable\n" in old
-    assert "the transport is superseded by [ADR 0002](0002-use-a-queue.md)." in old
+    assert "> The transport is superseded by [ADR 0002](0002-use-a-queue.md) on " in old
     new = (repo / DRAFT).read_text()
     assert new.rstrip().endswith(
         "## Supersedes\n\n- The transport of [ADR 0003](0003-use-a-stream.md): "

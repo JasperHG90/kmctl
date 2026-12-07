@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0058: A draft decision does not put the summary behind"
-description: "A change to a decision that is a draft before and after it, including adding or deleting a draft, does not count as a concept change for the summary; accepting the draft still does."
+description: "Superseded by ADR 0069. A change to a decision that is a draft before and after it, including adding or deleting a draft, does not count as a concept change for the summary; accepting the draft still does."
 tags: [decision]
 generated:
   by: process:kmctl/0.17.1
@@ -17,6 +17,8 @@ verified:
 ---
 
 # ADR 0058: A draft decision does not put the summary behind
+
+> Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md) on 2026-11-30.
 
 ## Context
 

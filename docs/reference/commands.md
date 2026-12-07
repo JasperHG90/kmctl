@@ -26,7 +26,7 @@ package in this repository. Its commands are in
 |---|---|
 | `kmctl init` | Create `docs/`, a starter `.okf/` bundle and a `CLAUDE.md` block; re-run to refresh the block. |
 | `kmctl check` | Check indexes agree with their folders, decision records carry their file's number, docs front matter has its shape, prototypes have a `README.md`, and links resolve; `--fix` writes the generated docs folder indexes and the `.okf/` section indexes first, `--base` fails a new decision whose number the base branch took and warns when the branch rewrites an accepted decision, and a decision record the change adds is held to length caps. |
-| `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, and the rule for reading knowledge. |
+| `kmctl briefing` | Print the session briefing: where knowledge lives, the skills, and the rules for reading knowledge. |
 | `kmctl accept` | Accept a decision record: a verified entry names the person, and a draft becomes stable. |
 | `kmctl doctor` | Check kmctl's tools, its installed package per harness and the `kmctl init` files. |
 | `kmctl mcp` | Serve kmctl's verbs as MCP tools over stdio, for a harness that speaks MCP. [MCP tools](mcp-tools.md) lists them. |
@@ -250,11 +250,24 @@ exists (check `index`). `kmctl check --fix` writes each one from its folder:
 the lines above its first list item (its heading) stay, without git's
 conflict lines, and below them comes one entry per concept in path order, in
 the form the `new` tool writes, `- [title](file): description`, from the
-concept's front matter. A deprecated decision keeps `(superseded by ADR N)`
-at the end of its entry when its `## Corrections` holds the dated
-`superseded by [ADR N](...)` line that superseding writes (or, in an older
-record, a `Superseded by [ADR N](...)` line). A part supersede's "the <part>
-is superseded by" line adds no marker. Anything else written by
+concept's front matter. In `.okf/decisions/index.md`, the deprecated
+records come last, after a blank line and a `## Superseded` heading, so the
+live decisions stand apart; `kmctl check` passes an index in the old flat
+order, because it judges which entries an index lists, not their order. A
+deprecated decision's entry ends in `(superseded by ADR N)` when its
+description does not already open with "Superseded by ADR N." and its body
+holds the `> Superseded by [ADR N](...)` line superseding
+writes under its title (or, in an older record, the dated
+`superseded by [ADR N](...)` line under `## Corrections` or a
+`Superseded by [ADR N](...)` line). A part supersede's "The <part> is
+superseded by" line adds no marker. Before it writes the indexes,
+`kmctl check --fix` gives each deprecated decision that names its
+replacement only at its end the top line
+`> Superseded by [ADR N](file) on YYYY-MM-DD.` under its title (the date
+from that line or the `## Correction, YYYY-MM-DD` heading above it; none
+when neither has one) and starts its `description` with
+"Superseded by ADR N.", keeping the old line; it adds each mark once.
+Anything else written by
 hand below the heading is dropped, so an index left with conflict lines, or
 with both sides of a union merge, is fixed by one `kmctl check --fix`, and a
 second run changes nothing. `.okf/index.md` is never rewritten.
@@ -375,7 +388,7 @@ nothing to check.
 | Option | Meaning | Default |
 |---|---|---|
 | `--path DIR` | The repository to check: an existing folder. | `.` |
-| `--fix` | First write each generated docs folder index and each `.okf/` section `index.md` that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`) and a `Next:` line naming them to stage, then check. With `--base`, it first moves each decision record the branch added whose number the base took to the next number free on both sides, as kmctl's `mv` tool does, rewriting its title, heading and the links to it in any page, and prints each file it moved or rewrote. Then it prints, as `left FILE:LINE  TEXT`, each line that still says the moved record's old `ADR NNNN`, id or file name, which it cannot rewrite (a code comment, say), leaving out each line the base holds as it is, since after a merge those are about the base's record that keeps the number; change each one that means the moved record; when it cannot move a record, such as one whose file name is not kebab-case, it exits 2 with the reason. Without `--base`, it changes no other file: not `docs/README.md`, not a hand-written folder index, not `.okf/index.md`. | off |
+| `--fix` | First add the superseded-by line under the title and the "Superseded by ADR N." description prefix to each deprecated decision that names its replacement only at its end, then write each generated docs folder index and each `.okf/` section `index.md` that is missing or out of date, printing `fixed PATH` for each (on stderr with `--json`) and a `Next:` line naming them to stage, then check. With `--base`, it first moves each decision record the branch added whose number the base took to the next number free on both sides, as kmctl's `mv` tool does, rewriting its title, heading and the links to it in any page, and prints each file it moved or rewrote. Then it prints, as `left FILE:LINE  TEXT`, each line that still says the moved record's old `ADR NNNN`, id or file name, which it cannot rewrite (a code comment, say), leaving out each line the base holds as it is, since after a merge those are about the base's record that keeps the number; change each one that means the moved record; when it cannot move a record, such as one whose file name is not kebab-case, it exits 2 with the reason. Without `--base`, it changes nothing else: no existing line of a record, not `docs/README.md`, not a hand-written folder index, not `.okf/index.md`. | off |
 | `--base REF` | The branch or commit this branch merges into, such as `origin/main`. A decision whose number the branch added since it split from REF fails when REF gives that number to another file, and a same-number finding names the record REF lacks. A changed line of a decision that was stable at the split is a warning. A decision record is new, and held to the length caps, only when the branch added its file since the split. | none: a record is new when it is untracked or added since HEAD |
 | `--json` | Print a JSON list of findings (`check`, `file`, `line`, `message`, `level`). | off |
 | `--strict` | Fail on warnings too, such as a summary over 500 words. | off |
@@ -413,7 +426,9 @@ It has no due count, because the `review_due` tool runs on demand
 (ADR 0070). The rules for writing knowledge are not
 in it: APM puts them in each harness's rules folder with kmctl's package, so
 the briefing says only that the rules your tool loads cover them, and adds
-the one rule they lack. When one of okf's four skills (`okf`, `validate`,
+the two reading rules they lack: a page the `review_due` tool lists is a
+lead to check, and a deprecated record is replaced, so use the one its top
+line names. When one of okf's four skills (`okf`, `validate`,
 `backfill`, `visualize`), or for Claude Code one of okf's two agents, is
 installed at neither project nor user scope, it adds one line naming what
 is missing and the fix: `apm install`, then `kmctl doctor`. The

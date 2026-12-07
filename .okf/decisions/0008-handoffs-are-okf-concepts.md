@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0008: /handoff and /continue use OKF handoff concepts"
-description: "/handoff writes a handoff as a concept in .okf/handoffs/ and /continue lists the live ones and loads the ones the user picks, following memex's skills of the same name but storing in the repository."
+description: "Superseded by ADR 0080. /handoff writes a handoff as a concept in .okf/handoffs/ and /continue lists the live ones and loads the ones the user picks, following memex's skills of the same name but storing in the repository."
 generated:
   by: claude-opus/5.5
   at: 2026-10-15
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0008: /handoff and /continue use OKF handoff concepts
+
+> Superseded by [ADR 0080](0080-kmctl-drops-handoffs.md) on 2026-12-02.
 
 - Status: Accepted
 - Date: 2026-10-15

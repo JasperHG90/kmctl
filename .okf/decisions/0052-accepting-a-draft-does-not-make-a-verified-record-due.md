@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0052: Accepting a draft does not make a verified record due"
-description: "kmctl review due does not count a decision record's status going from draft to stable as an edit after verification."
+description: "Superseded by ADR 0068. kmctl review due does not count a decision record's status going from draft to stable as an edit after verification."
 tags: [decision]
 generated:
   by: process:kmctl/0.16.0
@@ -17,6 +17,8 @@ verified:
 ---
 
 # ADR 0052: Accepting a draft does not make a verified record due
+
+> Superseded by [ADR 0068](0068-accepting-a-draft-decision-names-the-person.md) on 2026-11-30.
 
 ## Context
 

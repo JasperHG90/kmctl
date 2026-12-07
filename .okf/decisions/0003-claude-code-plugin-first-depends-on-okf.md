@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0003: The Claude Code plugin comes first and depends on the okf plugin"
-description: "kmctl ships a Claude Code plugin first, declaring okf@scaccogatto as a dependency; other harnesses follow and use the okf author's skills or MCP server."
+description: "Superseded by ADR 0014. kmctl ships a Claude Code plugin first, declaring okf@scaccogatto as a dependency; other harnesses follow and use the okf author's skills or MCP server."
 generated:
   by: claude-opus/5.5
   at: 2026-10-15
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0003: The Claude Code plugin comes first and depends on the okf plugin
+
+> Superseded by [ADR 0014](0014-apm-is-the-only-install-route.md) on 2026-10-16.
 
 - Status: Accepted
 - Date: 2026-10-15

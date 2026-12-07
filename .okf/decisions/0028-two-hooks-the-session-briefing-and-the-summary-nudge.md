@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0028: Two hooks: the session briefing and the summary nudge"
-description: "kmctl ships a SessionStart hook that prints the briefing and a Claude Code PostToolUse hook that runs kmctl summary nudge after Write, Edit, MultiEdit and Bash calls; neither blocks."
+description: "Superseded by ADR 0029. kmctl ships a SessionStart hook that prints the briefing and a Claude Code PostToolUse hook that runs kmctl summary nudge after Write, Edit, MultiEdit and Bash calls; neither blocks."
 tags: [adr, decision, okf]
 generated:
   by: process:kmctl/0.8.0
@@ -20,6 +20,8 @@ verified:
 ---
 
 # ADR 0028: Two hooks: the session briefing and the summary nudge
+
+> Superseded by [ADR 0029](0029-the-session-briefing-is-kmctl-s-only-hook-again.md) on 2026-10-19.
 
 ## Context
 

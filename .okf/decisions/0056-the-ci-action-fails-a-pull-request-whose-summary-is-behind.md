@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "ADR 0056: The CI action fails a pull request whose summary is behind"
-description: "kmctl's CI action runs kmctl check --summary-current by default, so a summary behind its concepts fails the job; summary: pass only warns."
+description: "Superseded by ADR 0069. kmctl's CI action runs kmctl check --summary-current by default, so a summary behind its concepts fails the job; summary: pass only warns."
 tags: [decision]
 generated:
   by: process:kmctl/0.16.1
@@ -20,6 +20,8 @@ verified:
 ---
 
 # ADR 0056: The CI action fails a pull request whose summary is behind
+
+> Superseded by [ADR 0069](0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md) on 2026-11-30.
 
 ## Context
 
