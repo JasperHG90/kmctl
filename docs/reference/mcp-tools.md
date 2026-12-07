@@ -87,8 +87,9 @@ elicitation. The dialog quotes the record's title and its Decision sentence
 (an older record's `description` when it has none), and its form has one
 field, who accepts it, filled in with `human:` and the `gh api user` login.
 It has no checkbox. Only the person's Accept writes, the bytes
-`kmctl accept` writes: a `verified` entry naming them, and `status: stable`
-for a draft. A record with another status, such as `stable` written with no
+`kmctl accept` writes: a `verified` entry naming them, `status: stable`
+for a draft, and the body without any HTML comment outside a code span or a
+fenced code block, such as the `new` tool's writing tips. A record with another status, such as `stable` written with no
 person in `verified`, keeps its status. The result is JSON:
 
 - On accept: `accepted: true`, `id`, `path`, `status` (the record's status
