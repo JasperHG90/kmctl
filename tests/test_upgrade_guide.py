@@ -72,10 +72,12 @@ def test_guide_steps_name_the_dropped_skills_and_handoffs() -> None:
 
 
 def test_one_guide_and_nothing_live_names_the_others() -> None:
-    """docs/how-to/ holds one kmctl upgrade guide, and no live file names the two it replaced."""
+    """One guide covers v0.18 to v1.0, and no live file names the two it replaced."""
     guides = sorted(p.name for p in (ROOT / "docs/how-to").glob("upgrade-from-*.md"))
 
-    assert guides == [GUIDE.name]
+    assert GUIDE.name in guides
+    assert [g for g in guides if g.removesuffix(".md") in GONE] == []
+    assert [g for g in guides if "-to-v1-0" in g] == [GUIDE.name]
     found = subprocess.run(
         ["git", "grep", "-n", "-e", GONE[0], "-e", GONE[1], "--", "."]
         + [
