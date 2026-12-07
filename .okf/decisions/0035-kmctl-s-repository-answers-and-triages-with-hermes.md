@@ -8,9 +8,6 @@ generated:
   at: 2026-10-20T08:37:12Z
 status: stable
 sources:
-  - resource: ".github/workflows/hermes-interactive.yaml"
-  - resource: ".github/workflows/hermes-issue-triage.yaml"
-  - resource: "scripts/hermes_triage.py"
   - resource: ".github/workflows/release.yml"
   - resource: ".github/prompts/release-notes-system.md"
   - resource: "scripts/hermes_release_notes.py"
@@ -122,3 +119,4 @@ Rejected:
 
 - 2026-12-04: the `/hermes` and issue-triage workflows are removed, and the release notes reach Hermes through Bifrost on the lab tailnet with `AUDIT_API_KEY`, not `OLLAMA_API_KEY`; see [ADR 0085](0085-only-the-release-notes-run-hermes-through-bifrost-on-the-lab-tailnet.md).
 - 2026-12-04: `scripts/hermes_triage.py` and `tests/scripts/test_hermes_triage.py` are removed; `tests/scripts/test_workflows.py` now pins only the release notes step, not the removed workflows' triggers, trusted checkout, cut or label allowlist.
+- 2026-12-07: `.github/workflows/hermes-interactive.yaml`, `.github/workflows/hermes-issue-triage.yaml` and `scripts/hermes_triage.py` were deleted in c0e3fc13 ([ADR 0085](0085-only-the-release-notes-run-hermes-through-bifrost-on-the-lab-tailnet.md)) and are no longer in `sources`; only the release-notes rewrite still runs Hermes.

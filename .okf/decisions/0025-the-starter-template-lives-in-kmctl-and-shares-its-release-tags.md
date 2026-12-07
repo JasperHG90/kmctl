@@ -86,3 +86,7 @@ a rewrite to `file://` but refuses one to `http://` or another host
   the steps.
 - The starter is exactly as public as kmctl. The operator accepted that.
 - kmctl-starter is archived, with its README pointing here.
+
+## Corrections
+
+- 2026-12-07: the template's tests are `packages/kmctl/tests/test_starter.py`, not `tests/test_starter.py`.
