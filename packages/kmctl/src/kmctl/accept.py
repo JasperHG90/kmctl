@@ -6,8 +6,10 @@ agent, or set stable by hand, is not accepted until a person is named.
 Only a person accepts (ADR 0068). An agent runs this only when the person it
 names has said yes to the record; CI never does. In the front matter one
 ``verified`` entry is added and a draft's ``status`` line becomes stable;
-any other status, such as deprecated, stays. The body and every other key
-stay as they were. Every way to accept a decision builds
+any other status, such as deprecated, stays. Every HTML comment in the body
+outside code goes, such as the writing tips the ``new`` template leaves, so
+a written record holds none; the rest of the body and every other key stay
+as they were. Every way to accept a decision builds
 its text with ``accepted_text``, so each one writes the same bytes, and
 none accepts a record that ``unfilled`` says is not filled in.
 """
@@ -56,18 +58,18 @@ def _blank(text: str) -> str:
 
 
 def _without_code(lines: list[str]) -> list[str]:
-    """``lines`` with fenced code blocks and code spans blanked; the line count stays."""
+    """``lines`` with fenced code blocks and code spans blanked; each line keeps its length."""
     out, fence = [], ""
     for line in lines:
         opener = _FENCE.match(line)
         if fence:
-            out.append("")
+            out.append(_blank(line))
             closer = opener.group(1) if opener else ""
             if closer.startswith(fence) and not line[opener.end() :].strip():
                 fence = ""
         elif opener:
             fence = opener.group(1)
-            out.append("")
+            out.append(_blank(line))
         else:
             out.append(line)
     text = _CODE_SPAN.sub(lambda m: _blank(m.group(0)), "\n".join(out))
@@ -125,6 +127,71 @@ def unfilled(text: str) -> list[str]:
     return found
 
 
+def _split_body(text: str) -> tuple[str, str]:
+    """``text`` cut after its front matter's closing ``---`` line: the front matter, then the body.
+
+    The front matter is empty when ``text`` has none.
+    """
+    if text.startswith("---\n"):
+        end = text.find("\n---", 3)
+        if end != -1:
+            newline = text.find("\n", end + 1)
+            cut = len(text) if newline == -1 else newline + 1
+            return text[:cut], text[cut:]
+    return "", text
+
+
+def _code_mask(body: str) -> str:
+    """``body`` with its code spans and fenced code blocks blanked, at the same offsets."""
+    return "\n".join(_without_code(body.split("\n")))
+
+
+def comment_lines(text: str) -> list[int]:
+    """The line of the record ``text`` where each HTML comment outside code starts, from 1.
+
+    The front matter, code spans and fenced code blocks are left out, so
+    `` `<!-- kmctl:start -->` `` quoted in a sentence is not a comment.
+    """
+    head, body = _split_body(text.replace("\r\n", "\n"))
+    mask = _code_mask(body)
+    first = head.count("\n") + 1
+    return [first + mask.count("\n", 0, m.start()) for m in _COMMENT.finditer(mask)]
+
+
+def without_comments(text: str) -> str:
+    """The record ``text`` with each HTML comment outside code removed.
+
+    A comment alone on its lines goes with those lines, and the blank line
+    it leaves doubled goes too, so the record reads as if it never held one.
+    A comment inside a line is cut from it, with one of the spaces around
+    it. The front matter, code spans and fenced code blocks stay, and so do
+    line endings.
+    """
+    newline = "\r\n" if "\r\n" in text else "\n"
+    head, body = _split_body(text.replace("\r\n", "\n"))
+    while match := _COMMENT.search(_code_mask(body)):
+        start, end = match.span()
+        line_start = body.rfind("\n", 0, start) + 1
+        line_end = body.find("\n", end)
+        line_end = len(body) if line_end == -1 else line_end
+        if body[line_start:start].strip() or body[end:line_end].strip():
+            after = body[end : end + 1]
+            if after == " " and (start == line_start or body[start - 1] == " "):
+                end += 1
+            elif body[start - 1 : start] == " " and after in ("\n", ""):
+                start -= 1
+            body = body[:start] + body[end:]
+            continue
+        before, after = body[:line_start], body[line_end + 1 :]
+        if before == "\n" or before.endswith("\n\n"):
+            if after.startswith("\n"):
+                after = after[1:]
+            elif not after:
+                before = before[:-1]
+        body = before + after
+    return (head + body).replace("\n", newline)
+
+
 def gh_person() -> str | None:
     """``human:`` and the login ``gh api user`` gives, or None when gh gives none.
 
@@ -156,9 +223,10 @@ def needs_accept(meta: dict[str, object]) -> bool:
 def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
     """The decision record ``text`` as ``accept`` writes it, accepted by ``by``; nothing is written.
 
-    One ``verified`` entry is added at the end of the front matter, and a
-    draft's ``status`` line becomes stable; any other status stays. Every
-    other byte stays, line endings included. The CI action's Commit suggestion is built from this, so it
+    One ``verified`` entry is added at the end of the front matter, a
+    draft's ``status`` line becomes stable, and any other status stays. Each
+    HTML comment outside code goes from the body (``without_comments``).
+    Every other byte stays, line endings included. The CI action's Commit suggestion is built from this, so it
     writes the same bytes as ``kmctl accept``.
 
     Parameters
@@ -214,7 +282,7 @@ def accepted_text(text: str, by: str, now: datetime | None = None) -> str:
             r"^status:.*$", f"status: {STABLE}", head, count=1, flags=re.MULTILINE
         )
     lines = with_entry(head.split("\n"), by, at)
-    new = "---\n" + "\n".join(lines) + plain[end:]
+    new = without_comments("---\n" + "\n".join(lines) + plain[end:])
     return new.replace("\n", newline)
 
 

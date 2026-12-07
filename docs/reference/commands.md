@@ -328,6 +328,14 @@ judged by them alone), and so is each line that holds `TODO`,
 block. A missing section and a lowercase `todo` pass. An accepted record
 that is not new is never checked.
 
+A decision record that is new, as the caps count new, and is not a draft
+holds no HTML comment outside its front matter, a code span or a fenced code
+block (check `decision-comment`): each one is an `error` at its line.
+`kmctl accept` removes them when it accepts a draft, so a record fails only
+when it was written stable or edited after it was accepted. A draft keeps
+the `new` tool's writing tips until it is accepted, and an accepted record
+that is not new is never checked.
+
 In `.okf/`, the body of `summary.md` (outside its front matter, counted as
 words between spaces) holds at most 500 words; over that is a `warning`
 naming the count and the limit (check `summary`). Nothing checks that the
@@ -451,7 +459,12 @@ verified:
     at: 2026-11-30T12:00:00Z
 ```
 
-No other line of the record changes, and nothing is written to `log.md`. The
+It also removes every HTML comment in the body outside a code span or a
+fenced code block, such as the writing tips the `new` tool leaves under each
+heading, with the blank line each leaves behind; a comment inside a line is
+cut from the line. A written record holds no comments, and `kmctl check`
+fails one a change adds that still does (check `decision-comment`). No other
+line of the record changes, and nothing is written to `log.md`. The
 output names the person: `accepted decisions/0012-use-a-queue by human:jasper
 (PATH)`. `kmctl check --no-drafts` then stops listing it. Every way to
 accept a decision writes this entry through the same library function,
