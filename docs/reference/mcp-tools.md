@@ -170,7 +170,9 @@ The change is done when no finding has level `error`.
 | `path` | The repository. | the server's folder |
 
 A page is due when a commit after its own last commit changed one of its
-sources, or its `stale_after` passed. Returns `due` (each with `id`, `path`
+sources, or its `stale_after` passed. A concept with `status: deprecated`,
+such as a superseded decision record, is never listed and gets no notice.
+Returns `due` (each with `id`, `path`
 and `reasons`), `notices` and `history_skipped`. Treat
 each page as a lead to check, not a fact.
 

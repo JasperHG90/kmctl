@@ -9,6 +9,9 @@ due for that, and a page with one is still compared with its own last commit.
 The bundle summary, ``.okf/summary.md``, is a page
 like any other here; ``kmctl check`` says when it is behind its concepts.
 
+A concept with ``status: deprecated`` is closed, so it is never listed and
+gets no notice.
+
 A docs/ page's id is its path without ``.md``, such as
 ``docs/how-to/install``, so it cannot clash with a concept id. README.md
 files in docs/ are indexes and are left out.
@@ -25,6 +28,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from kmctl.kinds import DEPRECATED
 from kmctl.okf import (
     BadFrontMatter,
     field,
@@ -171,13 +175,16 @@ def _page(
 
     A page with sources is added to ``checks``. A source resolves by OKF
     §6.2, with ``base`` as the folder a leading ``/`` starts from. None, with
-    a notice, when its front matter does not parse.
+    a notice, when its front matter does not parse; None, with no notice,
+    for a deprecated concept.
     """
     rel = path.relative_to(root).as_posix()
     try:
         meta = front_matter(path)
     except BadFrontMatter as error:
         result.notices.append(Notice(pid, rel, "", f"front matter unreadable: {error}"))
+        return None
+    if field(meta, "status") == DEPRECATED:
         return None
     entry = Due(pid, rel, [])
     if has_passed(field(meta, "stale_after"), now):

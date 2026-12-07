@@ -618,3 +618,43 @@ def test_this_repository_lists_only_source_changed_or_stale() -> None:
         r.startswith("source changed: ") or r == "stale_after passed" for r in reasons
     ), reasons
     assert "summary" not in {d["id"] for d in data["due"]}
+
+
+@pytest.mark.parametrize("base", [None, "main"])
+def test_deprecated_concept_is_never_due(tmp_path: Path, base: str | None) -> None:
+    _repo(tmp_path)
+    watched = "sources:\n  - {id: s, resource: 'src/app.py'}\n  - {id: g, resource: 'src/gone.py'}\n"
+    _concept(
+        tmp_path,
+        "decisions/old.md",
+        f"status: deprecated\nstale_after: 2026-02-01\n{watched}",
+    )
+    _concept(
+        tmp_path,
+        "decisions/live.md",
+        f"status: stable\nstale_after: 2026-02-01\n{watched}",
+    )
+    _commit(tmp_path)
+    _git(tmp_path, "checkout", "-q", "-b", "work")
+    _write(tmp_path, "src/app.py", "x = 2\n")
+    _write(
+        tmp_path,
+        ".okf/decisions/old.md",
+        (tmp_path / ".okf/decisions/old.md").read_text() + "\nMore.\n",
+    )
+    _write(
+        tmp_path,
+        ".okf/decisions/live.md",
+        (tmp_path / ".okf/decisions/live.md").read_text() + "\nMore.\n",
+    )
+    _commit(tmp_path)
+    _write(tmp_path, "src/app.py", "x = 3\n")
+    _commit(tmp_path, date=NEW)
+
+    data = _data(tmp_path, base=base)
+
+    ids = {d["id"] for d in data["due"]}
+    assert "decisions/old" not in ids
+    assert "decisions/live" in ids
+    assert all(n["id"] != "decisions/old" for n in data["notices"])
+    assert any(n["id"] == "decisions/live" for n in data["notices"])

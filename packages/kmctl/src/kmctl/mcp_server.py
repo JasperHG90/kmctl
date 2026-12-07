@@ -570,7 +570,8 @@ async def review_due(
     """List the .okf/ concepts and docs/ pages due for review, with the reasons.
 
     A page is due when a source changed after its own last commit or its
-    stale_after passed. Treat each as a lead to check, not a fact.
+    stale_after passed. A deprecated concept, such as a superseded
+    decision, is never listed. Treat each as a lead to check, not a fact.
     """
     root = repo_root(path)
     return await _run(lambda: asdict(list_due(root, base=base)))
