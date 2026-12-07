@@ -180,7 +180,7 @@ workflow of your own that calls one:
 | `kmctl decision accept N` | `kmctl accept N` |
 | `kmctl new ...`, `kmctl mv`, `kmctl review due`, `kmctl decision supersede`, `kmctl decision candidates`, `kmctl schema` | the MCP tools `new`, `mv`, `review_due`, `supersede`, `candidates` and `schema`: ask your agent |
 | `kmctl handoffs` | nothing: handoffs are gone (step 1) |
-| `kmctl verify` | nothing: review due compares each page with its own last commit, so a committed edit to the page takes it off the list |
+| `kmctl verify` | nothing: review due compares each page with its own last commit, so a committed edit to the page takes it off the list (from v1.4 it skips a deprecated concept) |
 | `kmctl summary ack` | nothing: the summary is best-effort and no check reads it. Delete `.okf/.acks/` |
 
 `kmctl --help` lists what the CLI keeps: `init`, `check`, `briefing`,

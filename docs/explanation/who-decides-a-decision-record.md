@@ -111,4 +111,5 @@ once, and the record keeps the answer: `kmctl accept` writes a
 `verified` entry with the person's id and the time (ADR 0068). Whether a
 record still holds as the code changes is a different question, which
 the `review_due` tool raises when a source changed after the record's last
-commit (ADR 0067).
+commit (ADR 0067). A deprecated record, one that was superseded, is never
+raised.

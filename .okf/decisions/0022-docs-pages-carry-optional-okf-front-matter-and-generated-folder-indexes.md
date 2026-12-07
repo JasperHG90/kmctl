@@ -105,3 +105,9 @@ The error a missing or stale folder index gives names only
 
 Found by the first `kmctl audit checks` run over the whole bundle
 ([ADR 0038](0038-checks-are-step-data-that-kmctl-reruns-and-only-checks-that-notice-a-change-are-stored.md)).
+
+## Correction, 2026-12-07
+
+Review due compares a docs page with its own last commit and ignores its
+`verified` entries ([ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md)),
+so a page's last `verified` date no longer starts the comparison.
