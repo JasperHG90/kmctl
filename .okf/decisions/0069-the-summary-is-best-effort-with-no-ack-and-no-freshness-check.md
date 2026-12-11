@@ -53,3 +53,7 @@ because any other concept change still needed an ack.
 - [ADR 0054](0054-a-verify-does-not-put-the-summary-behind.md): there is no freshness rule left to exempt a change from.
 - [ADR 0056](0056-the-ci-action-fails-a-pull-request-whose-summary-is-behind.md): `--summary-current` and the action's `summary:` input go.
 - [ADR 0058](0058-a-draft-decision-does-not-put-the-summary-behind.md): there is no freshness rule left to exempt a change from.
+
+## Corrections
+
+- 2026-12-07: review due is kmctl's `review_due` MCP tool, not a CLI verb ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).

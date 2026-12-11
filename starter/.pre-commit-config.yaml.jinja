@@ -6,7 +6,8 @@ exclude: ^(\.agents/|\.claude/(agents|rules|skills)/)
 repos:
   # >>> kmctl's hook
   # kmctl check at the pinned release: with --fix it rewrites the generated
-  # docs/ and .okf/ indexes, so stage what it changed and commit again.
+  # docs/ and .okf/ indexes and marks superseded decision records, so stage
+  # what it changed and commit again.
   - repo: https://github.com/JasperHG90/kmctl
     rev: {{ kmctl_ref }}
     hooks:
