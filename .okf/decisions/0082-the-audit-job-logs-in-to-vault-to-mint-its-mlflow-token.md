@@ -1,12 +1,12 @@
 ---
 type: decision
 title: "ADR 0082: The audit job logs in to Vault to mint its MLflow token"
-description: "The audit job logs in to Vault through lab-auth only to mint a one-hour MLflow token, replacing the OTLP headers secret."
+description: "Superseded by ADR 0089. The audit job logs in to Vault through lab-auth only to mint a one-hour MLflow token, replacing the OTLP headers secret."
 tags: [decision]
 generated:
   by: process:kmctl/1.0.0
   at: 2026-12-02T11:05:51Z
-status: stable
+status: deprecated
 sources:
   - resource: ".github/workflows/knowledge-audit.yml"
 verified:
@@ -15,6 +15,8 @@ verified:
 ---
 
 # ADR 0082: The audit job logs in to Vault to mint its MLflow token
+
+> Superseded by [ADR 0089](0089-ci-s-model-calls-sign-in-to-agentgateway-with-a-one-hour-token-from-vault.md) on 2026-12-16.
 
 ## Context
 

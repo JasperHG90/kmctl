@@ -231,7 +231,7 @@ jobs:
     runs-on: ubuntu-latest
     # The lab Environment and an OIDC token let lab-auth put the runner on the
     # lab tailnet, the only way to reach agentgateway (ADR 0064), as the
-    # knowledge audit does. No Vault login.
+    # knowledge audit does, and log in to Vault for its token (ADR 0089).
     environment: lab
     permissions:
       contents: read
@@ -256,12 +256,27 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           uv run scripts/release_notes.py --package "$PACKAGE" "$TAG" --ref HEAD --out "$RUNNER_TEMP/release-notes/$TAG.md"
       # Joins the lab tailnet as an ephemeral tag:ci node, which reaches the
-      # lab's HTTPS edge only. With no vault-role it logs in to nothing.
+      # lab's HTTPS edge only, and logs in to Vault. The kmctl-release role may
+      # only mint this job's gateway token (ADR 0089). Its Vault token lasts five
+      # minutes, so the next step must follow at once.
       - name: Join the lab tailnet
         continue-on-error: true
         uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
+        with:
+          vault-role: kmctl-release
+      - name: Get a gateway token
+        id: gateway
+        continue-on-error: true
+        env:
+          ROLE: agentgateway-kmctl-release
+        run: |
+          set -euo pipefail
+          token=$(curl -sSf -H "X-Vault-Token: $VAULT_TOKEN" \
+            "$VAULT_ADDR/v1/identity/oidc/token/$ROLE" | jq -er .data.token)
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
       # DeepSeek V4.1 Flash through the operator's agentgateway, with the
-      # knowledge audit's virtual key (AUDIT_API_KEY, ADR 0064).
+      # one-hour token minted above (ADR 0089).
       # Every tool is off, so Hermes answers from the draft alone, and a
       # crafted commit subject in the draft can make it do little with the key
       # in its environment (ADR 0035). An error or a timeout leaves no
@@ -273,14 +288,16 @@ jobs:
         uses: JasperHG90/toiminnot/actions/hermes@551e8a6cbb23aba74045fa3578bf4c14ffb92893 # v1.2.0
         # Only lab-auth needs the job's OIDC token. Blanking these keeps the
         # Hermes action, and whatever it installs, from asking GitHub for one
-        # (ADR 0064 unsets them for the audit's agent the same way).
+        # or using the Vault token (ADR 0064 unsets them for the audit's agent
+        # the same way).
         env:
           ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
           ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          VAULT_TOKEN: ''
         with:
           system_prompt_file: .github/prompts/release-notes-system.md
           user_message: '@${{ runner.temp }}/release-notes/${{ needs.resolve.outputs.tag }}.md'
-          api_key: ${{ secrets.AUDIT_API_KEY }}
+          api_key: ${{ steps.gateway.outputs.token }}
           base_url: https://agentgateway.lab.orangecluster.nl/v1
           model: ollama/deepseek-v4.1-flash
           disabled_toolsets: 'browser,clarify,code_execution,delegation,file,memory,project,session_search,skills,terminal,todo,tts,web,vision'
