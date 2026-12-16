@@ -1136,7 +1136,7 @@ BEFORE = "kmaudit-v0.2.0.before-hermes.md"
 
 
 def test_release_notes_job_joins_the_tailnet_without_vault_before_hermes() -> None:
-    """The notes job reaches Bifrost as the audit does: lab Environment, OIDC, lab-auth with no Vault role, before Hermes."""
+    """The notes job reaches agentgateway as the audit does: lab Environment, OIDC, lab-auth with no Vault role, before Hermes."""
     job = _load(RELEASE)["jobs"]["notes"]
     names = [s.get("name") for s in job["steps"]]
     join = _step(RELEASE, "notes", "Join the lab tailnet")
@@ -1164,7 +1164,7 @@ def test_hermes_release_step_is_pinned_with_every_tool_off() -> None:
     assert hermes["id"] == "hermes"
     assert hermes["uses"] == HERMES_ACTION
     assert w["api_key"] == "${{ secrets.AUDIT_API_KEY }}"
-    assert w["base_url"] == "https://bifrost.lab.orangecluster.nl/v1"
+    assert w["base_url"] == "https://agentgateway.lab.orangecluster.nl/v1"
     assert w["model"] == "ollama/deepseek-v4.1-flash"
     assert w["system_prompt_file"] == ".github/prompts/release-notes-system.md"
     assert (ROOT / w["system_prompt_file"]).is_file()
@@ -1950,8 +1950,8 @@ def test_knowledge_audit_passes_the_otlp_environment() -> None:
 LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c"
 
 
-def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
-    """The audit job joins the tailnet and logs in to Vault only for the MLflow token, then calls Bifrost; the agent holds no OIDC or Vault token (ADR 0064, ADR 0082)."""
+def test_knowledge_audit_reaches_agentgateway_over_the_lab_tailnet() -> None:
+    """The audit job joins the tailnet and logs in to Vault only for the MLflow token, then calls agentgateway; the agent holds no OIDC or Vault token (ADR 0064, ADR 0082)."""
     audit = _load(KNOWLEDGE_AUDIT)["jobs"]["audit"]
     names = [s.get("name") for s in audit["steps"]]
     [join] = [s for s in audit["steps"] if s.get("name") == "Join the lab tailnet"]
@@ -1965,7 +1965,7 @@ def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
     assert names.index("Get an MLflow token") == names.index("Join the lab tailnet") + 1
     assert names.index("Join the lab tailnet") < names.index("Run the agent")
     assert "--model ollama/deepseek-v4.1-flash" in run
-    assert "--base-url https://bifrost.lab.orangecluster.nl/v1" in run
+    assert "--base-url https://agentgateway.lab.orangecluster.nl/v1" in run
     assert run.index(
         "unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL VAULT_TOKEN"
     ) < run.index("uv run")

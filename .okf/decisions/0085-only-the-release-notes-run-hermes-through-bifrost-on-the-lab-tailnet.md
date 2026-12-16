@@ -91,3 +91,10 @@ issue agents because nobody used them while they were broken.
 ## Supersedes
 
 - The `/hermes` answers and issue triage of [ADR 0035](0035-kmctl-s-repository-answers-and-triages-with-hermes.md), and its `OLLAMA_API_KEY` secret for the release notes.
+
+## Corrections
+
+- 2026-12-16: the lab replaced Bifrost with agentgateway, so the release notes
+  job reaches the model through agentgateway, at
+  `https://agentgateway.lab.orangecluster.nl/v1`. The lab tailnet, the `lab`
+  Environment and the shared `AUDIT_API_KEY` stay as decided.

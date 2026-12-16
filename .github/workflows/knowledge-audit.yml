@@ -139,8 +139,8 @@ jobs:
     if: ${{ !cancelled() && (needs.previous.result == 'failure' || needs.previous.outputs.head != '') }}
     runs-on: ubuntu-latest
     # The lab Environment and an OIDC token let lab-auth put the runner on the
-    # lab tailnet, the only way to reach Bifrost (ADR 0064), and log in to
-    # Vault for the MLflow token (ADR 0082). No GitHub token.
+    # lab tailnet, the only way to reach agentgateway (ADR 0064), and log in
+    # to Vault for the MLflow token (ADR 0082). No GitHub token.
     environment: lab
     permissions:
       contents: read
@@ -178,10 +178,10 @@ jobs:
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           enable-cache: false
-      # DeepSeek V4.1 Flash through the operator's Bifrost gateway, which only
-      # the lab tailnet reaches: AUDIT_API_KEY holds Bifrost's kmctl-ci virtual
-      # key (ADR 0064). Any provider works. Change base_url and model to your
-      # own endpoint (Ollama, Bifrost, OpenRouter, a vendor's API) and put its
+      # DeepSeek V4.1 Flash through the operator's agentgateway, which only the
+      # lab tailnet reaches: AUDIT_API_KEY holds its kmctl-ci virtual key
+      # (ADR 0064). Any provider works. Change base_url and model to your
+      # own endpoint (Ollama, OpenRouter, a vendor's API) and put its
       # key in the AUDIT_API_KEY secret, or drop --base-url and name a
       # PydanticAI provider, such as --model openai:gpt-5 with OPENAI_API_KEY
       # set. A weaker model may miss drift. With no page in scope the agent
@@ -248,7 +248,7 @@ jobs:
           unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL VAULT_TOKEN
           args=(run
             --model ollama/deepseek-v4.1-flash
-            --base-url https://bifrost.lab.orangecluster.nl/v1
+            --base-url https://agentgateway.lab.orangecluster.nl/v1
             --api-key-env AUDIT_API_KEY
             --base "origin/${{ needs.previous.outputs.base }}"
             --head "${{ needs.previous.outputs.head }}"

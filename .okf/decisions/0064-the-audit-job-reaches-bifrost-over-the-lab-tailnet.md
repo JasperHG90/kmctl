@@ -72,3 +72,7 @@ Rejected:
   so "no `vault-role`" no longer holds. That role accepts this workflow on any
   ref, so the one-branch binding is no longer why the Bifrost key stays out of
   Vault.
+- 2026-12-16: the lab replaced Bifrost with agentgateway. The agent now calls
+  `https://agentgateway.lab.orangecluster.nl/v1`. The `kmctl-ci` key is a new
+  one for the same three models, kept in the lab's Vault, and the operator
+  still copies it into `AUDIT_API_KEY` by hand.

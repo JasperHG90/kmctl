@@ -230,8 +230,8 @@ jobs:
     needs: resolve
     runs-on: ubuntu-latest
     # The lab Environment and an OIDC token let lab-auth put the runner on the
-    # lab tailnet, the only way to reach Bifrost (ADR 0064), as the knowledge
-    # audit does. No Vault login.
+    # lab tailnet, the only way to reach agentgateway (ADR 0064), as the
+    # knowledge audit does. No Vault login.
     environment: lab
     permissions:
       contents: read
@@ -260,8 +260,8 @@ jobs:
       - name: Join the lab tailnet
         continue-on-error: true
         uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
-      # DeepSeek V4.1 Flash through the operator's Bifrost gateway, with the
-      # knowledge audit's Bifrost virtual key (AUDIT_API_KEY, ADR 0064).
+      # DeepSeek V4.1 Flash through the operator's agentgateway, with the
+      # knowledge audit's virtual key (AUDIT_API_KEY, ADR 0064).
       # Every tool is off, so Hermes answers from the draft alone, and a
       # crafted commit subject in the draft can make it do little with the key
       # in its environment (ADR 0035). An error or a timeout leaves no
@@ -281,7 +281,7 @@ jobs:
           system_prompt_file: .github/prompts/release-notes-system.md
           user_message: '@${{ runner.temp }}/release-notes/${{ needs.resolve.outputs.tag }}.md'
           api_key: ${{ secrets.AUDIT_API_KEY }}
-          base_url: https://bifrost.lab.orangecluster.nl/v1
+          base_url: https://agentgateway.lab.orangecluster.nl/v1
           model: ollama/deepseek-v4.1-flash
           disabled_toolsets: 'browser,clarify,code_execution,delegation,file,memory,project,session_search,skills,terminal,todo,tts,web,vision'
           max_iterations: '3'
