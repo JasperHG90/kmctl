@@ -6,7 +6,7 @@ tags: [decision]
 generated:
   by: process:kmctl/1.2.0
   at: 2026-12-16T20:21:32Z
-status: draft
+status: stable
 sources:
   - resource: ".github/workflows/knowledge-audit.yml"
   - resource: ".github/workflows/release.yml"
@@ -14,6 +14,9 @@ related:
   - /decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet.md
   - /decisions/0082-the-audit-job-logs-in-to-vault-to-mint-its-mlflow-token.md
   - /decisions/0085-only-the-release-notes-run-hermes-through-bifrost-on-the-lab-tailnet.md
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-16T20:23:17Z
 ---
 
 # ADR 0089: CI's model calls sign in to agentgateway with a one-hour token from Vault
