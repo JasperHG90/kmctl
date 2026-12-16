@@ -2452,3 +2452,4 @@ def test_openviking_sync_logs_in_to_the_lab_as_its_own_role_then_syncs() -> None
     assert job["environment"] == "lab"
     assert job["steps"][auth]["with"]["vault-role"] == "kmctl-openviking-sync"
     assert auth < sync
+    assert job["steps"][sync]["with"] == {"push-manifest": "true"}

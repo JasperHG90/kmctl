@@ -540,6 +540,8 @@ on a push to `main` that changes either folder, or by hand, never on a pull
 request. Two actions from JasperHG90/localstack do the work: `lab-auth` joins
 the lab tailnet and logs in to Vault as `kmctl-openviking-sync`, a role that
 accepts only this file on `main`, and `openviking-sync` uploads what changed.
+Its `push-manifest` input is on, so the lab also turns each push that changes
+`.okf/` Markdown into OpenViking memories.
 
 ## Depicts
 

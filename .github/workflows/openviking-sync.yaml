@@ -36,8 +36,10 @@ jobs:
       # localstack publishes no tags, so the pins name its branch and date.
       # lab-auth picks the Tailscale identity that matches this job's OIDC
       # subject. The kmctl-openviking-sync role accepts only this file on main.
-      - uses: JasperHG90/localstack/.github/actions/lab-auth@92cc297a39e4737323022727c1698b68212de264 # main, 2026-12-04
+      - uses: JasperHG90/localstack/.github/actions/lab-auth@4c20286a6fdabedd354cd882b953d14e8346ace1 # main, 2026-12-15
         with:
           vault-role: kmctl-openviking-sync
 
-      - uses: JasperHG90/localstack/.github/actions/openviking-sync@92cc297a39e4737323022727c1698b68212de264 # main, 2026-12-04
+      - uses: JasperHG90/localstack/.github/actions/openviking-sync@4c20286a6fdabedd354cd882b953d14e8346ace1 # main, 2026-12-15
+        with:
+          push-manifest: "true"
