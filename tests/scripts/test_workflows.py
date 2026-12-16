@@ -1948,7 +1948,7 @@ def test_the_gateway_token_is_minted_masked_and_replaces_the_secret(
     assert "mlflow" not in text.lower()
 
 
-LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c"
+LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@4c20286a6fdabedd354cd882b953d14e8346ace1"
 
 
 def test_knowledge_audit_reaches_agentgateway_over_the_lab_tailnet() -> None:

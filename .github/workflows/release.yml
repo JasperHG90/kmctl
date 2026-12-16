@@ -261,7 +261,7 @@ jobs:
       # minutes, so the next step must follow at once.
       - name: Join the lab tailnet
         continue-on-error: true
-        uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
+        uses: JasperHG90/localstack/.github/actions/lab-auth@4c20286a6fdabedd354cd882b953d14e8346ace1 # main, 2026-12-15
         with:
           vault-role: kmctl-release
       - name: Get a gateway token

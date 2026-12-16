@@ -81,7 +81,8 @@ jobs:
   # reads the audit comment and hands the report of the run it links to the
   # audit job.
   # Only this job, comment and publish hold a GitHub token; the audit job gets
-  # only an OIDC token, for lab-auth to join the tailnet.
+  # only an OIDC token, for lab-auth to join the tailnet and log in to Vault,
+  # and the gateway token Vault mints.
   previous:
     needs: comment
     if: ${{ !cancelled() && (github.event_name != 'issue_comment' || needs.comment.outputs.run == 'true') }}
@@ -199,7 +200,7 @@ jobs:
       # audit's gateway token (ADR 0089). Its Vault token lasts five minutes, so
       # the next step must follow at once.
       - name: Join the lab tailnet
-        uses: JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c # main, 2026-11-29
+        uses: JasperHG90/localstack/.github/actions/lab-auth@4c20286a6fdabedd354cd882b953d14e8346ace1 # main, 2026-12-15
         with:
           vault-role: kmctl-knowledge-audit
       # Mints the audit's own agentgateway token, which lasts an hour and reaches

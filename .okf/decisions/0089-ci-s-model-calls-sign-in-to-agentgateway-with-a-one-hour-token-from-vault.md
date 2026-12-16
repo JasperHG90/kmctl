@@ -42,7 +42,7 @@ Each job logs in to Vault through lab-auth with its own role and mints a one-hou
 agentgateway token right before its model call. Nothing is stored in GitHub, so
 nothing has to be copied or rotated. We rejected a new virtual key in
 `AUDIT_API_KEY` because it would never expire. We rejected one role for both jobs
-because a Vault role accepts one workflow file, and two names keep their calls
+because the lab's Vault roles each accept one workflow file, and two names keep their calls
 apart in the gateway's logs.
 
 - The audit **MUST** log in as `kmctl-knowledge-audit` and the release notes job
@@ -70,8 +70,11 @@ apart in the gateway's logs.
 
 - Anyone who can push a branch can edit a workflow and mint a one-hour token for
   that one model.
-- The Draft the notes step runs before the login, so its script sees no Vault
-  token, but it still runs with the job's OIDC token in reach.
+- Steps after the login, such as Check the rewrite, can read the job's Vault
+  token. It lasts five minutes and only mints the gateway token.
+- GitHub's runner may put the OIDC variables back into a step that blanks them.
+  A hijacked Hermes action could then log in as `kmctl-release` and mint the
+  same one-model token.
 
 ## Revisit when
 
