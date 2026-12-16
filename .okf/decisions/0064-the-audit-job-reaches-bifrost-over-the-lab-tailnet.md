@@ -16,6 +16,8 @@ verified:
 
 # ADR 0064: The audit job reaches Bifrost over the lab tailnet
 
+> The virtual key in `AUDIT_API_KEY` is superseded by [ADR 0089](0089-ci-s-model-calls-sign-in-to-agentgateway-with-a-one-hour-token-from-vault.md) on 2026-12-16.
+
 ## Context
 
 The audit called DeepSeek V4.1 Flash on Ollama Cloud with an Ollama key in
@@ -72,3 +74,5 @@ Rejected:
   so "no `vault-role`" no longer holds. That role accepts this workflow on any
   ref, so the one-branch binding is no longer why the Bifrost key stays out of
   Vault.
+- 2026-12-16: the lab replaced Bifrost with agentgateway. The agent now calls
+  `https://agentgateway.lab.orangecluster.nl/v1`.

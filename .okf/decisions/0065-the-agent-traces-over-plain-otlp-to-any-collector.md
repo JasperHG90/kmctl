@@ -69,3 +69,6 @@ Rejected:
   `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` to
   `GITHUB_ENV` from a Vault-minted MLflow token ([ADR 0082](0082-the-audit-job-logs-in-to-vault-to-mint-its-mlflow-token.md)).
   Only the starter's workflow passes a repository variable and secret.
+- 2026-12-16: the lab retired MLflow, so this repository's workflow sets no
+  collector and its audit sends no traces. The agent still traces to any
+  collector another repository names.

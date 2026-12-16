@@ -1135,8 +1135,8 @@ HERMES_REWRITE = HERMES_DRAFT.replace(
 BEFORE = "kmaudit-v0.2.0.before-hermes.md"
 
 
-def test_release_notes_job_joins_the_tailnet_without_vault_before_hermes() -> None:
-    """The notes job reaches Bifrost as the audit does: lab Environment, OIDC, lab-auth with no Vault role, before Hermes."""
+def test_release_notes_job_joins_the_tailnet_before_hermes() -> None:
+    """The notes job reaches agentgateway as the audit does: lab Environment, OIDC, lab-auth, before Hermes, which holds no OIDC or Vault token (ADR 0089)."""
     job = _load(RELEASE)["jobs"]["notes"]
     names = [s.get("name") for s in job["steps"]]
     join = _step(RELEASE, "notes", "Join the lab tailnet")
@@ -1145,7 +1145,6 @@ def test_release_notes_job_joins_the_tailnet_without_vault_before_hermes() -> No
     assert job["environment"] == "lab"
     assert job["permissions"] == {"contents": "read", "id-token": "write"}
     assert join["uses"] == audit["uses"]
-    assert "with" not in join, "no vault-role: the notes job logs in to nothing"
     assert names.index("Join the lab tailnet") < names.index(
         "Rewrite the notes with Hermes"
     )
@@ -1153,7 +1152,8 @@ def test_release_notes_job_joins_the_tailnet_without_vault_before_hermes() -> No
     assert hermes["env"] == {
         "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "",
         "ACTIONS_ID_TOKEN_REQUEST_URL": "",
-    }, "the Hermes action may not ask for an OIDC token (ADR 0064)"
+        "VAULT_TOKEN": "",
+    }, "the Hermes action may not ask for an OIDC token or use Vault's (ADR 0089)"
 
 
 def test_hermes_release_step_is_pinned_with_every_tool_off() -> None:
@@ -1163,8 +1163,8 @@ def test_hermes_release_step_is_pinned_with_every_tool_off() -> None:
 
     assert hermes["id"] == "hermes"
     assert hermes["uses"] == HERMES_ACTION
-    assert w["api_key"] == "${{ secrets.AUDIT_API_KEY }}"
-    assert w["base_url"] == "https://bifrost.lab.orangecluster.nl/v1"
+    assert w["api_key"] == "${{ steps.gateway.outputs.token }}"
+    assert w["base_url"] == "https://agentgateway.lab.orangecluster.nl/v1"
     assert w["model"] == "ollama/deepseek-v4.1-flash"
     assert w["system_prompt_file"] == ".github/prompts/release-notes-system.md"
     assert (ROOT / w["system_prompt_file"]).is_file()
@@ -1551,7 +1551,7 @@ def test_knowledge_audit_commands_parse_with_the_agent(tmp_path: Path) -> None:
     assert parsed.command == "run" and parsed.base == "origin/main"
     assert parsed.repo == "/w/pr"
     assert parsed.head == "abc123" and parsed.previous is None
-    assert agent["env"]["AUDIT_API_KEY"] == "${{ secrets.AUDIT_API_KEY }}"
+    assert agent["env"]["AUDIT_API_KEY"] == "${{ steps.gateway.outputs.token }}"
     report = tmp_path / "with" / "runner" / "previous-report" / "report.json"
     report.parent.mkdir(parents=True)
     report.write_text("{}")
@@ -1920,38 +1920,39 @@ def test_knowledge_audit_settles_the_audit_status(tmp_path: Path) -> None:
         assert parsed.state == state, result
 
 
-def test_knowledge_audit_passes_the_otlp_environment() -> None:
-    """Only the MLflow token step sets the OTLP endpoint and headers, through GITHUB_ENV; the agent step and other jobs name neither."""
-    jobs = _load(KNOWLEDGE_AUDIT)["jobs"]
-    [agent] = [s for s in jobs["audit"]["steps"] if "agent.py" in str(s.get("run", ""))]
-    token = _step(KNOWLEDGE_AUDIT, "audit", "Get an MLflow token")
+@pytest.mark.parametrize(
+    ("workflow", "job", "role"),
+    [
+        (KNOWLEDGE_AUDIT, "audit", "kmctl-knowledge-audit"),
+        (RELEASE, "notes", "kmctl-release"),
+    ],
+)
+def test_the_gateway_token_is_minted_masked_and_replaces_the_secret(
+    workflow: Path, job: str, role: str
+) -> None:
+    """Each job logs in as its own Vault role, mints its gateway token in the next step and masks it; no job reads a stored key (ADR 0089)."""
+    names = [s.get("name") for s in _load(workflow)["jobs"][job]["steps"]]
+    join = _step(workflow, job, "Join the lab tailnet")
+    token = _step(workflow, job, "Get a gateway token")
     run = token["run"]
 
-    # A step's own env hides what GITHUB_ENV set, so the agent step names no OTEL_ variable.
-    assert not [k for k in agent["env"] if k.startswith(("OTEL_", "LANGSMITH"))]
-    assert "vars." not in yaml.safe_dump(jobs["audit"])
-    # A broken collector leaves the audit untraced, not failed.
-    assert token["continue-on-error"] is True
-    assert token["env"]["MLFLOW"] == "https://mlflow.lab.orangecluster.nl"
-    assert token["env"]["EXPERIMENT"] == "kmctl-audit"
-    assert run.index("::add-mask::") < run.index("Authorization: Bearer")
-    assert 'echo "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=$MLFLOW/v1/traces"' in run
-    assert (
-        'echo "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20$token,x-mlflow-experiment-id=$id"'
-        in run
-    )
-    # Both are written last, after every call that can fail.
-    assert run.rindex("curl") < run.index("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=")
-    assert "secrets.OTEL" not in yaml.safe_dump(jobs["audit"])
-    for job in ("previous", "publish"):
-        assert "OTEL_" not in yaml.safe_dump(jobs[job]), job
+    assert join["with"] == {"vault-role": role}
+    # The Vault token lasts five minutes, so the token step follows at once.
+    assert names.index("Get a gateway token") == names.index("Join the lab tailnet") + 1
+    assert token["id"] == "gateway"
+    assert token["env"] == {"ROLE": f"agentgateway-{role}"}
+    assert run.index("::add-mask::") < run.index("GITHUB_OUTPUT")
+    assert "GITHUB_ENV" not in run
+    text = workflow.read_text()
+    assert "secrets.AUDIT_API_KEY" not in text
+    assert "mlflow" not in text.lower()
 
 
-LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@c7e1a6956c2c20f8d4be0a1be2a22f7e22ae406c"
+LAB_AUTH = "JasperHG90/localstack/.github/actions/lab-auth@4c20286a6fdabedd354cd882b953d14e8346ace1"
 
 
-def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
-    """The audit job joins the tailnet and logs in to Vault only for the MLflow token, then calls Bifrost; the agent holds no OIDC or Vault token (ADR 0064, ADR 0082)."""
+def test_knowledge_audit_reaches_agentgateway_over_the_lab_tailnet() -> None:
+    """The audit job joins the tailnet and logs in to Vault only for the gateway token, then calls agentgateway; the agent holds no OIDC or Vault token (ADR 0064, ADR 0089)."""
     audit = _load(KNOWLEDGE_AUDIT)["jobs"]["audit"]
     names = [s.get("name") for s in audit["steps"]]
     [join] = [s for s in audit["steps"] if s.get("name") == "Join the lab tailnet"]
@@ -1960,12 +1961,9 @@ def test_knowledge_audit_reaches_bifrost_over_the_lab_tailnet() -> None:
     assert audit["environment"] == "lab"
     assert audit["permissions"]["id-token"] == "write"
     assert join["uses"] == LAB_AUTH
-    assert join["with"] == {"vault-role": "kmctl-knowledge-audit"}
-    # The Vault token lasts five minutes, so the MLflow token step follows at once.
-    assert names.index("Get an MLflow token") == names.index("Join the lab tailnet") + 1
     assert names.index("Join the lab tailnet") < names.index("Run the agent")
     assert "--model ollama/deepseek-v4.1-flash" in run
-    assert "--base-url https://bifrost.lab.orangecluster.nl/v1" in run
+    assert "--base-url https://agentgateway.lab.orangecluster.nl/v1" in run
     assert run.index(
         "unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL VAULT_TOKEN"
     ) < run.index("uv run")
