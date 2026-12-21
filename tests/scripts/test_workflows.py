@@ -1552,6 +1552,9 @@ def test_knowledge_audit_commands_parse_with_the_agent(tmp_path: Path) -> None:
     assert parsed.repo == "/w/pr"
     assert parsed.head == "abc123" and parsed.previous is None
     assert agent["env"]["AUDIT_API_KEY"] == "${{ steps.gateway.outputs.token }}"
+    assert agent["env"]["OPENAI_CUSTOM_HEADERS"] == (
+        "x-session-id: github-${{ github.run_id }}-${{ github.run_attempt }}"
+    )
     report = tmp_path / "with" / "runner" / "previous-report" / "report.json"
     report.parent.mkdir(parents=True)
     report.write_text("{}")
@@ -1962,7 +1965,7 @@ def test_knowledge_audit_reaches_agentgateway_over_the_lab_tailnet() -> None:
     assert audit["permissions"]["id-token"] == "write"
     assert join["uses"] == LAB_AUTH
     assert names.index("Join the lab tailnet") < names.index("Run the agent")
-    assert "--model ollama/deepseek-v4.1-flash" in run
+    assert "--model ollama/deepseek-v4.1-flash:1214" in run
     assert "--base-url https://agentgateway.lab.orangecluster.nl/v1" in run
     assert run.index(
         "unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL VAULT_TOKEN"
