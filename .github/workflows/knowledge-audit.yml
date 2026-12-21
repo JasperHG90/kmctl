@@ -232,7 +232,7 @@ jobs:
           # and no Vault token: it needs only the gateway token.
           unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL VAULT_TOKEN
           args=(run
-            --model ollama/deepseek-v4.1-flash
+            --model ollama/deepseek-v4.1-flash:1214
             --base-url https://agentgateway.lab.orangecluster.nl/v1
             --api-key-env AUDIT_API_KEY
             --base "origin/${{ needs.previous.outputs.base }}"
