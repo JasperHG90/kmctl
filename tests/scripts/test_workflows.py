@@ -1552,6 +1552,9 @@ def test_knowledge_audit_commands_parse_with_the_agent(tmp_path: Path) -> None:
     assert parsed.repo == "/w/pr"
     assert parsed.head == "abc123" and parsed.previous is None
     assert agent["env"]["AUDIT_API_KEY"] == "${{ steps.gateway.outputs.token }}"
+    assert agent["env"]["OPENAI_CUSTOM_HEADERS"] == (
+        "x-session-id: github-${{ github.run_id }}-${{ github.run_attempt }}"
+    )
     report = tmp_path / "with" / "runner" / "previous-report" / "report.json"
     report.parent.mkdir(parents=True)
     report.write_text("{}")

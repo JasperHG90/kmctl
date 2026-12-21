@@ -224,6 +224,9 @@ jobs:
         env:
           AUDIT_API_KEY: ${{ steps.gateway.outputs.token }}
           PREVIOUS: ${{ runner.temp }}/previous-report/report.json
+          # The gateway traces the header as the session, so OpenObserve
+          # groups the run's calls. The OpenAI client reads this variable.
+          OPENAI_CUSTOM_HEADERS: "x-session-id: github-${{ github.run_id }}-${{ github.run_attempt }}"
         run: |
           # The agent's process gets no way to ask GitHub for an OIDC token,
           # and no Vault token: it needs only the gateway token.
