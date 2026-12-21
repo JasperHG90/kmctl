@@ -74,3 +74,7 @@ Rejected:
   with the same number.
 - **init now changes one more kept file.** It adds lines to a kept
   `.gitattributes`, and touches nothing else in it.
+
+## Corrections
+
+- 2026-12-07: `kmctl update` is gone ([ADR 0079](0079-kmctl-installs-with-apm-install-then-kmctl-init.md)); running `kmctl init` again adds the union merge lines to a repository set up before this decision.

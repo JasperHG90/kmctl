@@ -74,3 +74,4 @@ Rejected:
 ## Corrections
 
 - 2026-11-30: the CLI verb is superseded by [ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md).
+- 2026-12-07: `.loop/` has been local and untracked since 6b6644e4, so the candidates tool finds a ticket's plan only in a working tree that still holds the loop state (`packages/kmctl/src/kmctl/candidates.py`); in a fresh clone or CI each change's plan is empty. The prototype's `scripts/hide.py` reads plans from the last commit that tracked `.loop/`.

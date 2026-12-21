@@ -19,6 +19,8 @@ verified:
 
 # ADR 0085: Only the release notes run Hermes, through Bifrost on the lab tailnet
 
+> The ban on a Vault login in the release notes job is superseded by [ADR 0089](0089-ci-s-model-calls-sign-in-to-agentgateway-with-a-one-hour-token-from-vault.md) on 2026-12-16.
+
 ## Context
 
 ADR 0035 runs Hermes three ways: `/hermes` answers, issue triage, and the
@@ -91,3 +93,10 @@ issue agents because nobody used them while they were broken.
 ## Supersedes
 
 - The `/hermes` answers and issue triage of [ADR 0035](0035-kmctl-s-repository-answers-and-triages-with-hermes.md), and its `OLLAMA_API_KEY` secret for the release notes.
+
+## Corrections
+
+- 2026-12-16: the lab replaced Bifrost with agentgateway, so the release notes
+  job reaches the model through agentgateway, at
+  `https://agentgateway.lab.orangecluster.nl/v1`. The lab tailnet and
+  the `lab` Environment stay as decided.

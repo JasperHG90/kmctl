@@ -46,3 +46,5 @@ make a page wrong, so audits stay report-only (ADR 0005).
 ## Corrections
 
 - 2026-12-02: the briefing's state line names no handoffs and only says whether the setup is done (ADR 0080).
+- 2026-12-07: the agent calls kmctl's `review_due` MCP tool; there is no `kmctl review due` verb ([ADR 0075](0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md)).
+- 2026-12-07: the setup line also carries a docs note while the bundle has grown past what init writes and `docs/` has no Diataxis page ([ADR 0087](0087-check-warns-never-fails-on-a-grown-bundle-with-no-user-docs.md)).
