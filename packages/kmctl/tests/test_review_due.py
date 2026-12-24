@@ -621,7 +621,10 @@ def test_this_repository_lists_only_source_changed_or_stale() -> None:
 
 
 @pytest.mark.parametrize("base", [None, "main"])
-def test_deprecated_concept_is_never_due(tmp_path: Path, base: str | None) -> None:
+def test_deprecated_concept_is_due_like_any_other(
+    tmp_path: Path, base: str | None
+) -> None:
+    """A deprecated concept is listed and noticed like a live one."""
     _repo(tmp_path)
     watched = "sources:\n  - {id: s, resource: 'src/app.py'}\n  - {id: g, resource: 'src/gone.py'}\n"
     _concept(
@@ -654,7 +657,7 @@ def test_deprecated_concept_is_never_due(tmp_path: Path, base: str | None) -> No
     data = _data(tmp_path, base=base)
 
     ids = {d["id"] for d in data["due"]}
-    assert "decisions/old" not in ids
+    assert "decisions/old" in ids
     assert "decisions/live" in ids
-    assert all(n["id"] != "decisions/old" for n in data["notices"])
+    assert any(n["id"] == "decisions/old" for n in data["notices"])
     assert any(n["id"] == "decisions/live" for n in data["notices"])
