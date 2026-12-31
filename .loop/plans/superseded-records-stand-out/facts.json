@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.0",
+  "slug": "superseded-records-stand-out",
+  "plan_hash": "19341f074c71615dd2c921f50d06c50acf0f374efa9b467c3121aedcb7233596",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "okf's `search_concepts` ranks by match tier then id, so a superseded record lists above its replacement (38 of 120 replacement-title queries here), and kmctl does not own that code."
+    },
+    {
+      "id": "P2",
+      "text": "A search card shows a superseded record's description unchanged, so only its `status` field marks it as superseded."
+    },
+    {
+      "id": "P3",
+      "text": "The superseded-by line sits at the end of the record (all 25 deprecated records), after a body that 8 of them open with `- Status: Accepted`, so a reader who stops early takes the record as current."
+    },
+    {
+      "id": "P4",
+      "text": "The decisions index lists deprecated records among the live ones, marked only by a trailing \" (superseded by ADR N)\"."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "An agent reading search results can tell a superseded record from a live one, and finds the live one first."
+    },
+    {
+      "id": "G2",
+      "text": "A reader who opens a superseded record learns it is superseded before reading its body."
+    },
+    {
+      "id": "G3",
+      "text": "A reader scanning the decisions index sees the live decisions apart from the superseded ones."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "supersede writes the superseded-by line directly under the old record's title",
+      "kind": "behaviour",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P3",
+      "fixes_index": 2,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/supersede.py",
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/src/kmctl/mcp_server.py",
+        "packages/kmctl/tests/test_supersede.py",
+        "docs/reference/mcp-tools.md",
+        "docs/reference/decision-records.md",
+        "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
+        "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md"
+      ],
+      "checked_by": "test_supersede tests that the line sits right under the `#` title, a part supersede words it for the part, the index marker still reads it, and `check_rewrites` on the result reports nothing",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "kmctl check --fix adds the top line to existing deprecated records that lack it",
+      "kind": "behaviour",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P3",
+      "fixes_index": 2,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/tests/test_check.py",
+        ".okf/decisions/0*.md",
+        "docs/reference/commands.md"
+      ],
+      "checked_by": "a test_check test on an old-style and a dated-line deprecated record, rerun to show it changes nothing the second time, and `kmctl check --fix` here adding the line to all 25 with `kmctl check --base origin/main` reporting no rewrite",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "The old record's description starts with \"Superseded by ADR N.\" so search cards show it",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [
+        "O2"
+      ],
+      "needs_index": [
+        1
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/supersede.py",
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/tests/test_supersede.py",
+        "packages/kmctl/tests/test_check.py",
+        ".okf/decisions/0*.md"
+      ],
+      "checked_by": "tests that supersede and check --fix prefix the description once, and okf's search_concepts on this bundle returning the prefix for every deprecated card on \"kmctl verify\"",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O4",
+      "change": "The decisions index lists deprecated records under their own Superseded heading",
+      "kind": "behaviour",
+      "goal": "G3",
+      "goal_index": 2,
+      "fixes": "P4",
+      "fixes_index": 3,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/tests/test_check.py",
+        ".okf/decisions/index.md"
+      ],
+      "checked_by": "a test_check test that section_index writes live entries first and deprecated ones under `## Superseded`, round-trips unchanged, and strict OKF validation passes; check does not fail an index in the old flat order",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O5",
+      "change": "okf-skills ranks deprecated concepts after live ones, and kmctl moves its pin",
+      "kind": "follow-up",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/apm/apm.yml",
+        ".mcp.json"
+      ],
+      "checked_by": "the operator files the issue upstream (this account has read access only); after it merges, the pin bump with \"kmctl verify\" returning ADR 0067 above every deprecated record",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O7",
+      "change": "The SessionStart briefing tells agents to follow a deprecated record's superseded-by link",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/briefing.py",
+        "packages/kmctl/tests/test_briefing.py"
+      ],
+      "checked_by": "a test_briefing test that the briefing carries the rule, its rendered line is at most 80 characters, and the worst-case briefing stays within TOKEN_BUDGET",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O6",
+      "change": "A draft decision record says where supersession marks go and that tools may add them to accepted records",
+      "kind": "support",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P3",
+      "fixes_index": 2,
+      "needs": [
+        "O1",
+        "O2",
+        "O3",
+        "O4"
+      ],
+      "needs_index": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "touches": [
+        "kmctl new",
+        ".okf/decisions/index.md"
+      ],
+      "checked_by": "kmctl check and strict OKF validation pass with the draft present",
+      "seen_by": "operator"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"ask":"No review all (apply the review's fixes: Corrections lines on ADR 0025, 0035, 0047, 0051, 0068, 0069, 0070, 0072; drop 0035's three deleted sources; fix the --fix comments in .pre-commit-hooks.yaml and the starter's pre-commit config)"}

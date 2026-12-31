@@ -1,0 +1,1 @@
+{"ask":"Release pipeline skips the CI dance: release.yml reports the four required checks itself on the version PR once its own lint, test and build pass and the PR changes only version sources, the notes file and the hook script; fallback a GitHub App token so CI starts and skips heavy jobs on such PRs"}

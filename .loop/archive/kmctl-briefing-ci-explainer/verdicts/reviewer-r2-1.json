@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": ".claude/rules/cli-version-floor.md cited the superseded ADR 0029 for the never-blocks hook.",
+      "anchor": ".claude/rules/cli-version-floor.md:11",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "The explainer's 'Why there is only one hook' paragraph still cites the superseded ADR 0029 for the rejected hooks, where the manifesto's matching list now cites ADR 0070.",
+      "anchor": "docs/explanation/why-one-hook-and-report-only-audits.md:80",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "29112fbbc4f33fbaa95c6565e18feba051b7641659e241717a395b42127da252",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T19:19:57+00:00",
+  "checklist": null
+}

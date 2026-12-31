@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "ci.yml's changes job runs a second dorny/paths-filter step, pinned by commit, with predicate-quantifier every and a kmctl filter that matches every path except kmaudit's src/, tests/ and LICENSE, and outputs kmctl.",
+      "fails_when": "the step or output is missing, the quantifier is not every, or the filter excludes anything beyond those kmaudit paths",
+      "command": "uv run pytest tests/test_ci.py -k paths_filter -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "The kmctl job runs only when the kmctl output is 'true'; the tests check passes a skipped kmctl only when the changes job succeeded with output 'false', and every existing job-graph test passes.",
+      "fails_when": "kmctl runs without the condition, or the tests check accepts a skipped kmctl when changes failed, was skipped or said true",
+      "command": "uv run pytest tests/test_ci.py tests/scripts/test_workflows.py -q"
+    },
+    {
+      "id": "r4",
+      "behavior": "The three scans that read kmaudit's code with the rest of the tree (no 'kmctl audit' mention outside history, no old repository name outside the records, no old decision-bar exemption) live in tests/test_repo_scans.py, which the ungated repo job runs, and no longer in packages/kmctl/tests.",
+      "fails_when": "any of the three is still under packages/kmctl/tests, or tests/test_repo_scans.py does not hold all three or they fail",
+      "command": "uv run pytest tests/test_repo_scans.py -q && ! grep -q 'def test_no_file_mentions_kmctl_audit_outside_history\\|def test_old_name_nowhere_outside_the_records\\|def test_no_old_bar_exemption' packages/kmctl/tests/*.py"
+    },
+    {
+      "id": "r3",
+      "behavior": "On a real pull request that touches only kmaudit's code, the kmctl check is skipped and the required tests check passes.",
+      "fails_when": "kmctl runs on that pull request, or tests fails",
+      "judgment": true
+    }
+  ]
+}

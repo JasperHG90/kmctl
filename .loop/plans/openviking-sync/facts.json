@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "slug": "openviking-sync",
+  "plan_hash": "1ffe1810a06b73daf4a24d42cc08101316bdf7bff2ec442ed455e9ee8cee4ecd",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "kmctl's docs and knowledge bundle never reach OpenViking, so agents searching it do not find them."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Agents working through OpenViking can read kmctl's current docs and `.okf/` bundle."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "A push to main that changes docs or the bundle mirrors them to the ov-sync bucket",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "new:.github/workflows/openviking-sync.yaml"
+      ],
+      "checked_by": "a check that the workflow parses, triggers only on push to main (docs and .okf paths) and workflow_dispatch, uses environment lab, and passes vault-role kmctl-openviking-sync",
+      "seen_by": "operator"
+    }
+  ]
+}

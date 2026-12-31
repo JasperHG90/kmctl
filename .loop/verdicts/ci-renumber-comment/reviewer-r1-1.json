@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The architecture overview says suggest mode runs agent.py with kmctl's accept.py; it now also imports kmctl.checks.decision_renumbers, and the page does not say so.",
+      "anchor": ".okf/architecture/overview.md:26",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "_flag_renumbers decides whether to edit by comparing the body from line 2 on, but line 1 names the base's record holding the number as well as the link. If that record changes while the target number stays the same, the comment keeps the old name. The code comment says line 1 only names the record and the link.",
+      "anchor": "action/agent.py:1931",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "20c7cafbb906fb74a97ee915118695d774d5af2bb579877050a7bc410fb80bc9",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T21:16:59+00:00",
+  "checklist": null
+}

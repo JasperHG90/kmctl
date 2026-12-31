@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "Settled in earlier rounds.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "Settled in earlier rounds.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "Settled in earlier rounds.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "Settled in earlier rounds.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p5",
+      "disposition": "resolved",
+      "claim": "Settled in earlier rounds.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p6",
+      "disposition": "resolved",
+      "claim": "Settled in earlier rounds.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p7",
+      "disposition": "resolved",
+      "claim": "Settled in earlier rounds.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p8",
+      "disposition": "resolved",
+      "claim": "Settled in earlier rounds.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p9",
+      "disposition": "resolved",
+      "claim": "Settled by spike 19 in round 6.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p10",
+      "disposition": "resolved",
+      "claim": "okf's bundle-weaver and event-analyzer agents were dropped by the four-folder declaration. Now settled by spike:apm-039-compat/20 (APM 0.39.3 refuses both a single-file and a folder dependency for them) and the operator's choice of pinned copies in packages/kmctl/apm/.apm/agents/, checked byte-equal at plugin.OKF_COMMIT (O2, R7, eval r6, r7, r12).",
+      "anchor": ".loop/plans/apm-039-compat/README.md",
+      "category": "premise",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r6"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "eed99c37a25647fa6fbb712d700298bfc17f7e212c872f467e55920bf5c93989"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T10:14:11+00:00",
+  "checklist": null
+}

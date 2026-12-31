@@ -1,0 +1,367 @@
+{
+  "schema_version": "1.0",
+  "slug": "apm-039-compat",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 7,
+  "review_rounds": 2,
+  "extra_plan_rounds": 4,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "d45a7f01393d708771016ecfff9e6623c355be52d0f025a71670782ce075e9be",
+    "tree": "bbe95178571e1ed7625db9027a33f11706a842e2",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "blocking",
+        "judgement": null,
+        "paths": [
+          "copier.yml",
+          "docs/how-to/start-a-repository-with-kmctl-starter.md",
+          "docs/how-to/upgrade-from-v1-0-to-v2-0.md",
+          "packages/kmctl/tests/test_starter.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261202T132951+0000-bce6f193",
+        "paths": [
+          ".claude/hooks/claude/LICENSE",
+          ".claude/rules/okf-bundle.md",
+          ".claude/skills/*/LICENSE",
+          "apm.lock.yaml"
+        ]
+      },
+      {
+        "finding": "reviewer:f3",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          "packages/kmctl/src/kmctl/plugin.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f4",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261202T132951+0000-fe39dbb9",
+        "paths": [
+          "docs/reference/commands.md",
+          "packages/kmctl/tests/test_apm_package.py",
+          "packages/kmctl/tests/test_cli.py"
+        ]
+      }
+    ],
+    "at": "2026-12-02T13:29:51+00:00"
+  },
+  "ask": "j-20261202T082639+0000-a4b0c6dd",
+  "split": "j-20261202T101236+0000-8924a2b3",
+  "split_plan_hash": "eed99c37a25647fa6fbb712d700298bfc17f7e212c872f467e55920bf5c93989",
+  "split_hold": false,
+  "commit_sha": "8124781ee71a0a531b5e636d4cbf012217db7a57",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": true,
+  "worktree": "/home/vscode/workspace.worktrees/apm-039-compat",
+  "branch": "loop/apm-039-compat",
+  "stamps": [
+    "0a79ed3f97e8e3d67e83ef37ede82e7b68e01cead579f7fabd720d29a468aa93",
+    "2ff53776d22fcf52314750a4870247f3901d946b8cfa04d67017367cbebdc6b9",
+    "1c174c58b1884f0f6748a55e9ec10a865eaddb4cc327d2154fa597674b1d3ae7",
+    "677307ee3dd213eed6f41444735d616296fd89c81d4b752d34c239f4fcbdaae1",
+    "d45a7f01393d708771016ecfff9e6623c355be52d0f025a71670782ce075e9be"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "a44da68a860d375cb607a50daaebe29aab6b4dc1a74644697b424f0ccbe809a6",
+    "at": "2026-12-02T12:59:49+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "packages/kmctl/apm/claude/kmctl-briefing.sh prints kmctl briefing's output when kmctl works, and prints an install or upgrade hint naming this release when kmctl is missing or fails; it exits 0 in all three cases (I1).",
+      "fails_when": "the script exits nonzero in any case, prints no briefing when kmctl works, or prints no hint naming git+https://github.com/JasperHG90/kmctl@v<version>#subdirectory=packages/kmctl when kmctl is missing or fails",
+      "command": "uv run pytest packages/kmctl/tests/test_hook_scripts.py -k claude -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "packages/kmctl/apm/antigravity/kmctl-briefing.sh prints kmctl briefing --format antigravity's JSON when kmctl works and {} when kmctl is missing or fails; it exits 0 in all three cases.",
+      "fails_when": "the script exits nonzero, or its stdout is not one JSON object, in any case",
+      "command": "uv run pytest packages/kmctl/tests/test_hook_scripts.py -k antigravity -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "Each sub-package's .apm/hooks/hooks.json holds one SessionStart handler whose command is exactly sh \"${CLAUDE_PLUGIN_ROOT}/kmctl-briefing.sh\", with no shell grouping, substitution or chaining, and each file equals antigravity.package_hooks for its harness.",
+      "fails_when": "a hooks.json command differs, holds {, $(, backticks, ;, && or ||, or a file differs from package_hooks",
+      "command": "uv run pytest packages/kmctl/tests/test_apm_package.py -k hook_script -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "kmctl doctor passes kmctl's hook in the form APM 0.39.3 deploys (a command running .../kmctl-briefing.sh), and fails, with a fix naming docs/how-to/upgrade-from-v1-0-to-v2-0.md, when an install still has the old inline hook or APM 0.33.0's root-relative okf Stop handler in .agents/hooks.json; a hooks file that is not a JSON object still fails.",
+      "fails_when": "the script form fails, the old inline hook or the 0.33.0 okf Stop handler passes, the fix does not name the switch page, a non-object hooks file passes, or a hook that is not kmctl's is counted",
+      "command": "uv run pytest packages/kmctl/tests/test_doctor.py packages/kmctl/tests/test_antigravity.py -k 'hook_form or not_switched' -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "scripts/release.py set rewrites both install hints in packages/kmctl/apm/claude/kmctl-briefing.sh to the new version, and refuses naming the file when a hint is missing.",
+      "fails_when": "a hint keeps the old version, or a missing hint does not refuse",
+      "command": "uv run pytest tests/scripts/test_release.py -k hook_script -q",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "packages/kmctl/apm/apm.yml depends on okf's four skill folders, scaccogatto/okf-skills/skills/{okf,validate,backfill,visualize}, each at plugin.OKF_COMMIT, and not on the whole okf-skills repo, so APM deploys them as skills in every scope and never takes the Claude Code plugin path. Its .apm/agents/ ships bundle-weaver.md and event-analyzer.md, each byte-equal to okf's agents/ file at plugin.OKF_COMMIT.",
+      "fails_when": "a folder is missing, a ref differs from OKF_COMMIT, or the whole-repo scaccogatto/okf-skills entry remains, or an agent copy is missing or differs from okf's file at OKF_COMMIT",
+      "command": "uv run pytest packages/kmctl/tests/test_apm_package.py -k okf_folders -q",
+      "judgment": false
+    },
+    {
+      "id": "r7",
+      "behavior": "An apm install of kmctl's package with APM 0.39.3 for claude and antigravity deploys both SessionStart hooks and their scripts, okf's four skills under .claude/skills/ and .agents/skills/, okf's two agents under .claude/agents/, no .agents/plugins/, and the bundle and kmctl MCP servers; kmctl init and kmctl doctor then pass.",
+      "fails_when": "any of those pieces is missing, a .agents/plugins/ folder exists, or doctor reports a failure",
+      "command": "uv run pytest -m integration packages/kmctl/tests/test_apm_package.py -k apm_039 -q",
+      "judgment": false
+    },
+    {
+      "id": "r8",
+      "behavior": "kmctl, its tests, its install docs and the starter template run APM 0.39.3: APM_CLI is apm-cli==0.39.3, copier.yml's apm_version default is 0.39.3, and no apm-cli==0.33.0 pin is left (docs may still name 0.33.0 as the lowest release).",
+      "fails_when": "git grep finds apm-cli==0.33.0 in packages/kmctl/src, packages/kmctl/tests, packages/kmctl/README.md or docs, or copier.yml's apm_version default is not 0.39.3 (the v0.18-to-v1.0 guide, and the v1.0-to-v2.0 guide whose uninstall step runs APM 0.33.0, excepted)",
+      "command": "! git grep -n -F 'apm-cli==0.33.0' -- packages/kmctl/src packages/kmctl/tests packages/kmctl/README.md docs ':!docs/how-to/upgrade-from-v0-18-to-v1-0.md' ':!docs/how-to/upgrade-from-v1-0-to-v2-0.md' && uv run python -c \"import yaml,sys; sys.exit(yaml.safe_load(open('copier.yml'))['apm_version']['default'] != '0.39.3')\"",
+      "judgment": false
+    },
+    {
+      "id": "r9",
+      "behavior": "kmctl update is gone: running it exits 2 as an unknown command, and plugin.tidy, antigravity.drop_apm_okf_stop and doctor's antigravity.apm-hooks check no longer exist.",
+      "fails_when": "kmctl update still runs, or any of tidy, drop_apm_okf_stop or the antigravity.apm-hooks check is still defined",
+      "command": "uv run pytest packages/kmctl/tests/test_cli.py -k update_removed -q",
+      "judgment": false
+    },
+    {
+      "id": "r10",
+      "behavior": "The docs give APM 0.33.0 or later as the lowest release (0.39.3 pinned), install as apm install then kmctl init, and one page, docs/how-to/upgrade-from-v1-0-to-v2-0.md, documents the one-time switch for both scopes: apm uninstall [-g] github.com/JasperHG90/kmctl/packages/kmctl/apm with APM 0.33.0, then bump the ref and apm install with 0.39.3, then kmctl init; it says why keeping or deleting the lockfile instead does not work, and to delete .agents/plugins/kmctl/ and the old plugin-patch OpenCode files by hand if present. They say the hook arrives as a script and okf's skills come from its four skill folders; the upgrade guide says okf's Stop check no longer runs in Claude Code for bundles that set upkeep: enforced.",
+      "fails_when": "a doc tells users to run kmctl update outside the switch page, describes the inline hook, pins 0.33.0 as the version kmctl runs, gives a switch other than uninstall-with-0.33.0-then-install, or the switch page misses a step",
+      "command": null,
+      "judgment": true
+    },
+    {
+      "id": "r11",
+      "behavior": "No live instruction tells anyone to run kmctl update: it is named only in the one-time switch page, the v0.18-to-v1.0 guide, release notes, .loop/ and accepted decision records.",
+      "fails_when": "git grep finds 'kmctl update' in packages/kmctl/src, packages/kmctl/apm, starter, .claude/rules, .okf/manifesto.md, .okf/summary.md or a docs/ page other than the switch page",
+      "command": "! git grep -n 'kmctl update' -- packages/kmctl/src packages/kmctl/apm starter .claude/rules .okf/manifesto.md .okf/summary.md docs ':!docs/how-to/upgrade-from-v1-0-to-v2-0.md' ':!docs/how-to/upgrade-from-v0-18-to-v1-0.md'",
+      "judgment": false
+    },
+    {
+      "id": "r12",
+      "behavior": "When any of okf's four skills (okf, validate, backfill, visualize) or, for Claude Code, its two agents (bundle-weaver, event-analyzer) is missing from where the install puts them, at project or user scope, kmctl briefing prints one line naming the missing skills and the fix (apm install, then kmctl doctor) and still exits 0, and kmctl doctor fails with the same fix; with all four present neither says anything about okf.",
+      "fails_when": "a missing skill goes unreported by the briefing or doctor, the briefing exits nonzero, the fix line is absent, or a complete install gets an okf warning",
+      "command": "uv run pytest packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_doctor.py -k okf_missing -q",
+      "judgment": false
+    },
+    {
+      "id": "r13",
+      "behavior": "Every okf skill kmctl's shipped skills and instructions name is one of the four skill folders kmctl's package installs (okf, validate, backfill, visualize), named without the okf: plugin prefix; the okf-bundle rule tells agents to run the validate skill with --strict.",
+      "fails_when": "a shipped skill or instruction names okf:validate or any okf: skill, or names an okf skill the package does not install",
+      "command": "uv run pytest packages/kmctl/tests/test_apm_package.py -k okf_skill_names -q",
+      "judgment": false
+    },
+    {
+      "id": "r14",
+      "behavior": "kmctl's package ships two skills, decision-gaps and write-docs: continue, handoff, audit, architecture-review, decision-log-review, practices-review and the kmctl-auditor agent are gone from the package and the wheel, and the v2.0 upgrade guide names each one.",
+      "fails_when": "the package's skills folder holds anything but decision-gaps and write-docs, kmctl-auditor or a dropped skill is in the package or the wheel, or the upgrade guide omits one of them",
+      "command": "uv run pytest tests/test_skills.py tests/test_audit.py packages/kmctl/tests/test_apm_package.py -k 'gone or no_audit or holds_the_skills or wheel_reports' -q",
+      "judgment": false
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "the upgrade guide takes the name the new releases rule requires, docs/how-to/upgrade-from-v1-0-to-v2-0.md (rows r10, r11)",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r10": [
+            "behavior"
+          ],
+          "r11": [
+            "command"
+          ],
+          "r4": [
+            "behavior"
+          ]
+        }
+      },
+      "at": "2026-12-02T10:37:28+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "added r13 (okf skill names without the plugin prefix) and the Stop-check note to r10, from the operator's review of what plain skills lose",
+      "diff": {
+        "added": [
+          "r13"
+        ],
+        "removed": [],
+        "changed": {
+          "r10": [
+            "behavior"
+          ]
+        }
+      },
+      "at": "2026-12-02T11:05:58+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "r8 and r11 skip the historical v0.18-to-v1.0 guide; r14 covers O8, the six skills and the auditor agent the operator asked to drop",
+      "diff": {
+        "added": [
+          "r14"
+        ],
+        "removed": [],
+        "changed": {
+          "r11": [
+            "behavior",
+            "command"
+          ],
+          "r8": [
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-02T12:40:37+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "r8 also skips the v1.0-to-v2.0 guide, whose one-time uninstall step must run APM 0.33.0",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r8": [
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-02T12:59:49+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [
+    {
+      "edge": "plan-cap",
+      "reason": "round 3 found only the starter default, now fixed; the operator also asked to remove kmctl update, added as O4",
+      "by": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "at": "2026-12-02T09:26:08+00:00"
+    },
+    {
+      "edge": "plan-cap",
+      "reason": "round 4 found only p8 (doctor must flag installs that skipped the one-time switch), now in O4 and eval r4",
+      "by": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "at": "2026-12-02T09:28:45+00:00"
+    },
+    {
+      "edge": "plan-cap",
+      "reason": "round 5 found p9 (switch untested on Claude settings); spikes 16-19 reshaped okf to its four skill folders and settled the switch as uninstall with 0.33.0 then install; operator asked for the okf check (O6)",
+      "by": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "at": "2026-12-02T10:02:44+00:00"
+    },
+    {
+      "edge": "plan-cap",
+      "reason": "round 6 found only p10 (okf agents); spike 20 shows no dependency can bring them; operator chose pinned copies, now in O2, R7 and eval r6, r7, r12",
+      "by": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "at": "2026-12-02T10:13:09+00:00"
+    }
+  ],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "d45a7f01393d708771016ecfff9e6623c355be52d0f025a71670782ce075e9be",
+    "started_at": "2026-12-02T13:29:54+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "bbe95178571e1ed7625db9027a33f11706a842e2",
+    "plan_hash": "6a4c8a520fba552542c33743b476c52e128cc286e3b9015aedcec39fea45526a",
+    "eval_hash": "a44da68a860d375cb607a50daaebe29aab6b4dc1a74644697b424f0ccbe809a6",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "eed99c37a25647fa6fbb712d700298bfc17f7e212c872f467e55920bf5c93989",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-02T08:30:25+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "blocked",
+      "at": "2026-12-02T08:43:50+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "blocked",
+      "to": "ready",
+      "at": "2026-12-02T10:14:45+00:00",
+      "by": "unblock"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-02T12:05:42+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-02T13:03:45+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-02T13:09:22+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-02T13:29:51+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-02T13:37:58+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T21:03:24+00:00"
+}

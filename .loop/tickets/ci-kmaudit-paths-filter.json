@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0",
+  "slug": "ci-kmaudit-paths-filter",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "5f03528c0495ffee8b4341096ed8d2f7553f152f6df73b749c4c819ffc113ebc",
+    "tree": "ceced739bc8d68aafce64279d13e9e5312a7e564",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261203T072801+0000-e63224c0",
+        "paths": [
+          ".github/workflows/ci.yml"
+        ]
+      }
+    ],
+    "at": "2026-12-03T07:28:01+00:00"
+  },
+  "ask": "j-20261203T070752+0000-dffe896d",
+  "split": "j-20261203T071053+0000-77342bc8",
+  "split_plan_hash": "cd6a4d98fd6220386fd9efb945419a86b9d7c8ae89b6a846c84c974a775869fe",
+  "split_hold": false,
+  "commit_sha": "e2e8f514782c517807a39b1ae54c738048c8351d",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/ci-kmaudit-paths-filter",
+  "branch": "loop/ci-kmaudit-paths-filter",
+  "stamps": [
+    "361e057901f8a8c9912728bef2b0eab8a4ed840512d9d4ff85748d8398769b8a",
+    "5f03528c0495ffee8b4341096ed8d2f7553f152f6df73b749c4c819ffc113ebc"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "e9573f7b7ff280197576cca602b5520e3ba6a5e42ed46b081347856868366423",
+    "at": "2026-12-03T07:10:56+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "ci.yml has a changes job, after decide, that checks out the full history on a push and runs dorny/paths-filter pinned by a 40-character commit, with pull-requests: read and a kmaudit filter naming packages/kmaudit/**, pyproject.toml, uv.lock, .github/workflows/ci.yml, docs/reference/kmaudit-commands.md and ADR 0043, and outputs kmaudit.",
+      "fails_when": "the job is missing, the action is not pinned by commit, there is no checkout on push, a path is missing from the filter, or the output is not exposed",
+      "command": "uv run pytest tests/test_ci.py -k paths_filter -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "The kmaudit job needs changes and runs only when its kmaudit output is 'true'; the tests job needs changes and passes a skipped kmaudit only when the changes job succeeded with output 'false', failing every other kmaudit result that is not success; the existing job-graph tests in tests/test_ci.py pass.",
+      "fails_when": "kmaudit runs without the condition, the tests check accepts a skipped kmaudit when changes failed, was skipped or said true, or rejects it when changes succeeded with false",
+      "command": "uv run pytest tests/test_ci.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "On a real pull request that touches no kmaudit path, the kmaudit check is skipped and the required tests check passes.",
+      "fails_when": "kmaudit runs on that pull request, or tests fails or is missing",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan review round 1: checkout on push, strict skip check, two more paths, tests in tests/test_ci.py",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior",
+            "fails_when",
+            "command"
+          ],
+          "r2": [
+            "behavior",
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-03T07:10:56+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "5f03528c0495ffee8b4341096ed8d2f7553f152f6df73b749c4c819ffc113ebc",
+    "started_at": "2026-12-03T07:28:06+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "ceced739bc8d68aafce64279d13e9e5312a7e564",
+    "plan_hash": "cd6a4d98fd6220386fd9efb945419a86b9d7c8ae89b6a846c84c974a775869fe",
+    "eval_hash": "e9573f7b7ff280197576cca602b5520e3ba6a5e42ed46b081347856868366423",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "cd6a4d98fd6220386fd9efb945419a86b9d7c8ae89b6a846c84c974a775869fe",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-03T07:08:24+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-03T07:12:10+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-03T07:12:14+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-03T07:20:51+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-03T07:22:59+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-03T07:28:01+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-03T07:29:02+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T07:29:02+00:00"
+}

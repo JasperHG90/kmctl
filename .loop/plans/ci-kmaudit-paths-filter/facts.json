@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "slug": "ci-kmaudit-paths-filter",
+  "plan_hash": "cd6a4d98fd6220386fd9efb945419a86b9d7c8ae89b6a846c84c974a775869fe",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "The kmaudit test job runs on every change, even one that touches nothing its tests read."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "CI spends time on kmaudit's tests only when a change can affect them."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "kmaudit's tests run only when its paths change, and tests still guards them",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        ".github/workflows/ci.yml",
+        "tests/test_ci.py",
+        ".okf/architecture/overview.md"
+      ],
+      "checked_by": "tests in tests/test_ci.py on ci.yml's changes job, the kmaudit job's condition and the tests job's check, and a real pull request that shows kmaudit skipped",
+      "seen_by": "operator"
+    }
+  ]
+}

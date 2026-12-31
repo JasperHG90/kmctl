@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "reject",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "The plan rests on landing in v2.0.0 before version PR #102 merges, but #102 merged at 2026-12-02T15:15:55Z (merge edb7585f) and v2.0.0 was tagged and published at 15:16:18Z, before this plan was generated (15:29). The published v2.0.0 notes and the v2.0 upgrade guide on main tell users that handoffs still work (the `new` tool's kind `handoff`, the `handoffs` tool). So removing handoffs now is a breaking change after v2.0.0, not part of it. The plan's version scope and its upgrade-guide contract (rewrite `upgrade-from-v1-0-to-v2-0.md` to say handoffs are gone) would describe a release that already shipped with handoffs. Under .claude/rules/releases.md (a-breaking-release-has-a-guide) a removed MCP tool and kind needs a guide from the last final release, i.e. `docs/how-to/upgrade-from-v2-0-to-vX-Y.md` for the next major. The operator must choose again: ship the removal in the next major (v3.0.0) with its own guide and leave the v2.0 guide as history, or something else (for example a corrective v2.x the operator explicitly accepts as breaking). O3, G2, the outcome grep's allow-list and the branch base (feat/drop-handoffs sits on a3551c8d, before the release merge) all follow from that choice.",
+      "anchor": ".loop/plans/drop-handoffs/README.md:22",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": true,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "1e1df0d55c4eb1d25ea3c5fed71da53a5ac5fd740d1f8bb45abb383450e9e604"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T15:32:30+00:00",
+  "checklist": null
+}

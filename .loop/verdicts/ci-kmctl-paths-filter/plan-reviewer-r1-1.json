@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "kmctl's tests read kmaudit's apm/ directly, so excluding packages/kmaudit/apm/** lets a kmaudit-only change break kmctl's tests unseen. test_install_lines_pass_after_a_kmaudit_pin copies packages/kmaudit/apm/apm.yml and packages/kmaudit/apm/claude/apm.yml and runs scripts/release.py --package kmaudit set on them (release.py's KMAUDIT_MANIFEST and KMAUDIT_CLAUDE). A change to either manifest, for example a version line release.py can no longer rewrite, would fail that test, but the plan's filter says kmctl did not change, on the pull request and on the push to main. The intent's premise that kmaudit's apm/ is outside what kmctl's tests read is false; apm/ must leave the exclusion list (and r1's fails_when with it).",
+      "anchor": "packages/kmctl/tests/test_docs.py:232",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "Two kmctl tests scan every tracked file, kmaudit's src/ and tests/ included, so a kmaudit-only change can break them while they skip. test_no_file_mentions_kmctl_audit_outside_history git-greps the whole tree for 'kmctl audit' with an exclusion list that does not cover packages/kmaudit/, and test_old_name_nowhere_outside_the_records reads every file git ls-files lists (only files under a tests/ folder are spared in its assertion, so kmaudit's src/ counts). A kmaudit pull request that writes 'kmctl audit' or the old repo name in its src/ would pass CI, land on main green, and turn the next unrelated pull request red. The plan lists no risk and has no acceptance for this. It needs one of: move these repository-wide scans to the repo tests job (tests/, which stays ungated), have kmaudit's tests cover kmaudit's own files for them, or an operator acceptance of the gap in Could invalidate this plan.",
+      "anchor": "packages/kmctl/tests/test_no_audit.py:40",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "abddf6a4186e976313d88c3ab1cdab2c3700d56dd684db92d78225d2045ac1cb"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T07:52:24+00:00",
+  "checklist": null
+}

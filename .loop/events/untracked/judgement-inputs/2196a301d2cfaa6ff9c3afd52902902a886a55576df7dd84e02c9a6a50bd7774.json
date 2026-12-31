@@ -1,0 +1,1 @@
+{"ask":"In CI: when a user accepts a decision (reviewed by), the CI should not run again. It's wasteful and the only change is a markdown doc change."}

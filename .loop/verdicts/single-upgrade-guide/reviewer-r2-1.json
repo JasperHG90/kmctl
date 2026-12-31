@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the starter route skipped kmctl init",
+      "anchor": "docs/how-to/upgrade-from-v0-18-to-v1-0.md:158",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the leftover-files section was labelled as for repositories before v0.18",
+      "anchor": "docs/how-to/upgrade-from-v0-18-to-v1-0.md:212",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "the MCP approval note from the old guide was lost",
+      "anchor": "docs/how-to/upgrade-from-v0-18-to-v1-0.md:134",
+      "category": "missing",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "the verb table was missing kmctl update",
+      "anchor": "docs/how-to/upgrade-from-v0-18-to-v1-0.md:178",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "d9ec71c3cab82972098447a8f2b7c05a3ec5ce586feb69250936c99589a42fdd",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T11:10:34+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "doctor-reads-install": [],
+    "cleanup-outside-tmp": []
+  }
+}

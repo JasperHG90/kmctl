@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "P1 and P3 blame hand edits, but the measured gap mostly comes from kmctl's own `new` tool. Its `draft` parameter defaults to False (mcp_server.py:209-214, concepts.py new_concept), and KINDS['decision'].status is stable. Of the 9 records the plan counts (0067-0076), 0067, 0070, 0074 and 0076 (checked) were stable in the commit that added them, with generated.by process:kmctl/0.18.0: `new` made them stable, nobody hand-edited them. 0078 and 0082 were also added stable. The duty text in scaffold.py:69 and AGENTS.md:110 says 'write its draft record ... with the new tool (kind decision, a title and a one-sentence description)' and never mentions `draft`. An agent that follows it gets a stable record. The plan never changes or mentions `new`'s default or the `draft` parameter's description ('write status draft, for a choice not yet accepted', which suggests that leaving it off means accepted). So G3 ('an agent pushes a draft') is not reached by O6. Agents will keep writing stable, unaccepted records that the new check then fails. The check and the suggestion (O2, O3) still catch them, so G1 holds, but the plan should name this second cause and decide: make `new` default to draft for decisions, or list the `draft` parameter and the duty text as surfaces O6 changes, with a test.",
+      "anchor": "packages/kmctl/src/kmctl/mcp_server.py:209",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r5"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "O1 is marked `kind: support` and `seen by: calling code`, but it changes what `kmctl accept N` does on the command line: a stable record with no human entry is accepted instead of refused. A person sees that, and it is useful alone, for example to accept the 10 records on this repository's main that have no human entry. plan.split decides from these facts, so O1 should be a behaviour seen by the operator, or the plan should say why it cannot ship alone.",
+      "anchor": ".loop/plans/stable-needs-a-human-accept/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "The touches miss pages that describe the behaviour the prose changes. `.okf/architecture/overview.md` (line 222: accept writes 'the draft record's status: stable'; lines 431-440: suggest posts 'for each draft it adds') depicts accept.py and agent.py, which O1 and O3 change, and the project duties require it to match the code. `docs/reference/decision-records.md` explains accept and the draft check. `.okf/manifesto.md:60` says kmctl accept 'accepts a draft decision'. None of these is in any outcome's touches, so plan.split will not give them to the outcome whose change makes them wrong.",
+      "anchor": ".okf/architecture/overview.md:222",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "23d4d06cadfcd97f3530a0184f349689146b8c43b5122773efb3e0866e979312"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T14:51:41+00:00",
+  "checklist": null
+}

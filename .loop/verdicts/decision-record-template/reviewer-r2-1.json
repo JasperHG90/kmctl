@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "CLAUDE.md had become a regular-file copy of AGENTS.md.",
+      "anchor": "CLAUDE.md:1",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "commands.md and mcp-tools.md described decision-unfilled with the old sections only.",
+      "anchor": "docs/reference/commands.md:307",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "The accept and checks docstrings named a Related work section that is not judged.",
+      "anchor": "packages/kmctl/src/kmctl/accept.py:75",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "check_related passed \"/\" and paths that climb out of .okf/.",
+      "anchor": "packages/kmctl/src/kmctl/checks.py:1359",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "resolved",
+      "claim": "The tutorial skeleton left out the subsection comments.",
+      "anchor": "docs/tutorials/get-started-with-kmctl.md:131",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f6",
+      "disposition": "open",
+      "claim": "The template now asks for each requirement as its own bullet, but init's ADR 0001 (FIRST_BODY) and the tutorial's filled-in sample write their requirements as a prose paragraph, so the two examples a new user sees first contradict the template.",
+      "anchor": "packages/kmctl/src/kmctl/scaffold.py:126",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f7",
+      "disposition": "open",
+      "claim": "Row r2 fails when the Decision comment does not list what, why and why-over-alternatives in order, but the test only checks that each part is present, so swapping the order would still pass.",
+      "anchor": "packages/kmctl/tests/test_new_concept.py:507",
+      "category": "test-strength",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "a0f0a42042265b37fe439f464ab48b07d221cc5639ab5264a26d2c191e0297ea",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T09:38:37+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

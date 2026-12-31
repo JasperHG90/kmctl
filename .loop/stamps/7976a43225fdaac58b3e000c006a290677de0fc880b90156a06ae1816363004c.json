@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.1",
+  "fingerprint": "7976a43225fdaac58b3e000c006a290677de0fc880b90156a06ae1816363004c",
+  "slug": "review-due-skips-deprecated",
+  "results": [
+    {
+      "name": "lint",
+      "kind": "gate",
+      "command": "uv run ruff check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "format",
+      "kind": "gate",
+      "command": "uv run ruff format --check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "tests",
+      "kind": "gate",
+      "command": "uv run pytest",
+      "exit": 1,
+      "passed": false,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "integration",
+      "kind": "gate",
+      "command": "uv run pytest -m integration",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r1",
+      "kind": "eval-row",
+      "command": "uv run pytest packages/kmctl/tests/test_review_due.py -k deprecated -q",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": 2,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r2",
+      "kind": "eval-row",
+      "command": "uv run pytest packages/kmctl/tests/test_review_due.py packages/kmctl/tests/test_mcp_server.py -q && uv run python -c \"from pathlib import Path; from kmctl.review_due import review_due; from kmctl.okf import front_matter; r=review_due(Path('.')); bad=[d.id for d in r.due if front_matter(Path(d.path)).get('status')=='deprecated']; assert not bad, bad\" && uv run kmctl check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": 91,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    }
+  ],
+  "green": false,
+  "at": "2026-12-07T13:01:03+00:00",
+  "commit": null,
+  "by": "process:loopctl/3.1.0"
+}

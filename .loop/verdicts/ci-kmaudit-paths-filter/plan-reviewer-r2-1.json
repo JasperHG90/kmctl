@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "The tests check accepted a skipped kmaudit when the changes job failed or was skipped. The plan now accepts a skip only when changes succeeded with output 'false', and r2's fails_when covers changes failed, skipped or true.",
+      "anchor": ".loop/plans/ci-kmaudit-paths-filter/README.md",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "On a push to main the changes job had no checkout for paths-filter to diff. The plan now checks out full history on push, and r1 fails when that checkout is missing.",
+      "anchor": ".loop/plans/ci-kmaudit-paths-filter/README.md",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "The filter missed docs/reference/kmaudit-commands.md and ADR 0043. Both are now in the prose and in r1's path list.",
+      "anchor": ".loop/plans/ci-kmaudit-paths-filter/README.md",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "tests/test_ci.py pins the job graph and the aggregate step. It is now in O1's touches, and r2 runs the whole file.",
+      "anchor": ".loop/plans/ci-kmaudit-paths-filter/README.md",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "cd6a4d98fd6220386fd9efb945419a86b9d7c8ae89b6a846c84c974a775869fe"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T07:11:45+00:00",
+  "checklist": null
+}

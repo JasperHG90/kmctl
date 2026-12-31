@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "The upgrade path is now placed and tested. suggest and install go before knowledge, which stays last, so a project's own steps and jobs at the end of ci.yml stay clear of the inserted lines. The kmctl hook goes first under repos: with an anchor comment after it. r5 covers copier update to another kmctl_ref and an update from a project rendered before the change.",
+      "anchor": ".loop/evals/starter-suggest-job/rows.json",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r5"
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "O2's touches now name the .jinja rename and the starter how-to, and r2 checks that the how-to no longer says 'Generic hooks only'.",
+      "anchor": ".loop/plans/starter-suggest-job/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "The install-drift job is now in scope as O4/r6, and the CI how-to's private-repository lines go.",
+      "anchor": ".loop/plans/starter-suggest-job/README.md",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r6"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "c73e3eb12e193cc0e738a705680aaf25081e97fb0950690094b877fcf4ad05c3"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T07:57:10+00:00",
+  "checklist": null
+}

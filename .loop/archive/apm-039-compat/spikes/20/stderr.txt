@@ -1,0 +1,6 @@
+[x] Failed to parse apm.yml: Invalid APM dependency 'scaccogatto/okf-skills/agents/bundle-weaver.md#a8b96420de90d102c43cda1693d01ec4f925f2ab': Invalid virtual package path 'agents/bundle-weaver.md'. Individual files must end with one of: .prompt.md, .instructions.md, .agent.md. For subdirectory packages, the path should not have a file extension.
+[x] Install failed after 0.0s.
+  [x] 1 package failed:
+    +- okf-skills-agents -- Failed to download dependency scaccogatto/okf-skills: Invalid APM package scaccogatto/okf-skills:
+  - Not a valid APM package: no apm.yml, SKILL.md, hooks, or plugin structure found in 38d5edb69e9ea622. Ensure the package has SKILL.md (skill bundle), apm.yml + .apm/ (APM package), or plugin.json (Claude plugin) at its root.
+[x] Installation failed with 1 error(s) in 0.1s. No install transaction changes were committed.

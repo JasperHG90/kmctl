@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-eval-langsmith",
+  "stage": "planning",
+  "attempts": 0,
+  "plan_rounds": 0,
+  "review_rounds": 0,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": null,
+  "split": "j-20261129T191326+0000-76480527",
+  "split_plan_hash": "452f49c1573afbb83e7966312ed1ccdf8ce5829430d7c435da0d7007f3c08be8",
+  "split_hold": false,
+  "commit_sha": null,
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": null,
+  "branch": null,
+  "stamps": [],
+  "signoff": null,
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": null,
+  "plan_hash": "ffff5dbdabb7d70a689b89b0de0902c3d40a68379bd6a2af71bd1332da7243dd",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-11-29T18:59:09+00:00",
+      "by": "register"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-29T19:13:26+00:00"
+}

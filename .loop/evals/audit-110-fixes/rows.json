@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r2",
+      "behavior": "The audit's changed_pages and pages_touched take a page whose sources are plain paths when one of them changed.",
+      "fails_when": "either function leaves out the page with plain-path sources",
+      "command": "uv run pytest tests/test_agent.py -k plain_path -q"
+    },
+    {
+      "id": "r3",
+      "behavior": "ADR 0034, 0070 and 0072 each carry a dated Corrections line for the stale fact the audit found, the MCP reference's summary says check returns an object with fixed, mentions and findings, and kmctl check passes.",
+      "fails_when": "a Corrections line is missing, the summary keeps the stale text, or kmctl check fails",
+      "command": "grep -q 'ADR 0066' .okf/decisions/0034-kmctl-mv-renames-a-concept-and-rewrites-the-links-to-it.md && grep -q '^## Corrections' .okf/decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md && grep -q '^## Corrections' .okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md && ! grep -q 'returns what' docs/reference/mcp-tools.md && uv run kmctl check"
+    },
+    {
+      "id": "r4",
+      "behavior": "The suggest bullet in .okf/architecture/overview.md names all three things suggest posts: the Commit suggestion or accept file comment, the unfilled comment, and the renumber comment.",
+      "fails_when": "the bullet still lists only the Commit suggestion and the accept file comment",
+      "judgment": true
+    }
+  ]
+}

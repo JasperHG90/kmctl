@@ -1,0 +1,193 @@
+{
+  "schema_version": "1.0",
+  "slug": "superseded-records-stand-out",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 1,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "e7339cd64a273dce80d7a97ffd52aa693e60de88e0d5a99256cde37e50b3cfe7",
+    "tree": "ea5a3c1f70c645bc01f5d6094e50c633876c44f8",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "cleared-unreviewed",
+        "by": "fallback",
+        "judgement": "j-20261207T122428+0000-1c3c794e",
+        "paths": [
+          "packages/kmctl/tests/test_supersede.py"
+        ]
+      }
+    ],
+    "at": "2026-12-07T12:24:28+00:00"
+  },
+  "ask": "j-20261207T111215+0000-f61c5977",
+  "split": "j-20261207T112318+0000-9d1457e3",
+  "split_plan_hash": "19341f074c71615dd2c921f50d06c50acf0f374efa9b467c3121aedcb7233596",
+  "split_hold": false,
+  "commit_sha": "17306b02c5649f897969a7d78cf91887b1bb3aba",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/superseded-records-stand-out",
+  "branch": "loop/superseded-records-stand-out",
+  "stamps": [
+    "4758889b3a42de2243e27c041616aedf8afeb0b1794498e128c7ef1acbc9ee74",
+    "e7339cd64a273dce80d7a97ffd52aa693e60de88e0d5a99256cde37e50b3cfe7"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "87096c5bf653dabb11e345a7e5a6a87c9cedf4626abc55485822211585e4e13c",
+    "at": "2026-12-07T11:23:21+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "kmctl supersede writes the old record's superseded-by line directly under its # title (a part supersede words it for the part), sets status deprecated, and kmctl check --base on the result reports no rewrite.",
+      "fails_when": "the line is not the first body line under the title, is still written only under ## Corrections, or check_rewrites reports the old record",
+      "command": "uv run pytest packages/kmctl/tests/test_supersede.py -k top_line -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl check --fix adds the top superseded-by line to a deprecated record that names its replacement only at its end (old-style line or dated Corrections line), keeps the old line, and a second run changes nothing.",
+      "fails_when": "the top line is missing after --fix, the old line is removed, or a second --fix changes any byte",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k superseded_top_line -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "supersede and check --fix start the old record's description with 'Superseded by ADR N.' exactly once.",
+      "fails_when": "the description lacks the prefix, or holds it twice after a second run",
+      "command": "uv run pytest packages/kmctl/tests/test_supersede.py packages/kmctl/tests/test_check.py -k superseded_description -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "Each decisions index lists live records first and deprecated ones under a ## Superseded heading; check --fix writes it the same way twice, and check still passes an index in the old flat order (it judges which entries are listed, not their order).",
+      "fails_when": "a deprecated entry sits above ## Superseded, a live one below it, a rerun changes the file, or check fails an old flat index",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k superseded_section -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "kmctl's SessionStart briefing tells agents that a record with status deprecated is superseded and to act on the record its top line names, in a rendered line of at most 80 characters, and the worst-case briefing stays within TOKEN_BUDGET, which does not rise.",
+      "fails_when": "the rule is missing, its line is over 80 characters, TOKEN_BUDGET changed, or the worst-case briefing goes over it",
+      "command": "uv run pytest packages/kmctl/tests/test_briefing.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "This repository's 25 deprecated records each carry the top line and the description prefix, .okf/decisions/index.md lists them under ## Superseded, and kmctl check plus the full kmctl test suite pass.",
+      "fails_when": "any deprecated record lacks the top line or prefix, the index mixes them in, or check or a test fails",
+      "command": "uv run kmctl check && test \"$(grep -l '^status: deprecated' .okf/decisions/0*.md | xargs grep -LE '^description: [\\\"'\\'']?Superseded by ADR' | wc -l)\" -eq 0 && test \"$(grep -l '^status: deprecated' .okf/decisions/0*.md | xargs grep -L '^> Superseded by' | wc -l)\" -eq 0 && grep -q '^## Superseded' .okf/decisions/index.md && uv run pytest packages/kmctl/tests -q -x",
+      "judgment": false
+    },
+    {
+      "id": "r7",
+      "behavior": "A decision record says where supersession marks go (under the title, and in the description) and that kmctl's tools may add them to an accepted record; the okf-bundle rule copies and docs/reference pages say the same.",
+      "fails_when": "the record is missing, or the rule or docs still say the superseded-by line is the record's last",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "Plan review round 1: r4 no longer asks check to fail an old flat index (it would fail users' CI before --fix); r5 pins the rule to 80 characters within the unchanged token budget; r6 also checks the top line.",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r4": [
+            "behavior",
+            "fails_when"
+          ],
+          "r5": [
+            "behavior",
+            "fails_when"
+          ],
+          "r6": [
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-07T11:23:21+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 1,
+    "binds": "4758889b3a42de2243e27c041616aedf8afeb0b1794498e128c7ef1acbc9ee74",
+    "started_at": "2026-12-07T12:06:25+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "abf7754e43668aa617e7d5cd791a3ceff97714b6",
+    "plan_hash": "19341f074c71615dd2c921f50d06c50acf0f374efa9b467c3121aedcb7233596",
+    "eval_hash": "87096c5bf653dabb11e345a7e5a6a87c9cedf4626abc55485822211585e4e13c",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "fail"
+  },
+  "plan_hash": "19341f074c71615dd2c921f50d06c50acf0f374efa9b467c3121aedcb7233596",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-07T11:15:37+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-07T11:24:01+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-07T11:26:20+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-07T12:06:15+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-07T12:16:42+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "done",
+      "at": "2026-12-07T12:24:42+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T12:24:43+00:00"
+}

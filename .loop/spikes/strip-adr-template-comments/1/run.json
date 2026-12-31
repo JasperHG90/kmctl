@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "slug": "strip-adr-template-comments",
+  "n": 1,
+  "command": "uv run python /tmp/claude-1000/s/278085935816/scratchpad/spike-r1/suggest_strip.py",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/s/278085935816/scratchpad/spike-r1/suggest_strip.py",
+      "copy": "files/suggest_strip.py"
+    }
+  ],
+  "where": "worktree",
+  "head": "696f58ef549941151d374a7a9265dfd7ce19b057",
+  "fingerprint": "31789ab355a1136c88237a14ca75620edbe5a03ab10a742a0b9bd630f82314d3",
+  "started_at": "2026-12-07T11:06:43+00:00",
+  "finished_at": "2026-12-07T11:06:50+00:00",
+  "duration_seconds": 7.076,
+  "timeout_seconds": 300.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/3.1.0",
+  "moved_from": null
+}

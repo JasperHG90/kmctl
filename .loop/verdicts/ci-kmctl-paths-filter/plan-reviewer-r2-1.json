@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "kmaudit's apm/ is no longer on the skip list; the filter now excludes only kmaudit's src/, tests/, pyproject.toml and LICENSE, so test_install_lines_pass_after_a_kmaudit_pin runs when apm/ changes.",
+      "anchor": "packages/kmctl/tests/test_docs.py:232",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "The two whole-repository scans move to tests/test_repo_scans.py in the ungated repo job (row r4). Neither scan needs kmctl or scripts.release: test_no_file_mentions_kmctl_audit_outside_history uses only subprocess and git grep, test_old_name_nowhere_outside_the_records only git ls-files and file reads, and tests/test_handoffs_gone.py already runs git from tests/ in that job.",
+      "anchor": "packages/kmctl/tests/test_repo_name.py:37",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r4"
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "A third kmctl test reads kmaudit's src/ and tests/ and the plan does not handle it. test_no_old_bar_exemption in test_apm_package.py scans every .md and .py file under LIVE_SURFACES, which starts with 'packages' (all of it, kmaudit included) and also takes 'tests'. A kmaudit-only change that adds 'code or lint' to a file in packages/kmaudit/src or packages/kmaudit/tests would break this kmctl test, but with the new filter kmctl's job skips, so nothing catches it on the pull request or on main. That is the same gap as p2, and the plan's claim that only two kmctl tests scan kmaudit's files is wrong. Move this scan to tests/test_repo_scans.py as well (it needs only ROOT, re and the frozen-file tuple), or have the operator accept the gap; then update the prose, touches (test_apm_package.py) and r4.",
+      "anchor": "packages/kmctl/tests/test_apm_package.py:378",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r4"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "b5b5fad45223ff361a5e519623bf0a3fb5cafd106c46e17d4c829179b3d0096f"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T07:54:34+00:00",
+  "checklist": null
+}

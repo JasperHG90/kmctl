@@ -1,0 +1,233 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/vscode/workspace.worktrees/audit-110-fixes
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.4, langsmith-0.14.17, respx-0.23.1
+collected 2160 items / 19 deselected / 2141 selected
+
+packages/kmaudit/tests/test_apm_package.py .......                       [  0%]
+packages/kmaudit/tests/test_audit_coverage.py ........                   [  0%]
+packages/kmaudit/tests/test_audit_feedback.py .....................      [  1%]
+packages/kmaudit/tests/test_audit_settings.py ........                   [  2%]
+packages/kmaudit/tests/test_audit_ui.py ..............................   [  3%]
+packages/kmaudit/tests/test_briefing.py ...........                      [  3%]
+packages/kmaudit/tests/test_checks_verbs.py ...........................  [  5%]
+packages/kmaudit/tests/test_claims_check_store.py ........               [  5%]
+packages/kmaudit/tests/test_claims_lines.py ......                       [  5%]
+packages/kmaudit/tests/test_claims_mutate.py .....                       [  6%]
+packages/kmaudit/tests/test_claims_sections.py ................          [  6%]
+packages/kmaudit/tests/test_claims_steps.py ............................ [  8%]
+....                                                                     [  8%]
+packages/kmaudit/tests/test_claims_store.py .......                      [  8%]
+packages/kmaudit/tests/test_claims_verbs.py ........................     [  9%]
+packages/kmaudit/tests/test_cli_slim.py ................................ [ 11%]
+                                                                         [ 11%]
+packages/kmaudit/tests/test_independent.py ..                            [ 11%]
+packages/kmaudit/tests/test_judge.py ................................    [ 12%]
+packages/kmaudit/tests/test_mcp.py ......                                [ 13%]
+packages/kmaudit/tests/test_namespaces.py ....................           [ 14%]
+packages/kmctl/tests/test_action.py .................................... [ 15%]
+........................                                                 [ 16%]
+packages/kmctl/tests/test_adr_audit_fixes.py ....                        [ 17%]
+packages/kmctl/tests/test_antigravity.py .........................       [ 18%]
+packages/kmctl/tests/test_apm_package.py ............................... [ 19%]
+........................................................................ [ 23%]
+..................                                                       [ 23%]
+packages/kmctl/tests/test_briefing.py .................................. [ 25%]
+....................                                                     [ 26%]
+packages/kmctl/tests/test_candidates.py ...................              [ 27%]
+packages/kmctl/tests/test_check.py ..................................... [ 29%]
+........................................................................ [ 32%]
+.........                                                                [ 32%]
+packages/kmctl/tests/test_cli.py ...                                     [ 32%]
+packages/kmctl/tests/test_decision_accept.py ........................... [ 34%]
+......                                                                   [ 34%]
+packages/kmctl/tests/test_decision_gaps_skill.py ........                [ 34%]
+packages/kmctl/tests/test_docs.py .....................                  [ 35%]
+packages/kmctl/tests/test_docs_frontmatter.py ........................   [ 36%]
+packages/kmctl/tests/test_doctor.py .................................... [ 38%]
+..............................................                           [ 40%]
+packages/kmctl/tests/test_handoffs_removed.py ...............            [ 41%]
+packages/kmctl/tests/test_help.py ...................................... [ 43%]
+...                                                                      [ 43%]
+packages/kmctl/tests/test_history.py .                                   [ 43%]
+packages/kmctl/tests/test_hook_scripts.py .........                      [ 43%]
+packages/kmctl/tests/test_init.py ...................................... [ 45%]
+..............................................                           [ 47%]
+packages/kmctl/tests/test_mcp_server.py ................................ [ 49%]
+..........                                                               [ 49%]
+packages/kmctl/tests/test_mv.py .....................                    [ 50%]
+packages/kmctl/tests/test_network_retry.py ...............               [ 51%]
+packages/kmctl/tests/test_new_concept.py ..............................  [ 52%]
+packages/kmctl/tests/test_new_doc.py ......                              [ 53%]
+packages/kmctl/tests/test_no_audit.py ....                               [ 53%]
+packages/kmctl/tests/test_okf_fields.py .......                          [ 53%]
+packages/kmctl/tests/test_pin.py ...............................         [ 55%]
+packages/kmctl/tests/test_plugin.py ...........................          [ 56%]
+packages/kmctl/tests/test_repo_name.py ...                               [ 56%]
+packages/kmctl/tests/test_review_due.py ................................ [ 58%]
+.............                                                            [ 58%]
+packages/kmctl/tests/test_schema.py .................................... [ 60%]
+.                                                                        [ 60%]
+packages/kmctl/tests/test_starter.py ..........................F........ [ 61%]
+.....................................                                    [ 63%]
+packages/kmctl/tests/test_summary.py ....................                [ 64%]
+packages/kmctl/tests/test_supersede.py ................                  [ 65%]
+packages/kmctl/tests/test_verified.py .................................. [ 66%]
+......                                                                   [ 67%]
+tests/scripts/test_check_wheel.py ...........                            [ 67%]
+tests/scripts/test_hermes_release_notes.py ......................        [ 68%]
+tests/scripts/test_hermes_triage.py ........                             [ 69%]
+tests/scripts/test_next_release_version.py ............................. [ 70%]
+..                                                                       [ 70%]
+tests/scripts/test_release.py .......................................... [ 72%]
+..........................................                               [ 74%]
+tests/scripts/test_release_docs.py ...............                       [ 75%]
+tests/scripts/test_release_notes.py .................................... [ 76%]
+..                                                                       [ 77%]
+tests/scripts/test_release_paths.py .........................            [ 78%]
+tests/scripts/test_smoke_wheel.py ...........                            [ 78%]
+tests/scripts/test_workflows.py ........................................ [ 80%]
+........................................................................ [ 83%]
+...............................                                          [ 85%]
+tests/test_agent.py .................................................... [ 87%]
+........................................................................ [ 91%]
+........                                                                 [ 91%]
+tests/test_audit.py ..                                                   [ 91%]
+tests/test_ci.py ....................                                    [ 92%]
+tests/test_decision_gaps_prototype.py ....                               [ 92%]
+tests/test_decision_quality_prototype.py ............................... [ 94%]
+........                                                                 [ 94%]
+tests/test_handoffs_gone.py .                                            [ 94%]
+tests/test_readmes.py .................                                  [ 95%]
+tests/test_release_skill.py ...............                              [ 96%]
+tests/test_repo_apm.py ...........                                       [ 96%]
+tests/test_rules.py ..................................                   [ 98%]
+tests/test_skills.py ..........................                          [ 99%]
+tests/test_workspace_layout.py ............                              [100%]
+
+=================================== FAILURES ===================================
+____________ test_upgrade_keeps_content_added_below_the_pins[false] ____________
+
+template = PosixPath('/tmp/pytest-of-vscode/pytest-2474/template1/kmctl')
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2474/test_upgrade_keeps_content_add1')
+review = 'false'
+
+    @pytest.mark.parametrize("review", ["true", "false"])
+    def test_upgrade_keeps_content_added_below_the_pins(
+        template: Path, tmp_path: Path, review: str
+    ) -> None:
+        """copier update to another kmctl_ref moves both pins and keeps a project's own steps, jobs and dependencies, without a conflict."""
+        out = tmp_path / "demo"
+        res = _copier(template, out, f"kmctl_ref={OLD_REF}", f"adversarial_review={review}")
+        assert res.returncode == 0, res.stderr
+        _add_own_content(out)
+        _git_commit_all(out)
+    
+        res = subprocess.run(
+            [sys.executable, "-m", "copier", "update", "--defaults", "--vcs-ref", "HEAD"]
+            + ["--data", f"kmctl_ref={TAG}"],
+            cwd=out,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    
+>       assert res.returncode == 0, res.stdout + res.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "<frozen runpy>", line 198, in _run_module_as_main
+E           File "<frozen runpy>", line 88, in _run_code
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/__main__.py", line 6, in <module>
+E             CopierApp.run()
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/cli/application.py", line 1028, in run
+E             inst, retcode = inst._parse_and_dispatch(argv)  # type: ignore[assignment]
+E                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/cli/application.py", line 978, in _parse_and_dispatch
+E             inst, retcode = subapp.run(argv, exit=False)
+E                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/cli/application.py", line 1028, in run
+E             inst, retcode = inst._parse_and_dispatch(argv)  # type: ignore[assignment]
+E                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/cli/application.py", line 973, in _parse_and_dispatch
+E             retcode = self.main(*tailargs)
+E                       ^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_cli.py", line 467, in main
+E             return _handle_exceptions(inner)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_cli.py", line 80, in _handle_exceptions
+E             exit_code = method()
+E                         ^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_cli.py", line 447, in inner
+E             run_update(
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_main.py", line 1878, in run_update
+E             with Worker(
+E                  ^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_main.py", line 300, in __exit__
+E             raise value
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_main.py", line 1908, in run_update
+E             worker.run_update()
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_main.py", line 117, in _wrapper
+E             return func(*args, **kwargs)
+E                    ^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_main.py", line 1353, in run_update
+E             self._check_unsafe("update")
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_main.py", line 314, in _check_unsafe
+E             if self.template.jinja_extensions:
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/.local/share/uv/python/cpython-3.12.16-linux-aarch64-gnu/lib/python3.12/functools.py", line 998, in __get__
+E             val = self.func(instance)
+E                   ^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_template.py", line 362, in jinja_extensions
+E             return tuple(self.config_data.get("jinja_extensions", ()))
+E                          ^^^^^^^^^^^^^^^^
+E           File "/home/vscode/.local/share/uv/python/cpython-3.12.16-linux-aarch64-gnu/lib/python3.12/functools.py", line 998, in __get__
+E             val = self.func(instance)
+E                   ^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_template.py", line 317, in config_data
+E             result = filter_config(self._raw_config)[0]
+E                                    ^^^^^^^^^^^^^^^^
+E           File "/home/vscode/.local/share/uv/python/cpython-3.12.16-linux-aarch64-gnu/lib/python3.12/functools.py", line 998, in __get__
+E             val = self.func(instance)
+E                   ^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_template.py", line 275, in _raw_config
+E             for p in self.local_abspath.glob("copier.*")
+E                      ^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/.local/share/uv/python/cpython-3.12.16-linux-aarch64-gnu/lib/python3.12/functools.py", line 998, in __get__
+E             val = self.func(instance)
+E                   ^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_template.py", line 585, in local_abspath
+E             clone(
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_vcs.py", line 403, in clone
+E             return _clone_via_cache(ref, location, mirror)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/copier/_vcs.py", line 332, in _clone_via_cache
+E             git.with_env(GIT_DIR=str(mirror))(
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/commands/base.py", line 148, in __call__
+E             return self.run(args, **kwargs)[1]
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/commands/base.py", line 311, in run
+E             return p.run()  # type: ignore[attr-defined, no-any-return]
+E                    ^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/commands/base.py", line 262, in runner
+E             return run_proc(p, retcode, timeout)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/commands/processes.py", line 441, in run_proc
+E             return _check_process(proc, retcode, timeout, stdout, stderr)  # type: ignore[return-value]
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/commands/processes.py", line 38, in _check_process
+E             proc.verify(retcode, timeout, stdout, stderr)
+E           File "/home/vscode/workspace.worktrees/audit-110-fixes/.venv/lib/python3.12/site-packages/plumbum/machines/base.py", line 58, in verify
+E             raise ProcessExecutionError(
+E         plumbum.commands.processes.ProcessExecutionError: Unexpected exit code: 128
+E         Command line: | /usr/local/bin/git worktree add --detach --force -- /tmp/copier._vcs.clone.3d9wjbsc HEAD
+E         Stderr:       | Preparing worktree (detached HEAD 591449a)
+E                       | fatal: cannot create directory at 'packages/kmctl/src': No space left on device
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/home/vscode/workspace.worktrees/audit-110-fixes/.venv/bin/python', '-m', 'copier', 'update', ...ed HEAD 591449a)\n              | fatal: cannot create directory at \'packages/kmctl/src\': No space left on device\n').returncode
+
+packages/kmctl/tests/test_starter.py:392: AssertionError
+=========================== short test summary info ============================
+FAILED packages/kmctl/tests/test_starter.py::test_upgrade_keeps_content_added_below_the_pins[false]
+========== 1 failed, 2140 passed, 19 deselected in 236.91s (0:03:56) ===========

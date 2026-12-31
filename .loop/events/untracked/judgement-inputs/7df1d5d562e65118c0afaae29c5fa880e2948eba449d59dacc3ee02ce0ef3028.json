@@ -1,0 +1,1 @@
+{"ask":"review the CI: kmaudit runs in a CI pipeline where kmaudit stuff is not being touched. It should only run if the code is touched. Use dorny paths-filter or similar"}

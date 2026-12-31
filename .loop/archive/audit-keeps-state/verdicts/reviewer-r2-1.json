@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "previous now exits 0 with a note on any gh failure, so the audit job always runs",
+      "anchor": "action/agent.py:1132",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "a field_validator reads a blank earlier as None",
+      "anchor": "action/agent.py:139",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "state_problems refuses an id that is both kept and fixed, kept twice, or fixed twice",
+      "anchor": "action/agent.py:572",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "previous takes the last run link in the comment",
+      "anchor": "action/agent.py:1115",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "resolved",
+      "claim": "pages_touched starts from every changed file that is_page accepts",
+      "anchor": "action/agent.py:508",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f6",
+      "disposition": "resolved",
+      "claim": "the REPORT doc comment is back above REPORT",
+      "anchor": "tests/test_agent.py:44",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f7",
+      "disposition": "resolved",
+      "claim": "the empty-scope summary says the previous findings were not rechecked and carries the ignore note",
+      "anchor": "action/agent.py:958",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "412baf926c4f06116448e85e084e4471ed916074af33720b255da3909b3b9e20",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T19:28:28+00:00",
+  "checklist": null
+}

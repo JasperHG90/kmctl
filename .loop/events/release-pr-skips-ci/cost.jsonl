@@ -1,0 +1,2 @@
+{"at": "2026-12-02T20:00:52+00:00", "command": "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike_pr_status.sh", "exit": 1, "kind": "spike", "n": 1, "schema_version": "1.0"}
+{"at": "2026-12-02T20:02:50+00:00", "command": "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike_pr_gate.sh", "exit": 0, "kind": "spike", "n": 2, "schema_version": "1.0"}

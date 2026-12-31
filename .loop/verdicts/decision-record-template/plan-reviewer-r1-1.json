@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "Two places where kmctl writes a decision record, or tells agents how to write one, are in no outcome. (1) `kmctl init` writes ADR 0001 from the hard-coded FIRST_BODY in scaffold.py: Context, Decision, and Consequences as bullets, with no ### subsections and no Revisit when. test_init.py asserts that shape, and so does the get-started tutorial's sample. (2) scaffold.py:69 holds duty 1 of the agent-file block that init writes into every user's CLAUDE.md and AGENTS.md (this repo's AGENTS.md too). It still says 'then its Context, Decision (\"We chose X over Y because Z\") and Consequences, kept short as its comments say'. G2 says every surface that describes a decision record states the same shape, and the Intent says a new record kmctl writes gets the new template. As written, O1 to O5 leave the first record of every new repository, and the instruction every agent reads, in the old shape. The plan needs to decide whether init's first decision moves to the new template, add the agent-file duty text to an outcome, and list scaffold.py, test_init.py and the tutorial in `touches`.",
+      "anchor": "packages/kmctl/src/kmctl/scaffold.py:69",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r6"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "O5's `touches` leave out other surfaces that state the 200/400 caps or the three-section shape. These are docs/reference/commands.md:288 (the decision-length paragraph), docs/how-to/decide-whether-a-choice-needs-a-decision-record.md, and docs/tutorials/get-started-with-kmctl.md (its sample, which test_init enforces). Also missing are the apm-installed copy .claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md, which test_apm_package's OKF_BUNDLE_COPIES checks word for word, and the decision-length fix message `_CUT` in checks.py:139, which tells a writer 'Context in three sentences ... three Consequences'. r6 judges 'no 200/400 cap left' only on the files the plan names, so a build can pass r6 and still leave these contradicting G2. Add them to the outcomes' `touches`, and to r6's scope or a row of its own.",
+      "anchor": "packages/kmctl/src/kmctl/checks.py:139",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r6"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "b095459c2a6a41c1324b9ced10262d16e519d56aabbbc4248872e6a0bb164404"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T07:24:39+00:00",
+  "checklist": null
+}

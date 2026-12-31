@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the precision bullet overstated a gain inside noise",
+      "anchor": ".okf/prototypes/decision-quality/README.md",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the Conclusion claimed a cause the run does not show",
+      "anchor": ".okf/prototypes/decision-quality/README.md",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "the description and index line left out the after2 result",
+      "anchor": ".okf/prototypes/decision-quality/README.md:4",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "the description lost the joiner between the baseline and after clauses",
+      "anchor": ".okf/prototypes/decision-quality/README.md:4",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "1fabd9e041df33ed8184d0d9171c95f514f8d37182d8569f82a14ea2282a1895",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T11:11:50+00:00",
+  "checklist": null
+}

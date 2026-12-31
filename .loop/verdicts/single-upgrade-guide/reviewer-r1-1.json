@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The starter section says `just upgrade v1.0.0` runs `apm install` and `kmctl init` and replaces steps 4 to 6. That is not true for a v0.18 project. just runs the recipe body from the justfile it parsed at start, and v0.18's `upgrade` recipe is `uvx copier update ...` then `just kmctl install`, with no `init`. So kmctl init never runs, and AGENTS.md/CLAUDE.md keep v0.18's block. That block lists `.okf/handoffs/` and tells agents to run `kmctl new decision`, `kmctl review due` and `kmctl new doc`, none of which exist in v1.0.0. The guide must tell starter users to run `just init` (or `kmctl init`) after `just upgrade v1.0.0`, and must stop saying the recipe runs init.",
+      "anchor": "docs/how-to/upgrade-from-v0-18-to-v1-0.md:147",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "The heading 'Coming from before v0.18' and the line 'Older releases wrote files that kmctl update used to remove' tell a v0.18 user the section does not apply to them. But v0.18 itself writes those files: v0.18's plugin.py has HARNESSES = (claude, antigravity, opencode), opencode.py writes .opencode/plugins/kmctl.js, .opencode/rules/*.md and the opencode.json instructions entry, and antigravity.py writes .agents/plugins/kmctl/. APM 0.33.0's uninstall does not remove them, since APM does not own them. The deleted v2.0 guide named this section 'Coming from before v1.0', which did cover v0.18. Rename it to cover v0.18 repositories, say v0.18's plugin patch wrote these files, and update the two #coming-from-before-v018 links in install-kmctl-with-apm.md and packages/kmctl/README.md to match.",
+      "anchor": "docs/how-to/upgrade-from-v0-18-to-v1-0.md:193",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "The old v0.18 guide's step 'Check kmctl's MCP server' is gone. That step said that when apm.yml limits which packages may run executables, kmctl's new MCP server (new for a v0.18 user) needs `apm approve`. The new guide does not say this anywhere. Doctor's kmctl-mcp fix line only says to run apm install, which does not help in that case. Add one sentence, using APM 0.39.3 rather than 0.33.0, as install-kmctl-with-apm.md does at v1.0.0.",
+      "anchor": "docs/how-to/upgrade-from-v0-18-to-v1-0.md:99",
+      "category": "missing",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "v0.18 has a `kmctl update` verb (an alias of init), and the intro lists it as gone. But step 7's table of verbs that left the CLI has no row for it, so a script that calls `kmctl update` gets no replacement. Add the row `kmctl update` -> `kmctl init`.",
+      "anchor": "docs/how-to/upgrade-from-v0-18-to-v1-0.md:157",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "7202d86a97a6d8b5df7f3990e8b2c11742ce202799db7717e7e9ecfc739856e4",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T10:59:27+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "doctor-reads-install": [],
+    "cleanup-outside-tmp": []
+  }
+}

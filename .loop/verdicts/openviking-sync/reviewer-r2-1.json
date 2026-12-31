@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": ".okf/architecture/overview.md did not name openviking-sync.yaml",
+      "anchor": ".okf/architecture/overview.md:533",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "3b24074d1fd6918fe006cce80fdbedafc4b9c773e29c9ab9ad0395fa7be2a952",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-05T08:42:09+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "workflow-input-injection": [],
+    "cleanup-outside-tmp": []
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "ci.yml has a changes job, after decide, that checks out the full history on a push and runs dorny/paths-filter pinned by a 40-character commit, with pull-requests: read and a kmaudit filter naming packages/kmaudit/**, pyproject.toml, uv.lock, .github/workflows/ci.yml, docs/reference/kmaudit-commands.md and ADR 0043, and outputs kmaudit.",
+      "fails_when": "the job is missing, the action is not pinned by commit, there is no checkout on push, a path is missing from the filter, or the output is not exposed",
+      "command": "uv run pytest tests/test_ci.py -k paths_filter -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "The kmaudit job needs changes and runs only when its kmaudit output is 'true'; the tests job needs changes and passes a skipped kmaudit only when the changes job succeeded with output 'false', failing every other kmaudit result that is not success; the existing job-graph tests in tests/test_ci.py pass.",
+      "fails_when": "kmaudit runs without the condition, the tests check accepts a skipped kmaudit when changes failed, was skipped or said true, or rejects it when changes succeeded with false",
+      "command": "uv run pytest tests/test_ci.py -q"
+    },
+    {
+      "id": "r3",
+      "behavior": "On a real pull request that touches no kmaudit path, the kmaudit check is skipped and the required tests check passes.",
+      "fails_when": "kmaudit runs on that pull request, or tests fails or is missing",
+      "judgment": true
+    }
+  ]
+}

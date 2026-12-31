@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "The pin move sits in O2 with the okf change, so the okf skills filter never ships under kmctl's own 0.33.0 pin.",
+      "anchor": ".loop/plans/apm-039-compat/README.md (O2)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "R4 names the floor, APM 0.39.0, settled by spike 7, and O3 states it.",
+      "anchor": ".loop/spikes/apm-039-compat/7/stdout.txt",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "Resolved in round 2 and still holds.",
+      "anchor": ".loop/plans/apm-039-compat/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "Resolved in round 2 and still holds.",
+      "anchor": ".loop/plans/apm-039-compat/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p5",
+      "disposition": "resolved",
+      "claim": "O2 now says needs O1, in the prose and in facts.json.",
+      "anchor": ".loop/plans/apm-039-compat/facts.json",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p6",
+      "disposition": "resolved",
+      "claim": "O1's touches now list the test files that read HOOK_COMMAND, HOOK_MARK, the hooks.json files and release.py's hook constants (a grep finds no other test that pins the hook form), plus the new test_hook_scripts.py.",
+      "anchor": ".loop/plans/apm-039-compat/README.md (O1)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p7",
+      "disposition": "open",
+      "claim": "The starter template is an install route the plan leaves out. copier.yml defaults `apm_version` to \"0.33.0\", and starter/justfile.jinja runs `uvx --from apm-cli=={{ apm_version }} apm install`. Once kmctl ships `skills: [\"*\"]`, a repo made from the starter with its defaults installs the new kmctl ref under APM 0.33.0. By the plan's own R4 (spike 7), that run deploys no okf skills and reports no error, so G1 fails for starter users without anyone noticing. No outcome touches copier.yml, packages/kmctl/tests/test_starter.py (line 1162 runs `apm audit` with apm-cli 0.33.0 and expects the 0.33.0 okf Stop drift, ADR 0075), or docs/how-to/start-a-repository-with-kmctl-starter.md. O2 should move the copier default to 0.39.3 along with the pin and own the starter test, and O3 should own the starter doc's floor.",
+      "anchor": "copier.yml:89",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "db41c5e021f1e9cad1bff29205ea570d4124e66006346a91d5f0ce2700bd5bc3"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T08:43:34+00:00",
+  "checklist": null
+}

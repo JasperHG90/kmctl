@@ -1,0 +1,186 @@
+{
+  "schema_version": "1.0",
+  "slug": "starter-pr-audit",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "15c2311ebcd1fa82dd879eb0775312153550842dd83b4f44fbd0e61fa130aaae",
+    "tree": "f5c64fd7745e62ba1358f67659becb0c3edd01e9",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261127T132407+0000-60e68990",
+        "paths": [
+          "packages/kmctl/tests/test_starter.py",
+          "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja"
+        ]
+      }
+    ],
+    "at": "2026-11-27T13:24:07+00:00"
+  },
+  "ask": null,
+  "split": "j-20261127T125811+0000-d0d314a5",
+  "split_plan_hash": "e7f1564ba9aa6bbdb116b76434ebd8524738c6c57c74768d18776ca86735ccd2",
+  "split_hold": false,
+  "commit_sha": "519f2819415dfb56358992cc499661c143595b74",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/starter-pr-audit",
+  "branch": "loop/starter-pr-audit",
+  "stamps": [
+    "7ba2ba57050df92ca8d02d0d7493bb6037e8ccb93cfe0ef1ed40b1db08ed3025",
+    "1d4a9a0c8f90a04ca888d5f84767e924c4f0e58d1892a1b7d3f94f3ea742e279",
+    "15c2311ebcd1fa82dd879eb0775312153550842dd83b4f44fbd0e61fa130aaae"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude",
+    "hash": "ea59b72a3e7abfa6b9ccefe54e47c31fa4649d7d4b4e7030ad117b9ab33bbf80",
+    "at": "2026-11-27T13:11:49+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "pr_audit=true writes .github/workflows/knowledge-audit.yml: pull_request trigger, the same-repository condition on both jobs, pull-requests: write on publish only, persist-credentials: false and fetch-depth: 0 on the audit checkout, both kmctl pins at kmctl_ref, and the model and base URL answers wired into the audit step",
+      "fails_when": "the file is missing or any of those differs",
+      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_on_writes_the_audit_workflow",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "the default and pr_audit=false write no audit workflow, and the answers file holds no audit_model or audit_base_url",
+      "fails_when": "the file is written, or the model questions are recorded",
+      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_off_writes_no_workflow",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "the audit job's key check skips the kmctl step with a notice when AUDIT_API_KEY is empty, and runs it when it is set",
+      "fails_when": "the step runs without the key, fails the job, or is skipped with the key",
+      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_skips_the_agent_without_the_key",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "copier update to a new kmctl_ref moves both audit pins and keeps a step a project added below each anchor, with no conflict",
+      "fails_when": "a pin keeps the old ref, a project's step is lost, or copier leaves a conflict",
+      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_upgrade_moves_the_audit_pins_and_keeps_own_steps",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "the starter how-to names pr_audit, audit_model, audit_base_url and the AUDIT_API_KEY secret, and the install how-to points to pr_audit without a new pinned install line",
+      "fails_when": "either how-to lacks the names, or test_release.py's pinned-line count breaks",
+      "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_docs_how_to_names_the_audit_questions && uv run pytest -q tests/scripts/test_release.py",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "the repository's hooks pass on every file",
+      "fails_when": "prek run --all-files exits nonzero",
+      "command": "prek run --all-files",
+      "judgment": false
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude",
+      "reason": "r5: the two test directories each have a conftest, so one pytest call fails to collect; run them as two calls",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r5": [
+            "command"
+          ]
+        }
+      },
+      "at": "2026-11-27T13:11:49+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "15c2311ebcd1fa82dd879eb0775312153550842dd83b4f44fbd0e61fa130aaae",
+    "started_at": "2026-11-27T13:24:10+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "f5c64fd7745e62ba1358f67659becb0c3edd01e9",
+    "plan_hash": "e7f1564ba9aa6bbdb116b76434ebd8524738c6c57c74768d18776ca86735ccd2",
+    "eval_hash": "ea59b72a3e7abfa6b9ccefe54e47c31fa4649d7d4b4e7030ad117b9ab33bbf80",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "e7f1564ba9aa6bbdb116b76434ebd8524738c6c57c74768d18776ca86735ccd2",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-11-27T12:53:57+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-11-27T12:58:53+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-11-27T12:58:58+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-11-27T13:16:34+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-11-27T13:18:39+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-11-27T13:24:07+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-11-27T13:24:58+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T13:24:58+00:00"
+}

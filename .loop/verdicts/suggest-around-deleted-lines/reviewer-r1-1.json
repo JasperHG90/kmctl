@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The kmctl accept fallback fires for a record that was a draft on the base whose status line the diff does not show. The condition `any(shown(first, last, hunks) for first, last, _ in parts)` is true when only the end-of-front-matter edit is in the diff, so a pull request that only edits the last front matter field of a base draft now gets a file comment, where main posts nothing. The plan says such a record still gets nothing. The fallback should require the status line edit to be shown, not any edit, and a test should pin that shape.",
+      "anchor": "action/agent.py:2310",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "The suggest docstring now contradicts itself and the plan. Its first paragraph still says a draft already on the base gets a suggestion only when the diff shows its lines 'and otherwise nothing', and the new sentence says 'A record on the base whose edits the diff does not all show gets a file comment', which is broader than the plan's 'whose status line the diff shows'. Make both match the fixed rule from f1.",
+      "anchor": "action/agent.py:2154",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "diff_ranges is now unused: suggest was its only caller and now calls diff_hunks. Remove it (and move its docstring text, which diff_hunks now partly relies on, into diff_hunks) rather than keep a dead wrapper.",
+      "anchor": "action/agent.py:1661",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "When a run needs one post (a single suggestion or a file comment) but an earlier split pair is left half current, has_current(comments, mark) matches the current part by prefix, so nothing is posted and the half-stale pair stays. The delete of older comments only runs when len(posts) > 1. Rare (the diff has to stop deleting rows inside the range while the record stays a draft), but the cleanup should not depend on the new post count.",
+      "anchor": "action/agent.py:2324",
+      "category": "hardening",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "9c8473e17914f2c2d8d7d0b6989c8f5b6db3456dce2776a13f85a74947caa0ca",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-06T16:39:33+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

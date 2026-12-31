@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.1",
+  "fingerprint": "7b5c90999894a9f74265a3ecfc097885d6497e5bde345853a552bd4da2618616",
+  "slug": "audit-110-fixes",
+  "results": [
+    {
+      "name": "lint",
+      "kind": "gate",
+      "command": "uv run ruff check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "format",
+      "kind": "gate",
+      "command": "uv run ruff format --check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "tests",
+      "kind": "gate",
+      "command": "uv run pytest",
+      "exit": 1,
+      "passed": false,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "integration",
+      "kind": "gate",
+      "command": "uv run pytest -m integration",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r2",
+      "kind": "eval-row",
+      "command": "uv run pytest tests/test_agent.py -k plain_path -q",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": 2,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r3",
+      "kind": "eval-row",
+      "command": "grep -q 'ADR 0066' .okf/decisions/0034-kmctl-mv-renames-a-concept-and-rewrites-the-links-to-it.md && grep -q '^## Corrections' .okf/decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md && grep -q '^## Corrections' .okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md && ! grep -q 'returns what' docs/reference/mcp-tools.md && uv run kmctl check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    }
+  ],
+  "green": false,
+  "at": "2026-12-02T22:45:33+00:00",
+  "commit": null,
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90"
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the prototype README's reproduce block did not list recall_split.py",
+      "anchor": ".okf/prototypes/decision-quality/README.md:131",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "1972f05cfe45f826c3a73e8ce5b0132675ccfd5210d6510c8bf0532b692d0bb7",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T09:47:44+00:00",
+  "checklist": null
+}

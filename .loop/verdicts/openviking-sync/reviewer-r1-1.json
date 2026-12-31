@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": ".okf/architecture/overview.md names every workflow in .github/workflows (diagram and Depicts) except the new openviking-sync.yaml, so the architecture page no longer matches the code (CLAUDE.md duty 3)",
+      "anchor": ".okf/architecture/overview.md:529",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "5dab1dba99e6a3be02089504706b654d4da57f95656061d5441a2f1f92244d7a",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-05T08:32:46+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "workflow-input-injection": [],
+    "cleanup-outside-tmp": []
+  }
+}

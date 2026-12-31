@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "suggest treats a renamed record that was already on the base as added, so a pull request that renames an old stable record with no person in verified gets a file comment calling it \"a draft decision this pull request adds\" and asking its author to accept it, while check_drafts (rename-aware through added_files) correctly leaves it alone",
+      "anchor": "action/agent.py:2132",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "the agent-facing decisions tool and the MCP check tool's no_drafts description were not updated, though the plan names both; accept_routes still says \"Claude Code shows one; Antigravity cannot\" and offers no agent CLI fallback, and no_drafts still says it fails only on drafts",
+      "anchor": "packages/kmctl/src/kmctl/decisions.py:45",
+      "category": "missing",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "docs/start-here.md still says Claude Code always shows the dialog and that in Antigravity the person runs kmctl accept N in a terminal, which this change makes false; install-the-plugin-and-the-ci-action.md, named in the plan, still describes the draft check and suggest job as draft-only",
+      "anchor": "docs/start-here.md:79",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "an added unaccepted stable record that is not filled in gets unfilled_body's comment, which calls it \"a draft decision\"",
+      "anchor": "action/agent.py:1862",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "cea7ac6de561e2034879c080dd346649b8dffebfe2c5d98cf8c80b8777f535b7",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T15:44:35+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "workflow-input-injection": [],
+    "cleanup-outside-tmp": []
+  }
+}

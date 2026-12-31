@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The rendered suggest job pins mode: suggest at kmctl_ref for every allowed ref, but the action only knows suggest from v1.0.0 on. At v0.18.0 and older, action.yml's 'Check the mode' step exits 1 ('mode must be checks, audit or publish'). copier.yml still accepts kmctl_ref v0.4.0 and up, and the how-to documents `just upgrade vX.Y.Z` to an older release and `uvx copier update` that keeps the stored pin. So any project on a pre-1.0 pin that takes this template gets a suggest job that fails on every pull request, and a README that promises Commit suggestions and renumber comments it will never get.",
+      "anchor": "starter/.github/workflows/ci.yml.jinja:41",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "The README's Commit bullet says the pre-commit hooks run kmctl check --fix as you commit, but nothing in the rendered project installs the git hook. just bootstrap does not, there is no recipe for it, and the README never says to run `uvx prek@0.5.5 install`. A new user gets the hook only through just lint and CI.",
+      "anchor": "starter/README.md.jinja:41",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "The how-to's 'Keep a project current' section lists the files that carry an anchor for your own content (ci.yml, apm.yml, knowledge-audit.yml) and says copier merges the new pin. It leaves out .pre-commit-config.yaml, which now has a kmctl rev that just upgrade rewrites, with its own anchor.",
+      "anchor": "docs/how-to/start-a-repository-with-kmctl-starter.md:79",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "920154a2666981cf66d62ed8088f7533ac39c290bc270518fa67421b77d912e5",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T08:24:57+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "workflow-input-injection": [],
+    "cleanup-outside-tmp": []
+  }
+}

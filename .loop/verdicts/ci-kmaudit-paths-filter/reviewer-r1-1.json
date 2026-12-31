@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The changes job was inserted between the prek job and its comment, so the prek comment (\"The hooks in .pre-commit-config.yaml ... The action checks out the repository.\") now sits above the changes job's own comment, and prek has none. The jobs comment at the top also lists the run order without the changes job.",
+      "anchor": ".github/workflows/ci.yml:98",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "361e057901f8a8c9912728bef2b0eab8a4ed840512d9d4ff85748d8398769b8a",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T07:22:36+00:00",
+  "checklist": null
+}

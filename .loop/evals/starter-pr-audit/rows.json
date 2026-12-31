@@ -1,0 +1,41 @@
+{
+ "schema_version": "1.0",
+ "rows": [
+  {
+   "id": "r1",
+   "behavior": "pr_audit=true writes .github/workflows/knowledge-audit.yml: pull_request trigger, the same-repository condition on both jobs, pull-requests: write on publish only, persist-credentials: false and fetch-depth: 0 on the audit checkout, both kmctl pins at kmctl_ref, and the model and base URL answers wired into the audit step",
+   "fails_when": "the file is missing or any of those differs",
+   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_on_writes_the_audit_workflow"
+  },
+  {
+   "id": "r2",
+   "behavior": "the default and pr_audit=false write no audit workflow, and the answers file holds no audit_model or audit_base_url",
+   "fails_when": "the file is written, or the model questions are recorded",
+   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_off_writes_no_workflow"
+  },
+  {
+   "id": "r3",
+   "behavior": "the audit job's key check skips the kmctl step with a notice when AUDIT_API_KEY is empty, and runs it when it is set",
+   "fails_when": "the step runs without the key, fails the job, or is skipped with the key",
+   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_pr_audit_skips_the_agent_without_the_key"
+  },
+  {
+   "id": "r4",
+   "behavior": "copier update to a new kmctl_ref moves both audit pins and keeps a step a project added below each anchor, with no conflict",
+   "fails_when": "a pin keeps the old ref, a project's step is lost, or copier leaves a conflict",
+   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_upgrade_moves_the_audit_pins_and_keeps_own_steps"
+  },
+  {
+   "id": "r5",
+   "behavior": "the starter how-to names pr_audit, audit_model, audit_base_url and the AUDIT_API_KEY secret, and the install how-to points to pr_audit without a new pinned install line",
+   "fails_when": "either how-to lacks the names, or test_release.py's pinned-line count breaks",
+   "command": "uv run pytest -q packages/kmctl/tests/test_starter.py::test_docs_how_to_names_the_audit_questions && uv run pytest -q tests/scripts/test_release.py"
+  },
+  {
+   "id": "r6",
+   "behavior": "the repository's hooks pass on every file",
+   "fails_when": "prek run --all-files exits nonzero",
+   "command": "prek run --all-files"
+  }
+ ]
+}

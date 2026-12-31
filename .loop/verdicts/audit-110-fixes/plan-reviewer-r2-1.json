@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "review_due already reads plain-path sources. P1, O1 and the Intent now name only action/agent.py changed_pages and pages_touched, and the eval drops r1.",
+      "anchor": "action/agent.py:502",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "check returned only fixed and findings. The plan now depends on renumber-lists-leftovers, whose mcp_server.py check returns fixed, mentions and findings (lines 494-519 on loop/renumber-lists-leftovers at 351a72bd), and the Intent says so.",
+      "anchor": "docs/reference/mcp-tools.md:19",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r3"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "fd4104cad6a93daf7b4696c96e1d30a6a37b9cd2cc59f62947cfa787fd171078"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T22:33:26+00:00",
+  "checklist": null
+}

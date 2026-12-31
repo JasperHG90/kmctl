@@ -1,0 +1,4 @@
+all checks passed
+OKF v0.2 conformance — .okf
+  concepts: 103   index.md: 5   log.md: 1
+  [32m✓ conformant — no issues[0m

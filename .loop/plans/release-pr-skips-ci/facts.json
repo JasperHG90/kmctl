@@ -1,0 +1,177 @@
+{
+  "schema_version": "1.0",
+  "slug": "release-pr-skips-ci",
+  "plan_hash": "1f8d054413b01d78102ef044473693c2fb0ced78e8132e00d575f77e7b3a3a66",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "The version pull request, opened with `GITHUB_TOKEN`, starts no workflow, so its four required checks stay missing until someone closes and reopens it (8 of 28 pull requests) and CI reruns everything"
+    },
+    {
+      "id": "P2",
+      "text": "`release.yml` lints and tests main's tree before `set`, not the bumped tree the version pull request commits, so a bump that breaks the tests passes it (v0.13.0, v1.0.0)"
+    },
+    {
+      "id": "P3",
+      "text": "Every merge of a version pull request runs the whole CI again on main (28 of 28, none failed)"
+    },
+    {
+      "id": "P4",
+      "text": "A person's notes edit on the version pull request starts the whole CI and marks `audit` pending again (11 of the 14 version pull requests since #54), though it changes one markdown file"
+    },
+    {
+      "id": "P5",
+      "text": "The release skill, the releases rule, ADR 0012 and the architecture overview describe the close and reopen step and the old checks"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A version pull request is mergeable when it opens, and each required status it carries stands for a check that ran on its head commit's tree"
+    },
+    {
+      "id": "G2",
+      "text": "Merging a version pull request tags and publishes without a second CI run on main"
+    },
+    {
+      "id": "G3",
+      "text": "A notes edit to an open version pull request keeps it mergeable without rerunning CI, while any other change on its branch gets full CI"
+    },
+    {
+      "id": "G4",
+      "text": "The docs and the decision records say how a release runs now"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "One shared check says whether a commit range only raises a package's version, or only edits its notes",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "scripts/release.py",
+        "tests/scripts/test_release.py"
+      ],
+      "checked_by": "tests where a range raises the version and touches only the allowed files (passes), adds any other file, edits an install doc without raising the version, or names another tag's notes file (each refused); and, in the notes mode, a range touching only the branch tag's notes file (passes) or anything else (refused)",
+      "seen_by": "calling code"
+    },
+    {
+      "id": "O2",
+      "change": "release.yml runs prek, kmctl check and the tests on the bumped tree, in dry runs too",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        ".github/workflows/release.yml",
+        "tests/scripts/test_workflows.py"
+      ],
+      "checked_by": "workflow tests that the check jobs apply `set` (and for kmctl `apm install`) before prek, `kmctl check` and pytest",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "release.yml posts the four required statuses on the version pull request's head commit",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1",
+        "O2"
+      ],
+      "needs_index": [
+        0,
+        1
+      ],
+      "touches": [
+        ".github/workflows/release.yml",
+        "tests/scripts/test_workflows.py"
+      ],
+      "checked_by": "workflow tests that the bump job runs the shared check, then posts `audit`, `knowledge`, `prek` and `tests` with `statuses: write` only after the check jobs pass; the next real release run",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O4",
+      "change": "CI's push run on main skips its jobs for a version pull request's merge",
+      "kind": "behaviour",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P3",
+      "fixes_index": 2,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        ".github/workflows/ci.yml",
+        "tests/scripts/test_workflows.py"
+      ],
+      "checked_by": "workflow tests that a first job runs the shared check on the push's range on main only and every other job waits on its answer, while pull request runs are unchanged",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O5",
+      "change": "A notes-only push to a version pull request skips CI and gets the four statuses",
+      "kind": "behaviour",
+      "goal": "G3",
+      "goal_index": 2,
+      "fixes": "P4",
+      "fixes_index": 3,
+      "needs": [
+        "O1",
+        "O3"
+      ],
+      "needs_index": [
+        0,
+        2
+      ],
+      "touches": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/knowledge-audit-pending.yml",
+        "tests/scripts/test_workflows.py"
+      ],
+      "checked_by": "workflow tests that on a pull_request push to a `release/` branch a first job runs the notes mode on the push's range, requires the four success statuses on the commit before it, then skips the other jobs and posts the four statuses on the new head, and that the pending workflow skips on the same answer; a notes edit on the next real release",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O6",
+      "change": "The skill, the rule, ADR 0012 and a new decision describe the new release flow",
+      "kind": "support",
+      "goal": "G4",
+      "goal_index": 3,
+      "fixes": "P5",
+      "fixes_index": 4,
+      "needs": [
+        "O3",
+        "O4",
+        "O5"
+      ],
+      "needs_index": [
+        2,
+        3,
+        4
+      ],
+      "touches": [
+        ".claude/skills/release/SKILL.md",
+        ".claude/rules/releases.md",
+        ".okf/decisions/0012-releases-come-from-ci.md",
+        ".okf/architecture/overview.md",
+        ".okf/summary.md"
+      ],
+      "checked_by": "`kmctl check`, and no page left that says to close and reopen the version pull request",
+      "seen_by": "operator"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+workdir /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau
+$ git init -q  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/proj-claude) -> 0
+ 
+$ apm install --target claude  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/proj-claude) -> 0
+[>] Installing dependencies from apm.yml...
+[>] Resolving /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/pkgs/claude...
+[i] Targets: claude  (source: --target flag)
+  [+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/pkgs/claude (local)
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs ${CLAUDE_PROJECT_DIR}/.claude/hooks/claude/kmctl-briefing.sh (hooks.json)
+[i] Added apm_modules/ to .gitignore
+
+[*] Installed 1 APM dependency in 0.1s.
+ 
+PASS claude project: apm install accepts the hook
+PASS claude project: one SessionStart hook in .claude/settings.json ['sh "${CLAUDE_PROJECT_DIR}/.claude/hooks/claude/kmctl-briefing.sh"']
+PASS claude project: script exists at /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/proj-claude/.claude/hooks/claude/kmctl-briefing.sh
+PASS kmctl is absent from PATH=/usr/bin:/bin
+script /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/proj-claude/.claude/hooks/claude/kmctl-briefing.sh -> exit 0, stdout='[kmctl] kmctl is not installed, so there is no knowledge briefing.\n'
+PASS claude project: script exits 0 without kmctl
+claude project: files beside the script: ['apm.yml', 'kmctl-briefing.sh']
+$ git init -q  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/proj-agy) -> 0
+ 
+$ apm install --target antigravity  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/proj-agy) -> 0
+[>] Installing dependencies from apm.yml...
+[>] Resolving /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/pkgs/antigravity...
+[i] Targets: antigravity  (source: --target flag)
+  [+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/pkgs/antigravity (local)
+  |-- 1 hook(s) integrated -> .agents/hooks.json
+  |   SessionStart: runs ./hooks/antigravity/kmctl-briefing.sh (hooks.json)
+[i] Added apm_modules/ to .gitignore
+
+[*] Installed 1 APM dependency in 0.1s.
+ 
+PASS antigravity project: apm install accepts the hook
+agents/hooks.json: {"apm": {"SessionStart": [{"type": "command", "command": "sh \"./hooks/antigravity/kmctl-briefing.sh\"", "timeout": 10}]}}
+PASS antigravity project: one SessionStart hook in .agents/hooks.json ['sh "./hooks/antigravity/kmctl-briefing.sh"']
+PASS antigravity project: script resolves from .agents/ to /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/proj-agy/.agents/hooks/antigravity/kmctl-briefing.sh
+PASS kmctl is absent from PATH=/usr/bin:/bin
+script /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/proj-agy/.agents/hooks/antigravity/kmctl-briefing.sh -> exit 0, stdout='{}\n'
+PASS antigravity project: script exits 0 without kmctl
+PASS antigravity project: stdout is the JSON {}
+$ apm install -g --target claude /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/pkgs/claude  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau) -> 0
+[i] Installing to user scope (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/home/.apm/)
+[*] Created /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/home/.apm/apm.yml
+[i] Targets set: claude (persisted to /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/home/.apm/apm.yml)
+[*] Validating 1 package...
+[+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/pkgs/claude
+[*] Updated apm.yml with 1 new package(s)
+[>] Installing 1 new package...
+[>] Resolving /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/pkgs/claude...
+  [+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/pkgs/claude (local)
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs $HOME/.claude/hooks/claude/kmctl-briefing.sh (hooks.json)
+  [+] <user scope> (local)
+  |-- (files unchanged)
+
+[*] Installed 1 APM dependency in 0.1s.
+ 
+PASS claude -g: apm install accepts the hook
+PASS claude -g: one SessionStart hook in scratch ~/.claude/settings.json ['sh "$HOME/.claude/hooks/claude/kmctl-briefing.sh"']
+PASS claude -g: script exists at /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/home/.claude/hooks/claude/kmctl-briefing.sh
+PASS kmctl is absent from PATH=/usr/bin:/bin
+script /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r1/apm-r1-a6htyjau/home/.claude/hooks/claude/kmctl-briefing.sh -> exit 0, stdout='[kmctl] kmctl is not installed, so there is no knowledge briefing.\n'
+PASS claude -g: script exits 0 without kmctl
+PASS real /home/vscode/.claude/settings.json untouched
+
+0 failure(s)

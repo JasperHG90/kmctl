@@ -1,0 +1,52 @@
+main added .okf/decisions/0002-pick-alpha.md
+branch added .okf/decisions/0002-pick-beta.md
+
+=== Case A (before merge) ===
+check before mv: exit 1
+[
+ {
+  "check": "decision",
+  "file": ".okf/decisions/0002-pick-beta.md",
+  "line": null,
+  "message": "number 0002 is taken on main by 0002-pick-alpha.md; move this branch's record to the next number free on both sides with kmctl's mv tool (old decisions/0002-pick-beta, new decisions/0003-pick-beta)",
+  "level": "error"
+ }
+]
+mv calls named: [('decisions/0002-pick-beta', 'decisions/0003-pick-beta')] attributed: [('decisions/0002-pick-beta', 'decisions/0003-pick-beta')]
+mv: Moved(old='decisions/0002-pick-beta', new='decisions/0003-pick-beta', path='.okf/decisions/0003-pick-beta.md', updated=['.okf/decisions/0003-pick-beta.md', '.okf/decisions/index.md', '.okf/practices/lean-on-beta.md'], mentions=[])
+check after mv: exit 0
+[]
+practice link line: ['We follow [ADR 0003](../decisions/0003-pick-beta.md).']
+decisions now: ['0001-keep-project-knowledge-in-an-okf-bundle.md', '0003-pick-beta.md', 'index.md']
+titles: {'0001-keep-project-knowledge-in-an-okf-bundle.md': 'title: "ADR 0001: Keep project knowledge in an OKF bundle"', '0003-pick-beta.md': 'title: "ADR 0003: Pick beta"'}
+Case A (before merge): mv accepted, check exit 0, link ok True -> PASS
+after merge, decisions: ['0001-keep-project-knowledge-in-an-okf-bundle.md', '0002-pick-alpha.md', '0002-pick-beta.md', 'index.md']
+
+=== Case B (after merge) ===
+check before mv: exit 1
+[
+ {
+  "check": "decision",
+  "file": ".okf/decisions/0002-pick-alpha.md",
+  "line": null,
+  "message": "number 0002 is also the number of 0002-pick-beta.md; main lacks 0002-pick-beta.md, so move that one to the next number free on both sides with kmctl's mv tool (old decisions/0002-pick-beta, new decisions/0003-pick-beta)",
+  "level": "error"
+ },
+ {
+  "check": "decision",
+  "file": ".okf/decisions/0002-pick-beta.md",
+  "line": null,
+  "message": "number 0002 is also the number of 0002-pick-alpha.md; main lacks this record, so move it to the next number free on both sides with kmctl's mv tool (old decisions/0002-pick-beta, new decisions/0003-pick-beta)",
+  "level": "error"
+ }
+]
+mv calls named: [('decisions/0002-pick-beta', 'decisions/0003-pick-beta')] attributed: [('decisions/0002-pick-beta', 'decisions/0003-pick-beta')]
+mv: Moved(old='decisions/0002-pick-beta', new='decisions/0003-pick-beta', path='.okf/decisions/0003-pick-beta.md', updated=['.okf/decisions/0003-pick-beta.md', '.okf/decisions/index.md', '.okf/practices/lean-on-beta.md'], mentions=[Mention(file='.okf/decisions/0002-pick-alpha.md', line=3, text='title: "ADR 0002: Pick alpha"'), Mention(file='.okf/decisions/0002-pick-alpha.md', line=12, text='# ADR 0002: Pick alpha'), Mention(file='.okf/decisions/index.md', line=4, text='- [ADR 0002: Pick alpha](0002-pick-alpha.md): Pick alpha for the spike.')])
+check after mv: exit 0
+[]
+practice link line: ['We follow [ADR 0003](../decisions/0003-pick-beta.md).']
+decisions now: ['0001-keep-project-knowledge-in-an-okf-bundle.md', '0002-pick-alpha.md', '0003-pick-beta.md', 'index.md']
+titles: {'0001-keep-project-knowledge-in-an-okf-bundle.md': 'title: "ADR 0001: Keep project knowledge in an OKF bundle"', '0002-pick-alpha.md': 'title: "ADR 0002: Pick alpha"', '0003-pick-beta.md': 'title: "ADR 0003: Pick beta"'}
+Case B (after merge): mv accepted, check exit 0, link ok True -> PASS
+
+RESULT: A PASS, B PASS

@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "The hook paragraph said the hook folds the rewrite into the commit and did not say only a --fix hook rewrites.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "'Nothing fails before you run the fix' was false for starter projects whose prek CI runs the hook with --fix.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "48af12bd533e433f4fef592f1d972d2d26ff1ad60092d989f37c52815e2f9957",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T13:29:44+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.0",
+  "slug": "renumber-lists-leftovers",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "efc96d89e47f6f0c891a36d888ca1be1c27e11855c601bd565756a8a7808b6e8",
+    "tree": "c508e86e0a68af52bff78fc67d758018e88d4e63",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "blocking",
+        "judgement": null,
+        "paths": [
+          "packages/kmctl/src/kmctl/mv.py",
+          "packages/kmctl/tests/test_check.py"
+        ]
+      }
+    ],
+    "at": "2026-12-02T22:24:38+00:00"
+  },
+  "ask": "j-20261202T211345+0000-55ae279c",
+  "split": "j-20261202T211604+0000-72089e80",
+  "split_plan_hash": "a4931a1813c45d6cc51142e5add90412459e972aff5accc313f1a37851f7badc",
+  "split_hold": false,
+  "commit_sha": "351a72bd076c03f953b5de93722b4292dd4f3dc9",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/renumber-lists-leftovers",
+  "branch": "loop/renumber-lists-leftovers",
+  "stamps": [
+    "6285bebcb6aa7da710f996a9e7fca42a99e8e97843899b56c0034f40f1b61f67",
+    "efc96d89e47f6f0c891a36d888ca1be1c27e11855c601bd565756a8a7808b6e8"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "75d7390ed49279b5201f2f1e30f1eb09aa126891a87bde774f5107ff554c2594",
+    "at": "2026-12-02T21:48:30+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "Before the base is merged in, kmctl check --fix --base prints each line that still says the moved record's old ADR number (such as a workflow comment) after the fixed lines.",
+      "fails_when": "the workflow comment's file and line are not printed",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k leftovers_before_merge -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "After the base is merged in, the leftover lines leave out every line the base holds about the record that keeps the old number: its own file, its decisions index entry, and a base page that cites it.",
+      "fails_when": "the branch's workflow comment is missing, or a line of the kept record's file, its index entry or the base page is listed",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k leftovers_after_merge -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "The MCP check tool with fix and base returns the same leftover lines as mentions (file, line, text).",
+      "fails_when": "the tool's result has no mentions, or they differ from the CLI's",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k leftovers_mcp -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "docs/reference/commands.md and docs/reference/mcp-tools.md describe the leftover lines.",
+      "fails_when": "either page does not mention them",
+      "command": "grep -qi 'still say' docs/reference/commands.md && grep -qi 'mentions' docs/reference/mcp-tools.md",
+      "judgment": false
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan review round 1 (p1): r2 now covers base pages that cite the kept number",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r2": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-02T21:16:07+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "r4 no longer reruns just lint and just test, which the lint and tests gates already run",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r4": [
+            "behavior",
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-02T21:48:30+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "efc96d89e47f6f0c891a36d888ca1be1c27e11855c601bd565756a8a7808b6e8",
+    "started_at": "2026-12-02T22:24:48+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "c508e86e0a68af52bff78fc67d758018e88d4e63",
+    "plan_hash": "a4931a1813c45d6cc51142e5add90412459e972aff5accc313f1a37851f7badc",
+    "eval_hash": "75d7390ed49279b5201f2f1e30f1eb09aa126891a87bde774f5107ff554c2594",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "a4931a1813c45d6cc51142e5add90412459e972aff5accc313f1a37851f7badc",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-02T21:13:56+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-02T21:17:37+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-02T21:47:48+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-02T22:13:38+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-02T22:15:54+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-02T22:24:38+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-02T22:27:23+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T22:27:23+00:00"
+}

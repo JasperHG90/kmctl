@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "Round 1: the plan targeted v2.0.0 after v2.0.0 had shipped. The plan now targets v2.1.0 by the operator's choice, keeps the v1.0-to-v2.0 guide as shipped, adds new:docs/how-to/upgrade-from-v2-0-to-v2-1.md, and the branch sits on bada9ca6 (current main, after #102 and #103).",
+      "anchor": ".loop/plans/drop-handoffs/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "036587a4fab105b285b1ebf82d6f648526363206bc283a8c1b85f15bb942a1e6"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T16:06:40+00:00",
+  "checklist": null
+}

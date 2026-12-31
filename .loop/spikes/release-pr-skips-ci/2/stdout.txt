@@ -1,0 +1,1 @@
+ruleset 28600956 requires pr-spike (integration 15368) on spike/prgate-base; pull request #107; run 46958837899 (event pull_request) posted: success by github-actions[bot]; mergeStateStatus after: CLEAN

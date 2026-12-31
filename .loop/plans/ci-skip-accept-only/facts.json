@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0",
+  "slug": "ci-skip-accept-only",
+  "plan_hash": "aef274ba3ea602a7d8e0f1698768a3dc60f542909d85cf5cf02e75abf8d33cf1",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "A pull request push that only accepts decisions reruns all four test jobs although no code, test or doc a test reads changed."
+    },
+    {
+      "id": "P2",
+      "text": "The test jobs need knowledge, so on a ready pull request the push that adds a draft skips them, and no green test run exists for an accept to reuse."
+    },
+    {
+      "id": "P3",
+      "text": "The required `tests` check fails unless all three of its test jobs succeeded, so a skipped test job would turn it red."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Accepting a decision on a pull request costs only the jobs that can change their answer: prek, knowledge and suggest, without merging code whose tests did not pass against the current base."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "A script says whether a pull request push needs the test jobs",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "new:scripts/accept_only.py",
+        "new:tests/scripts/test_accept_only.py"
+      ],
+      "checked_by": "tests that it answers skip for an accept-only commit (one record, several records, CRLF) whose newest ancestor with green test jobs, tested against the same base commit, is its parent or is reached only through accept-only commits, and run for any other change to a record (body, a second field, status other than draft to stable, a non-human verified entry), any file outside `.okf/decisions/`, an ancestor whose test jobs failed, were skipped or never ran, a green run against a different base commit, or a walk longer than its cap",
+      "seen_by": "calling code"
+    },
+    {
+      "id": "O2",
+      "change": "The test jobs run when knowledge fails",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        ".github/workflows/ci.yml",
+        "tests/test_ci.py"
+      ],
+      "checked_by": "a test in `tests/test_ci.py` that `kmctl`, `kmaudit`, `repo` and `starter` need `prek` and not `knowledge`",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "CI skips the four test jobs on an accept-only push, and the tests check passes",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1",
+        "O2"
+      ],
+      "needs_index": [
+        0,
+        1
+      ],
+      "touches": [
+        ".github/workflows/ci.yml",
+        "tests/test_ci.py"
+      ],
+      "checked_by": "tests in `tests/test_ci.py` that a `changes` job runs `scripts/accept_only.py` on pull requests only with `actions: read`, that the four test jobs run unless it says skip, that `prek`, `knowledge` and `suggest` do not depend on it",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O5",
+      "change": "The required tests check passes on an accept-only skip and on nothing else",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P3",
+      "fixes_index": 2,
+      "needs": [
+        "O3"
+      ],
+      "needs_index": [
+        2
+      ],
+      "touches": [
+        ".github/workflows/ci.yml",
+        "tests/test_ci.py"
+      ],
+      "checked_by": "a test in `tests/test_ci.py` that the `tests` job passes when kmctl, kmaudit and repo succeeded, or were skipped when `changes` said skip, and fails otherwise",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O4",
+      "change": "The choice is recorded and the CI explainer says when tests run and are skipped",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [
+        "O3"
+      ],
+      "needs_index": [
+        2
+      ],
+      "touches": [
+        "new:.okf/decisions/0080-a-pull-request-push-that-only-accepts-decisions-skips-the-test-jobs.md",
+        ".okf/decisions/index.md",
+        ".okf/architecture/overview.md"
+      ],
+      "checked_by": "kmctl check passes with the draft record, which says why the test jobs need prek rather than knowledge and why accept-only pushes skip them rather than using paths-ignore or skipping knowledge",
+      "seen_by": "operator"
+    }
+  ]
+}

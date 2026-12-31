@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [],
+  "binds": {
+    "fingerprint": "d7c413a744c45f640e76c2194f59e54a9c48337d9427ec7fe9cc258f85f59539",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T13:15:17+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

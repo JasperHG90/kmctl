@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0",
+  "slug": "ci-skip-accept-only",
+  "stage": "ready",
+  "attempts": 0,
+  "plan_rounds": 1,
+  "review_rounds": 0,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": "j-20261202T114536+0000-4b47d42f",
+  "split": "j-20261202T115751+0000-344bcbc0",
+  "split_plan_hash": "aef274ba3ea602a7d8e0f1698768a3dc60f542909d85cf5cf02e75abf8d33cf1",
+  "split_hold": false,
+  "commit_sha": null,
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": null,
+  "branch": null,
+  "stamps": [],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "2af4e40fe5a4f05c35d06431c9228edde4ef7e7506e74ee36a06818314bd28ad",
+    "at": "2026-12-02T11:57:54+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "scripts/accept_only.py says skip for a pull request push whose commits back to the newest ancestor with green kmctl, kmaudit, repo and starter jobs, tested against the same base commit as this push, each change only .okf/decisions/ records, each record's new text equal to kmctl.accept.accepted_text of its old text for the verified entry the commit added (one record, several records, CRLF line endings, two accept commits in a row).",
+      "fails_when": "any of those accept-only cases gets run instead of skip",
+      "command": "uv run pytest tests/scripts/test_accept_only.py -k skips -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "scripts/accept_only.py says run when a commit changes a record's body or any other field, sets a status other than draft to stable, adds a verified entry that is not human:, changes any file outside .okf/decisions/, when the ancestor's test jobs failed, were skipped or never ran, when the green run tested against a different base commit, or when the walk passes its cap.",
+      "fails_when": "any of those cases gets skip",
+      "command": "uv run pytest tests/scripts/test_accept_only.py -k runs -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "ci.yml has a changes job that runs scripts/accept_only.py on pull requests only, with actions: read; kmctl, kmaudit, repo and starter need prek, not knowledge, and run unless it says skip; prek, knowledge and suggest do not depend on it.",
+      "fails_when": "the changes job is missing, runs on push to main, lacks actions: read, a test job needs knowledge or ignores its answer, or prek, knowledge or suggest waits on it",
+      "command": "uv run pytest tests/test_ci.py -k accept_only -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "The required tests job passes when kmctl, kmaudit and repo succeeded, or when they were skipped because the changes job said skip, and fails otherwise.",
+      "fails_when": "the tests job passes on a skip the changes job did not ask for, or fails on an accept-only skip",
+      "command": "uv run pytest tests/test_ci.py -k tests_job -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "A draft decision record says why the test jobs need prek rather than knowledge and why accept-only pull request pushes skip them rather than using paths-ignore or skipping knowledge, and .okf/architecture/overview.md's CI section says when the test jobs are skipped; kmctl check passes.",
+      "fails_when": "no draft record covers the choice, the CI description does not mention the skip, or kmctl check fails",
+      "command": "uv run kmctl check && git grep -l -i 'accept-only' -- .okf/decisions .okf/architecture/overview.md",
+      "judgment": false
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan round 1: the test jobs need prek so a green run exists before an accept, and the reused run must share the base commit",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior"
+          ],
+          "r2": [
+            "behavior"
+          ],
+          "r3": [
+            "behavior",
+            "fails_when"
+          ],
+          "r5": [
+            "behavior"
+          ]
+        }
+      },
+      "at": "2026-12-02T11:57:54+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [
+    {
+      "edge": "blocked->ready",
+      "reason": "plan revised for findings p1-p3 with the operator's goal; round 2 reviews the revision",
+      "by": "delegated:jasperginn@gmail.com/agent",
+      "at": "2026-12-02T11:58:03+00:00"
+    }
+  ],
+  "round": {
+    "kind": "plan",
+    "n": 1,
+    "binds": "39b558ed1197f73bc14206bed467e78b8a2d7c7dfc0e5bab84f7f994b3cc627c",
+    "started_at": "2026-12-02T11:47:33+00:00",
+    "passes": [
+      "plan-reviewer"
+    ],
+    "tree": null,
+    "plan_hash": null,
+    "eval_hash": null,
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "blocked"
+  },
+  "plan_hash": "39b558ed1197f73bc14206bed467e78b8a2d7c7dfc0e5bab84f7f994b3cc627c",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-02T11:45:48+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "blocked",
+      "at": "2026-12-02T11:49:17+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "blocked",
+      "to": "ready",
+      "at": "2026-12-02T11:58:03+00:00",
+      "by": "unblock"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T11:58:03+00:00"
+}

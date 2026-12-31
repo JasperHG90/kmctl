@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "The plan's filter is too narrow for the merged case it names. After a merge, every base line that cites the kept record as \"ADR NNNN\" matches mv's `\\bADR NNNN\\b` scan, not only that record's own file and its index entry. In this repo \"ADR NNNN\" is cited from summary.md, other decisions, README, rules, tests and code (ADR 0046 alone appears in 16+ files). So a base PR that adds ADR 0081 and cites it anywhere else would have those lines listed as leftovers of the moved branch record. That breaks G1 (\"nothing that belongs to the record that keeps the number\"). The merged case is also the CI default: action.yml:248 notes that a pull_request checkout's HEAD is a merge commit. The planned tests only check the kept record's file and index entry, so they would pass while the false positives ship. The plan needs a rule that tells the moved record's lines apart from base's, such as dropping a mention whose line also appears in base's version of that file (git show BASE:FILE), or keeping only lines the branch added since the merge base. The tests need a base file outside the record and the index that cites the kept number.",
+      "anchor": ".loop/plans/renumber-lists-leftovers/README.md (Intent; O1 checked by)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "3f3f01c8f0613794636ed42611b6c99c51790f87f13d1e08780878ec6bb3455f"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T21:15:37+00:00",
+  "checklist": null
+}

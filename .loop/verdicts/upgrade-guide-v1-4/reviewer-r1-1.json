@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The pre-commit paragraph is wrong twice. The hook does not fold the rewrite into the commit: prek fails a hook that changes files, so the commit stops and the user must stage the rewrite and commit again (the starter's own comment says so). And only a hook given args: [--fix], as the starter sets it, rewrites anything. kmctl's published kmctl-check hook runs plain `kmctl check` by default, which passes and changes nothing.",
+      "anchor": "docs/how-to/upgrade-from-v1-3-to-v1-4.md:69",
+      "category": "docs",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "'Nothing fails before you run the fix' is false for a project made from the starter. Its ci.yml runs `uvx prek run --all-files`, and its kmctl-check hook has args [--fix] at rev {{ kmctl_ref }}, which `just upgrade v1.4.0` moves to v1.4.0. So the Pre-commit hooks job fails, because the hook changed files, until the rewrite is committed. The same goes for any repository whose CI runs the hook with --fix. Plain `kmctl check` and the kmctl CI action's checks mode do pass; the sentence should say that and name the prek exception.",
+      "anchor": "docs/how-to/upgrade-from-v1-3-to-v1-4.md:35",
+      "category": "docs",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "21edef9cef1c96d4f17ddc5c0e122dbfae930e2c6f57206a36ccb4f6b16ce80d",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T13:11:38+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

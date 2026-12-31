@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "O2 depended on O3's SKILL.md summary edit while needs ran the other way.",
+      "anchor": ".loop/plans/docs-duty/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "A top-level summary: key in SKILL.md front matter may break skill loading.",
+      "anchor": ".loop/plans/docs-duty/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "The prose says the briefing setup line (O2) and the check warning (O4) share one 'grown past what init writes' function, but neither outcome's touches names where it lives and both say needs: none. Whichever outcome owns it, the other waits on it, so plan.split would build them apart and each would write its own copy, which is the drift the shared function exists to stop.",
+      "anchor": ".loop/plans/docs-duty/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "open",
+      "claim": "O3's checked by names test_mcp_server.py, but O3's touches lists only test_apm_package.py, so the test that checks the MCP instructions belongs to no outcome.",
+      "anchor": ".loop/plans/docs-duty/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "ce8ec00922f5aae0845653a8ee0322b241eacc9a05047d0152ac73a7f4cc2453"
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-06T16:13:52+00:00",
+  "checklist": null
+}

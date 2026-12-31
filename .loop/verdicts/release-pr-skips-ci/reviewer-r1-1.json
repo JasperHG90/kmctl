@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "test_shared_check_passes_the_real_v2_1_0_version_pull_request skips itself in CI, because the repo job's toiminnot pytest action checks out with actions/checkout@v4 at depth 1, so r1's real-range case runs only in the local gate. A change to set or to what apm install writes that breaks check-range on the real tree surfaces first as a failed real release run (the bump step refuses before it pushes), not as a red pull request.",
+      "anchor": "tests/scripts/test_release.py:1135",
+      "category": "test-strength",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "The comment that opens the shared-check tests cites ADR 0045; the shared check is ADR 0081.",
+      "anchor": "tests/scripts/test_release.py:942",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "ci.yml's decide job reads commit statuses with a token that has only contents read, while knowledge-audit-pending's has statuses write. It works today only because the repository is public. If that read ever fails, ci.yml runs full CI while the pending workflow skips, so the new head gets no audit status at all. Granting statuses read on decide makes the two deciders match.",
+      "anchor": ".github/workflows/ci.yml:30",
+      "category": "hardening",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "47e687a4d2cff89f17e7fbd2c3731e3ac8c8ba4421ef3133016157986082e24d",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T20:44:58+00:00",
+  "checklist": null
+}

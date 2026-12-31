@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "O7 assumes a new RULES entry fits TOKEN_BUDGET, but the worst-case briefing (test_briefing_token_budget_worst_case) already measures 476 of the 500-token budget, so about 23 tokens (about 92 characters) are left. A rule renders as '- name: text', so the name, the separator and the text must all fit in those characters. The plan neither lists this risk nor says how the rule fits (a rule of 90 characters or fewer, text trimmed from ROUTING, or a budget change, which is manifesto invariant I3 and needs its own record). If none of these is chosen, r5 fails.",
+      "anchor": "packages/kmctl/src/kmctl/briefing.py:27",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r5"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "Signed row r4 requires `kmctl check` to fail an index that lists a deprecated record among the live ones. Neither the prose nor O4 describes that check. Today _check_index (checks.py:272) checks only which entries an index lists, not their order. A new check that fails on order makes every user's CI `kmctl check` fail on upgrade until they run `--fix`, a user-facing change that would need docs/reference/commands.md and a note in the release notes. The plan has to either take this on (add it to O4 and its touches, say whether it is an error or a warning, and plan for what users see) or drop it from the eval.",
+      "anchor": ".loop/evals/superseded-records-stand-out/rows.json",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r4"
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "The touches lists miss files the prose says change. The prose says `check --fix` writes the top line and the description prefix into all 25 deprecated records. O2's touches name only .okf/decisions/0023-..., and O3's touches name no record at all. plan.split reads touches to judge overlap, for example with strip-adr-template-comments and any other ticket that edits .okf/decisions/, so the lists should name the 25 records (or .okf/decisions/) under the outcomes that write them.",
+      "anchor": ".loop/plans/superseded-records-stand-out/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "a86e40f1431b5b72202fad48d8c354b1a92bc74af445976872377dcfb80914cd"
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T11:22:25+00:00",
+  "checklist": null
+}

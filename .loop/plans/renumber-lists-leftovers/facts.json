@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "slug": "renumber-lists-leftovers",
+  "plan_hash": "a4931a1813c45d6cc51142e5add90412459e972aff5accc313f1a37851f7badc",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "After a renumber, the lines that still say the moved record's old ADR number, such as code comments, are not reported, so a person or agent has to search for them."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A renumber says every line it could not rewrite, and no line the base holds about the record that keeps the number."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "check --fix --base lists the leftover old-number lines, without the other record's",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/mv.py",
+        "packages/kmctl/src/kmctl/__init__.py",
+        "packages/kmctl/src/kmctl/mcp_server.py",
+        "packages/kmctl/tests/test_check.py",
+        "docs/reference/commands.md",
+        "docs/reference/mcp-tools.md"
+      ],
+      "checked_by": "tests that renumber, before and after merging the base, a record whose old ADR number a branch workflow file mentions, where a base page outside the record and the index also cites the kept record's number, and assert the CLI output and the MCP tool's mentions name the workflow line and none of the base's lines (the kept record's file, its index entry, or the base page)",
+      "seen_by": "operator"
+    }
+  ]
+}

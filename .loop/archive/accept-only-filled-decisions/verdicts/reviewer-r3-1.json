@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the unfilled comment promised a Commit suggestion for a draft already on the base",
+      "anchor": "action/agent.py:1811",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the how-to said a draft already on main never gets a suggestion",
+      "anchor": "docs/how-to/accept-or-drop-draft-decisions-before-review.md:95",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "ea5329c35978b68266a405f5e90bfeb2b366ee6464936342447260ffb4f11579",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T10:54:40+00:00",
+  "checklist": null
+}

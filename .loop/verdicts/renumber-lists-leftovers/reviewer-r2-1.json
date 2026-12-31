@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "fix_decision_numbers read mention files after a later move renamed them, raising FileNotFoundError",
+      "anchor": "packages/kmctl/src/kmctl/mv.py:514",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "efc96d89e47f6f0c891a36d888ca1be1c27e11855c601bd565756a8a7808b6e8",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T22:26:35+00:00",
+  "checklist": null
+}

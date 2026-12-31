@@ -1,0 +1,7 @@
+Using CPython 3.12.16
+Creating virtual environment at: .venv
+   Building kmaudit @ file:///tmp/loopctl-spike-mqny5ymw/tree/packages/kmaudit
+   Building kmctl @ file:///tmp/loopctl-spike-mqny5ymw/tree/packages/kmctl
+      Built kmaudit @ file:///tmp/loopctl-spike-mqny5ymw/tree/packages/kmaudit
+      Built kmctl @ file:///tmp/loopctl-spike-mqny5ymw/tree/packages/kmctl
+Installed 116 packages in 4.51s

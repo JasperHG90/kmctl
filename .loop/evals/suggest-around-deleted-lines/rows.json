@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "When a pull request returns an accepted record to draft and deletes lines inside the accept range (the Leo#7 shape), suggest posts one suggestion per edit, none of whose ranges holds a deleted row, each telling the author to batch them; applying them all gives accepted_text's bytes.",
+      "fails_when": "any posted suggestion's range holds a deleted row of the diff, a split suggestion's body does not say to add them to a batch, or applying the posted suggestions does not give accepted_text's bytes",
+      "command": "uv run pytest tests/test_agent.py -q -k test_suggest_splits_around_deleted_lines",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "When the record's status line is in the diff but an edit of the accept lies outside it, suggest posts one file comment that tells the author to run kmctl accept N, worded for a record the pull request returned to draft, and no suggestion.",
+      "fails_when": "a suggestion is posted for that record, the file comment does not name kmctl accept N, or it says the pull request adds the record",
+      "command": "uv run pytest tests/test_agent.py -q -k test_suggest_falls_back_to_kmctl_accept",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "A second suggest run posts nothing for a record whose split suggestions are all current, and when one of the pair went outdated it removes the stale comments and posts the pair again.",
+      "fails_when": "the second run posts again for a current pair, or leaves a half-stale pair as it is",
+      "command": "uv run pytest tests/test_agent.py -q -k test_suggest_split_pair",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "Every existing suggest test still passes: an added draft still gets one suggestion when its range holds no deleted row, and a base draft whose status line the diff does not show still gets nothing.",
+      "fails_when": "any test in tests/test_agent.py fails",
+      "command": "uv run pytest tests/test_agent.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "The how-to on accepting draft decisions tells the author to add split suggestions to a batch and commit them together.",
+      "fails_when": "docs/how-to/accept-or-drop-draft-decisions-before-review.md still says only to click Commit suggestion on one suggestion",
+      "judgment": true
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "slug": "review-due-skips-deprecated",
+  "plan_hash": "72e5d306e3d417328c5169a37b6cc65d9e3f3f95e05a3886237f57508bb86777",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "review_due lists deprecated concepts as due (16 of 51 decision records here), and notices about their sources, though a superseded record is never reviewed again."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "review_due lists only concepts someone should review: never a deprecated one."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "review_due skips a concept whose status is deprecated",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/review_due.py",
+        "packages/kmctl/tests/test_review_due.py",
+        "docs/reference/mcp-tools.md",
+        "packages/kmctl/src/kmctl/mcp_server.py"
+      ],
+      "checked_by": "tests that a deprecated concept with a changed source and a passed stale_after is neither due nor noticed, with and without base, while a stable one with the same front matter is due",
+      "seen_by": "operator"
+    }
+  ]
+}

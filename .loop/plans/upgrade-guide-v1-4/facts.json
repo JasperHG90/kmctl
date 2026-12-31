@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "slug": "upgrade-guide-v1-4",
+  "plan_hash": "f7aa646c3fd476f8a934d1d3185d834e32778aebd50bdd16fb2aac2842c65f89",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "Nothing tells a user upgrading to v1.4 that their first check --fix rewrites their decisions index and deprecated records, so the rewrite lands mixed into an unrelated commit."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A user upgrading to v1.4 runs check --fix once and commits its rewrite on its own, before other work."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "docs/how-to/upgrade-from-v1-3-to-v1-4.md walks the upgrade and the one-off check --fix commit",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "new:docs/how-to/upgrade-from-v1-3-to-v1-4.md",
+        "docs/how-to/README.md"
+      ],
+      "checked_by": "kmctl check passing with the page indexed, and a release dry run whose notes link it",
+      "seen_by": "operator"
+    }
+  ]
+}

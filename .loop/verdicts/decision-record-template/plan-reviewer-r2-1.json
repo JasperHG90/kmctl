@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "kmctl init's FIRST_BODY and the agent-file duty text were in no outcome.",
+      "anchor": "packages/kmctl/src/kmctl/scaffold.py:69",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r9"
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "O5's touches and r6 missed commands.md, the how-to, the tutorial, the installed .claude/hooks copy and the _CUT message.",
+      "anchor": "packages/kmctl/src/kmctl/checks.py:139",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r6"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "a294428c352a272746c39079ffd5953c03b074a8ca05a5f036608ecd1e0fbd8d"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T07:26:03+00:00",
+  "checklist": null
+}

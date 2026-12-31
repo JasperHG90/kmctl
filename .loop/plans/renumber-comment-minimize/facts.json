@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "slug": "renumber-comment-minimize",
+  "plan_hash": "e35146ce6c87379e60d925447d198b057199b620207779768815504bf04ce7c5",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "When a decision number clash is fixed, suggest deletes the renumber comment, so the pull request no longer shows that a clash happened or how it was fixed."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A fixed clash leaves its comment on the pull request, marked resolved and minimized."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "suggest marks a fixed clash's comment resolved and minimizes it",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action/agent.py",
+        "tests/test_agent.py",
+        "action.yml",
+        "docs/how-to/install-the-plugin-and-the-ci-action.md"
+      ],
+      "checked_by": "tests in `tests/test_agent.py` with a fake gh that serves the GraphQL mutation: a fixed clash edits the comment to the resolved marker and text and minimizes it with classifier RESOLVED; a later run leaves it alone; a refused minimize deletes it; a new clash posts a new comment",
+      "seen_by": "operator"
+    }
+  ]
+}

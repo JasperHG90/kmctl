@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "slug": "accept-only-filled-decisions",
+  "plan_hash": "71936f27be645206cc9ff7a8a0bf97d22f70b60bbcbf3a9199815c59b64b3e1f",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "A decision record left with an empty section or a TODO can be accepted with one click and pass CI"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Only a filled decision record can be accepted or pass kmctl check"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "Accept refuses an unfilled record on every route",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/accept.py",
+        "packages/kmctl/src/kmctl/mcp_server.py",
+        "packages/kmctl/tests/test_decision_accept.py",
+        "packages/kmctl/tests/test_mcp_server.py"
+      ],
+      "checked_by": "tests that the verb and the MCP tool refuse a record with an empty section and one with a TODO, naming each, writing nothing and, for the tool, refusing in the dialog step before any dialog shows; a lowercase todo, a TODO in a code span (one wrapped across lines too) or a code block, and a missing section do not count",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "The suggest job posts no suggestion for an unfilled draft",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "action/agent.py",
+        "tests/test_agent.py"
+      ],
+      "checked_by": "tests that suggest posts one unfilled-marked comment and no suggestion block for an unfilled draft, does not repost it on a second run, edits it when what is missing changes, and deletes it and posts the suggestion once the record is filled",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "kmctl check fails on an unfilled decision record",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/tests/test_check.py",
+        "docs/reference/decision-records.md",
+        "docs/reference/commands.md"
+      ],
+      "checked_by": "tests that check reports decision-unfilled on an unfilled draft and on an unfilled record a change adds, not on an unfilled accepted record the change does not add, and passes this repository's records",
+      "seen_by": "operator"
+    }
+  ]
+}

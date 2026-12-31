@@ -1,0 +1,201 @@
+{
+  "schema_version": "1.0",
+  "slug": "decision-record-template",
+  "plan_hash": "93689c6a647a70ad6f3d4a059a4d11c2f29440e3b30871a72d9104a4e1926337",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "The decision template caps the body at 200 words and three short sections, which drops context the team needs later."
+    },
+    {
+      "id": "P2",
+      "text": "Records state requirements in loose words, so a reader cannot tell a rule from a suggestion."
+    },
+    {
+      "id": "P3",
+      "text": "A record says nothing about what would make the team reopen the choice."
+    },
+    {
+      "id": "P4",
+      "text": "The rule, the reference and how-to pages, the schema, the length warning's fix text and ADR 0073 describe the old shape and caps."
+    },
+    {
+      "id": "P5",
+      "text": "`kmctl init` writes its first decision and the agent-file duty text in the old shape."
+    },
+    {
+      "id": "P6",
+      "text": "A record has no structured place to name the ADRs, proposals and prototypes it relates to, so nothing checks those links or keeps them current when a concept moves."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A new decision record carries the context, requirement levels and revisit signals a later reader needs, in about 500 words."
+    },
+    {
+      "id": "G2",
+      "text": "Every surface that describes a decision record states the same shape and caps."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "The new tool writes the new decision skeleton with its section comments",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/kinds.py",
+        "packages/kmctl/src/kmctl/concepts.py",
+        "packages/kmctl/tests/test_new_concept.py"
+      ],
+      "checked_by": "a test that the new tool writes Context, the optional Related work section, Decision, Consequences with its three ### subsections, and Revisit when, each with its comment",
+      "seen_by": "calling code"
+    },
+    {
+      "id": "O2",
+      "change": "Decision comments ask for RFC 2119 key words in bold capitals",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/kinds.py"
+      ],
+      "checked_by": "a test that the Decision comment names RFC 2119 and RFC 8174 and the five key words",
+      "seen_by": "calling code"
+    },
+    {
+      "id": "O3",
+      "change": "The skeleton ends with a Revisit when section that accept requires filled",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P3",
+      "fixes_index": 2,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/accept.py",
+        "packages/kmctl/tests/test_decision_accept.py"
+      ],
+      "checked_by": "tests that accept refuses a record with an empty Revisit when or an empty Consequences subsection, and accepts a filled one",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O4",
+      "change": "decision-length warns over 500 and 700 body words",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/src/kmctl/kinds.py",
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/src/kmctl/__init__.py",
+        "packages/kmctl/tests/test_check.py"
+      ],
+      "checked_by": "tests that a new 450-word record passes, 550 words warns naming 500, 750 words warns naming 700",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O5",
+      "change": "The rule, reference page and schema state the new shape, and a draft ADR supersedes ADR 0073",
+      "kind": "support",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P4",
+      "fixes_index": 3,
+      "needs": [
+        "O1",
+        "O4"
+      ],
+      "needs_index": [
+        0,
+        3
+      ],
+      "touches": [
+        "packages/kmctl/apm/claude/.apm/instructions/okf-bundle.instructions.md",
+        "packages/kmctl/apm/antigravity/.apm/instructions/okf-bundle.instructions.md",
+        ".claude/rules/okf-bundle.md",
+        ".claude/hooks/claude/.apm/instructions/okf-bundle.instructions.md",
+        "packages/kmctl/src/kmctl/checks.py",
+        "docs/reference/decision-records.md",
+        "docs/reference/commands.md",
+        "docs/how-to/decide-whether-a-choice-needs-a-decision-record.md",
+        ".okf/decisions/0073-new-decision-records-are-short-plain-and-capped-in-length.md"
+      ],
+      "checked_by": "`kmctl schema decision` output, the apm package tests, and `kmctl check`",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O6",
+      "change": "kmctl init writes its first decision in the new template and duty text naming the new sections",
+      "kind": "support",
+      "goal": "G2",
+      "goal_index": 1,
+      "fixes": "P5",
+      "fixes_index": 4,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/scaffold.py",
+        "packages/kmctl/tests/test_init.py",
+        "docs/tutorials/get-started-with-kmctl.md",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "checked_by": "a test that kmctl init's ADR 0001 has the new sections and subsections and passes accept's filled-in check, and that the duty text names Revisit when",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O7",
+      "change": "Decisions list related concepts in a checked related front matter field",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P6",
+      "fixes_index": 5,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "packages/kmctl/src/kmctl/okf.py",
+        "packages/kmctl/src/kmctl/kinds.py",
+        "packages/kmctl/src/kmctl/concepts.py",
+        "packages/kmctl/src/kmctl/checks.py",
+        "packages/kmctl/src/kmctl/mv.py",
+        "packages/kmctl/tests/test_check.py",
+        "packages/kmctl/tests/test_mv.py"
+      ],
+      "checked_by": "tests that the new tool writes `related: []`, the schema lists `related`, kmctl check fails a missing or non-`/` entry and passes a real one, and mv rewrites an entry pointing at the concept it moves",
+      "seen_by": "operator"
+    }
+  ]
+}

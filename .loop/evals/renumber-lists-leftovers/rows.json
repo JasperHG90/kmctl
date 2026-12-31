@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "Before the base is merged in, kmctl check --fix --base prints each line that still says the moved record's old ADR number (such as a workflow comment) after the fixed lines.",
+      "fails_when": "the workflow comment's file and line are not printed",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k leftovers_before_merge -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "After the base is merged in, the leftover lines leave out every line the base holds about the record that keeps the old number: its own file, its decisions index entry, and a base page that cites it.",
+      "fails_when": "the branch's workflow comment is missing, or a line of the kept record's file, its index entry or the base page is listed",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k leftovers_after_merge -q"
+    },
+    {
+      "id": "r3",
+      "behavior": "The MCP check tool with fix and base returns the same leftover lines as mentions (file, line, text).",
+      "fails_when": "the tool's result has no mentions, or they differ from the CLI's",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k leftovers_mcp -q"
+    },
+    {
+      "id": "r4",
+      "behavior": "docs/reference/commands.md and docs/reference/mcp-tools.md describe the leftover lines.",
+      "fails_when": "either page does not mention them",
+      "command": "grep -qi 'still say' docs/reference/commands.md && grep -qi 'mentions' docs/reference/mcp-tools.md"
+    }
+  ]
+}

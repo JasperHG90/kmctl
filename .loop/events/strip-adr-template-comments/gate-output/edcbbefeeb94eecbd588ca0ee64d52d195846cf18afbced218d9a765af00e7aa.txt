@@ -1,0 +1,272 @@
+ixPath('/tmp/pytest-of-vscode/pytest-579/test_unaccepted_passes_without0')
+
+    def test_unaccepted_passes_without_no_drafts(tmp_path: Path) -> None:
+        """Like a draft, an unaccepted record passes plain kmctl check: only --no-drafts judges it."""
+        _accepted_repo(tmp_path)
+        _add_stream(tmp_path)
+    
+>       assert _check(tmp_path).exit_code == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+E        +    where <Result SystemExit(1)> = _check(PosixPath('/tmp/pytest-of-vscode/pytest-579/test_unaccepted_passes_without0'))
+
+packages/kmctl/tests/test_check.py:1658: AssertionError
+__________________________ test_mv_passes_the_checks ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-579/test_mv_passes_the_checks0')
+
+    def test_mv_passes_the_checks(tmp_path: Path) -> None:
+        root = _repo(tmp_path)
+    
+        _mv(root)
+    
+        check = okf_validate(root / ".okf")
+        assert check.returncode == 0, check.stdout + check.stderr
+        result = _invoke("check", "--path", str(root))
+>       assert result.exit_code == 0, result.output
+E       AssertionError: error  decision-comment  .okf/decisions/0002-use-a-queue.md:15  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:21  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:27  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:33  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:41  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:47  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:53  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:59  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:65  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:67  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:15  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:21  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:27  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:33  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:41  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:47  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:53  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:59  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:65  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0004-use-a-stream.md:67  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         20 failed
+E         
+E       assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+
+packages/kmctl/tests/test_mv.py:154: AssertionError
+______________________ test_mv_renames_a_prototype_folder ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-579/test_mv_renames_a_prototype_fo0')
+
+    def test_mv_renames_a_prototype_folder(tmp_path: Path) -> None:
+        root = _repo(tmp_path)
+        new_concept(root, "prototype", "Parser speed", "Speed.")
+        (root / ".okf/prototypes/parser-speed/results.csv").write_text("n,ms\n")
+    
+        _mv(root, "prototypes/parser-speed", "prototypes/parser-timing")
+    
+        assert (root / ".okf/prototypes/parser-timing/results.csv").is_file()
+        assert not (root / ".okf/prototypes/parser-speed").exists()
+        assert (
+            "- [Parser speed](parser-timing/README.md): Speed."
+            in (root / ".okf/prototypes/index.md").read_text().splitlines()
+        )
+>       assert _invoke("check", "--path", str(root)).exit_code == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+E        +    where <Result SystemExit(1)> = _invoke('check', '--path', '/tmp/pytest-of-vscode/pytest-579/test_mv_renames_a_prototype_fo0')
+E        +      where '/tmp/pytest-of-vscode/pytest-579/test_mv_renames_a_prototype_fo0' = str(PosixPath('/tmp/pytest-of-vscode/pytest-579/test_mv_renames_a_prototype_fo0'))
+
+packages/kmctl/tests/test_mv.py:196: AssertionError
+________________ test_mv_rewrites_related_paths_in_front_matter ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-579/test_mv_rewrites_related_paths0')
+
+    def test_mv_rewrites_related_paths_in_front_matter(tmp_path: Path) -> None:
+        """A decision's related entry, block or flow style, follows the concept mv moves; other entries stay."""
+        root = _repo(tmp_path)
+        new_concept(root, "prototype", "Parser speed", "Speed.")
+        queue = root / ".okf/decisions/0002-use-a-queue.md"
+        queue.write_text(
+            queue.read_text().replace(
+                "related: []\n",
+                "related:\n  - /decisions/0003-use-a-stream.md\n"
+                '  - "/prototypes/parser-speed/README.md"\n'
+                "  - /decisions/0001-keep-project-knowledge-in-an-okf-bundle.md\n",
+            )
+        )
+        stream = root / OLD
+        stream.write_text(
+            stream.read_text().replace(
+                "related: []\n", "related: [/prototypes/parser-speed]\n"
+            )
+        )
+    
+        _mv(root)
+        _mv(root, "prototypes/parser-speed", "prototypes/parser-timing")
+    
+        related = front_matter(queue)["related"]
+        assert related == [
+            f"/{NEW_ID}.md",
+            "/prototypes/parser-timing/README.md",
+            "/decisions/0001-keep-project-knowledge-in-an-okf-bundle.md",
+        ]
+        assert front_matter(root / NEW)["related"] == ["/prototypes/parser-timing"]
+>       assert _invoke("check", "--path", str(root)).exit_code == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+E        +    where <Result SystemExit(1)> = _invoke('check', '--path', '/tmp/pytest-of-vscode/pytest-579/test_mv_rewrites_related_paths0')
+E        +      where '/tmp/pytest-of-vscode/pytest-579/test_mv_rewrites_related_paths0' = str(PosixPath('/tmp/pytest-of-vscode/pytest-579/test_mv_rewrites_related_paths0'))
+
+packages/kmctl/tests/test_mv.py:310: AssertionError
+_________________ test_new_decision_draft_writes_status_draft __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-579/test_new_decision_draft_writes0')
+
+    def test_new_decision_draft_writes_status_draft(tmp_path: Path) -> None:
+        _repo(tmp_path)
+    
+        draft = _path(tmp_path, "decision", "Use a queue", draft=True)
+        accepted = _path(tmp_path, "decision", "Use a cache", draft=False)
+    
+        assert front_matter(draft)["status"] == "draft"
+        assert draft.read_text().count("status:") == 1
+        assert front_matter(accepted)["status"] == "stable"
+        fill(draft)
+        fill(accepted)
+>       assert _invoke("check", "--path", str(tmp_path)).exit_code == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+E        +    where <Result SystemExit(1)> = _invoke('check', '--path', '/tmp/pytest-of-vscode/pytest-579/test_new_decision_draft_writes0')
+E        +      where '/tmp/pytest-of-vscode/pytest-579/test_new_decision_draft_writes0' = str(PosixPath('/tmp/pytest-of-vscode/pytest-579/test_new_decision_draft_writes0'))
+
+packages/kmctl/tests/test_new_concept.py:249: AssertionError
+___________________________ test_supersede_validates ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-579/test_supersede_validates0')
+
+    def test_supersede_validates(tmp_path: Path) -> None:
+        root = _repo(tmp_path)
+    
+        _supersede(root)
+    
+        check = okf_validate(root / ".okf")
+        assert check.returncode == 0, check.stdout + check.stderr
+>       assert _invoke("check", "--path", str(root)).exit_code == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+E        +    where <Result SystemExit(1)> = _invoke('check', '--path', '/tmp/pytest-of-vscode/pytest-579/test_supersede_validates0')
+E        +      where '/tmp/pytest-of-vscode/pytest-579/test_supersede_validates0' = str(PosixPath('/tmp/pytest-of-vscode/pytest-579/test_supersede_validates0'))
+
+packages/kmctl/tests/test_supersede.py:115: AssertionError
+_____________ test_supersede_then_fix_superseded_marker_unchanged ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-579/test_supersede_then_fix_supers0')
+
+    def test_supersede_then_fix_superseded_marker_unchanged(tmp_path: Path) -> None:
+        """kmctl check --fix after a supersede leaves the index, marker included, as supersede wrote it."""
+        root = _repo(tmp_path)
+        index = root / ".okf/decisions/index.md"
+        index.write_text(
+            index.read_text().replace("Use a stream.", "Use a stream. (amended: hand note)")
+        )
+        _supersede(root)
+        written = index.read_text()
+    
+        result = _invoke("check", "--fix", "--path", str(root))
+    
+>       assert result.exit_code == 0, result.output
+E       AssertionError: warning  docs-empty  docs/  docs/ has no page for people who use the project; when the project has something a user can run, call or configure, write a page with kmctl's new tool, kind doc, in tutorials, how-to, reference or explanation
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:16  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:22  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:28  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:34  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:42  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:48  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:54  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:60  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:66  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0002-use-a-queue.md:68  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:15  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:21  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:27  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:33  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:41  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:47  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:53  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:59  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:65  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         error  decision-comment  .okf/decisions/0003-use-a-stream.md:67  a written decision record holds no HTML comments; delete this one (kmctl accept removes them when it accepts a draft)
+E         20 failed, 1 warning
+E         
+E       assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+
+packages/kmctl/tests/test_supersede.py:149: AssertionError
+__________ test_supersedes_section_part_keeps_a_stable_record_stable ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-579/test_supersedes_section_part_k0')
+
+    def test_supersedes_section_part_keeps_a_stable_record_stable(tmp_path: Path) -> None:
+        """With part, a stable old record stays stable, gets a dated part line and no index marker."""
+        root = _repo(tmp_path)
+    
+        supersede(root, "2", "3", "it keeps order", part="draft check", now=NOW)
+    
+        old = (root / OLD).read_text()
+        assert front_matter(root / OLD)["status"] == "stable"
+        assert old.endswith(
+            "\n## Corrections\n\n- 2026-11-30: the draft check is superseded by "
+            "[ADR 0003](0003-use-a-stream.md).\n"
+        )
+        assert "- 2026-11-30: superseded by" not in old
+        assert "superseded by ADR" not in _index_line(root, "0002-")
+>       assert _invoke("check", "--path", str(root)).exit_code == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+E        +    where <Result SystemExit(1)> = _invoke('check', '--path', '/tmp/pytest-of-vscode/pytest-579/test_supersedes_section_part_k0')
+E        +      where '/tmp/pytest-of-vscode/pytest-579/test_supersedes_section_part_k0' = str(PosixPath('/tmp/pytest-of-vscode/pytest-579/test_supersedes_section_part_k0'))
+
+packages/kmctl/tests/test_supersede.py:288: AssertionError
+___________ test_supersedes_section_part_accepts_a_deprecated_record ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-579/test_supersedes_section_part_a0')
+
+    def test_supersedes_section_part_accepts_a_deprecated_record(tmp_path: Path) -> None:
+        """ADR 0072's case: a part of a record another one already deprecated; its status and marker stay."""
+        root = _repo(tmp_path)
+        new_concept(root, "decision", "Use a log", "Use a log.", draft=False)
+        fill(root / ".okf/decisions/0004-use-a-log.md")
+        supersede(root, "2", "3", "a stream keeps order", now=NOW)
+        before = (root / OLD).read_text()
+    
+        supersede(root, "2", "4", "a log keeps more", part="draft check", now=NOW)
+    
+        after = (root / OLD).read_text()
+        assert front_matter(root / OLD)["status"] == "deprecated"
+        assert after == before + (
+            "- 2026-11-30: the draft check is superseded by [ADR 0004](0004-use-a-log.md).\n"
+        )
+        assert _index_line(root, "0002-").endswith("(superseded by ADR 0003)")
+        assert (
+            (root / ".okf/decisions/0004-use-a-log.md")
+            .read_text()
+            .endswith(
+                "- The draft check of [ADR 0002](0002-use-a-queue.md): a log keeps more.\n"
+            )
+        )
+>       assert _invoke("check", "--path", str(root)).exit_code == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = <Result SystemExit(1)>.exit_code
+E        +    where <Result SystemExit(1)> = _invoke('check', '--path', '/tmp/pytest-of-vscode/pytest-579/test_supersedes_section_part_a0')
+E        +      where '/tmp/pytest-of-vscode/pytest-579/test_supersedes_section_part_a0' = str(PosixPath('/tmp/pytest-of-vscode/pytest-579/test_supersedes_section_part_a0'))
+
+packages/kmctl/tests/test_supersede.py:314: AssertionError
+=========================== short test summary info ============================
+FAILED packages/kmctl/tests/test_check.py::test_unaccepted_added_record_with_a_human_entry_passes
+FAILED packages/kmctl/tests/test_check.py::test_unaccepted_passes_without_no_drafts
+FAILED packages/kmctl/tests/test_mv.py::test_mv_passes_the_checks - Assertion...
+FAILED packages/kmctl/tests/test_mv.py::test_mv_renames_a_prototype_folder - ...
+FAILED packages/kmctl/tests/test_mv.py::test_mv_rewrites_related_paths_in_front_matter
+FAILED packages/kmctl/tests/test_new_concept.py::test_new_decision_draft_writes_status_draft
+FAILED packages/kmctl/tests/test_supersede.py::test_supersede_validates - Ass...
+FAILED packages/kmctl/tests/test_supersede.py::test_supersede_then_fix_superseded_marker_unchanged
+FAILED packages/kmctl/tests/test_supersede.py::test_supersedes_section_part_keeps_a_stable_record_stable
+FAILED packages/kmctl/tests/test_supersede.py::test_supersedes_section_part_accepts_a_deprecated_record
+========== 10 failed, 2225 passed, 19 deselected in 165.79s (0:02:45) ==========

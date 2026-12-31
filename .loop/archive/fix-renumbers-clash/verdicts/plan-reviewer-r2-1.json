@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "O1's touches left out the places that promise --fix writes only the indexes. The Intent now names the --fix help, the MCP fix description and server instructions, docs/reference/commands.md and docs/reference/mcp-tools.md, and O1's touches list the two reference pages next to __init__.py and mcp_server.py, where the help and the MCP text live.",
+      "anchor": ".loop/plans/fix-renumbers-clash/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "d70910e8b0a0499dff8742f46f6a3d715101be8f0ec18973282e5b28cbc80270"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T19:56:48+00:00",
+  "checklist": null
+}

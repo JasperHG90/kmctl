@@ -1,0 +1,1 @@
+EQUAL .okf/decisions/0077-a-release-users-must-act-on-ships-a-migration-guide-its-notes-link.md

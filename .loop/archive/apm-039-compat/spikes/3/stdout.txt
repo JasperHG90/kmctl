@@ -1,0 +1,22 @@
+apm exit: 0
+[>] Installing dependencies from apm.yml...
+[>] Resolving probe-apm...
+[!] Insecure HTTP fetch (unencrypted): http://127.0.0.1:55565/o/probe#v0.1.0
+[i] Targets: claude  (source: apm.yml)
+  [+] 127.0.0.1:55565/o/probe/apm #v0.1.0 @64be97d7
+  |-- 1 skill(s) integrated -> .claude/skills/
+[i] Added apm_modules/ to .gitignore
+
+[*] Installed 1 APM dependency in 1.0s.
+
+deployed skill exists: True
+files under consumer:
+  .apm-local/.gitignore
+  .apm-local/installation
+  .claude/skills/probe-skill/SKILL.md
+  .gitignore
+  apm.lock.yaml
+  apm.yml
+  apm_modules/o/probe/apm/.apm/skills/probe-skill/SKILL.md
+  apm_modules/o/probe/apm/.apm-pin
+  apm_modules/o/probe/apm/apm.yml

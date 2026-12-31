@@ -1,0 +1,21 @@
+{"at": "2026-12-07T12:46:06+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
+{"at": "2026-12-07T12:46:32+00:00", "grant": "g21", "hash": "d42531ec0b8046a36f16d2ae900ffd3265c763a595f833054c07f8022aeb064c", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}
+{"at": "2026-12-07T12:46:34+00:00", "binds": "f7aa646c3fd476f8a934d1d3185d834e32778aebd50bdd16fb2aac2842c65f89", "kind": "round-start", "n": 1, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
+{"at": "2026-12-07T12:48:13+00:00", "dispatched_at": "2026-12-07T12:46:34+00:00", "kind": "round-close", "n": 1, "outcome": "pass", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-12-07T12:47:00+00:00"}}
+{"at": "2026-12-07T12:48:29+00:00", "by": "advance", "from": "planning", "kind": "transition", "schema_version": "1.0", "to": "ready"}
+{"at": "2026-12-07T12:48:36+00:00", "by": "advance", "from": "ready", "kind": "transition", "schema_version": "1.0", "to": "building"}
+{"at": "2026-12-07T13:03:21+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "building"}
+{"at": "2026-12-07T13:03:41+00:00", "by": "advance", "from": "building", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
+{"at": "2026-12-07T13:03:43+00:00", "binds": "21edef9cef1c96d4f17ddc5c0e122dbfae930e2c6f57206a36ccb4f6b16ce80d", "kind": "round-start", "n": 1, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "2c45f0e1e824d99c94071120822560e2a5a4198e"}
+{"at": "2026-12-07T13:03:43+00:00", "entry": "test-output-colour", "kind": "checklist-fired", "n": 1, "round_kind": "review", "schema_version": "1.0", "stage": "review"}
+{"at": "2026-12-07T13:03:43+00:00", "entry": "cleanup-outside-tmp", "kind": "checklist-fired", "n": 1, "round_kind": "review", "schema_version": "1.0", "stage": "review"}
+{"at": "2026-12-07T13:11:55+00:00", "by": "review close", "from": "verifying", "kind": "transition", "schema_version": "1.0", "to": "fixing"}
+{"at": "2026-12-07T13:11:55+00:00", "dispatched_at": "2026-12-07T13:03:43+00:00", "kind": "round-close", "n": 1, "outcome": "fail", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-12-07T13:11:38+00:00"}}
+{"at": "2026-12-07T13:19:46+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "fixing"}
+{"at": "2026-12-07T13:20:16+00:00", "by": "review fixed", "from": "fixing", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
+{"at": "2026-12-07T13:20:22+00:00", "binds": "48af12bd533e433f4fef592f1d972d2d26ff1ad60092d989f37c52815e2f9957", "kind": "round-start", "n": 2, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "d1fa58874e71c0d848eb6b752fba7642cb3a93a2"}
+{"at": "2026-12-07T13:20:22+00:00", "entry": "test-output-colour", "kind": "checklist-fired", "n": 2, "round_kind": "review", "schema_version": "1.0", "stage": "review"}
+{"at": "2026-12-07T13:20:22+00:00", "entry": "cleanup-outside-tmp", "kind": "checklist-fired", "n": 2, "round_kind": "review", "schema_version": "1.0", "stage": "review"}
+{"at": "2026-12-07T13:29:56+00:00", "dispatched_at": "2026-12-07T13:20:22+00:00", "kind": "round-close", "n": 2, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-12-07T13:29:44+00:00"}}
+{"at": "2026-12-07T13:30:05+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "f61f976a53f7ae6cd8082a5c42f97a0095f0c41b"}
+{"at": "2026-12-07T13:36:27+00:00", "branch": "loop/upgrade-guide-v1-4", "commits": [{"patch_id": "6f5ac82436dba42491c3c2ea7478e9774d3ede6a", "sha": "f61f976a53f7ae6cd8082a5c42f97a0095f0c41b"}], "kind": "land", "patch_id": "6f5ac82436dba42491c3c2ea7478e9774d3ede6a", "paths": ["docs/how-to/README.md", "docs/how-to/upgrade-from-v1-3-to-v1-4.md", "packages/kmctl/README.md", "tests/test_upgrade_guide.py"], "pr": "https://github.com/JasperHG90/kmctl/pull/145", "pushed": "f61f976a53f7ae6cd8082a5c42f97a0095f0c41b", "remote_branch": "land/upgrade-guide-v1-4", "schema_version": "1.1", "sha": null}

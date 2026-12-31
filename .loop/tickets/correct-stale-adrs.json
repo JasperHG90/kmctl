@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0",
+  "slug": "correct-stale-adrs",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 1,
+  "review_rounds": 1,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": "j-20261207T150455+0000-ec6e8888",
+  "split": "j-20261207T153445+0000-5ea5de0e",
+  "split_plan_hash": "db430cc50cf6352af6fa112d668fc84a5bc1754f0eb0fe8e1e4a48a96b646b1c",
+  "split_hold": false,
+  "commit_sha": "0eafaa6fb151db9381eac70c4d094da3a864cd8c",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/correct-stale-adrs",
+  "branch": "loop/correct-stale-adrs",
+  "stamps": [
+    "9f87ae6ed12300751c694f9e286ca5c552d744abe10be8eaccc7f874096b44e6",
+    "3dd0c7fb34118531be4cb0cb8207217e5914c8687edce41fade3e0b2b392005e"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "7f46c70eb52b32e0aa8b19caab0021e29601d2a806a81ef74ec2ffc746c20c1c",
+    "at": "2026-12-07T15:41:28+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "Each of ADR 0025, 0035, 0047, 0051, 0068, 0069, 0070 and 0072 has a line starting '- 2026-12-07:' under a ## Corrections heading, 0035's sources no longer name the three deleted Hermes files, review_due gives no notice for 0035, and kmctl check --base origin/main passes with no rewrite.",
+      "fails_when": "any record lacks the dated correction, 0035 still names a deleted file, review_due notices 0035, or check fails or reports a rewrite",
+      "command": "for n in 0025 0035 0047 0051 0068 0069 0070 0072; do f=$(ls .okf/decisions/$n-*.md); grep -q '^## Corrections' $f && grep -q '^- 2026-12-07:' $f || { echo missing $n; exit 1; }; done; ! grep -q 'resource:.*\\(hermes-interactive\\|hermes-issue-triage\\|hermes_triage\\)' .okf/decisions/0035-*.md && uv run python -c \"from pathlib import Path; from kmctl.review_due import review_due; r=review_due(Path('.')); assert not [n for n in r.notices if '0035' in n.id], r.notices\" && uv run kmctl check --base origin/main",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "Each correction states a fact the code bears out (verb names, file paths, the split suggestion, the setup line's docs note, .loop/ being untracked, kmctl init adding the gitattributes lines), no accepted record's existing body line changed, and the hook comments say --fix writes the docs and .okf/ indexes and marks superseded records.",
+      "fails_when": "a correction is wrong against the code, an existing body line changed, or a hook comment still describes less than --fix writes",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "r1's grep for the deleted Hermes paths also matched 0035's correction line, which names them on purpose; it now checks only the sources resource lines.",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-07T15:41:28+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 1,
+    "binds": "3dd0c7fb34118531be4cb0cb8207217e5914c8687edce41fade3e0b2b392005e",
+    "started_at": "2026-12-07T15:45:40+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "164c9f84a1f1dabe814fb2787fafda30686e10fe",
+    "plan_hash": "db430cc50cf6352af6fa112d668fc84a5bc1754f0eb0fe8e1e4a48a96b646b1c",
+    "eval_hash": "7f46c70eb52b32e0aa8b19caab0021e29601d2a806a81ef74ec2ffc746c20c1c",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "db430cc50cf6352af6fa112d668fc84a5bc1754f0eb0fe8e1e4a48a96b646b1c",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-07T15:34:04+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-07T15:36:21+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-07T15:36:25+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-07T15:45:39+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-07T15:50:43+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T15:50:43+00:00"
+}

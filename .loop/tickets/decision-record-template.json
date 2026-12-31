@@ -1,0 +1,365 @@
+{
+  "schema_version": "1.0",
+  "slug": "decision-record-template",
+  "stage": "done",
+  "attempts": 3,
+  "plan_rounds": 3,
+  "review_rounds": 3,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 2,
+    "fingerprint": "637ed468dbc6f15adb662a7afe4c2bd66d74bf1490804bb2771bf7c213ce78e3",
+    "tree": "511e03fe981ab36f7fe7e2c28694b24d70a7934c",
+    "decisions": [
+      {
+        "finding": "reviewer:f6",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261204T094929+0000-d4cff113",
+        "paths": [
+          "docs/tutorials/get-started-with-kmctl.md",
+          "packages/kmctl/src/kmctl/scaffold.py",
+          "packages/kmctl/tests/test_init.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f7",
+        "outcome": "cleared-unreviewed",
+        "by": "fallback",
+        "judgement": "j-20261204T094929+0000-e512cc35",
+        "paths": [
+          "packages/kmctl/tests/test_new_concept.py"
+        ]
+      }
+    ],
+    "at": "2026-12-04T09:49:29+00:00"
+  },
+  "ask": "j-20261204T072054+0000-58620669",
+  "split": "j-20261204T080955+0000-0c038e62",
+  "split_plan_hash": "9dfa3b89e195f00034a28bcdf1f543f174924c766ae283584205711a41040415",
+  "split_hold": false,
+  "commit_sha": "b527538604e11396efc44cc834696e36e5957e0d",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/decision-record-template",
+  "branch": "loop/decision-record-template",
+  "stamps": [
+    "b4bf822e82f46d57386fdc6a6f6eef5a13aa9551122bbd9b1e29d5e642ab4fc3",
+    "a12609e1b779eca083652ac0de0c830f0247c27301eb01782ae8bfa34f598427",
+    "a0f0a42042265b37fe439f464ab48b07d221cc5639ab5264a26d2c191e0297ea",
+    "637ed468dbc6f15adb662a7afe4c2bd66d74bf1490804bb2771bf7c213ce78e3"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude",
+    "hash": "1c789de9682d58bb51af7f8043426d22e01233b60214a9f57a3b689dedeca8bd",
+    "at": "2026-12-04T09:11:44+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "kmctl's new tool writes a decision with related: [] in its front matter and the body sections Context with ### Who this affects, Decision, Consequences with ### What becomes easier, ### What becomes harder and ### Risks we accept, then Revisit when, each with its comment, and no callout or Related work section.",
+      "fails_when": "a section or subsection is missing, out of order or lacks its comment, related: [] is missing, or a callout or Related work section is written",
+      "command": "uv run pytest packages/kmctl/tests/test_new_concept.py -q -k decision_template",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "The Decision comment asks, in order, for what we decided, why, and why over the alternatives, one or two sentences each, then each requirement as its own bullet in the bold-capital RFC 2119 key words as RFC 8174 reads them.",
+      "fails_when": "the comment does not list the three parts in order, or does not name RFC 2119, RFC 8174 or any of MUST, MUST NOT, SHOULD, SHOULD NOT, MAY",
+      "command": "uv run pytest packages/kmctl/tests/test_new_concept.py -q -k 'decision_rfc_2119 or decision_template'",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "kmctl accept refuses a record whose Who this affects, Revisit when or any Consequences subsection holds only comments, and accepts one where all are filled.",
+      "fails_when": "an empty Who this affects, Revisit when or Consequences subsection is accepted, or a filled record is refused",
+      "command": "uv run pytest packages/kmctl/tests/test_decision_accept.py -q -k template",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "decision-length passes new 450- and 500-word records, warns naming the 500-word cap at 550 words and the 700-word cap at 750, and never fails without --strict; Supersedes and Corrections do not count; description caps stay 25 and 40.",
+      "fails_when": "a 450- or 500-word record warns, 550 or 750 words do not warn with the right cap, Supersedes or Corrections words count, or the description caps change",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -q -k decision_length",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "kmctl schema decision lists Context, Decision, Consequences and Revisit when, and its description states Who this affects, the 500 and 700 caps and the RFC 2119 key words.",
+      "fails_when": "the schema's sections or description still state the old shape or caps",
+      "command": "uv run pytest packages/kmctl/tests/test_schema.py -q -k decision",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "The okf-bundle rule (claude and antigravity sources and both installed copies), the length warning's fix text, docs/reference/decision-records.md, docs/reference/commands.md, docs/how-to/decide-whether-a-choice-needs-a-decision-record.md, docs/tutorials/get-started-with-kmctl.md and the kmctl check help state the new shape, the 500-word target and the RFC 2119 key words, with no 200/400 cap left.",
+      "fails_when": "any of them still states the 200/400 caps or the old three-section shape, or contradicts the template",
+      "command": null,
+      "judgment": true
+    },
+    {
+      "id": "r7",
+      "behavior": "A draft decision record written in the new template supersedes ADR 0073, names the related front matter field as the kmctl extension invariant I4 requires, and ADR 0073 is not otherwise edited.",
+      "fails_when": "no draft ADR supersedes 0073, the new ADR does not follow the new template or does not name the related field, or 0073's existing text is rewritten",
+      "command": null,
+      "judgment": true
+    },
+    {
+      "id": "r9",
+      "behavior": "kmctl init writes ADR 0001 in the new template, filled in, with Who this affects, and agent-file duty text naming Context with Who this affects, Decision, Consequences, Revisit when and the 500-word aim; this repo's AGENTS.md (and CLAUDE.md, its symlink) carry the same text.",
+      "fails_when": "init's first decision lacks a new section or subsection, fails accept's filled-in check, or the duty text names the old shape",
+      "command": "uv run pytest packages/kmctl/tests/test_init.py -q -k decision_template",
+      "judgment": false
+    },
+    {
+      "id": "r10",
+      "behavior": "A decision's related front matter field is an allowed kmctl extension in the schema; kmctl check fails an entry without a leading / or that does not exist inside .okf/ (a / or ../ escape fails) (check related) and passes real ones; the mv tool rewrites an entry that points at the concept it moves.",
+      "fails_when": "the schema lacks related, a missing or non-/ entry passes check, a real entry fails, or mv leaves an entry pointing at the old path",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py packages/kmctl/tests/test_mv.py packages/kmctl/tests/test_schema.py -q -k related",
+      "judgment": false
+    },
+    {
+      "id": "r8",
+      "behavior": "All gates pass.",
+      "fails_when": "just lint, just test or kmctl check fails",
+      "command": "just lint && just test && uv run kmctl check",
+      "judgment": false
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude",
+      "reason": "plan round 1 found surfaces the rows missed: kmctl init first decision and duty text (r9), more docs and installed rule copies in r6",
+      "diff": {
+        "added": [
+          "r9"
+        ],
+        "removed": [],
+        "changed": {
+          "r6": [
+            "behavior"
+          ]
+        }
+      },
+      "at": "2026-12-04T07:25:29+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude",
+      "reason": "operator replaced the related-links callout with an optional ## Related work section (r1, r3)",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior",
+            "fails_when"
+          ],
+          "r3": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-04T07:35:32+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude",
+      "reason": "operator moved related links into a new related front matter field: r10 added, r1, r3 and r7 changed",
+      "diff": {
+        "added": [
+          "r10"
+        ],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior",
+            "fails_when"
+          ],
+          "r3": [
+            "behavior",
+            "fails_when"
+          ],
+          "r7": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-04T08:10:09+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude",
+      "reason": "operator review: Who this affects subsection, three-part Decision comment, 500/700 caps; reviewer f4: related must stay inside .okf/ (r1-r6, r9, r10 changed)",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior"
+          ],
+          "r10": [
+            "behavior"
+          ],
+          "r2": [
+            "behavior",
+            "fails_when",
+            "command"
+          ],
+          "r3": [
+            "behavior",
+            "fails_when"
+          ],
+          "r4": [
+            "behavior",
+            "fails_when"
+          ],
+          "r5": [
+            "behavior"
+          ],
+          "r6": [
+            "behavior"
+          ],
+          "r9": [
+            "behavior"
+          ]
+        }
+      },
+      "at": "2026-12-04T09:11:44+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [
+    {
+      "edge": "blocked->ready",
+      "reason": "operator changed the template during review; plan and eval re-signed",
+      "by": "human:jasperginn@gmail.com",
+      "at": "2026-12-04T09:29:47+00:00"
+    }
+  ],
+  "round": {
+    "kind": "review",
+    "n": 3,
+    "binds": "637ed468dbc6f15adb662a7afe4c2bd66d74bf1490804bb2771bf7c213ce78e3",
+    "started_at": "2026-12-04T09:49:34+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "511e03fe981ab36f7fe7e2c28694b24d70a7934c",
+    "plan_hash": "93689c6a647a70ad6f3d4a059a4d11c2f29440e3b30871a72d9104a4e1926337",
+    "eval_hash": "1c789de9682d58bb51af7f8043426d22e01233b60214a9f57a3b689dedeca8bd",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "9dfa3b89e195f00034a28bcdf1f543f174924c766ae283584205711a41040415",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-04T07:21:07+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-04T07:26:18+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-04T07:26:29+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "blocked",
+      "at": "2026-12-04T08:07:09+00:00",
+      "by": "block"
+    },
+    {
+      "from": "blocked",
+      "to": "ready",
+      "at": "2026-12-04T08:11:41+00:00",
+      "by": "unblock"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-04T08:11:47+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-04T08:54:51+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-04T09:03:37+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "blocked",
+      "at": "2026-12-04T09:27:14+00:00",
+      "by": "block"
+    },
+    {
+      "from": "blocked",
+      "to": "ready",
+      "at": "2026-12-04T09:29:47+00:00",
+      "by": "unblock"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-04T09:29:58+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-04T09:30:05+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-04T09:38:55+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-04T09:49:29+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-04T10:00:44+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T10:00:45+00:00"
+}

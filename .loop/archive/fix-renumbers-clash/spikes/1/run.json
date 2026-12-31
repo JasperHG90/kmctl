@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "slug": "fix-renumbers-clash",
+  "n": 1,
+  "command": "uv run python /tmp/claude-1000/-home-vscode-workspace/2e791a0a-3ee9-48d3-b4b0-14293f1ad0cb/scratchpad/spike-r1/spike_r1.py",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/2e791a0a-3ee9-48d3-b4b0-14293f1ad0cb/scratchpad/spike-r1/spike_r1.py",
+      "copy": "files/spike_r1.py"
+    }
+  ],
+  "where": "worktree",
+  "head": "0c978c7e3cd400f846d4915e0dcb04ebb3f565c9",
+  "fingerprint": "14097140473087033d79fcfe9b9bb61310ac8b458cf6fe7fc8900323f8105d11",
+  "started_at": "2026-12-02T19:53:33+00:00",
+  "finished_at": "2026-12-02T19:53:38+00:00",
+  "duration_seconds": 5.146,
+  "timeout_seconds": 300.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "moved_from": null
+}

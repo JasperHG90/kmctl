@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0",
+  "slug": "docs-duty",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 3,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": "j-20261206T160640+0000-23ced22c",
+  "split": "j-20261206T161416+0000-0f2f1d07",
+  "split_plan_hash": "785b3841bc72bc9fecf6eb3d52b9bfd26cd941f33ab45834d595cc37d7edb786",
+  "split_hold": false,
+  "commit_sha": "e2d6315327735d2204a7148fc6dfd2697f27338c",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/docs-duty",
+  "branch": "loop/docs-duty",
+  "stamps": [
+    "60970a8af89eb3ec02f486087f157d9789d739f6c270051468badf66ab3bd150",
+    "638e44219b45033971690eff209b05c0b0237bc7ffc5214668c6f27136ad051a",
+    "f0f900636194aaaeb304626c25c7a0db0d597405864fa7b2bd6b60e2dadfd67f"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "228b8f987c9ed44c959bdc85422972b5281b77308229778b4fb27bc04efba58a",
+    "at": "2026-12-06T16:15:32+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "The agent-file block kmctl init writes makes docs a duty: duty 4 names the trigger (a change to something a user sees, such as a command, option, API, config key, action input or error message), the new tool with kind doc, and that internal changes need no page.",
+      "fails_when": "the rendered block lacks the trigger, kind doc, or the internal-changes exemption, or still says a docs page only 'may carry' front matter",
+      "command": "uv run pytest packages/kmctl/tests/test_init.py -q -k docs_duty",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl init's docs/README.md names the trigger and the new tool, and init's Next line names writing a first docs page.",
+      "fails_when": "docs/README.md or the Next line does not mention them",
+      "command": "uv run pytest packages/kmctl/tests/test_init.py -q -k docs_readme_or_next",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "The briefing's Verbs line names new kind doc, the four Diataxis types and the trigger; the write-docs line shows the skill's hand-written metadata.summary whole; the briefing stays within its 500-token budget in its worst case.",
+      "fails_when": "the Verbs line lacks kind doc, any of tutorial/how-to/reference/explanation, or the trigger; the write-docs line ends in '...'; or the worst-case briefing exceeds TOKEN_BUDGET",
+      "command": "uv run pytest packages/kmctl/tests/test_briefing.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "The briefing's setup line notes, in soft wording, that docs/ has no page once .okf/ holds concepts beyond what init writes, and says nothing about docs on a fresh init or once one Diataxis page exists.",
+      "fails_when": "the note is missing in the first case or present in the other two",
+      "command": "uv run pytest packages/kmctl/tests/test_briefing.py -q -k docs_setup",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "The write-docs skill's description leads with the proactive trigger (a change to what someone using the project sees) before the request trigger, and its evals include a proactive case.",
+      "fails_when": "the description names the request condition first or lacks the proactive one, or no eval prompt is a code change without a docs request",
+      "command": "uv run pytest packages/kmctl/tests/test_apm_package.py -q -k write_docs_trigger",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "The docs-layout rule's same-change constraint names both failures: a page for a feature that does not exist and a user-facing feature with no page; the Antigravity copy matches.",
+      "fails_when": "either failure is missing from the Claude or the Antigravity copy",
+      "command": "uv run pytest packages/kmctl/tests/test_apm_package.py packages/kmctl/tests/test_antigravity.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r7",
+      "behavior": "kmctl's MCP server instructions name the trigger for new kind doc.",
+      "fails_when": "the instructions mention a docs page with no trigger",
+      "command": "uv run pytest packages/kmctl/tests/test_mcp_server.py -q -k docs_trigger",
+      "judgment": false
+    },
+    {
+      "id": "r8",
+      "behavior": "kmctl check warns and exits 0 when .okf/ holds concepts beyond what init writes and no Diataxis folder holds a page, with loose pages, without them, or with no docs/ folder; a fresh init and a repo with one Diataxis page get no such warning.",
+      "fails_when": "the warning is missing in any of those three cases, check exits nonzero for it without --strict, or it fires on a fresh init or once a Diataxis page exists",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -q -k docs_empty",
+      "judgment": false
+    },
+    {
+      "id": "r9",
+      "behavior": "The change carries its knowledge: two draft decision records (the docs duty and its carriers; check warns on a bundle with no user docs, and --strict fails on it), a dated Corrections line on ADR 0027, updated docs reference pages, and this repo's CLAUDE.md and AGENTS.md refreshed with the new block; kmctl check passes.",
+      "fails_when": "a record or the correction is missing, a reference page or this repo's agent files still carry the old wording, or kmctl check fails",
+      "command": null,
+      "judgment": true
+    },
+    {
+      "id": "r10",
+      "behavior": "All gates pass.",
+      "fails_when": "just lint or just test fails",
+      "command": "just lint && just test",
+      "judgment": false
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "f0f900636194aaaeb304626c25c7a0db0d597405864fa7b2bd6b60e2dadfd67f",
+    "started_at": "2026-12-06T16:55:40+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "e1734c48e6c3b7916f52fd9f240c3f0de4c9906c",
+    "plan_hash": "785b3841bc72bc9fecf6eb3d52b9bfd26cd941f33ab45834d595cc37d7edb786",
+    "eval_hash": "228b8f987c9ed44c959bdc85422972b5281b77308229778b4fb27bc04efba58a",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "785b3841bc72bc9fecf6eb3d52b9bfd26cd941f33ab45834d595cc37d7edb786",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-06T16:09:01+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-06T16:15:30+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-06T16:15:51+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-06T16:41:25+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-06T16:56:46+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-06T16:56:46+00:00"
+}

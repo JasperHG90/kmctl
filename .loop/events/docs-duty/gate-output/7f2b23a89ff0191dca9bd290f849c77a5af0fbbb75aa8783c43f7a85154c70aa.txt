@@ -1,0 +1,50 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+unformatted: File would be reformatted
+   --> packages/kmctl/src/kmctl/briefing.py:240:13
+    |
+239 | #: Appended to the setup line while ``Setup.docs_unstarted``; softer than "Setup first", since not every project has users.
+    - DOCS_NOTE = "Docs: no page in docs/ yet; write one when a change alters what a user sees."
+240 + DOCS_NOTE = (
+241 +     "Docs: no page in docs/ yet; write one when a change alters what a user sees."
+242 + )
+243 |
+    |
+
+unformatted: File would be reformatted
+    --> packages/kmctl/tests/test_apm_package.py:1250:34
+     |
+1249 |
+     -     proactive = description.find("when a change alters what someone using the project sees")
+1250 +     proactive = description.find(
+1251 +         "when a change alters what someone using the project sees"
+1252 +     )
+1253 |     request = description.find("whenever someone asks")
+     |
+
+unformatted: File would be reformatted
+   --> packages/kmctl/tests/test_briefing.py:175:76
+    |
+174 |     note = (
+    -         "Docs: no page in docs/ yet; write one when a change alters what a "
+    -         "user sees."
+175 +         "Docs: no page in docs/ yet; write one when a change alters what a user sees."
+176 |     )
+    |
+
+unformatted: File would be reformatted
+    --> packages/kmctl/tests/test_init.py:1055:17
+     |
+1054 |     assert "When a change alters what someone using the project sees" in duty
+     -     for cue in ("command", "option", "API", "config key", "action input", "error message"):
+1055 +     for cue in (
+1056 +         "command",
+1057 +         "option",
+1058 +         "API",
+1059 +         "config key",
+1060 +         "action input",
+1061 +         "error message",
+1062 +     ):
+1063 |         assert cue in duty, cue
+     |
+
+4 files would be reformatted, 232 files already formatted

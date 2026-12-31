@@ -1,0 +1,2 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `/tmp/claude-1000/-home-vscode-workspace/2e791a0a-3ee9-48d3-b4b0-14293f1ad0cb/scratchpad/spike-ci/kmctl/.venv` and will be ignored; use `--active` to target the active environment instead
+warning: You appear to have cloned an empty repository.

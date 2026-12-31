@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [],
+  "binds": {
+    "fingerprint": "d53df7c85c194e7dd85e64054710788ebff04d249f3fb80b8e7e5b67f0e9aef7",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T08:22:27+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "workflow-input-injection": [],
+    "cleanup-outside-tmp": []
+  }
+}

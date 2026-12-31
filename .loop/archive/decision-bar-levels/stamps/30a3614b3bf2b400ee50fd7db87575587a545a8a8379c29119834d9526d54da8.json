@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.1",
+  "fingerprint": "30a3614b3bf2b400ee50fd7db87575587a545a8a8379c29119834d9526d54da8",
+  "slug": "decision-bar-levels",
+  "results": [
+    {
+      "name": "lint",
+      "kind": "gate",
+      "command": "uv run ruff check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "format",
+      "kind": "gate",
+      "command": "uv run ruff format --check",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "tests",
+      "kind": "gate",
+      "command": "uv run pytest",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "integration",
+      "kind": "gate",
+      "command": "uv run pytest -m integration",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": null,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r1",
+      "kind": "eval-row",
+      "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py packages/kmctl/tests/test_init.py packages/kmctl/tests/test_decision_gaps_skill.py packages/kmctl/tests/test_briefing.py -k 'bar or draft_unasked or decision' && uv run python scripts/sync_antigravity_rules.py --check && grep -q 'we use prek' packages/kmctl/tests/helpers.py",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": 37,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    },
+    {
+      "name": "r2",
+      "kind": "eval-row",
+      "command": "uv run pytest -q packages/kmctl/tests/test_apm_package.py -k no_old_bar_exemption",
+      "exit": 0,
+      "passed": true,
+      "tests_passed": 1,
+      "note": null,
+      "input_fingerprint": null,
+      "cached": false,
+      "cached_from": null,
+      "observe": false
+    }
+  ],
+  "green": true,
+  "at": "2026-12-01T12:19:16+00:00",
+  "commit": null,
+  "by": "process:loopctl/2.4.0"
+}

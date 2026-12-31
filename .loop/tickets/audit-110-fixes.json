@@ -1,0 +1,156 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-110-fixes",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": "j-20261202T222742+0000-58d32dd1",
+  "split": "j-20261202T223209+0000-eddb08c2",
+  "split_plan_hash": "fd4104cad6a93daf7b4696c96e1d30a6a37b9cd2cc59f62947cfa787fd171078",
+  "split_hold": false,
+  "commit_sha": "e5da275575ed0841a212dceabf46c06412412dd4",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/audit-110-fixes",
+  "branch": "loop/audit-110-fixes",
+  "stamps": [
+    "7b5c90999894a9f74265a3ecfc097885d6497e5bde345853a552bd4da2618616",
+    "dcc91a3815e78a0662b1020f694ce2d4f219ef6ae8815e14d006c17f4115dbbb",
+    "c2ed689818072b0f5271fde6ad84cc1685a6f9675d1d9379a3c104cc5c5b959a"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "df4b1b34743281b2831974717619b2516d004c983378336ab7cb27ac6540a72e",
+    "at": "2026-12-02T22:32:17+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r2",
+      "behavior": "The audit's changed_pages and pages_touched take a page whose sources are plain paths when one of them changed.",
+      "fails_when": "either function leaves out the page with plain-path sources",
+      "command": "uv run pytest tests/test_agent.py -k plain_path -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "ADR 0034, 0070 and 0072 each carry a dated Corrections line for the stale fact the audit found, the MCP reference's summary says check returns an object with fixed, mentions and findings, and kmctl check passes.",
+      "fails_when": "a Corrections line is missing, the summary keeps the stale text, or kmctl check fails",
+      "command": "grep -q 'ADR 0066' .okf/decisions/0034-kmctl-mv-renames-a-concept-and-rewrites-the-links-to-it.md && grep -q '^## Corrections' .okf/decisions/0070-review-due-runs-on-demand-not-in-the-briefing-or-ci.md && grep -q '^## Corrections' .okf/decisions/0072-a-pull-request-fails-only-on-the-drafts-it-adds-and-its-author-accepts-them-by-commit-suggestion.md && ! grep -q 'returns what' docs/reference/mcp-tools.md && uv run kmctl check",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "The suggest bullet in .okf/architecture/overview.md names all three things suggest posts: the Commit suggestion or accept file comment, the unfilled comment, and the renumber comment.",
+      "fails_when": "the bullet still lists only the Commit suggestion and the accept file comment",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "r3: ADR 0034 already had a Corrections section, so check for its new line (ADR 0066) instead",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r3": [
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-02T22:30:00+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan review round 1: review_due already reads plain paths (r1 dropped); the architecture bullet becomes a judgment row, since renumber already appears on the page",
+      "diff": {
+        "added": [
+          "r4"
+        ],
+        "removed": [
+          "r1"
+        ],
+        "changed": {
+          "r3": [
+            "behavior",
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-02T22:32:17+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "c2ed689818072b0f5271fde6ad84cc1685a6f9675d1d9379a3c104cc5c5b959a",
+    "started_at": "2026-12-02T23:07:44+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "3427e9bd4733c482dc7aeecbc5d6dd879b4d7499",
+    "plan_hash": "fd4104cad6a93daf7b4696c96e1d30a6a37b9cd2cc59f62947cfa787fd171078",
+    "eval_hash": "df4b1b34743281b2831974717619b2516d004c983378336ab7cb27ac6540a72e",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "fd4104cad6a93daf7b4696c96e1d30a6a37b9cd2cc59f62947cfa787fd171078",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-02T22:28:37+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-02T22:33:50+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-02T22:37:09+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-02T23:00:41+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-02T23:08:53+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T23:08:53+00:00"
+}

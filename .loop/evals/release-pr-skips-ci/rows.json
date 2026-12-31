@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "The shared check in scripts/release.py passes a commit range that raises one package's version and touches only the files the bump writes plus that tag's notes file, and in notes mode passes a range touching only the branch tag's notes file.",
+      "fails_when": "it passes a range that adds any other file, edits an install doc without raising the version, names another tag's notes file, or (notes mode) touches anything but that notes file; or it refuses a real bump range such as the v2.1.0 version PR's",
+      "command": "uv run pytest tests/scripts/test_release.py -k shared_check -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "release.yml runs prek, kmctl check and pytest on the bumped tree (after scripts/release.py set, and apm install for kmctl), in dry runs too, before it posts any status.",
+      "fails_when": "a check job runs before the bump is applied, the dry run skips them, or a status step does not depend on all of them passing",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k bumped_tree -q"
+    },
+    {
+      "id": "r3",
+      "behavior": "release.yml posts success statuses audit, knowledge, prek and tests on the version pull request's head commit, with statuses: write, only after the shared check and the check jobs pass, and only on a tree whose git write-tree hash matches the one the check jobs tested.",
+      "fails_when": "any of the four is missing, a status is posted before the checks pass or without the shared check, or the tree hash is not compared",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k release_posts_statuses -q"
+    },
+    {
+      "id": "r4",
+      "behavior": "CI's push run on main skips every job, the tests aggregate included, when the shared check passes for the pushed range; pull request runs on other branches are unchanged.",
+      "fails_when": "a job other than the deciding one runs, or the tests aggregate posts a failure, on a passing range; or a pull request run on a non-release branch skips anything",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k main_push_skips -q"
+    },
+    {
+      "id": "r5",
+      "behavior": "On a synchronize push to a release/ branch whose range (an ancestor commit carrying the four success statuses, to the new head) touches only that tag's notes file, CI skips its jobs and posts the four statuses on the new head, and knowledge-audit-pending.yml does not set audit pending.",
+      "fails_when": "it skips without the four statuses on the commit before, without the ancestor check, on an event other than synchronize, or when the range touches another file; or the pending workflow still runs",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k notes_edit_skips -q"
+    },
+    {
+      "id": "r6",
+      "behavior": "The release skill, .claude/rules/releases.md, ADR 0012 (dated Correction) and a new draft decision record describe the new flow; no page still says to close and reopen the version pull request, and the no-admin-merge rule stays.",
+      "fails_when": "kmctl check fails, any tracked page outside .loop/ and accepted record bodies says to close and reopen the version pull request, or the no-admin-merge constraint is gone",
+      "command": "uv run pytest tests/scripts/test_release_docs.py -k close_and_reopen -q && uv run kmctl check"
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+workdir /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw
+patched apm.yml deps:
+ # kmctl's APM package (ADR 0014, ADR 0020). A repository's apm.yml names it as
+# {git: https://github.com/JasperHG90/kmctl.git, path: packages/kmctl/apm, ref: vVERSION}
+# and apm install brings, for every harness, the skills, the audit agent (Claude
+# Code only: APM writes no agents for Antigravity) and the okf skills, plus
+# okf's MCP server and kmctl's own (kmctl mcp) below; ./claude and ./antigravity add each harness's rules
+# and hooks. The version below is the one release version (ADR 0012):
+# scripts/release.py set writes it into every kmctl apm.yml, and
+# packages/kmctl/pyproject.toml reads it.
+name: kmctl
+version: 1.0.0
+description: kmctl's skills, audit agent, knowledge rules, session hooks and MCP server, with the okf skills and MCP server they use.
+dependencies:
+  apm:
+    - scaccogatto/okf-skills/skills/okf#a8b96420de90d102c43cda1693d01ec4f925f2ab
+    - scaccogatto/okf-skills
+$ git init -q  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/A) -> 0
+ 
+$ uvx --from apm-cli==0.33.0 apm install --target claude,antigravity  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/A) -> 0
+[>] Installing dependencies from apm.yml...
+[>] Resolving kmctl-apm...
+[>] Resolving scaccogatto/okf-skills...
+[>] Resolving kmctl-claude...
+[>] Resolving kmctl-antigravity...
+[i] Targets: antigravity, claude  (source: --target flag)
+  [+] github.com/JasperHG90/kmctl/packages/kmctl/apm#v1.0.0 #v1.0.0 @a9a5672f
+  [+] github.com/JasperHG90/kmctl/packages/kmctl/apm/antigravity#v1.0.0 #v1.0.0 
+@a9a5672f
+  [+] github.com/JasperHG90/kmctl/packages/kmctl/apm/claude#v1.0.0 #v1.0.0 
+@a9a5672f
+  [+] scaccogatto/okf-skills #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- 1 agents integrated -> .claude/agents/
+  |-- 8 skill(s) integrated -> .agents/skills/, .claude/skills/
+  |-- 4 rule(s) integrated -> .agents/rules/
+  |-- 1 hook(s) integrated -> .agents/hooks.json
+  |   SessionStart: runs >/dev/null (hooks.json)
+  |-- 4 rule(s) integrated -> .claude/rules/
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs >/dev/null (hooks.json)
+  |-- 2 agents integrated -> .claude/agents/
+  |-- 2 hook(s) integrated -> .agents/hooks.json, .claude/settings.json
+  |   Stop: runs .agents/hooks/okf-skills/hooks/okf-stop-check.sh (hooks.json)
+  |   Stop: runs 
+${CLAUDE_PROJECT_DIR}/.claude/hooks/okf-skills/hooks/okf-stop-check.sh 
+(hooks.json)
+  |-- Skill integrated -> .agents/skills/, .claude/skills/
+  |-- 4 skill(s) integrated -> .agents/skills/, .claude/skills/
+[i] Added apm_modules/ to .gitignore
+[i] Trusting direct dependency MCP 'bundle' from 'kmctl'
+[i] Trusting direct dependency MCP 'kmctl' from 'kmctl'
++- MCP Servers (2)
+[i] Targeting specific runtimes: claude, antigravity
+|  [>]  bundle (self-defined, stdio)
+|     +- Configuring for Claude, Antigravity...
+Successfully configured MCP server 'bundle' for Claude Code
+  + bundle
+[*] Configured MCP server 'bundle' for antigravity
+  + bundle
+|  [+]  bundle -> Claude, Antigravity (configured)
+|  [>]  kmctl (self-defined, stdio)
+|     +- Configuring for Claude, Antigravity...
+Successfully configured MCP server 'kmctl' for Claude Code
+  + kmctl
+[*] Configured MCP server 'kmctl' for antigravity
+  + kmctl
+|  [+]  kmctl -> Claude, Antigravity (configured)
+[*] Configured 2 servers
+  [!] 1 file(s) contain hidden characters
+    Run with --verbose to see details
+  [!] Transitive package 'okf' declares self-defined MCP server 'bundle' 
+(registry: false). Re-declare it in your apm.yml or use --trust-transitive-mcp.
+  [i] Skipped inactive experimental resolver for target 'copilot-cowork' during 
+lockfile reconciliation.
+  [i] Skipped inactive experimental resolver for target 'copilot-app' during 
+lockfile reconciliation.
+[*] Installed 4 APM dependencies and 2 MCP servers in 1.4s.
+ 
+--- A after 0.33.0 ---
+  claude kmctl: 1
+      command -v kmctl >/dev/null 2>&1 || { echo '[kmctl] kmctl is not installed, so there is no knowledge briefing. Install i
+  claude okf Stop: 1
+      bash "${CLAUDE_PROJECT_DIR}/.claude/hooks/okf-skills/hooks/okf-stop-check.sh"
+  agents kmctl: 1
+      command -v kmctl >/dev/null 2>&1 || { echo '{}'; exit 0; }; out=$(kmctl briefing --format antigravity 2>/dev/null) && pr
+  agents okf Stop: 1
+      bash ".agents/hooks/okf-skills/hooks/okf-stop-check.sh"
+$ uvx --from apm-cli==0.33.0 apm uninstall github.com/JasperHG90/kmctl/packages/kmctl/apm  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/A) -> 0
+[>] Uninstalling 1 package(s)...
+[+] jasperhg90/kmctl/packages/kmctl/apm - found in apm.yml
+[i] Removed jasperhg90/kmctl/packages/kmctl/apm from apm_modules/
+[i] Removed transitive dependency scaccogatto/okf-skills from apm_modules/
+[i] Cleaned 107 stale files from jasperhg90/kmctl/packages/kmctl/apm
+[i] Cleaned 4 stale files from jasperhg90/kmctl/packages/kmctl/apm/antigravity
+[i] Cleaned 4 stale files from jasperhg90/kmctl/packages/kmctl/apm/claude
+[i] Cleaned 40 stale files from scaccogatto/okf-skills
+[i] Removed jasperhg90/kmctl/packages/kmctl/apm from dependencies.apm in apm.yml
+[*] Updated 
+/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scr
+atchpad/spike-r6d/run-gn62ofxw/A/apm.yml (removed 1 package(s))
+[+] Cleaned up 2 integrated hooks
+[i] Removed stale MCP server 'kmctl' from Antigravity MCP config
+[i] Removed stale MCP server 'bundle' from Antigravity MCP config
+[i] Removed stale MCP server 'kmctl' from .mcp.json
+[i] Removed stale MCP server 'bundle' from .mcp.json
+[*] Uninstall complete: Removed 1 package(s) from apm.yml, Removed 2 package(s) 
+from apm_modules/
+ 
+A uninstall id = github.com/JasperHG90/kmctl/packages/kmctl/apm
+--- A after 0.33.0 uninstall ---
+  claude kmctl: 0
+  claude okf Stop: 0
+  agents kmctl: 0
+  agents okf Stop: 0
+--- leftovers after 0.33.0 uninstall: A ---
+  .claude: 1 file(s)
+      .claude/settings.json
+  .agents: 2 file(s)
+      .agents/hooks.json
+      .agents/mcp_config.json
+  apm_modules: 0 file(s)
+  == .claude/settings.json ==
+{}
+
+  == .agents/hooks.json ==
+{}
+
+  == apm.yml ==
+name: probe
+version: 0.0.1
+targets:
+  - claude
+  - antigravity
+dependencies:
+  apm: []
+
+$ apm install --target claude,antigravity  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/A) -> 0
+[>] Installing dependencies from apm.yml...
+[>] Resolving /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/pkg/packages/kmctl/apm...
+[>] Resolving okf-skills-okf...
+[>] Resolving okf-skills-visualize...
+[>] Resolving okf-skills-backfill...
+[>] Resolving okf-skills-validate...
+[>] Resolving ./claude...
+[>] Resolving ./antigravity...
+[i] Targets: antigravity, claude  (source: --target flag)
+  [+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/pkg/packages/kmctl/apm (local)
+  |-- 1 agent integrated -> .claude/agents/
+  |-- 8 skill(s) integrated -> .agents/skills/, .claude/skills/
+  [+] ./antigravity (local)
+  |-- 4 rule(s) integrated -> .agents/rules/
+  |-- 1 hook(s) integrated -> .agents/hooks.json
+  |   SessionStart: runs ./hooks/antigravity/kmctl-briefing.sh (hooks.json)
+  [+] ./claude (local)
+  |-- 4 rule(s) integrated -> .claude/rules/
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs ${CLAUDE_PROJECT_DIR}/.claude/hooks/claude/kmctl-briefing.sh (hooks.json)
+  [+] github.com/scaccogatto/okf-skills/skills/backfill #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- Skill integrated -> .agents/skills/, .claude/skills/
+  [+] github.com/scaccogatto/okf-skills/skills/okf #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- Skill integrated -> .agents/skills/, .claude/skills/
+  [+] github.com/scaccogatto/okf-skills/skills/validate #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- Skill integrated -> .agents/skills/, .claude/skills/
+  [+] github.com/scaccogatto/okf-skills/skills/visualize #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- Skill integrated -> .agents/skills/, .claude/skills/
++- MCP Servers (2)
+[i] Targeting specific runtimes: claude, antigravity
+|  [>]  bundle (self-defined, stdio)
+|     +- Configuring for Claude Code, Antigravity...
+|  [+]  bundle -> Claude Code, Antigravity (configured)
+|     +- wrote: .mcp.json (Claude Code)
+|  [>]  kmctl (self-defined, stdio)
+|     +- Configuring for Claude Code, Antigravity...
+|  [+]  kmctl -> Claude Code, Antigravity (configured)
+|     +- wrote: .mcp.json (Claude Code)
+[*] Configured 2 servers
+[i] Instructions installed for claude. Run 'apm compile' to update AGENTS.md / CLAUDE.md.
+  [!] 2 file(s) contain hidden characters
+    Run with --verbose to see details
+[*] Installed 7 APM dependencies and 2 MCP servers in 0.9s.
+ 
+--- A after 0.39.3 install (exit 0) ---
+  claude kmctl: 1
+      sh "${CLAUDE_PROJECT_DIR}/.claude/hooks/claude/kmctl-briefing.sh"
+  claude okf Stop: 0
+  agents kmctl: 1
+      sh "./hooks/antigravity/kmctl-briefing.sh"
+  agents okf Stop: 0
+  skills in /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/A/.claude/skills: ['architecture-review', 'audit', 'backfill', 'continue', 'decision-gaps', 'decision-log-review', 'handoff', 'okf', 'practices-review', 'validate', 'visualize', 'write-docs']
+  skills in /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/A/.agents/skills: ['architecture-review', 'audit', 'backfill', 'continue', 'decision-gaps', 'decision-log-review', 'handoff', 'okf', 'practices-review', 'validate', 'visualize', 'write-docs']
+  A uninstall exit 0: True
+  A install exit 0: True
+  A claude 1 script kmctl hook: True
+  A agents 1 script kmctl hook: True
+  A no root-relative okf Stop: True
+  A okf skills in .claude/skills: True
+  A okf skills in .agents/skills: True
+  A no .agents/plugins: True
+  A no enabledPlugins: True
+$ uvx --from apm-cli==0.33.0 apm install -g --target claude JasperHG90/kmctl/packages/kmctl/apm#v1.0.0  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw) -> 0
+orted: copilot, cursor, opencode, antigravity, codex,
+windsurf.
+Some primitives are not supported: cursor (instructions); opencode (hooks); 
+antigravity (instructions, hooks); windsurf (instructions)
+[*] Created 
+/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scr
+atchpad/spike-r6d/run-gn62ofxw/home/.apm/apm.yml
+[i] Targets set: claude (persisted to 
+/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scr
+atchpad/spike-r6d/run-gn62ofxw/home/.apm/apm.yml)
+[*] Validating 1 package...
+[+] jasperhg90/kmctl/packages/kmctl/apm#v1.0.0
+[*] Updated apm.yml with 1 new package(s)
+[>] Installing 1 new package...
+[>] Resolving kmctl-apm...
+[>] Resolving scaccogatto/okf-skills...
+[>] Resolving kmctl-antigravity...
+[>] Resolving kmctl-claude...
+  [+] github.com/JasperHG90/kmctl/packages/kmctl/apm#v1.0.0 #v1.0.0 @a9a5672f
+  [+] github.com/JasperHG90/kmctl/packages/kmctl/apm/antigravity#v1.0.0 #v1.0.0 
+@a9a5672f
+  [+] github.com/JasperHG90/kmctl/packages/kmctl/apm/claude#v1.0.0 #v1.0.0 
+@a9a5672f
+  [+] scaccogatto/okf-skills #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- 1 agents integrated -> .claude/agents/
+  |-- 8 skill(s) integrated -> .claude/skills/
+  |-- 4 rule(s) integrated -> .claude/rules/
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs >/dev/null (hooks.json)
+  |-- 2 agents integrated -> .claude/agents/
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   Stop: runs 
+/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scr
+atchpad/spike-r6d/run-gn62ofxw/home/.claude/hooks/okf-skills/hooks/okf-stop-chec
+k.sh (hooks.json)
+  |-- Skill integrated -> .claude/skills/
+  |-- 4 skill(s) integrated -> .claude/skills/
+  [+] <project root> (local)
+  |-- (files unchanged)
+[i] Trusting direct dependency MCP 'bundle' from 'kmctl'
+[i] Trusting direct dependency MCP 'kmctl' from 'kmctl'
++- MCP Servers (2)
+[i] Targeting specific runtime: claude
+|  [>]  bundle (self-defined, stdio)
+|     +- Configuring for Claude...
+Successfully configured MCP server 'bundle' for Claude Code
+  + bundle
+|  [+]  bundle -> Claude (configured)
+|  [>]  kmctl (self-defined, stdio)
+|     +- Configuring for Claude...
+Successfully configured MCP server 'kmctl' for Claude Code
+  + kmctl
+|  [+]  kmctl -> Claude (configured)
+[*] Configured 2 servers
+  [!] 1 file(s) contain hidden characters
+    Run with --verbose to see details
+  [!] [jasperhg90/kmctl/packages/kmctl/apm/antigravity] Package targets 
+[antigravity] do not overlap authorized active targets; skipping
+  [!] Transitive package 'okf' declares self-defined MCP server 'bundle' 
+(registry: false). Re-declare it in your apm.yml or use --trust-transitive-mcp.
+  [i] Skipped inactive experimental resolver for target 'copilot-cowork' during 
+lockfile reconciliation.
+  [i] Skipped inactive experimental resolver for target 'copilot-app' during 
+lockfile reconciliation.
+[*] Installed 4 APM dependencies and 2 MCP servers in 3.9s.
+ Downloading cpython-3.15.2-linux-aarch64-gnu (download) (30.3MiB)
+ Downloaded cpython-3.15.2-linux-aarch64-gnu (download)
+Installed 62 packages in 566ms
+
+--- B -g after 0.33.0 ---
+  claude kmctl: 1
+      command -v kmctl >/dev/null 2>&1 || { echo '[kmctl] kmctl is not installed, so there is no knowledge briefing. Install i
+  claude okf Stop: 1
+      bash "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/hom
+$ uvx --from apm-cli==0.33.0 apm uninstall -g github.com/JasperHG90/kmctl/packages/kmctl/apm  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw) -> 0
+[i] Uninstalling from user scope (~/.apm/)
+[>] Uninstalling 1 package(s)...
+[+] jasperhg90/kmctl/packages/kmctl/apm - found in apm.yml
+[i] Removed jasperhg90/kmctl/packages/kmctl/apm from apm_modules/
+[i] Removed transitive dependency scaccogatto/okf-skills from apm_modules/
+[i] Cleaned 54 stale files from jasperhg90/kmctl/packages/kmctl/apm
+[i] Cleaned 4 stale files from jasperhg90/kmctl/packages/kmctl/apm/claude
+[i] Cleaned 21 stale files from scaccogatto/okf-skills
+[i] Removed jasperhg90/kmctl/packages/kmctl/apm from dependencies.apm in apm.yml
+[*] Updated 
+/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scr
+atchpad/spike-r6d/run-gn62ofxw/home/.apm/apm.yml (removed 1 package(s))
+[+] Cleaned up 1 integrated hooks
+[*] Uninstall complete: Removed 1 package(s) from apm.yml, Removed 2 package(s) 
+from apm_modules/
+ 
+B uninstall id = github.com/JasperHG90/kmctl/packages/kmctl/apm
+--- B -g after 0.33.0 uninstall ---
+  claude kmctl: 0
+  claude okf Stop: 0
+--- leftovers after 0.33.0 uninstall: B ---
+  .claude: 2 file(s)
+      .claude/.claude.json
+      .claude/settings.json
+  .apm: 3 file(s)
+      .apm/.apm-lifecycle.lock
+      .apm/apm.yml
+      .apm/config.json
+  .agents: 0 file(s)
+  == .claude/settings.json ==
+{}
+
+$ apm install -g --target claude /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/pkg/packages/kmctl/apm  (cwd=/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw) -> 0
+[i] Installing to user scope (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/home/.apm/)
+[*] Validating 1 package...
+[+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/pkg/packages/kmctl/apm
+[*] Updated apm.yml with 1 new package(s)
+[>] Installing 1 new package...
+[>] Resolving /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/pkg/packages/kmctl/apm...
+[>] Resolving okf-skills-okf...
+[>] Resolving okf-skills-visualize...
+[>] Resolving okf-skills-backfill...
+[>] Resolving okf-skills-validate...
+[>] Resolving ./claude...
+[>] Resolving ./antigravity...
+  [+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/pkg/packages/kmctl/apm (local)
+  |-- 1 agent integrated -> .claude/agents/
+  |-- 8 skill(s) integrated -> .claude/skills/
+  [+] ./antigravity (local)
+  [+] ./claude (local)
+  |-- 4 rule(s) integrated -> .claude/rules/
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs $HOME/.claude/hooks/claude/kmctl-briefing.sh (hooks.json)
+  [+] github.com/scaccogatto/okf-skills/skills/backfill #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- Skill integrated -> .claude/skills/
+  [+] github.com/scaccogatto/okf-skills/skills/okf #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- Skill integrated -> .claude/skills/
+  [+] github.com/scaccogatto/okf-skills/skills/validate #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- Skill integrated -> .claude/skills/
+  [+] github.com/scaccogatto/okf-skills/skills/visualize #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  |-- Skill integrated -> .claude/skills/
+  [+] <user scope> (local)
+  |-- (files unchanged)
++- MCP Servers (2)
+[i] Targeting specific runtime: claude
+|  [>]  bundle (self-defined, stdio)
+|     +- Configuring for Claude Code...
+|  [>]  kmctl (self-defined, stdio)
+|     +- Configuring for Claude Code...
+[*] All servers up to date
+  [!] 2 file(s) contain hidden characters
+    Run with --verbose to see details
+  [!] [local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/pkg/packages/kmctl/apm/antigravity] Package targets [antigravity] do not overlap authorized active targets; skipping
+[*] Installed 6 APM dependencies in 1.5s.
+ 
+--- B -g after 0.39.3 install (exit 0) ---
+  claude kmctl: 1
+      sh "$HOME/.claude/hooks/claude/kmctl-briefing.sh"
+  claude okf Stop: 0
+  skills in /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r6d/run-gn62ofxw/home/.claude/skills: ['architecture-review', 'audit', 'backfill', 'continue', 'decision-gaps', 'decision-log-review', 'handoff', 'okf', 'practices-review', 'validate', 'visualize', 'write-docs']
+  B uninstall exit 0: True
+  B install exit 0: True
+  B claude 1 script kmctl hook: True
+  B okf skills in config skills/: True
+  B no enabledPlugins: True
+
+=== verdict ===
+A project, 0.33.0 uninstall then 0.39.3 install: clean
+B -g, 0.33.0 uninstall then 0.39.3 install: clean
+real settings.json kmctl lines before=0 after=0, bytes unchanged: True
+RESULT: risk does not hold

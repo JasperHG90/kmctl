@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "The fallback has no stated gate for drafts already on the base. The prose and eval row r2 say any edit outside the diff gets a kmctl accept file comment. But suggest deliberately posts nothing for a draft that was already a draft on the base when the diff does not show its status line (agent.py, 'not this pull request's to accept'). test_suggest_base_draft_gets_a_suggestion_only_when_its_status_line_is_in_the_diff pins that, r4 keeps it, and the how-to documents it. As written, r2 and r4 contradict for that record. The plan must say which records count as this pull request's to accept once the one-range test is gone (for example: added, or the status line is in the diff), and that only those fall back. file_comment_body also says the draft 'this pull request adds', which is false for the Leo#7 case (a base record set back to draft), so the fallback needs its own wording.",
+      "anchor": "action/agent.py:2196",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "The scope leaves out the docs that tell authors what to click. docs/how-to/accept-or-drop-draft-decisions-before-review.md (step 2) says to click Commit suggestion on the one suggestion. With the split, the author must add both suggestions to a batch, because committing one alone leaves a stable record with no verified entry, or a draft with one. O1's touches list only action/agent.py and tests/test_agent.py. The how-to (and any other page that describes one suggestion per draft) changes with this behaviour and belongs in touches and the prose. The suggestion body in agent.py also has to say to batch both.",
+      "anchor": "docs/how-to/accept-or-drop-draft-decisions-before-review.md:87",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "d44ba62178a4e4cef448cc7929caa72b800357d79ce7ce936a634ba1a22c2bc2"
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-06T16:12:01+00:00",
+  "checklist": null
+}

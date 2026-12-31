@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "O1 and row r1 require the guide to name the suggest and install jobs a starter project gains, but those jobs are not in v1.0.0. They came in commit 6bc01387 (PR #124), which landed after the v1.0.0 tag (git merge-base --is-ancestor says no). At v1.0.0, starter/.github/workflows/ci.yml.jinja has only the lint and knowledge jobs. `just upgrade v1.0.0` runs `copier update`, which renders the template's latest tag, v1.0.0, so a v0.18 starter project upgraded to v1.0.0 gets neither job. A guide that names them breaks the Intent's test that every step works on v1.0.0. The plan must either drop the jobs from the guide and r1, or say the guide describes main and name the release that ships them.",
+      "anchor": ".loop/plans/single-upgrade-guide/README.md (O1 checked by)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "O2's check is a git grep that finds neither deleted guide's name outside the loop's records and decision records. Three files under .github/release-notes/ name them: v1.0.0.md, v2.0.0.md and v2.1.0.md. Only O3 touches those files, yet O2 says `needs: O1` and leaves out O3. If plan.split ships O2 alone, its own test fails until O3 lands. Either O2 needs O3, or O2's grep leaves out .github/release-notes/ and O3's test covers it.",
+      "anchor": ".loop/plans/single-upgrade-guide/README.md (O2 needs, checked by)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "The released v1.0.0 CLI names docs/how-to/upgrade-from-v1-0-to-v2-0.md in its doctor fix line (plugin.py SWITCH_PAGE) and in the doctor help text (__init__.py:556). The plan changes both on main only, so the change ships in the next release, not in v1.0.0, and it deletes the file from main. Every reader of the one guide runs v1.0.0's doctor: the guide's check step says to. On an APM 0.33.0 install, before the switch is done, doctor fails with a fix line naming a file main no longer has. The plan does not say how that reader gets to the one guide. Options: a stub at the old path that points to the one guide (allowed by the O2 grep), or an explicit operator acceptance of the dead path.",
+      "anchor": "packages/kmctl/src/kmctl/plugin.py:62",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "37ed459da66fb99ef0eef56eef8063b2dc8470e9a9071456286ca738283ee81d"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T10:26:42+00:00",
+  "checklist": null
+}

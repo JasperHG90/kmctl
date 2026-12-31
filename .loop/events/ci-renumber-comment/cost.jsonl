@@ -1,0 +1,1 @@
+{"at": "2026-12-02T20:49:20+00:00", "command": "uv run --project /tmp/claude-1000/-home-vscode-workspace/2e791a0a-3ee9-48d3-b4b0-14293f1ad0cb/scratchpad/spike-ci/kmctl python /tmp/claude-1000/-home-vscode-workspace/2e791a0a-3ee9-48d3-b4b0-14293f1ad0cb/scratchpad/spike-ci/spike.py", "exit": 0, "kind": "spike", "n": 1, "schema_version": "1.0"}

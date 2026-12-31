@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "No test covers the index marker reading supersede's new '> Superseded by' top line. test_supersede_top_line_alone_gives_the_index_marker passes on the description prefix, which suppresses the marker. With '> Superseded by|' removed from _SUPERSEDED in checks.py, all 66 supersede/superseded tests still pass. The marker path is still reachable whenever _with_prefix leaves a description alone (no description, or one it cannot edit and still parse).",
+      "anchor": "packages/kmctl/tests/test_supersede.py:418",
+      "category": "test-strength",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "4758889b3a42de2243e27c041616aedf8afeb0b1794498e128c7ef1acbc9ee74",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T12:16:25+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

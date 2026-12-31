@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0",
+  "slug": "review-due-skips-deprecated",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 1,
+  "review_rounds": 1,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": "j-20261207T124934+0000-65ced840",
+  "split": "j-20261207T125003+0000-0ff5d465",
+  "split_plan_hash": "72e5d306e3d417328c5169a37b6cc65d9e3f3f95e05a3886237f57508bb86777",
+  "split_hold": false,
+  "commit_sha": "59aeec403deb159475692e9359acd27e377c443c",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/review-due-skips-deprecated",
+  "branch": "loop/review-due-skips-deprecated",
+  "stamps": [
+    "7976a43225fdaac58b3e000c006a290677de0fc880b90156a06ae1816363004c",
+    "d7c413a744c45f640e76c2194f59e54a9c48337d9427ec7fe9cc258f85f59539"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "e5074737ec9ae42ebf1ea7fef9e27a986b23148a3e6b336414e564a4a147f1c5",
+    "at": "2026-12-07T12:50:12+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "review_due leaves out a .okf/ concept with status deprecated, both its due entry and its notices, with and without base, while a stable concept with the same changed source and passed stale_after is still due.",
+      "fails_when": "the deprecated concept is listed or noticed in either mode, or the stable one is not due",
+      "command": "uv run pytest packages/kmctl/tests/test_review_due.py -k deprecated -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "On this repository review_due lists no deprecated decision record, every existing review_due test passes, and kmctl check passes.",
+      "fails_when": "any listed id is a deprecated record, a test fails, or check fails",
+      "command": "uv run pytest packages/kmctl/tests/test_review_due.py packages/kmctl/tests/test_mcp_server.py -q && uv run python -c \"from pathlib import Path; from kmctl.review_due import review_due; from kmctl.okf import front_matter; r=review_due(Path('.')); bad=[d.id for d in r.due if front_matter(Path(d.path)).get('status')=='deprecated']; assert not bad, bad\" && uv run kmctl check",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "docs/reference/mcp-tools.md and the review_due tool's description say a deprecated concept is never listed.",
+      "fails_when": "either leaves it out",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 1,
+    "binds": "d7c413a744c45f640e76c2194f59e54a9c48337d9427ec7fe9cc258f85f59539",
+    "started_at": "2026-12-07T13:08:27+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "71a317ce13cf8b0de9b036b56cc64853f7a761ba",
+    "plan_hash": "72e5d306e3d417328c5169a37b6cc65d9e3f3f95e05a3886237f57508bb86777",
+    "eval_hash": "e5074737ec9ae42ebf1ea7fef9e27a986b23148a3e6b336414e564a4a147f1c5",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "72e5d306e3d417328c5169a37b6cc65d9e3f3f95e05a3886237f57508bb86777",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-07T12:49:45+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-07T12:51:16+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-07T12:51:19+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-07T13:08:25+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-07T13:15:53+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T13:15:53+00:00"
+}

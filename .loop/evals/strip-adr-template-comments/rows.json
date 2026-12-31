@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "A decision record written by kmctl new, filled in and accepted with kmctl accept holds no HTML comment outside code: every comment the template wrote is gone, a comment inside a code span or fenced block stays, and the rest of the body and the accept front matter (verified entry, stable status) are as before.",
+      "fails_when": "any <!-- --> outside code is left, a comment inside code is removed, or any other body line changes",
+      "command": "uv run pytest packages/kmctl/tests/test_decision_accept.py -k html_comment -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "The MCP accept tool writes the same bytes as accepted_text, so it removes the comments too, and every existing accept and MCP test passes.",
+      "fails_when": "the tool's output differs from accepted_text, keeps a comment, or an existing accept or MCP test fails",
+      "command": "uv run pytest packages/kmctl/tests/test_decision_accept.py packages/kmctl/tests/test_mcp_server.py -q"
+    },
+    {
+      "id": "r3",
+      "behavior": "The CI action's Commit suggestion for an added draft made by kmctl new, once applied, gives exactly accepted_text's bytes, with no HTML comment left, and every existing suggest test passes.",
+      "fails_when": "the applied suggestion differs from accepted_text, keeps a comment, or an existing suggest test fails",
+      "command": "uv run pytest tests/test_agent.py -k suggest -q"
+    },
+    {
+      "id": "r4",
+      "behavior": "kmctl check fails on an accepted decision record the change adds that holds an HTML comment outside code, naming the record and the comment's line.",
+      "fails_when": "check passes, or its finding names no file or line",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k html_comment -q"
+    },
+    {
+      "id": "r5",
+      "behavior": "kmctl check passes an added draft that still holds the template comments, an accepted record already on the base that holds them (0074 here), and an added record whose only comment sits in a code span.",
+      "fails_when": "check reports a comment finding on any of the three",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k html_comment -q && uv run kmctl check"
+    },
+    {
+      "id": "r6",
+      "behavior": "docs/reference/decision-records.md and docs/reference/commands.md say that kmctl accept removes a record's HTML comments and that kmctl check fails on an accepted record a change adds that still holds one.",
+      "fails_when": "either page leaves out what accept removes or what check fails on, or describes it wrongly",
+      "judgment": true
+    }
+  ]
+}

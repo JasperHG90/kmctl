@@ -1,0 +1,12 @@
+{"mcpServers": {"kmaudit-probe": {"command": "uvx", "args": ["--from", "git+https://github.com/JasperHG90/kmctl@kmaudit-v0.1.0#subdirectory=packages/kmaudit", "kmaudit", "mcp"]}}}
+namespaces
+claims_todo
+claims_submit
+claims_list
+checks_todo
+checks_try
+checks_submit
+checks_run
+checks_list
+coverage
+judge

@@ -1,0 +1,47 @@
+workdir /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony
+apm exit 0
+[i] Installing to user scope (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/home/.apm/)
+[*] Created /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/home/.apm/apm.yml
+[i] Targets set: claude (persisted to /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/home/.apm/apm.yml)
+[*] Validating 1 package...
+[+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/pkgs/claude
+[*] Updated apm.yml with 1 new package(s)
+[>] Installing 1 new package...
+[>] Resolving /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/pkgs/claude...
+  [+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/pkgs/claude (local)
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/cfg/hooks/claude/kmctl-briefing.sh (hooks.json)
+  [+] <user scope> (local)
+  |-- (files unchanged)
+
+[*] Installed 1 APM dependency in 0.2s.
+ 
+
+files written under scratch HOME and CLAUDE_CONFIG_DIR:
+   home/.apm/.apm-lifecycle.lock
+   home/.apm/apm.lock.yaml
+   home/.apm/apm.yml
+   home/.apm/apm_modules/_local/claude/.apm/hooks/hooks.json
+   home/.apm/apm_modules/_local/claude/apm.yml
+   home/.apm/apm_modules/_local/claude/kmctl-briefing.sh
+   home/.apm/deployment-receipts/c8a7adf2ea1cca610d5093dbd0ee9367c96d032f48cee5f0e0fd1fe67b633e53.json
+   home/.apm/deployment-receipts/config-files/d-ef28062ff26be38c2b214c0ce47f0df3.json
+   home/.apm/deployment-receipts/config-files/records.json
+   home/.apm-local/.apm-lifecycle.lock
+   home/.apm-local/.gitignore
+   home/.apm-local/installation
+   home/.cache/apm/deploy_v1/32/32b33fd9a44efe59191233696cd3b9a7d5b0c99117ba2c499d22350de7030e9c
+   home/.cache/apm/deploy_v1/4d/4d97ea3032c3f5663c3d179588f6360f961dde4752b1a604f4d63c9584b54b86
+   home/.cache/apm/deploy_v1/records/7f/7f2f78c5f999586c58010088bda52184e293e4fd185736918482656ac1259db4.json
+   home/.cache/apm/last_version_check
+   cfg/apm-hooks.json
+   cfg/hooks/claude/apm.yml
+   cfg/hooks/claude/kmctl-briefing.sh
+   cfg/settings.json
+settings cfg/settings.json: kmctl-briefing commands ['sh "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/cfg/hooks/claude/kmctl-briefing.sh"']
+script copies: ['home/.apm/apm_modules/_local/claude/kmctl-briefing.sh', 'cfg/hooks/claude/kmctl-briefing.sh']
+
+run 'sh "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/apm-r5-ksqu6ony/cfg/hooks/claude/kmctl-briefing.sh"' -> exit 0, stdout='KMCTL_BRIEFING_REACHED\n', stderr=''
+
+real ~/.claude/settings.json untouched: True
+deployed hook reaches the script: True

@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0",
+  "slug": "release-pr-skips-ci",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 1,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "47c34c2170e992adbf3325dbdaafadb53b577070aeb39d969845423dba3fcec3",
+    "tree": "e5b9c825158c2801eab6db8115b74353490300a9",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261202T205111+0000-8f0e5a91",
+        "paths": [
+          ".github/workflows/ci.yml",
+          "tests/scripts/test_release.py",
+          "tests/scripts/test_workflows.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "cleared-unreviewed",
+        "by": "fallback",
+        "judgement": "j-20261202T205111+0000-75866f51",
+        "paths": [
+          "tests/scripts/test_release.py"
+        ]
+      }
+    ],
+    "at": "2026-12-02T20:51:11+00:00"
+  },
+  "ask": "j-20261202T194951+0000-e2d00dbe",
+  "split": "j-20261202T200343+0000-4b9abf12",
+  "split_plan_hash": "1f8d054413b01d78102ef044473693c2fb0ced78e8132e00d575f77e7b3a3a66",
+  "split_hold": false,
+  "commit_sha": "957e698e3b3facaae35984b641e3f0d480c437fe",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/release-pr-skips-ci",
+  "branch": "loop/release-pr-skips-ci",
+  "stamps": [
+    "47e687a4d2cff89f17e7fbd2c3731e3ac8c8ba4421ef3133016157986082e24d",
+    "47c34c2170e992adbf3325dbdaafadb53b577070aeb39d969845423dba3fcec3"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "3893aabff9d88681d1389d231f174f29d936a092f7f0da34f5c5c4ad6da64798",
+    "at": "2026-12-02T20:07:56+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "The shared check in scripts/release.py passes a commit range that raises one package's version and touches only the files the bump writes plus that tag's notes file, and in notes mode passes a range touching only the branch tag's notes file.",
+      "fails_when": "it passes a range that adds any other file, edits an install doc without raising the version, names another tag's notes file, or (notes mode) touches anything but that notes file; or it refuses a real bump range such as the v2.1.0 version PR's",
+      "command": "uv run pytest tests/scripts/test_release.py -k shared_check -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "release.yml runs prek, kmctl check and pytest on the bumped tree (after scripts/release.py set, and apm install for kmctl), in dry runs too, before it posts any status.",
+      "fails_when": "a check job runs before the bump is applied, the dry run skips them, or a status step does not depend on all of them passing",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k bumped_tree -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "release.yml posts success statuses audit, knowledge, prek and tests on the version pull request's head commit, with statuses: write, only after the shared check and the check jobs pass, and only on a tree whose git write-tree hash matches the one the check jobs tested.",
+      "fails_when": "any of the four is missing, a status is posted before the checks pass or without the shared check, or the tree hash is not compared",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k release_posts_statuses -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "CI's push run on main skips every job, the tests aggregate included, when the shared check passes for the pushed range; pull request runs on other branches are unchanged.",
+      "fails_when": "a job other than the deciding one runs, or the tests aggregate posts a failure, on a passing range; or a pull request run on a non-release branch skips anything",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k main_push_skips -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "On a synchronize push to a release/ branch whose range (an ancestor commit carrying the four success statuses, to the new head) touches only that tag's notes file, CI skips its jobs and posts the four statuses on the new head, and knowledge-audit-pending.yml does not set audit pending.",
+      "fails_when": "it skips without the four statuses on the commit before, without the ancestor check, on an event other than synchronize, or when the range touches another file; or the pending workflow still runs",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k notes_edit_skips -q",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "The release skill, .claude/rules/releases.md, ADR 0012 (dated Correction) and a new draft decision record describe the new flow; no page still says to close and reopen the version pull request, and the no-admin-merge rule stays.",
+      "fails_when": "kmctl check fails, any tracked page outside .loop/ and accepted record bodies says to close and reopen the version pull request, or the no-admin-merge constraint is gone",
+      "command": "uv run pytest tests/scripts/test_release_docs.py -k close_and_reopen -q && uv run kmctl check",
+      "judgment": false
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "47c34c2170e992adbf3325dbdaafadb53b577070aeb39d969845423dba3fcec3",
+    "started_at": "2026-12-02T20:51:15+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "e5b9c825158c2801eab6db8115b74353490300a9",
+    "plan_hash": "1f8d054413b01d78102ef044473693c2fb0ced78e8132e00d575f77e7b3a3a66",
+    "eval_hash": "3893aabff9d88681d1389d231f174f29d936a092f7f0da34f5c5c4ad6da64798",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "1f8d054413b01d78102ef044473693c2fb0ced78e8132e00d575f77e7b3a3a66",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-02T19:55:49+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-02T20:07:15+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-02T20:08:03+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-02T20:35:10+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-02T20:50:58+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-02T20:51:11+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-02T20:56:48+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T20:56:48+00:00"
+}

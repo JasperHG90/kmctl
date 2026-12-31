@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0",
+  "slug": "strip-adr-template-comments",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 1,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "39557c02b21a3e393db8a8c2fe33b39f15a3dbc99b78b8925a19aba04f267cd0",
+    "tree": "8222b79f4f5198c7483d64bf688dd3feb6965797",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "cleared-unreviewed",
+        "by": "fallback",
+        "judgement": "j-20261207T114131+0000-5a21e6d0",
+        "paths": [
+          "packages/kmctl/tests/test_decision_accept.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261207T114131+0000-f10f8535",
+        "paths": [
+          "packages/kmctl/src/kmctl/accept.py",
+          "packages/kmctl/tests/test_decision_accept.py"
+        ]
+      }
+    ],
+    "at": "2026-12-07T11:41:31+00:00"
+  },
+  "ask": "j-20261207T105830+0000-ff68b609",
+  "split": "j-20261207T110717+0000-5c97ca81",
+  "split_plan_hash": "8b0cf6041d61c4d496a867217947ddb17b4d95864c20dbf972aa99fd4496130f",
+  "split_hold": false,
+  "commit_sha": "3706cd3613f4e454d49ee50485d8361db3ccac2b",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/strip-adr-template-comments",
+  "branch": "loop/strip-adr-template-comments",
+  "stamps": [
+    "738bf87d01c73b1381af0825a1e6664b3ec42cdc91197a5225e2347cb23bb184",
+    "9e98d9130ff4395a2851e252ebc0c21733ce9f1d8fccbce4161e5330c618f413",
+    "39557c02b21a3e393db8a8c2fe33b39f15a3dbc99b78b8925a19aba04f267cd0"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "8dacdecc04627090614e78d433fd9b0d4a9fc2dd017e9a3ed8faceb479e8e85e",
+    "at": "2026-12-07T11:06:06+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "A decision record written by kmctl new, filled in and accepted with kmctl accept holds no HTML comment outside code: every comment the template wrote is gone, a comment inside a code span or fenced block stays, and the rest of the body and the accept front matter (verified entry, stable status) are as before.",
+      "fails_when": "any <!-- --> outside code is left, a comment inside code is removed, or any other body line changes",
+      "command": "uv run pytest packages/kmctl/tests/test_decision_accept.py -k html_comment -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "The MCP accept tool writes the same bytes as accepted_text, so it removes the comments too, and every existing accept and MCP test passes.",
+      "fails_when": "the tool's output differs from accepted_text, keeps a comment, or an existing accept or MCP test fails",
+      "command": "uv run pytest packages/kmctl/tests/test_decision_accept.py packages/kmctl/tests/test_mcp_server.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "The CI action's Commit suggestion for an added draft made by kmctl new, once applied, gives exactly accepted_text's bytes, with no HTML comment left, and every existing suggest test passes.",
+      "fails_when": "the applied suggestion differs from accepted_text, keeps a comment, or an existing suggest test fails",
+      "command": "uv run pytest tests/test_agent.py -k suggest -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "kmctl check fails on an accepted decision record the change adds that holds an HTML comment outside code, naming the record and the comment's line.",
+      "fails_when": "check passes, or its finding names no file or line",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k html_comment -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "kmctl check passes an added draft that still holds the template comments, an accepted record already on the base that holds them (0074 here), and an added record whose only comment sits in a code span.",
+      "fails_when": "check reports a comment finding on any of the three",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k html_comment -q && uv run kmctl check",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "docs/reference/decision-records.md and docs/reference/commands.md say that kmctl accept removes a record's HTML comments and that kmctl check fails on an accepted record a change adds that still holds one.",
+      "fails_when": "either page leaves out what accept removes or what check fails on, or describes it wrongly",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "39557c02b21a3e393db8a8c2fe33b39f15a3dbc99b78b8925a19aba04f267cd0",
+    "started_at": "2026-12-07T11:41:36+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "8222b79f4f5198c7483d64bf688dd3feb6965797",
+    "plan_hash": "8b0cf6041d61c4d496a867217947ddb17b4d95864c20dbf972aa99fd4496130f",
+    "eval_hash": "8dacdecc04627090614e78d433fd9b0d4a9fc2dd017e9a3ed8faceb479e8e85e",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "8b0cf6041d61c4d496a867217947ddb17b4d95864c20dbf972aa99fd4496130f",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-07T11:01:17+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-07T11:08:42+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-07T11:08:55+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-07T11:29:14+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-07T11:36:02+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-07T11:41:31+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-07T11:47:31+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T11:47:31+00:00"
+}

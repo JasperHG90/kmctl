@@ -1,0 +1,2 @@
+{"at": "2026-12-04T16:18:24+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
+{"at": "2026-12-04T16:46:23+00:00", "kind": "drop", "reason": "fixed in stable-needs-a-human-accept (PR #128) at the operator's request", "schema_version": "1.0"}

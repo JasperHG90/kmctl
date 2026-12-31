@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "kmctl's MCP server lists no handoffs tool, and its new tool refuses kind handoff with an error naming the kinds it takes.",
+      "fails_when": "tools/list names a handoffs tool, the new tool's schema offers kind handoff or a key argument, or new with kind handoff writes a file",
+      "command": "uv run pytest packages/kmctl/tests/test_handoffs_removed.py -k mcp -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl briefing never names handoffs, even in a repository whose .okf/handoffs/ holds a live handoff.",
+      "fails_when": "the briefing (text or antigravity JSON) contains the word handoff in either case",
+      "command": "uv run pytest packages/kmctl/tests/test_handoffs_removed.py -k briefing -q"
+    },
+    {
+      "id": "r3",
+      "behavior": "A repository upgraded with a leftover .okf/handoffs/ folder still passes kmctl check, and review_due lists an expired leftover page like any other page.",
+      "fails_when": "kmctl check exits nonzero on a bundle that passed before only because it holds .okf/handoffs/, or review_due skips the expired leftover page",
+      "command": "uv run pytest packages/kmctl/tests/test_handoffs_removed.py -k leftover -q"
+    },
+    {
+      "id": "r4",
+      "behavior": "What kmctl installs and writes names no handoffs: the shipped okf-bundle and docs-layout rules for both harnesses, the write-docs skill, and the block kmctl init writes into CLAUDE.md and AGENTS.md.",
+      "fails_when": "any of those files, or init's output in a scratch repository, contains the word handoff",
+      "command": "uv run pytest packages/kmctl/tests/test_handoffs_removed.py -k installs -q"
+    },
+    {
+      "id": "r5",
+      "behavior": "docs/how-to/upgrade-from-v2-0-to-v2-1.md says the handoffs tool and the handoff kind are gone and tells a user to move what is worth keeping from .okf/handoffs/ into a practice or proposal, then delete the folder.",
+      "fails_when": "the guide is missing, or does not name the handoffs tool, .okf/handoffs/, and deleting the folder",
+      "command": "uv run pytest tests/test_skills.py -k v2_1_guide -q"
+    },
+    {
+      "id": "r6",
+      "behavior": "Outside .loop/, .okf/log.md, .okf/prototypes/, .okf/decisions/ and .github/release-notes/, only an allow-listed set of tracked files names handoffs: the upgrade guides, tests that assert the removal, pin.py, okf's own files and the deployed APM copies.",
+      "fails_when": "git grep -il handoff over those paths lists a file not on the test's allow-list",
+      "command": "uv run pytest tests/test_handoffs_gone.py -q"
+    },
+    {
+      "id": "r7",
+      "behavior": "This repo's knowledge records the removal: a draft decision record supersedes ADR 0008 and ADR 0009, ADR 0060 has a dated Correction for the dropped CI-agent skip, and manifesto.md, summary.md and architecture/overview.md no longer describe handoffs as current.",
+      "fails_when": "no record supersedes 0008 and 0009, an accepted record's body is rewritten, or the manifesto, summary or overview still describes handoffs as a current feature",
+      "judgment": true
+    }
+  ]
+}

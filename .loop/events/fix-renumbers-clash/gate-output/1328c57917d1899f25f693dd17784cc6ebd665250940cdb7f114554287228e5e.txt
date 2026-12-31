@@ -1,0 +1,152 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/vscode/workspace.worktrees/fix-renumbers-clash
+configfile: pyproject.toml
+plugins: respx-0.23.1, platformdirs-4.13.4, anyio-4.15.1, langsmith-0.14.17
+collected 2091 items / 18 deselected / 2073 selected
+
+packages/kmaudit/tests/test_apm_package.py .......                       [  0%]
+packages/kmaudit/tests/test_audit_coverage.py ........                   [  0%]
+packages/kmaudit/tests/test_audit_feedback.py .....................      [  1%]
+packages/kmaudit/tests/test_audit_settings.py ........                   [  2%]
+packages/kmaudit/tests/test_audit_ui.py ..............................   [  3%]
+packages/kmaudit/tests/test_briefing.py ...........                      [  4%]
+packages/kmaudit/tests/test_checks_verbs.py ...........................  [  5%]
+packages/kmaudit/tests/test_claims_check_store.py ........               [  5%]
+packages/kmaudit/tests/test_claims_lines.py ......                       [  6%]
+packages/kmaudit/tests/test_claims_mutate.py .....                       [  6%]
+packages/kmaudit/tests/test_claims_sections.py ................          [  7%]
+packages/kmaudit/tests/test_claims_steps.py ............................ [  8%]
+....                                                                     [  8%]
+packages/kmaudit/tests/test_claims_store.py .......                      [  8%]
+packages/kmaudit/tests/test_claims_verbs.py ........................     [ 10%]
+packages/kmaudit/tests/test_cli_slim.py ................................ [ 11%]
+                                                                         [ 11%]
+packages/kmaudit/tests/test_independent.py ..                            [ 11%]
+packages/kmaudit/tests/test_judge.py ................................    [ 13%]
+packages/kmaudit/tests/test_mcp.py ......                                [ 13%]
+packages/kmaudit/tests/test_namespaces.py ....................           [ 14%]
+packages/kmctl/tests/test_action.py .................................... [ 16%]
+........................                                                 [ 17%]
+packages/kmctl/tests/test_adr_audit_fixes.py ....                        [ 17%]
+packages/kmctl/tests/test_antigravity.py .........................       [ 18%]
+packages/kmctl/tests/test_apm_package.py ............................... [ 20%]
+........................................................................ [ 23%]
+..................                                                       [ 24%]
+packages/kmctl/tests/test_briefing.py .................................. [ 26%]
+...................                                                      [ 27%]
+packages/kmctl/tests/test_candidates.py ...................              [ 28%]
+packages/kmctl/tests/test_check.py ..................................... [ 29%]
+........................................................................ [ 33%]
+......                                                                   [ 33%]
+packages/kmctl/tests/test_cli.py ...                                     [ 33%]
+packages/kmctl/tests/test_decision_accept.py ........................... [ 35%]
+......                                                                   [ 35%]
+packages/kmctl/tests/test_decision_gaps_skill.py ........                [ 35%]
+packages/kmctl/tests/test_docs.py F....................                  [ 36%]
+packages/kmctl/tests/test_docs_frontmatter.py ........................   [ 38%]
+packages/kmctl/tests/test_doctor.py .................................... [ 39%]
+..............................................                           [ 41%]
+packages/kmctl/tests/test_handoffs_removed.py ...............            [ 42%]
+packages/kmctl/tests/test_help.py ...................................... [ 44%]
+...                                                                      [ 44%]
+packages/kmctl/tests/test_history.py .                                   [ 44%]
+packages/kmctl/tests/test_hook_scripts.py .........                      [ 45%]
+packages/kmctl/tests/test_init.py ...................................... [ 46%]
+..............................................                           [ 49%]
+packages/kmctl/tests/test_mcp_server.py ................................ [ 50%]
+.........                                                                [ 51%]
+packages/kmctl/tests/test_mv.py .....................                    [ 52%]
+packages/kmctl/tests/test_network_retry.py ...............               [ 52%]
+packages/kmctl/tests/test_new_concept.py ..............................  [ 54%]
+packages/kmctl/tests/test_new_doc.py ......                              [ 54%]
+packages/kmctl/tests/test_no_audit.py ....                               [ 54%]
+packages/kmctl/tests/test_okf_fields.py .......                          [ 55%]
+packages/kmctl/tests/test_pin.py ...............................         [ 56%]
+packages/kmctl/tests/test_plugin.py ...........................          [ 57%]
+packages/kmctl/tests/test_repo_name.py ...                               [ 58%]
+packages/kmctl/tests/test_review_due.py ................................ [ 59%]
+.............                                                            [ 60%]
+packages/kmctl/tests/test_schema.py .................................... [ 62%]
+.                                                                        [ 62%]
+packages/kmctl/tests/test_starter.py ................................... [ 63%]
+.....................................                                    [ 65%]
+packages/kmctl/tests/test_summary.py ....................                [ 66%]
+packages/kmctl/tests/test_supersede.py ................                  [ 67%]
+packages/kmctl/tests/test_verified.py .................................. [ 68%]
+......                                                                   [ 69%]
+tests/scripts/test_check_wheel.py ...........                            [ 69%]
+tests/scripts/test_hermes_release_notes.py ......................        [ 70%]
+tests/scripts/test_hermes_triage.py ........                             [ 71%]
+tests/scripts/test_next_release_version.py ............................. [ 72%]
+..                                                                       [ 72%]
+tests/scripts/test_release.py .......................................... [ 74%]
+.....................                                                    [ 75%]
+tests/scripts/test_release_docs.py .............                         [ 76%]
+tests/scripts/test_release_notes.py .................................... [ 78%]
+..                                                                       [ 78%]
+tests/scripts/test_release_paths.py .........................            [ 79%]
+tests/scripts/test_smoke_wheel.py ...........                            [ 79%]
+tests/scripts/test_workflows.py ........................................ [ 81%]
+.....................................................................    [ 85%]
+tests/test_agent.py .................................................... [ 87%]
+........................................................................ [ 91%]
+..                                                                       [ 91%]
+tests/test_audit.py ..                                                   [ 91%]
+tests/test_ci.py ....................                                    [ 92%]
+tests/test_decision_gaps_prototype.py ....                               [ 92%]
+tests/test_decision_quality_prototype.py ............................... [ 94%]
+........                                                                 [ 94%]
+tests/test_handoffs_gone.py .                                            [ 94%]
+tests/test_readmes.py .................                                  [ 95%]
+tests/test_release_skill.py ...............                              [ 95%]
+tests/test_repo_apm.py ...........                                       [ 96%]
+tests/test_rules.py ..................................                   [ 98%]
+tests/test_skills.py ..........................                          [ 99%]
+tests/test_workspace_layout.py ............                              [100%]
+
+=================================== FAILURES ===================================
+________________________ test_readme_install_and_links _________________________
+
+    def test_readme_install_and_links() -> None:
+        """kmctl's README holds its install and use and links every kmctl docs page, each link resolving."""
+        text = README.read_text()
+        flat = " ".join(text.split())
+        links = {
+            (README.parent / link).resolve()
+            for link in _links(text)
+            if link and "://" not in link
+        }
+        pages = sorted(
+            p.resolve()
+            for p in DOCS.rglob("*.md")
+            if (p.parent == DOCS or p.name != "README.md")
+            and not p.name.startswith("kmaudit-")
+        )
+    
+        assert INSTALL in text
+        for words in (
+            "git: https://github.com/JasperHG90/kmctl.git",
+            "path: packages/kmctl/apm",
+            "#### Claude Code",
+            "#### Antigravity",
+            "#### Both",
+            "### Upgrade",
+            "### Remove",
+            "kmctl init",
+        ):
+            assert words in flat, words
+        assert "kmctl plugin" not in flat
+        assert "opencode" not in flat.lower()
+        assert pages
+>       assert [str(p) for p in pages if p not in links] == []
+E       AssertionError: assert ['/home/vscod...rs-unique.md'] == []
+E         
+E         Left contains one more item: '/home/vscode/workspace.worktrees/fix-renumbers-clash/docs/how-to/keep-decision-numbers-unique.md'
+E         Use -v to get more diff
+
+packages/kmctl/tests/test_docs.py:96: AssertionError
+=========================== short test summary info ============================
+FAILED packages/kmctl/tests/test_docs.py::test_readme_install_and_links - Ass...
+========== 1 failed, 2072 passed, 18 deselected in 144.12s (0:02:24) ===========

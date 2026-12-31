@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "CLAUDE.md had become a regular-file copy of AGENTS.md.",
+      "anchor": "CLAUDE.md:1",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "commands.md and mcp-tools.md described decision-unfilled with the old sections only.",
+      "anchor": "docs/reference/commands.md:307",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "The accept and checks docstrings named a Related work section.",
+      "anchor": "packages/kmctl/src/kmctl/accept.py:75",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "check_related passed \"/\" and paths that climb out of .okf/.",
+      "anchor": "packages/kmctl/src/kmctl/checks.py:1359",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "resolved",
+      "claim": "The tutorial skeleton left out the subsection comments.",
+      "anchor": "docs/tutorials/get-started-with-kmctl.md:131",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f6",
+      "disposition": "resolved",
+      "claim": "init's ADR 0001 and the tutorial sample wrote their requirements as prose, not as bullets.",
+      "anchor": "packages/kmctl/src/kmctl/scaffold.py:126",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "637ed468dbc6f15adb662a7afe4c2bd66d74bf1490804bb2771bf7c213ce78e3",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T10:00:05+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

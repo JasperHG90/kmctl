@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "slug": "kmctl-short-decisions",
+  "n": 1,
+  "command": "python3 /tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/check_shape.py /tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/check_shape.py",
+      "copy": "files/check_shape.py"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0005.md",
+      "copy": "files/0005.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0007.md",
+      "copy": "files/0007.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0009.md",
+      "copy": "files/0009.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0014.md",
+      "copy": "files/0014.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0023.md",
+      "copy": "files/0023.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0042.md",
+      "copy": "files/0042.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0043.md",
+      "copy": "files/0043.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0051.md",
+      "copy": "files/0051.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0057.md",
+      "copy": "files/0057.md.txt"
+    },
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/spike-short/rewrites/0059.md",
+      "copy": "files/0059.md.txt"
+    }
+  ],
+  "where": "worktree",
+  "head": "5f4d8d4498993b9e70a3c382a643dea97d29212f",
+  "fingerprint": "01395bc05298dc81356b96d0393f34d09310f1b9555d47b6814acf9db82d64f1",
+  "started_at": "2026-11-30T12:59:07+00:00",
+  "finished_at": "2026-11-30T12:59:07+00:00",
+  "duration_seconds": 0.032,
+  "timeout_seconds": 60.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.4.0",
+  "moved_from": null
+}

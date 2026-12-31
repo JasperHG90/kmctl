@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "slug": "ci-kmctl-paths-filter",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 3,
+  "review_rounds": 1,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": null,
+  "ask": "j-20261203T074737+0000-948bbef8",
+  "split": "j-20261203T075523+0000-c9a2a9be",
+  "split_plan_hash": "7c24b320341b76355f3a0e64253c33e5e218c78cd979e8289fb07257ae5db1d3",
+  "split_hold": false,
+  "commit_sha": "89eea7e55d463d322d2c013ed8f7a8a1f43f7831",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/ci-kmctl-paths-filter",
+  "branch": "loop/ci-kmctl-paths-filter",
+  "stamps": [
+    "d62210174a15e6ba1c835d6bebbc3799de7859a6a20ecbafa9a6ef09958501ba",
+    "d53df7c85c194e7dd85e64054710788ebff04d249f3fb80b8e7e5b67f0e9aef7"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "4e3db1a97a49c4deb912536b3ce630584d060c7d87ee5baa996cc7854e9f8e3e",
+    "at": "2026-12-03T07:55:25+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "ci.yml's changes job runs a second dorny/paths-filter step, pinned by commit, with predicate-quantifier every and a kmctl filter that matches every path except kmaudit's src/, tests/ and LICENSE, and outputs kmctl.",
+      "fails_when": "the step or output is missing, the quantifier is not every, or the filter excludes anything beyond those kmaudit paths",
+      "command": "uv run pytest tests/test_ci.py -k paths_filter -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "The kmctl job runs only when the kmctl output is 'true'; the tests check passes a skipped kmctl only when the changes job succeeded with output 'false', and every existing job-graph test passes.",
+      "fails_when": "kmctl runs without the condition, or the tests check accepts a skipped kmctl when changes failed, was skipped or said true",
+      "command": "uv run pytest tests/test_ci.py tests/scripts/test_workflows.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "The three scans that read kmaudit's code with the rest of the tree (no 'kmctl audit' mention outside history, no old repository name outside the records, no old decision-bar exemption) live in tests/test_repo_scans.py, which the ungated repo job runs, and no longer in packages/kmctl/tests.",
+      "fails_when": "any of the three is still under packages/kmctl/tests, or tests/test_repo_scans.py does not hold all three or they fail",
+      "command": "uv run pytest tests/test_repo_scans.py -q && ! grep -q 'def test_no_file_mentions_kmctl_audit_outside_history\\|def test_old_name_nowhere_outside_the_records\\|def test_no_old_bar_exemption' packages/kmctl/tests/*.py",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "On a real pull request that touches only kmaudit's code, the kmctl check is skipped and the required tests check passes.",
+      "fails_when": "kmctl runs on that pull request, or tests fails",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan review round 1: apm/ off the skip list; the two whole-tree scans move to tests/",
+      "diff": {
+        "added": [
+          "r4"
+        ],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior"
+          ]
+        }
+      },
+      "at": "2026-12-03T07:53:09+00:00"
+    },
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan review round 2: the old-bar scan moves too; kmaudit pyproject off the skip list",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r1": [
+            "behavior"
+          ],
+          "r4": [
+            "behavior",
+            "fails_when",
+            "command"
+          ]
+        }
+      },
+      "at": "2026-12-03T07:55:25+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 1,
+    "binds": "d53df7c85c194e7dd85e64054710788ebff04d249f3fb80b8e7e5b67f0e9aef7",
+    "started_at": "2026-12-03T08:18:52+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "8d1645b3a50db74aeb388c1147f726228b4bb8ab",
+    "plan_hash": "7c24b320341b76355f3a0e64253c33e5e218c78cd979e8289fb07257ae5db1d3",
+    "eval_hash": "4e3db1a97a49c4deb912536b3ce630584d060c7d87ee5baa996cc7854e9f8e3e",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "7c24b320341b76355f3a0e64253c33e5e218c78cd979e8289fb07257ae5db1d3",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-03T07:47:55+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-03T07:56:58+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-03T07:57:03+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-03T08:18:26+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-03T08:23:26+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T08:23:26+00:00"
+}

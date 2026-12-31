@@ -1,0 +1,1 @@
+{"ask":"Fix the release workflow: delete .claude/hooks/claude before apm install and stage its apm.yml, so the v2.0.0 version PR opens"}

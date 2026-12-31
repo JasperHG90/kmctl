@@ -1,0 +1,1 @@
+{"ask":"Add a Corrections line to ADR 0084: new with draft false writes status stable but no verified entry, so check --no-drafts still fails it as unaccepted (knowledge audit finding on PR #128)"}

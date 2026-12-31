@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "O7 now pins the rule's rendered line to 80 characters (about 21 tokens with its newline), which brings the measured worst case of 476 to about 497, under the 500 limit. It keeps TOKEN_BUDGET unchanged and cuts a ROUTING clause as the fallback, and r5 tests all three.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "r4 and O4 now agree that check keeps judging only which entries an index lists, so an old flat index still passes and users' CI does not break on upgrade.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "O2 and O3 now touch .okf/decisions/0*.md, which covers the 25 records that check --fix rewrites.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "19341f074c71615dd2c921f50d06c50acf0f374efa9b467c3121aedcb7233596"
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T11:23:47+00:00",
+  "checklist": null
+}

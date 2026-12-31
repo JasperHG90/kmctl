@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "docs/how-to/upgrade-from-v1-3-to-v1-4.md exists with description, stale_after and sources front matter, is listed in docs/how-to/README.md, and kmctl check passes.",
+      "fails_when": "the page is missing, unindexed, or kmctl check fails",
+      "command": "test -f docs/how-to/upgrade-from-v1-3-to-v1-4.md && grep -q 'upgrade-from-v1-3-to-v1-4.md' docs/how-to/README.md && uv run kmctl check"
+    },
+    {
+      "id": "r2",
+      "behavior": "The guide tells a user to upgrade kmctl, run kmctl check --fix once before other work, review and commit its rewrite of .okf/decisions/index.md and their deprecated records on its own, and says what the rewrite adds and that their CI does not fail before they run it; it also says accept now strips HTML comments and check fails a new written record that keeps them.",
+      "fails_when": "any of those steps or facts is missing or wrong against the code",
+      "judgment": true
+    }
+  ]
+}

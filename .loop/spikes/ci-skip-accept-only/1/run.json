@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "slug": "ci-skip-accept-only",
+  "n": 1,
+  "command": "uv run python /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/accept_spike.py 49d58bbb",
+  "scripts": [],
+  "where": "worktree",
+  "head": "bd5463a613e97564ad9753c5eb403ddd4a282f4b",
+  "fingerprint": "bc0d0fb6253c6bd7864187bdb6a445d276e24b9b9ad636ec974593e1c6d001ab",
+  "started_at": "2026-12-02T11:46:50+00:00",
+  "finished_at": "2026-12-02T11:46:55+00:00",
+  "duration_seconds": 5.259,
+  "timeout_seconds": 1800.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "moved_from": null
+}

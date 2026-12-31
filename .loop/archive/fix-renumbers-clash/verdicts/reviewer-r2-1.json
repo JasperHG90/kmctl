@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the --fix help and the commands.md --fix row said \"It changes no other file\" though --base makes mv rewrite pages",
+      "anchor": "packages/kmctl/src/kmctl/__init__.py:256",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the CLI showed a traceback when mv refused a clashing record's name",
+      "anchor": "packages/kmctl/src/kmctl/__init__.py:324",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "16c7efe73dda7e57037c888a23157b79c161c9c97fd0f9a5fc4b46a44bc03d69",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T20:36:46+00:00",
+  "checklist": null
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "audit_model and audit_base_url go into the workflow as bare YAML values, so an answer that starts with a YAML indicator or holds \"",
+      "anchor": "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja:45",
+      "category": "bug",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "1d4a9a0c8f90a04ca888d5f84767e924c4f0e58d1892a1b7d3f94f3ea742e279",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T13:18:14+00:00",
+  "checklist": null
+}

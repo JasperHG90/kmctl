@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "suggest treated a renamed base record as added (resolved in round 2)",
+      "anchor": "action/agent.py:2116",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "decisions tool accept routes and MCP check no_drafts description were stale (resolved in round 2)",
+      "anchor": "packages/kmctl/src/kmctl/decisions.py:45",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "start-here.md and the CI install how-to were stale (resolved in round 2)",
+      "anchor": "docs/start-here.md:79",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "unfilled_body called every record a draft (resolved in round 2)",
+      "anchor": "action/agent.py:1862",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "resolved",
+      "claim": "the added-records diff had no --relative (resolved in round 3)",
+      "anchor": "action/agent.py:2116",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f6",
+      "disposition": "resolved",
+      "claim": "in a subfolder bundle suggest and renumber comments posted folder-relative paths and links",
+      "anchor": "action/agent.py:1648",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "0bec5138bed3776a03b13e6a751efdbf3738a895921aa2e4471a79fe55fa0a7f",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T16:41:05+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "workflow-input-injection": [],
+    "cleanup-outside-tmp": []
+  }
+}

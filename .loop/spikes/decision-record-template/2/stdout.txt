@@ -1,0 +1,22 @@
+
+type: decision
+title: "ADR 0082: The audit job logs in to Vault to mint its MLflow token"
+description: "The audit job logs in to Vault through lab-auth only to mint a one-hour MLflow token, replacing the OTLP headers secret."
+tags: [decision]
+generated:
+  by: process:kmctl/1.0.0
+  at: 2026-12-02T11:05:51Z
+status: stable
+related:
+  - /decisions/0064-the-audit-job-reaches-bifrost-over-the-lab-tailnet.md
+  - /prototypes/decision-length/README.md
+sources:
+  - resource: ".github/workflows/knowledge-audit.yml"
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-02T19:14:35Z
+
+OKF v0.2 conformance — .okf
+  concepts: 103   index.md: 5   log.md: 1
+  [32m✓ conformant — no issues[0m
+all checks passed

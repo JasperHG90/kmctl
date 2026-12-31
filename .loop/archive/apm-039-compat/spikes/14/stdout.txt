@@ -1,0 +1,205 @@
+okf line in apm.yml: ['# Code only: APM writes no agents for Antigravity) and the okf skills, plus', "# okf's MCP server and kmctl's own (kmctl mcp) below; ./claude and ./antigravity add each harness's rules", "description: kmctl's skills, audit agent, knowledge rules, session hooks and MCP server, with the okf skills and MCP server they use.", '    - scaccogatto/okf-skills#a8b96420de90d102c43cda1693d01ec4f925f2ab', "    # okf's MCP server, declared here because APM skips a transitive", "    # dependency's server; the launcher runs okf_mcp.py at the okf-skills", '    # commit above for the nearest .okf/ (kmctl.plugin.okf_mcp_launcher). It', "    # has okf's own name for it, bundle, so apm audit finds okf's server in", '        - "for d in \\"$PWD\\"; do [ -n \\"$d\\" ] || continue; d=$(cd \\"$d\\" 2>/dev/null && pwd -P) || continue; while :; do if [ -d \\"$d/.okf\\" ]; then exec uv run https://raw.githubusercontent.com/scaccogatto/okf-skills/a8b96420de90d102c43cda1693d01ec4f925f2ab/servers/okf_mcp.py \\"$d/.okf\\"; fi; [ \\"$d\\" = / ] && break; d=$(dirname \\"$d\\"); done; done; exec uv run https://raw.githubusercontent.com/scaccogatto/okf-skills/a8b96420de90d102c43cda1693d01ec4f925f2ab/servers/okf_mcp.py .okf"']
+
+===== install 1: $ apm install -g --target claude /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym) -> exit 0
+[i] Installing to user scope (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.apm/)
+[*] Created /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.apm/apm.yml
+[*] Validating 1 package...
+[*] Updated apm.yml with 1 new package(s)
+[>] Installing 1 new package...
+[*] Configured 2 servers
+  [!] [local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/antigravity] Package targets [antigravity] do not overlap authorized active targets; skipping
+  [!] [scaccogatto/okf-skills] Parked native plugin scaccogatto/okf-skills: a transitive plugin with MCP servers needs a pinned approval; 'mcp: true' is not enough
+    Pin: apm approve -g scaccogatto/okf-skills  |  This run only: --trust-transitive-mcp
+[*] Installed 3 APM dependencies and 2 MCP servers in 1.8s.
+STDERR: 
+parked/approval lines 1: ["[!] [scaccogatto/okf-skills] Parked native plugin scaccogatto/okf-skills: a transitive plugin with MCP servers needs a pinned approval; 'mcp: true' is not enough", 'Pin: apm approve -g scaccogatto/okf-skills  |  This run only: --trust-transitive-mcp']
+
+===== pending: $ apm approve -g --pending (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym) -> exit 0
+4 package(s) with unapproved or changed executables:
+[i] Review each definition, then run 'apm approve <package>' to pin its executables.
+STDERR: 
+
+===== approve: $ apm approve -g scaccogatto/okf-skills (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym) -> exit 0
+[!] This approval turns on the executable gate. The next install will park 3 other packages:
+    Review: apm approve --pending  |  Approve them: apm approve /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/antigravity local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/claude
+[+] Approved scaccogatto/okf-skills at these exact definitions (whole plugin)
+[i] Updated apm.yml (1 approved). Run 'apm install -g' to deploy the approved executables.
+STDERR: 
+
+===== install 2: $ apm install -g --target claude /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym) -> exit 0
+[i] Installing to user scope (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.apm/)
+[*] Validating 1 package...
+[>] Installing 1 new package...
+[!] local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/claude: hooks skipped (not approved in executables.allow). Run 'apm approve -g local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/claude' to approve its hooks.
+[!] 2 package(s) have executable primitives parked pending approval; install completed without deploying them.
+[i] Trust one: apm approve -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm  |  Inspect: apm policy explain -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm
+[*] All servers up to date
+1 native plugin(s) deployed to ~/.agents/plugins/ and declared in ~/.claude/settings.json (Claude Code). Start a new session, or run /reload-plugins in Claude, to load them.
+  [!] 1 file(s) contain hidden characters
+  [!] [local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/antigravity] Package targets [antigravity] do not overlap authorized active targets; skipping
+  [!] Parked MCP server 'bundle' (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm): executables not approved
+    Explain: apm policy explain -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm  |  Approve: apm approve -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm
+  [!] Parked MCP server 'kmctl' (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm): executables not approved
+    Explain: apm policy explain -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm  |  Approve: apm approve -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm
+  [!] [scaccogatto/okf-skills] installed as a native plugin. Native plugins are reported not to load in git worktrees, in non-interactive claude -p runs (including claude-code-action) and in Copilot CLI 1.0.106.
+[*] Installed 1 APM dependency (6 stale files cleaned) in 0.9s.
+STDERR: 
+
+===== approve kmctl pkg: $ apm approve -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym) -> exit 0
+[+] Approved /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm at these exact definitions (2 MCP servers)
+[i] Updated apm.yml (1 approved). Run 'apm install -g' to deploy the approved executables.
+STDERR: 
+
+===== approve kmctl claude: $ apm approve -g local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/claude (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym) -> exit 0
+[+] Approved local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/claude at these exact definitions (1 hook file)
+[i] Updated apm.yml (1 approved). Run 'apm install -g' to deploy the approved executables.
+STDERR: 
+
+===== install 3: $ apm install -g --target claude /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym) -> exit 0
+[i] Installing to user scope (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.apm/)
+[*] Validating 1 package...
+[>] Installing 1 new package...
+[*] Configured 1 server, updated 1 server
+  [!] 1 file(s) contain hidden characters
+  [!] [local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/antigravity] Package targets [antigravity] do not overlap authorized active targets; skipping
+  [!] [scaccogatto/okf-skills] installed as a native plugin. Native plugins are reported not to load in git worktrees, in non-interactive claude -p runs (including claude-code-action) and in Copilot CLI 1.0.106.
+[*] Installed 2 APM dependencies and 2 MCP servers in 0.9s.
+STDERR: 
+
+===== approve list: $ apm approve -g --list (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym) -> exit 0
+[i] [x] = parked. Trust with 'apm approve <package>' or 'apm approve --recommended'.
+STDERR: 
+parked/approval lines 2: ["[!] local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/claude: hooks skipped (not approved in executables.allow). Run 'apm approve -g local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm/claude' to approve its hooks.", '[!] 2 package(s) have executable primitives parked pending approval; install completed without deploying them.', '[i] Trust one: apm approve -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm  |  Inspect: apm policy explain -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm', "[!] Parked MCP server 'bundle' (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm): executables not approved", 'Explain: apm policy explain -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm  |  Approve: apm approve -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm', "[!] Parked MCP server 'kmctl' (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm): executables not approved", 'Explain: apm policy explain -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm  |  Approve: apm approve -g /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/pkg/packages/kmctl/apm']
+settings.json: {
+ "extraKnownMarketplaces": {
+  "apm-u-577cb5b3": {
+   "source": {
+    "source": "directory",
+    "path": "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.agents/plugins"
+   }
+  }
+ },
+ "enabledPlugins": {
+  "okf@apm-u-577cb5b3": true
+ },
+ "hooks": {
+  "SessionStart": [
+   {
+    "matcher": "*",
+    "hooks": [
+     {
+      "type": "command",
+      "description": "kmctl: print the knowledge briefing (where knowledge lives, the skills, live handoffs, one reading rule). Never blocks.",
+      "command": "sh \"$HOME/.claude/hooks/claude/kmctl-briefing.sh\"",
+      "timeout": 10
+     }
+    ]
+   }
+  ]
+ }
+}
+/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.claude/.claude.json mcpServers: ['bundle', 'kmctl']
+
+--- .agents/plugins/.claude-plugin/marketplace.json ---
+{
+  "name": "apm-u-577cb5b3",
+  "owner": {
+    "name": "APM"
+  },
+  "plugins": [
+    {
+      "name": "okf",
+      "source": "./okf"
+    }
+  ]
+}
+
+
+--- .agents/plugins/okf/.claude-plugin/marketplace.json ---
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "scaccogatto",
+  "description": "Claude Code plugins by scaccogatto.",
+  "owner": {
+    "name": "Marco Boffo",
+    "email": "chat@marcoboffo.me"
+  },
+  "plugins": [
+    {
+      "name": "okf",
+      "source": "./",
+      "description": "Author, maintain, backfill, validate, visualize and serve (MCP) Open Knowledge Format (OKF) bundles.",
+      "category": "documentation",
+      "keywords": ["okf", "knowledge", "markdown", "agents"],
+      "license": "MIT"
+    }
+  ]
+}
+
+
+--- .agents/plugins/okf/.mcp.json ---
+{
+  "mcpServers": {
+    "bundle": {
+      "command": "uv",
+      "args": ["run", "${CLAUDE_PLUGIN_ROOT}/servers/okf_mcp.py"]
+    }
+  }
+}
+
+
+--- .agents/plugins/okf/hooks/hooks.json ---
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/okf-stop-check.sh\"",
+            "timeout": 15,
+            "statusMessage": "Checking OKF bundle..."
+          }
+        ]
+      }
+    ]
+  }
+}
+
+okf plugin dir skills: ['backfill', 'okf', 'validate', 'visualize'] stop hook: True mcp: True
+kmctl SessionStart hooks: ['sh "$HOME/.claude/hooks/claude/kmctl-briefing.sh"']
+loose skills in cfg/skills: ['architecture-review', 'audit', 'continue', 'decision-gaps', 'decision-log-review', 'handoff', 'practices-review', 'write-docs']
+okf-ish SKILL.md paths: ['.cache/apm/git/checkouts_v1/abb75e039aea387f/a8b96420de90d102c43cda1693d01ec4f925f2ab/full/skills/okf/SKILL.md', '.agents/plugins/okf/skills/backfill/SKILL.md', '.agents/plugins/okf/skills/okf/SKILL.md', '.agents/plugins/okf/skills/validate/SKILL.md', '.agents/plugins/okf/skills/visualize/SKILL.md']
+
+===== plugin list repo: $ claude plugin list --json (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/repo) -> exit 0
+
+STDERR: 
+
+===== marketplace list repo: $ claude plugin marketplace list --json (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/repo) -> exit 0
+
+STDERR: 
+repo okf entries: []
+
+===== plugin list wt: $ claude plugin list --json (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/wt) -> exit 0
+
+STDERR: 
+
+===== marketplace list wt: $ claude plugin marketplace list --json (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/wt) -> exit 0
+
+STDERR: 
+wt okf entries: []
+
+===== validate marketplace: $ claude plugin validate /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.agents/plugins (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/repo) -> exit 0
+Validating marketplace manifest: /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.agents/plugins/.claude-plugin/marketplace.json
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+STDERR: 
+
+===== validate okf plugin: $ claude plugin validate /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.agents/plugins/okf (cwd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/repo) -> exit 0
+Validating marketplace manifest: /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2n/run-36w00qym/home/.agents/plugins/okf/.claude-plugin/marketplace.json
+  ❯ This folder also holds a marketplace manifest. The plugin directory treats such a folder as a plugin, so these checks cover only the plugin in this folder. To check another plugin that the marketplace lists, run validate on that plugin's folder.
+STDERR: 
+
+real settings kmctl count before 0 after 0; bytes unchanged: True
+exits: install1 0 install3 0 approve kmctl 0 0 approve 0 install2 0
+okf enabled per claude: {'repo': False, 'wt': False}
+RESULT: risk holds

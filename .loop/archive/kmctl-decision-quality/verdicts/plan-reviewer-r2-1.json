@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p5",
+      "disposition": "open",
+      "claim": "The revise turn rests on a false premise. A record file written into the scratch repository without an index entry fails the ref's kmctl check with an index error ('not listed in .okf/decisions/index.md', checked on a scratch repo from kmctl init at HEAD). So on the baseline every written record gets a revise call, about findings the writer cannot fix because it only returns record text. The plan says the turn 'changes nothing there' on the baseline. In fact it rewrites every baseline record, and both arms' scored records depend on noise from that revise call. In a real session, kmctl new (or the MCP tool) adds the index and log entries, so check never raises this. The runner must add records the way that path does (new_concept at the ref, then the body), or pass only findings on the record's own content, and the plan should say which. With revise calls on most records, an arm costs about $12 at the spike's $0.053 a call, not the stated under $10.",
+      "anchor": ".loop/plans/kmctl-decision-quality/README.md:114",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p6",
+      "disposition": "open",
+      "claim": "O3's checked by names two tests: rebuilding context.md gives the same bytes, and a fixture ref gets one revise call. But O3's touches hold only run_arm.py, and O3 needs only O1. The test file is created in O2's touches, so a split that builds O3 before O2 has nowhere to put its tests. O1 to O4 also leave out the results files the prose says they write: sample.json, drafts.json, gold.json, baseline/context.md, baseline/records.jsonl and match.py's output.",
+      "anchor": ".loop/plans/kmctl-decision-quality/README.md:197",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "ff2327b0b952a0939cdd818047eda47215aafc782787df3561a35d85092dc332"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:27:10+00:00",
+  "checklist": null
+}

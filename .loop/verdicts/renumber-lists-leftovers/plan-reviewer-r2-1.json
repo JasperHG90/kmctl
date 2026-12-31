@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "After a merge, base's own citations of the kept number outside the kept record's file and index entry would be reported as leftovers. The plan now drops every mention whose exact line is also in git show BASE:FILE, and the test adds a base page outside the record and index that cites the kept number.",
+      "anchor": "packages/kmctl/src/kmctl/mv.py",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "a4931a1813c45d6cc51142e5add90412459e972aff5accc313f1a37851f7badc"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T21:17:13+00:00",
+  "checklist": null
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "slug": "release-pr-skips-ci",
+  "n": 2,
+  "command": "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike_pr_gate.sh",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike_pr_gate.sh",
+      "copy": "files/spike_pr_gate.sh"
+    }
+  ],
+  "where": "worktree",
+  "head": "a85df003b61e026b15f4d2f3aa6337b6813e7b93",
+  "fingerprint": "16b5797318615de74b62feea052eb62f51c627fbdca0bec082f68a8f9e2da845",
+  "started_at": "2026-12-02T20:02:15+00:00",
+  "finished_at": "2026-12-02T20:02:50+00:00",
+  "duration_seconds": 34.57,
+  "timeout_seconds": 600.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "moved_from": null
+}

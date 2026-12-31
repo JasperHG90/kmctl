@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "slug": "superseded-records-stand-out",
+  "n": 2,
+  "command": "uv run python /tmp/claude-1000/s/278085935816/scratchpad/spike-sup-r2/r2_superseded_section.py",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/s/278085935816/scratchpad/spike-sup-r2/r2_superseded_section.py",
+      "copy": "files/r2_superseded_section.py"
+    }
+  ],
+  "where": "worktree",
+  "head": "696f58ef549941151d374a7a9265dfd7ce19b057",
+  "fingerprint": "4977b8e82672275bacba80c008e6769f24dba25e793e43b7f1fb665b789e1265",
+  "started_at": "2026-12-07T11:19:24+00:00",
+  "finished_at": "2026-12-07T11:19:32+00:00",
+  "duration_seconds": 8.093,
+  "timeout_seconds": 300.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/3.1.0",
+  "moved_from": null
+}

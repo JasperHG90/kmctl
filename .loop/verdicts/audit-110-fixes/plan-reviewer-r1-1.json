@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "P1 and O1 say review_due reads only `{resource}` mappings, so a page with plain-path sources never comes due. That is false. review_due reads `field(meta, 'sources[].resource')`, and `kmctl.okf.field` returns a plain string item in `sources` as its own resource (`_STRING_ITEMS = {'sources'}`). test_review_due.py already covers a docs page with `sources: [src/app.py]` (lines 266 and 297). On this checkout `review_due(Path('.'))` lists all three upgrade guides with `source changed` reasons. Only action/agent.py (`changed_pages` and `pages_touched`, which read `entry.get('resource')` from dicts only) has the bug. As written, O1 touches review_due.py and test_review_due.py for a defect that does not exist, and eval row r1 passes before any change, so it checks nothing. Fix: narrow P1, O1's change and touches, and the Intent prose to the audit's matcher, and drop or reword r1.",
+      "anchor": "packages/kmctl/src/kmctl/okf.py:79",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "The Intent and eval row r3 say the MCP `check` tool returns an object with `fixed`, `mentions` and `findings`. It returns only `{fixed, findings}` (mcp_server.py:511). `mentions` belongs to the `mv` tool (mcp_server.py:463, mcp-tools.md:133). Building to this contract swaps one stale fact in docs/reference/mcp-tools.md for another. Fix: change the contract to `fixed` and `findings`, which matches the audit's own suggested fix.",
+      "anchor": "packages/kmctl/src/kmctl/mcp_server.py:511",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r3"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "2a6e30201420f7213bc9f2849099e16f27b2444ee6a78c4993093c5d778bf8d6"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T22:31:21+00:00",
+  "checklist": null
+}

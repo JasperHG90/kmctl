@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "CLAUDE.md, a symlink to AGENTS.md on main, is now a regular file holding a copy of AGENTS.md (git shows a type change, T), so the two will drift on the next edit to either.",
+      "anchor": "CLAUDE.md:1",
+      "category": "bug",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "Two docs still describe decision-unfilled with the old sections only, naming Context, Decision and Consequences without Revisit when or the Consequences subsections.",
+      "anchor": "docs/reference/commands.md:307",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "The unfilled docstring and the checks module docstring say a \"## Related work\" section is judged, but SECTIONS is Context, Decision, Consequences, Revisit when, and the plan dropped Related work.",
+      "anchor": "packages/kmctl/src/kmctl/accept.py:75",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "check_related passes \"/\" and paths that climb out of .okf/ such as \"/../AGENTS.md\", although the row and docs say an entry must name something under .okf/.",
+      "anchor": "packages/kmctl/src/kmctl/checks.py:1359",
+      "category": "hardening",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "open",
+      "claim": "The tutorial says a new record has a comment under each section, but its sample skeleton shows the three",
+      "anchor": "docs/tutorials/get-started-with-kmctl.md:131",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "a12609e1b779eca083652ac0de0c830f0247c27301eb01782ae8bfa34f598427",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T09:03:19+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

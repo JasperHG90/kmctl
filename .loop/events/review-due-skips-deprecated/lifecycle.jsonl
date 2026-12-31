@@ -1,0 +1,16 @@
+{"at": "2026-12-07T12:49:45+00:00", "kind": "register", "schema_version": "1.0", "stage": "planning"}
+{"at": "2026-12-07T12:50:12+00:00", "grant": "g21", "hash": "e5074737ec9ae42ebf1ea7fef9e27a986b23148a3e6b336414e564a4a147f1c5", "kind": "signoff", "schema_version": "1.0", "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5", "step": "eval-sign"}
+{"at": "2026-12-07T12:50:14+00:00", "binds": "72e5d306e3d417328c5169a37b6cc65d9e3f3f95e05a3886237f57508bb86777", "kind": "round-start", "n": 1, "passes": ["plan-reviewer"], "round_kind": "plan", "schema_version": "1.0", "tree": null}
+{"at": "2026-12-07T12:51:02+00:00", "dispatched_at": "2026-12-07T12:50:14+00:00", "kind": "round-close", "n": 1, "outcome": "pass", "round_kind": "plan", "schema_version": "1.0", "verdicts_at": {"plan-reviewer": "2026-12-07T12:50:47+00:00"}}
+{"at": "2026-12-07T12:51:16+00:00", "by": "advance", "from": "planning", "kind": "transition", "schema_version": "1.0", "to": "ready"}
+{"at": "2026-12-07T12:51:19+00:00", "by": "advance", "from": "ready", "kind": "transition", "schema_version": "1.0", "to": "building"}
+{"at": "2026-12-07T12:51:19+00:00", "entry": "test-output-colour", "kind": "checklist-fired", "schema_version": "1.0", "stage": "building"}
+{"at": "2026-12-07T12:51:19+00:00", "entry": "cleanup-outside-tmp", "kind": "checklist-fired", "schema_version": "1.0", "stage": "building"}
+{"at": "2026-12-07T13:08:18+00:00", "by": "stamp", "kind": "state-write", "schema_version": "1.0", "stage": "building"}
+{"at": "2026-12-07T13:08:25+00:00", "by": "advance", "from": "building", "kind": "transition", "schema_version": "1.0", "to": "verifying"}
+{"at": "2026-12-07T13:08:27+00:00", "binds": "d7c413a744c45f640e76c2194f59e54a9c48337d9427ec7fe9cc258f85f59539", "kind": "round-start", "n": 1, "passes": ["reviewer"], "round_kind": "review", "schema_version": "1.0", "tree": "71a317ce13cf8b0de9b036b56cc64853f7a761ba"}
+{"at": "2026-12-07T13:08:27+00:00", "entry": "test-output-colour", "kind": "checklist-fired", "n": 1, "round_kind": "review", "schema_version": "1.0", "stage": "review"}
+{"at": "2026-12-07T13:08:27+00:00", "entry": "cleanup-outside-tmp", "kind": "checklist-fired", "n": 1, "round_kind": "review", "schema_version": "1.0", "stage": "review"}
+{"at": "2026-12-07T13:15:32+00:00", "dispatched_at": "2026-12-07T13:08:27+00:00", "kind": "round-close", "n": 1, "outcome": "pass", "round_kind": "review", "schema_version": "1.0", "verdicts_at": {"reviewer": "2026-12-07T13:15:17+00:00"}}
+{"at": "2026-12-07T13:15:53+00:00", "kind": "done", "notified": false, "schema_version": "1.0", "sha": "59aeec403deb159475692e9359acd27e377c443c"}
+{"at": "2026-12-07T13:26:05+00:00", "branch": "loop/review-due-skips-deprecated", "commits": [{"patch_id": "adfe2b61193a512f8e57d4df9de732d46af64548", "sha": "59aeec403deb159475692e9359acd27e377c443c"}], "kind": "land", "patch_id": "adfe2b61193a512f8e57d4df9de732d46af64548", "paths": ["docs/reference/mcp-tools.md", "packages/kmctl/src/kmctl/mcp_server.py", "packages/kmctl/src/kmctl/review_due.py", "packages/kmctl/tests/test_review_due.py"], "pr": "https://github.com/JasperHG90/kmctl/pull/144", "pushed": "59aeec403deb159475692e9359acd27e377c443c", "remote_branch": "land/review-due-skips-deprecated", "schema_version": "1.1", "sha": null}

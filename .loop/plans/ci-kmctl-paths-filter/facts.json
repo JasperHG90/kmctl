@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "slug": "ci-kmctl-paths-filter",
+  "plan_hash": "7c24b320341b76355f3a0e64253c33e5e218c78cd979e8289fb07257ae5db1d3",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "The kmctl test job runs on every change, even one that touches only kmaudit's code."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "CI spends time on kmctl's tests only when a change can affect them."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "kmctl's tests skip on a kmaudit-only change, and tests still guards them",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        ".github/workflows/ci.yml",
+        "tests/test_ci.py",
+        "tests/scripts/test_workflows.py",
+        ".okf/architecture/overview.md",
+        "packages/kmctl/tests/test_no_audit.py",
+        "packages/kmctl/tests/test_repo_name.py",
+        "packages/kmctl/tests/test_apm_package.py",
+        "new:tests/test_repo_scans.py"
+      ],
+      "checked_by": "tests in tests/test_ci.py on the kmctl filter, the kmctl job's condition and the tests job's check, and a real kmaudit-only pull request that shows kmctl skipped",
+      "seen_by": "operator"
+    }
+  ]
+}

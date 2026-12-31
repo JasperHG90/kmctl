@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The prototype README's command block lists label_stats.py but not the new recall_split.py, so a reader following the block cannot reproduce the recall split the Read section now cites the script for.",
+      "anchor": ".okf/prototypes/decision-quality/README.md:125",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "e820b61cd4fbd7d7b34929c453e9f676e2841b3c71399a2a98c8509e0a55d209",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T09:23:48+00:00",
+  "checklist": null
+}

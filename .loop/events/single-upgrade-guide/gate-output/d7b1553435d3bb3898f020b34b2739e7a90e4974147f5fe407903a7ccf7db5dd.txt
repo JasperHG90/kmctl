@@ -1,0 +1,137 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/vscode/workspace.worktrees/single-upgrade-guide
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.4, respx-0.23.1, langsmith-0.14.17
+collected 2196 items / 19 deselected / 2177 selected
+
+packages/kmaudit/tests/test_apm_package.py .......                       [  0%]
+packages/kmaudit/tests/test_audit_coverage.py ........                   [  0%]
+packages/kmaudit/tests/test_audit_feedback.py .....................      [  1%]
+packages/kmaudit/tests/test_audit_settings.py ........                   [  2%]
+packages/kmaudit/tests/test_audit_ui.py ..............................   [  3%]
+packages/kmaudit/tests/test_briefing.py ...........                      [  3%]
+packages/kmaudit/tests/test_checks_verbs.py ...........................  [  5%]
+packages/kmaudit/tests/test_claims_check_store.py ........               [  5%]
+packages/kmaudit/tests/test_claims_lines.py ......                       [  5%]
+packages/kmaudit/tests/test_claims_mutate.py .....                       [  6%]
+packages/kmaudit/tests/test_claims_sections.py ................          [  6%]
+packages/kmaudit/tests/test_claims_steps.py ............................ [  8%]
+....                                                                     [  8%]
+packages/kmaudit/tests/test_claims_store.py .......                      [  8%]
+packages/kmaudit/tests/test_claims_verbs.py ........................     [  9%]
+packages/kmaudit/tests/test_cli_slim.py ................................ [ 11%]
+                                                                         [ 11%]
+packages/kmaudit/tests/test_independent.py ..                            [ 11%]
+packages/kmaudit/tests/test_judge.py ................................    [ 12%]
+packages/kmaudit/tests/test_mcp.py ......                                [ 12%]
+packages/kmaudit/tests/test_namespaces.py ....................           [ 13%]
+packages/kmctl/tests/test_action.py .................................... [ 15%]
+........................                                                 [ 16%]
+packages/kmctl/tests/test_adr_audit_fixes.py ....                        [ 16%]
+packages/kmctl/tests/test_antigravity.py .........................       [ 17%]
+packages/kmctl/tests/test_apm_package.py ............................... [ 19%]
+........................................................................ [ 22%]
+.................                                                        [ 23%]
+packages/kmctl/tests/test_briefing.py .................................. [ 25%]
+....................                                                     [ 25%]
+packages/kmctl/tests/test_candidates.py ...................              [ 26%]
+packages/kmctl/tests/test_check.py ..................................... [ 28%]
+........................................................................ [ 31%]
+.............                                                            [ 32%]
+packages/kmctl/tests/test_cli.py ...                                     [ 32%]
+packages/kmctl/tests/test_decision_accept.py ........................... [ 33%]
+......                                                                   [ 34%]
+packages/kmctl/tests/test_decision_gaps_skill.py ........                [ 34%]
+packages/kmctl/tests/test_docs.py .....................                  [ 35%]
+packages/kmctl/tests/test_docs_frontmatter.py ........................   [ 36%]
+packages/kmctl/tests/test_doctor.py .................................... [ 38%]
+..............................................                           [ 40%]
+packages/kmctl/tests/test_handoffs_removed.py ...............            [ 40%]
+packages/kmctl/tests/test_help.py ...................................... [ 42%]
+...                                                                      [ 42%]
+packages/kmctl/tests/test_history.py .                                   [ 42%]
+packages/kmctl/tests/test_hook_scripts.py .........                      [ 43%]
+packages/kmctl/tests/test_init.py ...................................... [ 45%]
+..............................................                           [ 47%]
+packages/kmctl/tests/test_mcp_server.py ................................ [ 48%]
+..........                                                               [ 49%]
+packages/kmctl/tests/test_mv.py .....................                    [ 50%]
+packages/kmctl/tests/test_network_retry.py ...............               [ 50%]
+packages/kmctl/tests/test_new_concept.py ..............................  [ 52%]
+packages/kmctl/tests/test_new_doc.py ......                              [ 52%]
+packages/kmctl/tests/test_no_audit.py ...                                [ 52%]
+packages/kmctl/tests/test_okf_fields.py .......                          [ 52%]
+packages/kmctl/tests/test_pin.py ...............................         [ 54%]
+packages/kmctl/tests/test_plugin.py ...........................          [ 55%]
+packages/kmctl/tests/test_repo_name.py ..                                [ 55%]
+packages/kmctl/tests/test_review_due.py ................................ [ 57%]
+.............                                                            [ 57%]
+packages/kmctl/tests/test_schema.py .................................... [ 59%]
+.                                                                        [ 59%]
+packages/kmctl/tests/test_starter.py ................................... [ 61%]
+..............................................                           [ 63%]
+packages/kmctl/tests/test_summary.py ....................                [ 64%]
+packages/kmctl/tests/test_supersede.py ................                  [ 64%]
+packages/kmctl/tests/test_verified.py .................................. [ 66%]
+......                                                                   [ 66%]
+tests/scripts/test_check_wheel.py ...........                            [ 67%]
+tests/scripts/test_hermes_release_notes.py ......................        [ 68%]
+tests/scripts/test_hermes_triage.py ........                             [ 68%]
+tests/scripts/test_next_release_version.py ............................. [ 69%]
+..                                                                       [ 69%]
+tests/scripts/test_release.py .......................................... [ 71%]
+..........................................                               [ 73%]
+tests/scripts/test_release_docs.py ...............                       [ 74%]
+tests/scripts/test_release_notes.py .................................... [ 76%]
+..                                                                       [ 76%]
+tests/scripts/test_release_paths.py .........................            [ 77%]
+tests/scripts/test_smoke_wheel.py ...........                            [ 77%]
+tests/scripts/test_workflows.py ........................................ [ 79%]
+........................................................................ [ 83%]
+...............................                                          [ 84%]
+tests/test_agent.py .................................................... [ 86%]
+........................................................................ [ 90%]
+...........                                                              [ 90%]
+tests/test_audit.py ..                                                   [ 90%]
+tests/test_ci.py ....................................                    [ 92%]
+tests/test_decision_gaps_prototype.py ....                               [ 92%]
+tests/test_decision_quality_prototype.py ............................... [ 93%]
+........                                                                 [ 94%]
+tests/test_handoffs_gone.py F                                            [ 94%]
+tests/test_readmes.py .................                                  [ 95%]
+tests/test_release_skill.py ...............                              [ 95%]
+tests/test_repo_apm.py ...........                                       [ 96%]
+tests/test_repo_scans.py ...                                             [ 96%]
+tests/test_rules.py ..................................                   [ 98%]
+tests/test_skills.py .........................                           [ 99%]
+tests/test_upgrade_guide.py .....                                        [ 99%]
+tests/test_workspace_layout.py ............                              [100%]
+
+=================================== FAILURES ===================================
+__________________ test_only_allow_listed_files_name_handoffs __________________
+
+    def test_only_allow_listed_files_name_handoffs() -> None:
+        excluded = [f":(exclude){p}" for p in HISTORY]
+        found = subprocess.run(
+            ["git", "grep", "-il", "handoff", "--", ".", *excluded],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert found.returncode in (0, 1), found.stderr
+        named = set(found.stdout.split())
+    
+>       assert named - ALLOWED.keys() == set()
+E       AssertionError: assert {'tests/test_...ade_guide.py'} == set()
+E         
+E         Extra items in the left set:
+E         'tests/test_upgrade_guide.py'
+E         Use -v to get more diff
+
+tests/test_handoffs_gone.py:56: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_handoffs_gone.py::test_only_allow_listed_files_name_handoffs
+========== 1 failed, 2176 passed, 19 deselected in 391.48s (0:06:31) ===========

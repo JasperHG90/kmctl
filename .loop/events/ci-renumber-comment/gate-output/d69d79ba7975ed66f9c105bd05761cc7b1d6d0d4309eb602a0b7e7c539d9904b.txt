@@ -1,0 +1,38 @@
+uv run ruff check
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+I001 [*] Import block is un-sorted or un-formatted
+  --> packages/kmctl/tests/test_check.py:1:1
+   |
+ 1 | / import json
+ 2 | | import re
+ 3 | | import subprocess
+ 4 | | from pathlib import Path
+ 5 | |
+ 6 | | import pytest
+ 7 | | from fixtures.tools import tool
+ 8 | | from mcp.server.mcpserver.exceptions import ToolError
+ 9 | | from helpers import fill
+10 | | from typer.testing import CliRunner, Result
+11 | |
+12 | | from kmctl import app
+13 | | from kmctl.concepts import new_concept
+14 | | from kmctl.docs_index import folder_index
+15 | | from kmctl.mv import mv as move_concept
+16 | | from kmctl.scaffold import scaffold
+17 | | from kmctl.supersede import supersede
+   | |_____________________________________^
+18 |
+19 |   CONCEPT = (
+   |
+help: Organize imports
+   |
+7  | from fixtures.tools import tool
+8  + from helpers import fill
+9  | from mcp.server.mcpserver.exceptions import ToolError
+   - from helpers import fill
+10 | from typer.testing import CliRunner, Result
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.
+error: recipe `lint` failed on line 9 with exit code 1

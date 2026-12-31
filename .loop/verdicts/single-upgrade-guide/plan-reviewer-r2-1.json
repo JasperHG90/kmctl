@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "O1's checked-by and r1 no longer ask the guide to name the starter's suggest and install jobs; the Intent says the guide describes v1.0.0 as tagged.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "O2 now needs O1 and O3, so its grep runs after O3 removes the 2.x notes and edits the v1.0.0 notes.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "The Intent now says plainly that v1.0.0's doctor fix line (blob/main link) goes dead until the next release ships the new SWITCH_PAGE, and that a patch release closes the gap. That matches v1.0.0's plugin.py:62-66. It is the operator's stated choice.",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "d073275fbe9e1ecc93612064c56e5ebb6b34dccc54776410e711d4772a00d3a6"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T10:29:06+00:00",
+  "checklist": null
+}

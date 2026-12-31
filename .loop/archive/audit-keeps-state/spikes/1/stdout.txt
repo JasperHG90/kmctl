@@ -1,0 +1,6 @@
+run 45997792761 after 45993462202: 5 findings, 0 on pages the previous run passed, 2 earlier flagged pages no longer flagged
+run 46016947512 after 45997792761: 3 findings, 1 on pages the previous run passed, 3 earlier flagged pages no longer flagged
+run 46024647635 after 46016947512: 6 findings, 1 on pages the previous run passed, 1 earlier flagged pages no longer flagged
+run 46033224781 after 46024647635: 1 findings, 0 on pages the previous run passed, 3 earlier flagged pages no longer flagged
+run 46051807839 after 46033224781: 3 findings, 3 on pages the previous run passed, 1 earlier flagged pages no longer flagged
+findings raised on pages the previous run had passed: 5

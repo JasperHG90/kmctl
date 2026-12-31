@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "The agent fix the comment offers, \"reply or ask Renumber this to NNNN\", has no agent behind the reply. The only pull request agent here, Hermes (.github/workflows/hermes-interactive.yaml), starts only on a comment containing /hermes, is read-only (\"the agent answers in a comment and never pushes\"; its prompt says \"Asked to change something: you cannot\"), and takes its instructions from .github/prompts, not from kmctl's briefing or MCP server. A repository that uses the published action may have no pull request agent at all. So a reply on the comment does nothing, and O2 (briefing and MCP instructions) reaches only an agent session in a checkout. The plan must say which agent the comment sends the person to: their own coding agent in a checkout, which loads kmctl's briefing and MCP server, with no \"reply\" route. An agent that acts on a reply and pushes is a different ticket.",
+      "anchor": ".loop/plans/ci-renumber-comment/README.md:38",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "O3 is marked kind: support, but it can ship alone and nothing waits on it. No outcome lists it in needs. It changes what kmctl check --fix --base prints when mv refuses a later move, which an operator sees. It serves G2, which no other outcome serves, and fixes P3, a note passed on from fix-renumbers-clash with no tie to the CI comment. plan.split reads kind to decide what can stand alone, so O3 should be a behaviour, and plan.split may then put it in its own ticket.",
+      "anchor": ".loop/plans/ci-renumber-comment/README.md:81",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "O3's touches leave out packages/kmctl/src/kmctl/mcp_server.py. On origin/land/fix-renumbers-clash, the MCP check tool's work() also calls fix_decision_numbers(root, base). When mv refuses a later move, the ConceptError goes up through _run and the moves already made are dropped there too. G2 (\"kmctl's renumber reports every file it changed, even when it stops part way\") covers that path, and however fix_decision_numbers hands back partial moves (an exception that carries them, or a return value), the MCP tool has to change too. Add mcp_server.py and its test to O3's touches, or narrow G2 and O3 to the CLI.",
+      "anchor": ".loop/plans/ci-renumber-comment/README.md:85",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "6fdbf2f51b7b4096a61a099375f53fb2bbfd7ff286ff387a0abac51e1c6e08cd"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T20:51:45+00:00",
+  "checklist": null
+}

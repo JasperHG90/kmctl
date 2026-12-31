@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "kmaudit's apm/ is no longer skipped; the filter excludes only kmaudit's src/, tests/ and LICENSE.",
+      "anchor": "packages/kmctl/tests/test_docs.py:232",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "The two whole-repository scans move to tests/test_repo_scans.py in the ungated repo job.",
+      "anchor": "packages/kmctl/tests/test_repo_name.py:37",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r4"
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "test_no_old_bar_exemption moves to tests/test_repo_scans.py with the other two; the prose, touches (test_apm_package.py) and r4 name it.",
+      "anchor": "packages/kmctl/tests/test_apm_package.py:378",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r4"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "7c24b320341b76355f3a0e64253c33e5e218c78cd979e8289fb07257ae5db1d3"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T07:56:38+00:00",
+  "checklist": null
+}

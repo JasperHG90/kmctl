@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "review_due leaves out a .okf/ concept with status deprecated, both its due entry and its notices, with and without base, while a stable concept with the same changed source and passed stale_after is still due.",
+      "fails_when": "the deprecated concept is listed or noticed in either mode, or the stable one is not due",
+      "command": "uv run pytest packages/kmctl/tests/test_review_due.py -k deprecated -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "On this repository review_due lists no deprecated decision record, every existing review_due test passes, and kmctl check passes.",
+      "fails_when": "any listed id is a deprecated record, a test fails, or check fails",
+      "command": "uv run pytest packages/kmctl/tests/test_review_due.py packages/kmctl/tests/test_mcp_server.py -q && uv run python -c \"from pathlib import Path; from kmctl.review_due import review_due; from kmctl.okf import front_matter; r=review_due(Path('.')); bad=[d.id for d in r.due if front_matter(Path(d.path)).get('status')=='deprecated']; assert not bad, bad\" && uv run kmctl check"
+    },
+    {
+      "id": "r3",
+      "behavior": "docs/reference/mcp-tools.md and the review_due tool's description say a deprecated concept is never listed.",
+      "fails_when": "either leaves it out",
+      "judgment": true
+    }
+  ]
+}

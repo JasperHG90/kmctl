@@ -1,0 +1,32 @@
+---
+type: decision
+title: "ADR 0057: The audit runs on a same-repository pull request and comments on the decisions it may have outdated"
+description: "On a pull request from the same repository, the audit checks the decisions the change may have outdated and posts one comment; it never fails the check."
+status: stable
+original: 0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated.md
+original_core: 1150
+moved:
+- "How this amends ADR 0005" and "How this amends ADR 0017" (to Corrections in those records)
+- the seven run rules in full: base-branch instructions, artifact validation, scoping by merge base (to the pull request)
+- cost notes and the workflow comment to change (to the pull request)
+dropped:
+- rejected option: a finding fails the check (kept only as a consequence)
+- rejected option: one inline review comment per finding
+- the author's answer flow (update, supersede or confirm, then kmctl verify)
+---
+
+# ADR 0057: The audit runs on a same-repository pull request and comments on the decisions it may have outdated
+
+## Context
+
+`kmctl review due` lists every due page from any change; one repository showed 48, and nobody works through a list that long. The audit ran only on a schedule or by hand, because it sends the repository to a model with an API key and can run shell commands, so pull request code must not steer it. A weekly issue reports a decision as outdated only after the change that outdated it has merged and its author has moved on.
+
+## Decision
+
+We chose to audit each pull request from the same repository, scoped to the decisions whose `sources` it changed, over keeping the audit on a schedule, because by the time a weekly issue lists a decision nobody owns the finding.
+
+## Consequences
+
+- The agent takes its instructions from the base branch and gets no shell, forks get no audit, and `pull_request_target` is not used, since it hands a fork's code the secrets.
+- A separate job posts one comment, replaced on each push; the audit writes no `verified` entry and a finding never fails the check.
+- Text in the pull request can still steer the report, but without a shell the agent cannot read the API key; use a key scoped to the audit with a spending limit.

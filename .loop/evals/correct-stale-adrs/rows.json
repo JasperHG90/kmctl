@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "Each of ADR 0025, 0035, 0047, 0051, 0068, 0069, 0070 and 0072 has a line starting '- 2026-12-07:' under a ## Corrections heading, 0035's sources no longer name the three deleted Hermes files, review_due gives no notice for 0035, and kmctl check --base origin/main passes with no rewrite.",
+      "fails_when": "any record lacks the dated correction, 0035 still names a deleted file, review_due notices 0035, or check fails or reports a rewrite",
+      "command": "for n in 0025 0035 0047 0051 0068 0069 0070 0072; do f=$(ls .okf/decisions/$n-*.md); grep -q '^## Corrections' $f && grep -q '^- 2026-12-07:' $f || { echo missing $n; exit 1; }; done; ! grep -q 'resource:.*\\(hermes-interactive\\|hermes-issue-triage\\|hermes_triage\\)' .okf/decisions/0035-*.md && uv run python -c \"from pathlib import Path; from kmctl.review_due import review_due; r=review_due(Path('.')); assert not [n for n in r.notices if '0035' in n.id], r.notices\" && uv run kmctl check --base origin/main"
+    },
+    {
+      "id": "r2",
+      "behavior": "Each correction states a fact the code bears out (verb names, file paths, the split suggestion, the setup line's docs note, .loop/ being untracked, kmctl init adding the gitattributes lines), no accepted record's existing body line changed, and the hook comments say --fix writes the docs and .okf/ indexes and marks superseded records.",
+      "fails_when": "a correction is wrong against the code, an existing body line changed, or a hook comment still describes less than --fix writes",
+      "judgment": true
+    }
+  ]
+}

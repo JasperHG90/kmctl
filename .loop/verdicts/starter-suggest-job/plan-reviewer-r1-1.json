@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "Nothing in the plan keeps `just upgrade` working once the suggest job and the kmctl-check hook are added. The starter's upgrade safety depends on where things go. A project's own steps go at the end of ci.yml, under the knowledge job's pin and its anchor comment (test_upgrade_keeps_content_added_below_the_pins asserts `ci.endswith(OWN_STEP + OWN_JOB)`). So the knowledge job must stay last, and a `suggest` job placed after it, the natural place, lands among the user's own content. The pre-commit config tells users to \"add your language's linters and formatters here\", so a kmctl repos entry appended at the end conflicts with the hooks users add there, both when an existing v1.0.0 project upgrades to this template and on every later rev move. O1 and O2 say nothing about where the new job and entry go or what anchor protects the new `rev: kmctl_ref` and `@kmctl_ref` pins. No eval row checks the upgrade either. r1 and r2 check only a fresh render, and the existing upgrade tests render the old and new project from the same template HEAD, so they cannot catch a conflict from content this ticket adds. The caller asked whether `just upgrade` keeps the hook's rev in step. As planned, nothing shows that it does, and the likely layout conflicts (the `_merged` recipe then stops the upgrade).",
+      "anchor": ".loop/plans/starter-suggest-job/README.md:60",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "O2's touches leave out two things the change needs. First, starter/.pre-commit-config.yaml has no .jinja suffix, and copier.yml sets `_templates_suffix: .jinja`, so copier copies the file as is and `rev: {{ kmctl_ref }}` would never render. The file has to become `starter/.pre-commit-config.yaml.jinja`, and any `{{`/`{%` in it then needs escaping. Second, docs/how-to/start-a-repository-with-kmctl-starter.md:64 describes the rendered pre-commit config as \"Generic hooks only\". O2 makes that false, but only O3 lists the how-to and never mentions the hook. plan.split decides on these touches.",
+      "anchor": ".loop/plans/starter-suggest-job/README.md:61",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "The gap list leaves out the CI install-drift gate. The install how-to (step 4) says the starter's workflow leaves out the `just check-install` job only because the kmctl repository is private, so the install cannot fetch kmctl's package. `gh repo view` now shows both JasperHG90/kmctl and jasperhg90/skills as PUBLIC, so that reason no longer holds. The operator asked for the full kmctl experience, and a rendered project still gets the recipe without the CI job that runs it. Either add the job, with its own outcome and eval row, or have the operator accept leaving it out. Either way the stale \"private\" reason in the docs needs fixing or a follow-up ticket.",
+      "anchor": "docs/how-to/install-the-plugin-and-the-ci-action.md",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "7ad76c55d4bb7a18ee2fe70dc9f9bd329a4052165e767d88ff2d2b2027944472"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T07:53:55+00:00",
+  "checklist": null
+}

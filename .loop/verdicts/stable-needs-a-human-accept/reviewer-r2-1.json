@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "suggest treated a renamed base record as added",
+      "anchor": "action/agent.py:2116",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "decisions tool accept routes and MCP check no_drafts description were stale",
+      "anchor": "packages/kmctl/src/kmctl/decisions.py:45",
+      "category": "missing",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "start-here.md and the CI install how-to were stale",
+      "anchor": "docs/start-here.md:79",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "unfilled_body called every record a draft",
+      "anchor": "action/agent.py:1862",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "open",
+      "claim": "the f1 fix builds the added set with git diff --name-only and no --relative, so its paths are relative to the git top, while diff_ranges (--relative) and the ls-tree fork:./.okf/decisions lookup are relative to the working folder; when the action's path input is a folder inside the repository, path in added is never true and suggest silently posts nothing for an added unaccepted stable record",
+      "anchor": "action/agent.py:2116",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "cfb78eebaff95df9b1ceadf838111d0f2e5e06eea3bc125950d4b93766167879",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T16:01:11+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "workflow-input-injection": [],
+    "cleanup-outside-tmp": []
+  }
+}

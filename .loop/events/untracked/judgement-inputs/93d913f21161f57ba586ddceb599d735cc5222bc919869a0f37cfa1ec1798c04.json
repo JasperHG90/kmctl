@@ -1,0 +1,1 @@
+{"ask":"apply the CI path filter for kmctl too: run kmctl's tests only when a change touches something they read"}

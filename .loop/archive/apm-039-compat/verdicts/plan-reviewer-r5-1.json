@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p5",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p6",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p7",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p8",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p9",
+      "disposition": "open",
+      "claim": "The one-time switch (delete apm.lock.yaml, apm install with 0.39, kmctl init) is measured to clean only the Antigravity hooks file under .agents/. Nothing shows that it removes APM 0.33.0's inline kmctl hook from Claude Code's .claude/settings.json (or the user-scope settings.json). doctor's claude.hook check passes only when kmctl_hooks(path) == [hook_entry()], and O4 now makes doctor fail on the old inline form. If APM 0.39.3 merges its script hook into settings.json without dropping the old entry, then every Claude install that follows the switch page exactly fails doctor and runs two briefing hooks, and r10's list of switch steps is incomplete. Spike question: in a scratch repo installed with APM 0.33.0 and kmctl v1.0.0 (--target claude, project scope, and -g if cheap), delete apm.lock.yaml, run apm install with 0.39.3 and a patched package (script hook), then count the SessionStart hooks in settings.json whose command contains 'kmctl briefing' or 'kmctl-briefing.sh'. One script hook settles it; an inline hook left behind means the switch page and doctor's fix need a step to remove it by hand.",
+      "anchor": "packages/kmctl/src/kmctl/doctor.py:393",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r10"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "9464a526de1189f24fa0e561ab4f8aab19cf255b0844e300f9086b65ce733ff8"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T09:30:12+00:00",
+  "checklist": null
+}

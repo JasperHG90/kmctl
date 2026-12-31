@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "The plan did not state which records the kmctl accept fallback covers, so r2 conflicted with r4 and the base-draft test, and the file comment wording only fit an added draft.",
+      "anchor": ".loop/plans/suggest-around-deleted-lines/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "Authors must batch two suggestions, but the how-to and suggestion body said to click Commit suggestion once, and the docs page was not in touches.",
+      "anchor": ".loop/plans/suggest-around-deleted-lines/README.md",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r5"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "aa3aad40d99a81882af58e4b6feb3cacd140885dc815d609b56d83341ff11830"
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-06T16:13:59+00:00",
+  "checklist": null
+}

@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "slug": "ci-renumber-comment",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "93c15b877af9030a14bef1a44baf72f4b2bad2e34d658a692cd225387f275634",
+    "tree": "1d69d174284ef48908155136a5c7a5cb2940b620",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          ".okf/architecture/overview.md"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261202T212445+0000-b300243b",
+        "paths": [
+          "action/agent.py",
+          "tests/test_agent.py"
+        ]
+      }
+    ],
+    "at": "2026-12-02T21:24:45+00:00"
+  },
+  "ask": "j-20261202T204647+0000-08979273",
+  "split": "j-20261202T205209+0000-455f3dbc",
+  "split_plan_hash": "d02b4c09899e8ee7b7aee335accc3d40567eccb62527bb816f6439c433492f08",
+  "split_hold": false,
+  "commit_sha": "69f469226dc2283f0d79021488c98b82402195f4",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/ci-renumber-comment",
+  "branch": "loop/ci-renumber-comment",
+  "stamps": [
+    "6011a4ae6b68aa878687d7885c7f3d7bc5ee6abfcecc521680410148b12cdeee",
+    "20c7cafbb906fb74a97ee915118695d774d5af2bb579877050a7bc410fb80bc9",
+    "93c15b877af9030a14bef1a44baf72f4b2bad2e34d658a692cd225387f275634"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "68acd09596b5e9ea60dd54f54fc5c14cd06515bef7b73dcdeac057a5d4fbf2c6",
+    "at": "2026-12-02T20:52:28+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "suggest posts one marked file comment on each decision record the pull request adds whose number the base gave to another record, naming that record, the number to move to, the CLI fix (git fetch origin, then kmctl check --fix --base origin/BASE) and the agent fix (ask \"Renumber this to NNNN\").",
+      "fails_when": "no comment is posted, more than one is posted for the record, or the body leaves out the base's record, the new number, the kmctl check --fix --base origin/BASE command or the Renumber this to NNNN ask",
+      "command": "uv run pytest tests/test_agent.py -k renumber_comment_posted -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "A later suggest run posts nothing for a record whose renumber comment is current, edits it when the number to move to changed, and deletes it once the record no longer clashes.",
+      "fails_when": "a second run posts a duplicate, a changed target leaves the old number in the comment, or the comment stays after the clash is fixed",
+      "command": "uv run pytest tests/test_agent.py -k renumber_comment_lifecycle -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "A pull request with no number clash gets no renumber comment, and suggest's draft suggestions are unchanged.",
+      "fails_when": "a renumber comment is posted without a clash, or an existing suggest test fails",
+      "command": "uv run pytest tests/test_agent.py -k suggest -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "kmctl's briefing and its MCP server instructions tell an agent that \"Renumber this to NNNN\" or the CI clash comment means: run check with fix and base, or mv to the number the person names when it differs.",
+      "fails_when": "the briefing or the MCP instructions do not name the Renumber this to ask, check with fix and base, and mv for a chosen number",
+      "command": "uv run pytest packages/kmctl/tests/test_briefing.py packages/kmctl/tests/test_mcp_server.py -k renumber -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "When check --fix --base moves one record and mv refuses the next, the CLI prints the first move as fixed and exits 2, the MCP check tool's refusal names the first move, and fix_decision_numbers documents the ConceptError.",
+      "fails_when": "the CLI does not print the first move as fixed or does not exit 2, or the MCP tool's refusal leaves the first move out",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k renumber_partial -q",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "action.yml's suggest description and the CI action how-to describe the renumber comment, and the gates pass.",
+      "fails_when": "action.yml or docs/how-to/install-the-plugin-and-the-ci-action.md does not mention the renumber comment, or just lint or just test fails",
+      "command": "grep -qi 'renumber' action.yml && grep -qi 'renumber' docs/how-to/install-the-plugin-and-the-ci-action.md && just lint && just test",
+      "judgment": false
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+      "reason": "plan review round 1 (p3): r5 now also covers the MCP check tool's partial renumber",
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": {
+          "r5": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-02T20:52:28+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "93c15b877af9030a14bef1a44baf72f4b2bad2e34d658a692cd225387f275634",
+    "started_at": "2026-12-02T21:24:54+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "1d69d174284ef48908155136a5c7a5cb2940b620",
+    "plan_hash": "d02b4c09899e8ee7b7aee335accc3d40567eccb62527bb816f6439c433492f08",
+    "eval_hash": "68acd09596b5e9ea60dd54f54fc5c14cd06515bef7b73dcdeac057a5d4fbf2c6",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "d02b4c09899e8ee7b7aee335accc3d40567eccb62527bb816f6439c433492f08",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-02T20:47:36+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-02T20:53:13+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-02T20:53:21+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-02T21:08:56+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-02T21:17:17+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-02T21:24:45+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-02T21:39:38+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T21:39:38+00:00"
+}

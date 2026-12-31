@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "suggest and the pr_audit workflows fail on pins before v1.0.0",
+      "anchor": "copier.yml:59",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the README says hooks run on commit but nothing installs them",
+      "anchor": "starter/justfile.jinja:84",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "the how-to's pin list leaves out .pre-commit-config.yaml",
+      "anchor": "docs/how-to/start-a-repository-with-kmctl-starter.md:80",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "the f1 gate's `{%- if kmctl_1_or_later %}` strips the blank line before the README's bullet list, so the list now runs straight on from the paragraph",
+      "anchor": "starter/README.md.jinja:32",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "open",
+      "claim": "the how-to's justfile row lists every recipe but not the new `hooks` recipe added for f2",
+      "anchor": "docs/how-to/start-a-repository-with-kmctl-starter.md:58",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "e706ade96c72d335281b1c73988aa4d38afc149e2c7fcc05225b6670f1d53f17",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T08:46:51+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "workflow-input-injection": [],
+    "cleanup-outside-tmp": []
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The --fix help and docs/reference/commands.md still end with \"It changes no other file\", but with --base the move rewrites links in any page that links the record (a docs/ page, and docs/README.md, .okf/index.md or the summary if they link it). Row r6's fails_when names this sentence.",
+      "anchor": "packages/kmctl/src/kmctl/__init__.py:260",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "kmctl check --fix --base crashes with an uncaught ConceptError traceback when the branch record to move has a file name mv refuses (for example 0002-Branch_X.md, which _RECORD accepts but mv's kebab-case check rejects). The CLI catches only ValueError; the MCP tool's _run catches ConceptError and refuses cleanly.",
+      "anchor": "packages/kmctl/src/kmctl/__init__.py:314",
+      "category": "bug",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "ee215637dd8479e8049a08e2e74eb710e09afc104244769b58142ad62287342b",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T20:19:08+00:00",
+  "checklist": null
+}

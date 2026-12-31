@@ -1,0 +1,22 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+B023 Function definition does not bind loop variable `hunks`
+    --> action/agent.py:2263:71
+     |
+2262 |         def shown(first: int, last: int) -> bool:
+2263 |             return any(low <= first and last <= high for low, high in hunks)
+     |                                                                       ^^^^^
+2264 |
+2265 |         def clean(first: int, last: int) -> bool:
+     |
+
+B023 Function definition does not bind loop variable `cuts`
+    --> action/agent.py:2266:78
+     |
+2265 |         def clean(first: int, last: int) -> bool:
+2266 |             return shown(first, last) and not any(first < n <= last for n in cuts)
+     |                                                                              ^^^^
+2267 |
+2268 |         whole = changed_lines(text or "", new)
+     |
+
+Found 2 errors.

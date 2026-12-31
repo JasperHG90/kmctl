@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "The real v2.1.0 range test skipped itself in CI's shallow checkout.",
+      "anchor": "tests/scripts/test_release.py:1135",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "The shared-check comment cited ADR 0045 instead of ADR 0081.",
+      "anchor": "tests/scripts/test_release.py:942",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "ci.yml's decide job read statuses without statuses read.",
+      "anchor": ".github/workflows/ci.yml:30",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "47c34c2170e992adbf3325dbdaafadb53b577070aeb39d969845423dba3fcec3",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T20:56:23+00:00",
+  "checklist": null
+}

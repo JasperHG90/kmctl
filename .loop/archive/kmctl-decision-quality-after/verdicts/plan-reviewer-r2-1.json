@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "a1",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "a2",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "a3",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "a4",
+      "disposition": "open",
+      "claim": "O1's only check is that kmctl-decision-quality's README test now covers an after column. But that test, as kmctl-decision-quality's O5 defines it, finds 'every number score.py prints for the baseline arm' in the README. As planned, it would pass without checking any after number. Making it check the after column means changing tests/test_decision_quality_prototype.py, which is not in O1's touches, and this plan says it does not change the scripts. Either add the test file to O1's touches and say the test changes, or have kmctl-decision-quality write the test so it checks every arm present under results/.",
+      "anchor": ".loop/plans/kmctl-decision-quality-after/README.md:74",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "d5d822461230eaf17a1aec9922ce4da358bd0ee7078447ab230063bfbe0ef797"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:27:23+00:00",
+  "checklist": null
+}

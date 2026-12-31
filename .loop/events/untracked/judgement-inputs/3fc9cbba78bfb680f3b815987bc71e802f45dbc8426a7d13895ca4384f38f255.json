@@ -1,0 +1,1 @@
+{"ask":"Inline: kmctl init's Next line skips the install step when kmctl's package is already installed; scripts/release_notes.py's Upgrade section says kmctl init instead of kmctl update"}

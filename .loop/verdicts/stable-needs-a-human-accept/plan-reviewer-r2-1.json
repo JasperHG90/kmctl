@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "P4 and O7 now name kmctl's own stable default as a cause. The new tool writes a decision as a draft by default, kmctl init writes ADR 0001 as a draft, and eval row r8 checks both.",
+      "anchor": "packages/kmctl/src/kmctl/mcp_server.py:209",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r8"
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "O1 is now a behaviour seen by the operator.",
+      "anchor": ".loop/plans/stable-needs-a-human-accept/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r1"
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "O8 now touches overview.md, manifesto.md, decision-records.md and the accept how-to.",
+      "anchor": ".okf/architecture/overview.md:222",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "797ca5762d7da47dff2ef3e5674204334de5612c1fd978e8c987c4a796eaeb0f"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T14:53:51+00:00",
+  "checklist": null
+}

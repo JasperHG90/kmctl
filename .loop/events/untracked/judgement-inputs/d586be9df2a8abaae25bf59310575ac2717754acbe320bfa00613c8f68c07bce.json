@@ -1,0 +1,1 @@
+{"ask":"check --fix --base should list the leftover ADR NNNN mentions it could not rewrite (such as code comments), leaving out the base record's own lines, so the agent need not search for them"}

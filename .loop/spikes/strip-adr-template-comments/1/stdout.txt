@@ -1,0 +1,40 @@
+comments in record: 10 unfilled: []
+comments after strip: 0
+[a: added whole] strip=False hunks=[(1, 67)] verdict=post parts=1
+    lines 9-10 -> 5 lines
+    applied == new: True; comments left: 10
+[b: on base, body edit] strip=False hunks=[(34, 40)] verdict=nothing parts=2
+    lines 9-9 -> 1 lines
+    lines 10-10 -> 4 lines
+[b2: on base, body+status-area edit] strip=False hunks=[(5, 11), (34, 40)] verdict=post parts=1
+    lines 9-10 -> 5 lines
+    applied == new: True; comments left: 10
+[a: added whole] strip=True hunks=[(1, 67)] verdict=post parts=1
+    lines 9-67 -> 39 lines
+    applied == new: True; comments left: 0
+[b: on base, body edit] strip=True hunks=[(34, 40)] verdict=nothing parts=12
+    lines 9-9 -> 1 lines
+    lines 10-10 -> 4 lines
+    lines 15-16 -> 0 lines
+    lines 18-19 -> 0 lines
+    lines 25-26 -> 0 lines
+    lines 30-35 -> 0 lines
+    lines 41-42 -> 0 lines
+    lines 44-45 -> 0 lines
+    lines 51-52 -> 0 lines
+    lines 56-57 -> 0 lines
+    lines 63-64 -> 0 lines
+    lines 67-67 -> 0 lines
+[b2: on base, body+status-area edit] strip=True hunks=[(5, 11), (34, 40)] verdict=split fallback file comment parts=12
+    lines 9-9 -> 1 lines
+    lines 10-10 -> 4 lines
+    lines 15-16 -> 0 lines
+    lines 18-19 -> 0 lines
+    lines 25-26 -> 0 lines
+    lines 30-35 -> 0 lines
+    lines 41-42 -> 0 lines
+    lines 44-45 -> 0 lines
+    lines 51-52 -> 0 lines
+    lines 56-57 -> 0 lines
+    lines 63-64 -> 0 lines
+    lines 67-67 -> 0 lines

@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "kmctl supersede writes the old record's superseded-by line directly under its # title (a part supersede words it for the part), sets status deprecated, and kmctl check --base on the result reports no rewrite.",
+      "fails_when": "the line is not the first body line under the title, is still written only under ## Corrections, or check_rewrites reports the old record",
+      "command": "uv run pytest packages/kmctl/tests/test_supersede.py -k top_line -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl check --fix adds the top superseded-by line to a deprecated record that names its replacement only at its end (old-style line or dated Corrections line), keeps the old line, and a second run changes nothing.",
+      "fails_when": "the top line is missing after --fix, the old line is removed, or a second --fix changes any byte",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k superseded_top_line -q"
+    },
+    {
+      "id": "r3",
+      "behavior": "supersede and check --fix start the old record's description with 'Superseded by ADR N.' exactly once.",
+      "fails_when": "the description lacks the prefix, or holds it twice after a second run",
+      "command": "uv run pytest packages/kmctl/tests/test_supersede.py packages/kmctl/tests/test_check.py -k superseded_description -q"
+    },
+    {
+      "id": "r4",
+      "behavior": "Each decisions index lists live records first and deprecated ones under a ## Superseded heading; check --fix writes it the same way twice, and check still passes an index in the old flat order (it judges which entries are listed, not their order).",
+      "fails_when": "a deprecated entry sits above ## Superseded, a live one below it, a rerun changes the file, or check fails an old flat index",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k superseded_section -q"
+    },
+    {
+      "id": "r5",
+      "behavior": "kmctl's SessionStart briefing tells agents that a record with status deprecated is superseded and to act on the record its top line names, in a rendered line of at most 80 characters, and the worst-case briefing stays within TOKEN_BUDGET, which does not rise.",
+      "fails_when": "the rule is missing, its line is over 80 characters, TOKEN_BUDGET changed, or the worst-case briefing goes over it",
+      "command": "uv run pytest packages/kmctl/tests/test_briefing.py -q"
+    },
+    {
+      "id": "r6",
+      "behavior": "This repository's 25 deprecated records each carry the top line and the description prefix, .okf/decisions/index.md lists them under ## Superseded, and kmctl check plus the full kmctl test suite pass.",
+      "fails_when": "any deprecated record lacks the top line or prefix, the index mixes them in, or check or a test fails",
+      "command": "uv run kmctl check && test \"$(grep -l '^status: deprecated' .okf/decisions/0*.md | xargs grep -LE '^description: [\\\"'\\'']?Superseded by ADR' | wc -l)\" -eq 0 && test \"$(grep -l '^status: deprecated' .okf/decisions/0*.md | xargs grep -L '^> Superseded by' | wc -l)\" -eq 0 && grep -q '^## Superseded' .okf/decisions/index.md && uv run pytest packages/kmctl/tests -q -x"
+    },
+    {
+      "id": "r7",
+      "behavior": "A decision record says where supersession marks go (under the title, and in the description) and that kmctl's tools may add them to an accepted record; the okf-bundle rule copies and docs/reference pages say the same.",
+      "fails_when": "the record is missing, or the rule or docs still say the superseded-by line is the record's last",
+      "judgment": true
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "slug": "apm-039-compat",
+  "n": 6,
+  "command": "uv run python /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/probe.py",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r5/probe.py",
+      "copy": "files/probe.py"
+    }
+  ],
+  "where": "worktree",
+  "head": "8f107d393103dc9ed3b3bf862124652a87c0aefb",
+  "fingerprint": "ca07e23748a1f12d7f0dae02f3b2a57afb5d1c4babf734021de1001fdcb5b386",
+  "started_at": "2026-12-02T08:38:28+00:00",
+  "finished_at": "2026-12-02T08:38:32+00:00",
+  "duration_seconds": 4.324,
+  "timeout_seconds": 120.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "moved_from": null
+}

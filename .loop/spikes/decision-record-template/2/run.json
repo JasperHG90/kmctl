@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "slug": "decision-record-template",
+  "n": 2,
+  "command": "sh -c \"set -e; python3 /tmp/claude-1000/s/902321181474/scratchpad/spike2/add_related.py && uv run python tests/vendor/okf/okf_validate.py .okf --strict && uv run kmctl check && uv run python /tmp/claude-1000/s/902321181474/scratchpad/spike2/okf_mcp_reads.py && uv run pytest packages/kmaudit -q\"",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/s/902321181474/scratchpad/spike2/add_related.py",
+      "copy": "files/add_related.py"
+    },
+    {
+      "source": "/tmp/claude-1000/s/902321181474/scratchpad/spike2/okf_mcp_reads.py",
+      "copy": "files/okf_mcp_reads.py"
+    }
+  ],
+  "where": "worktree",
+  "head": "8a1aa8edd476541861ac13c89591e694171772eb",
+  "fingerprint": "210b6fa7f089db2ce0ea1a58ae8f248cdba85b0dce53e50c88dadbbd24ae007d",
+  "started_at": "2026-12-04T08:08:22+00:00",
+  "finished_at": "2026-12-04T08:08:26+00:00",
+  "duration_seconds": 3.851,
+  "timeout_seconds": 1800.0,
+  "exit": 1,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "moved_from": null
+}

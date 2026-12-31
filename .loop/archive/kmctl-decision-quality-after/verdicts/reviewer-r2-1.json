@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "The README offered the 6 product-feature gold labels as a possible cause of the recall drop, which the data rule out.",
+      "anchor": ".okf/prototypes/decision-quality/README.md:306",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "Readability sat under the \"Not used to compare\" bullet although it is validated.",
+      "anchor": ".okf/prototypes/decision-quality/README.md:318",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "313b7f67ba0919747dfa91bd67831a4faf59622f53044359ae88f8e41dd6a562",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T01:31:49+00:00",
+  "checklist": null
+}

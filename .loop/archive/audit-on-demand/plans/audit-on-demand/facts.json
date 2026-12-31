@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-on-demand",
+  "plan_hash": "dafeb4199f5a43887e1ad28109a460e3cc853fb28e53c781d2656e26895ea57f",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "The reread runs on every push, drafts included, so a pull request in progress rerolls the same pages on each push and its check cannot be required only once the pull request is ready."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "The reread runs once a pull request is ready, when someone starts it, and its check can gate the merge."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "The agent resolves a dispatched pull request and refuses one it must not audit",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action/agent.py",
+        "tests/test_agent.py"
+      ],
+      "checked_by": "tests with a fake gh that `agent.py previous --pr N --resolve SHA` writes the number, base branch and head to `$GITHUB_OUTPUT` for an open, ready, same-repository pull request whose head is SHA, and exits 2 naming the reason for a closed, draft, fork or stale one, before fetching anything",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "The action runs on a dispatch with the resolved inputs",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "action.yml",
+        "packages/kmctl/tests/test_action.py"
+      ],
+      "checked_by": "tests that audit mode runs on `workflow_dispatch` with a `base` input and refuses it without; that the agent step passes `--base origin/BASE` and `--head HEAD` from the inputs on a dispatch and from the event on a pull request; that publish and previous take `pr` from the input; that previous mode resolves on a dispatch and exposes `pr`, `base` and `head` as outputs; and that every command the action builds parses with the real parser",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "This repository's and the starter's workflows run on dispatch only",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O2"
+      ],
+      "needs_index": [
+        1
+      ],
+      "touches": [
+        ".github/workflows/knowledge-audit.yml",
+        "tests/scripts/test_workflows.py",
+        "starter/.github/workflows/{% if pr_audit %}knowledge-audit.yml{% endif %}.jinja",
+        "packages/kmctl/tests/test_starter.py"
+      ],
+      "checked_by": "tests that each triggers on `workflow_dispatch` only with a required `pr` input, that no job carries the `pull_request` same-repository condition, that the previous job resolves and exposes outputs the audit and publish jobs read, that the audit job runs on `!cancelled()` and its first step fails unless the previous job succeeded (run in bash for both results), that publish runs only after a successful previous job, that the starter's key check fails without the key, that only the previous and publish jobs hold a token, and that their agent commands parse with the real parser",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O4",
+      "change": "The docs and records follow",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [
+        "O3"
+      ],
+      "needs_index": [
+        2
+      ],
+      "touches": [
+        "docs/how-to/install-the-plugin-and-the-ci-action.md",
+        "docs/how-to/start-a-repository-with-kmctl-starter.md",
+        ".okf/decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md",
+        "new:.okf/decisions/0061-the-reread-runs-on-demand-on-a-ready-pull-request.md"
+      ],
+      "checked_by": "an eval row that the how-to names `workflow_dispatch`, `--ref`, `-f pr=` and the required check, the starter how-to names `workflow_dispatch`, ADR 0061 is a draft, and ADR 0060's last Correction links it",
+      "seen_by": "operator"
+    }
+  ]
+}

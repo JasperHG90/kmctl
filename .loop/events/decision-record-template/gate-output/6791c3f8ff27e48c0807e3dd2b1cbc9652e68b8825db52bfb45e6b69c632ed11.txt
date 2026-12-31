@@ -1,0 +1,287 @@
+ # GitHub's REST API: an outdated comment has no line
+        store.write_text(json.dumps(comments))
+        assert _suggest(pr_repo, head) == 0
+>       assert len(json.loads(store.read_text())) == 2
+E       assert 1 == 2
+E        +  where 1 = len([{'commit_id': 'fc892ccf4f99591a489aec68f3c49933c35c465a', 'path': '.okf/decisions/0003-use-a-stream.md', 'body': '<!-...he Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n', 'subject_type': 'file', ...}])
+E        +    where [{'commit_id': 'fc892ccf4f99591a489aec68f3c49933c35c465a', 'path': '.okf/decisions/0003-use-a-stream.md', 'body': '<!-...he Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n', 'subject_type': 'file', ...}] = <function loads at 0xffff97583380>('[{"commit_id": "fc892ccf4f99591a489aec68f3c49933c35c465a", "path": ".okf/decisions/0003-use-a-stream.md", "body": "<!...bject_type": "file", "id": 1, "node_id": "N1", "line": null, "user": {"login": "github-actions[bot]", "type": "Bot"}}]')
+E        +      where <function loads at 0xffff97583380> = json.loads
+E        +      and   '[{"commit_id": "fc892ccf4f99591a489aec68f3c49933c35c465a", "path": ".okf/decisions/0003-use-a-stream.md", "body": "<!...bject_type": "file", "id": 1, "node_id": "N1", "line": null, "user": {"login": "github-actions[bot]", "type": "Bot"}}]' = read_text()
+E        +        where read_text = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_second_run_posts_0/review.json').read_text
+
+tests/test_agent.py:2606: AssertionError
+----------------------------- Captured stderr call -----------------------------
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; posted what is missing.
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; its comment is current.
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; its comment is current.
+_ test_suggest_comments_on_the_file_when_an_added_draft_s_lines_are_outside_the_diff _
+
+pr_repo = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_comments_on_the_f0/pr-repo')
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_comments_on_the_f0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff87e32b70>
+
+    def test_suggest_comments_on_the_file_when_an_added_draft_s_lines_are_outside_the_diff(
+        pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A base draft renamed under a new slug is added by file, but its diff shows no lines: a file comment names the CLI."""
+        from kmctl.mv import mv
+    
+        mv(pr_repo, "decisions/0002-use-a-queue", "decisions/0002-use-a-bus")
+        head = _commit_all(pr_repo, "rename")
+        store = _review_gh(tmp_path, monkeypatch)
+    
+        assert _suggest(pr_repo, head) == 0
+        assert _suggest(pr_repo, head) == 0
+    
+        [comment] = json.loads(store.read_text())
+        assert comment["subject_type"] == "file"
+        assert comment["path"] == ".okf/decisions/0002-use-a-bus.md"
+>       assert "kmctl accept 2" in comment["body"]
+E       AssertionError: assert 'kmctl accept 2' in '<!-- kmctl:unfilled .okf/decisions/0002-use-a-bus.md -->\n**[0002-use-a-bus.md](https://github.com/o/r/blob/fd767b4b8...dds the record, it also posts the Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n'
+
+tests/test_agent.py:2701: AssertionError
+----------------------------- Captured stderr call -----------------------------
+agent: .okf/decisions/0002-use-a-bus.md is not filled in; posted what is missing.
+agent: .okf/decisions/0002-use-a-bus.md is not filled in; its comment is current.
+_ test_suggest_base_draft_gets_a_suggestion_only_when_its_status_line_is_in_the_diff _
+
+pr_repo = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_base_draft_gets_a0/pr-repo')
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_base_draft_gets_a0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff8c8f0ef0>
+
+    def test_suggest_base_draft_gets_a_suggestion_only_when_its_status_line_is_in_the_diff(
+        pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from kmctl.accept import accepted_text
+    
+        path = pr_repo / ".okf" / "decisions" / "0002-use-a-queue.md"
+        path.write_text(path.read_text() + "\n- Workers poll every 5 seconds.\n")
+        far = _commit_all(pr_repo, "edit the body")
+        store = _review_gh(tmp_path, monkeypatch)
+    
+        assert _suggest(pr_repo, far) == 0
+>       assert json.loads(store.read_text()) == []
+E       AssertionError: assert [{'commit_id'... 'file', ...}] == []
+E         
+E         Left contains one more item: {'commit_id': '3b9e9f14d4c632c1c6a76d5e829eb1d448dd9a19', 'path': '.okf/decisions/0002-use-a-queue.md', 'body': '<!-- ...the Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n', 'subject_type': 'file', ...}
+E         Use -v to get more diff
+
+tests/test_agent.py:2716: AssertionError
+----------------------------- Captured stderr call -----------------------------
+agent: .okf/decisions/0002-use-a-queue.md is not filled in; posted what is missing.
+________ test_suggest_unfilled_draft_gets_one_comment_and_no_suggestion ________
+
+pr_repo = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_draft_ge0/pr-repo')
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_draft_ge0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff8cc96ed0>
+
+    def test_suggest_unfilled_draft_gets_one_comment_and_no_suggestion(
+        pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An unfilled draft gets one comment, marked as unfilled, naming each gap; a second run posts nothing."""
+        path = _draft(pr_repo, "Use a stream", "We chose TODO.", filled=False)
+        head = _commit_all(pr_repo, "add an unfilled draft")
+        store = _review_gh(tmp_path, monkeypatch)
+    
+        assert _suggest(pr_repo, head) == 0
+        assert _suggest(pr_repo, head) == 0
+    
+        [comment] = json.loads(store.read_text())
+        body = comment["body"]
+        assert body.startswith(_unfilled_mark(path, pr_repo))
+        assert not body.startswith(agent.SUGGEST_MARK.split("{")[0])
+        assert "```suggestion" not in body
+>       assert "## Context is empty" in body and "## Consequences is empty" in body
+E       AssertionError: assert ('## Context is empty' in '<!-- kmctl:unfilled .okf/decisions/0003-use-a-stream.md -->\n**[0003-use-a-stream.md](https://github.com/o/r/blob/f61...dds the record, it also posts the Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n' and '## Consequences is empty' in '<!-- kmctl:unfilled .okf/decisions/0003-use-a-stream.md -->\n**[0003-use-a-stream.md](https://github.com/o/r/blob/f61...dds the record, it also posts the Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n')
+
+tests/test_agent.py:2789: AssertionError
+----------------------------- Captured stderr call -----------------------------
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; posted what is missing.
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; its comment is current.
+_____ test_suggest_unfilled_comment_is_edited_when_what_is_missing_changes _____
+
+pr_repo = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_0/pr-repo')
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff8cbe1ca0>
+
+    def test_suggest_unfilled_comment_is_edited_when_what_is_missing_changes(
+        pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        path = _draft(pr_repo, "Use a stream", "We chose a stream.", filled=False)
+        store = _review_gh(tmp_path, monkeypatch)
+        assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+        [first] = json.loads(store.read_text())
+        path.write_text(
+            path.read_text().replace("We chose a stream.", "We chose a stream. Also: logs.")
+        )
+        assert _suggest(pr_repo, _commit_all(pr_repo, "same gaps")) == 0
+        assert json.loads(store.read_text()) == [first]
+    
+        path.write_text(path.read_text().replace("## Context\n", "## Context\n\nJobs.\n"))
+        assert _suggest(pr_repo, _commit_all(pr_repo, "fill the context")) == 0
+    
+        [comment] = json.loads(store.read_text())
+        assert comment["id"] == first["id"]
+        assert "## Context is empty" in first["body"]
+        assert "## Context is empty" not in comment["body"]
+>       assert "## Consequences is empty" in comment["body"]
+E       AssertionError: assert '## Consequences is empty' in '<!-- kmctl:unfilled .okf/decisions/0003-use-a-stream.md -->\n**[0003-use-a-stream.md](https://github.com/o/r/blob/cd7...dds the record, it also posts the Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n'
+
+tests/test_agent.py:2814: AssertionError
+----------------------------- Captured stderr call -----------------------------
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; posted what is missing.
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; its comment is current.
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; updated what is missing.
+_ test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_filled[False] _
+
+pr_repo = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_1/pr-repo')
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff8cd1e480>
+outdated = False
+
+    @pytest.mark.parametrize("outdated", [False, True])
+    def test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_filled(
+        pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outdated: bool
+    ) -> None:
+        """A filled record loses its unfilled comment, current or outdated, and gets the Commit suggestion."""
+        from kmctl.accept import accepted_text
+    
+        path = _draft(pr_repo, "Use a stream", "We chose a stream.", filled=False)
+        store = _review_gh(tmp_path, monkeypatch)
+        assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+        if outdated:
+            comments = json.loads(store.read_text())
+            comments[0] |= {"subject_type": "line", "line": None}
+            store.write_text(json.dumps(comments))
+    
+        text = path.read_text()
+        for name in ("Context", "Consequences"):
+            text = text.replace(f"## {name}\n", f"## {name}\n\nFilled.\n")
+        path.write_text(text)
+        head = _commit_all(pr_repo, "fill it in")
+        assert _suggest(pr_repo, head) == 0
+    
+        [comment] = json.loads(store.read_text())
+>       assert comment["body"].startswith(
+            agent.SUGGEST_MARK.format(path=path.relative_to(pr_repo).as_posix())
+        )
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0xaaaaf68177c0>('<!-- kmctl-accept: .okf/decisions/0003-use-a-stream.md -->')
+E        +    where <built-in method startswith of str object at 0xaaaaf68177c0> = '<!-- kmctl:unfilled .okf/decisions/0003-use-a-stream.md -->\n**[0003-use-a-stream.md](https://github.com/o/r/blob/391...dds the record, it also posts the Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n'.startswith
+E        +    and   '<!-- kmctl-accept: .okf/decisions/0003-use-a-stream.md -->' = <built-in method format of str object at 0xffff9275e240>(path='.okf/decisions/0003-use-a-stream.md')
+E        +      where <built-in method format of str object at 0xffff9275e240> = '<!-- kmctl-accept: {path} -->'.format
+E        +        where '<!-- kmctl-accept: {path} -->' = agent.SUGGEST_MARK
+E        +      and   '.okf/decisions/0003-use-a-stream.md' = as_posix()
+E        +        where as_posix = PosixPath('.okf/decisions/0003-use-a-stream.md').as_posix
+E        +          where PosixPath('.okf/decisions/0003-use-a-stream.md') = relative_to(PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_1/pr-repo'))
+E        +            where relative_to = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_1/pr-repo/.okf/decisions/0003-use-a-stream.md').relative_to
+
+tests/test_agent.py:2840: AssertionError
+----------------------------- Captured stderr call -----------------------------
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; posted what is missing.
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; updated what is missing.
+_ test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_filled[True] _
+
+pr_repo = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_2/pr-repo')
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff8c8da210>
+outdated = True
+
+    @pytest.mark.parametrize("outdated", [False, True])
+    def test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_filled(
+        pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outdated: bool
+    ) -> None:
+        """A filled record loses its unfilled comment, current or outdated, and gets the Commit suggestion."""
+        from kmctl.accept import accepted_text
+    
+        path = _draft(pr_repo, "Use a stream", "We chose a stream.", filled=False)
+        store = _review_gh(tmp_path, monkeypatch)
+        assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+        if outdated:
+            comments = json.loads(store.read_text())
+            comments[0] |= {"subject_type": "line", "line": None}
+            store.write_text(json.dumps(comments))
+    
+        text = path.read_text()
+        for name in ("Context", "Consequences"):
+            text = text.replace(f"## {name}\n", f"## {name}\n\nFilled.\n")
+        path.write_text(text)
+        head = _commit_all(pr_repo, "fill it in")
+        assert _suggest(pr_repo, head) == 0
+    
+        [comment] = json.loads(store.read_text())
+>       assert comment["body"].startswith(
+            agent.SUGGEST_MARK.format(path=path.relative_to(pr_repo).as_posix())
+        )
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0xaaaaf66ffec0>('<!-- kmctl-accept: .okf/decisions/0003-use-a-stream.md -->')
+E        +    where <built-in method startswith of str object at 0xaaaaf66ffec0> = '<!-- kmctl:unfilled .okf/decisions/0003-use-a-stream.md -->\n**[0003-use-a-stream.md](https://github.com/o/r/blob/391...dds the record, it also posts the Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n'.startswith
+E        +    and   '<!-- kmctl-accept: .okf/decisions/0003-use-a-stream.md -->' = <built-in method format of str object at 0xffff9275e240>(path='.okf/decisions/0003-use-a-stream.md')
+E        +      where <built-in method format of str object at 0xffff9275e240> = '<!-- kmctl-accept: {path} -->'.format
+E        +        where '<!-- kmctl-accept: {path} -->' = agent.SUGGEST_MARK
+E        +      and   '.okf/decisions/0003-use-a-stream.md' = as_posix()
+E        +        where as_posix = PosixPath('.okf/decisions/0003-use-a-stream.md').as_posix
+E        +          where PosixPath('.okf/decisions/0003-use-a-stream.md') = relative_to(PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_2/pr-repo'))
+E        +            where relative_to = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_comment_2/pr-repo/.okf/decisions/0003-use-a-stream.md').relative_to
+
+tests/test_agent.py:2840: AssertionError
+----------------------------- Captured stderr call -----------------------------
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; posted what is missing.
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; updated what is missing.
+____ test_suggest_unfilled_after_a_suggestion_removes_the_stale_suggestion _____
+
+pr_repo = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_after_a_0/pr-repo')
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-170/test_suggest_unfilled_after_a_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff8cd1cd40>
+
+    def test_suggest_unfilled_after_a_suggestion_removes_the_stale_suggestion(
+        pr_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A draft that got a suggestion and then a TODO loses the suggestion and gets the unfilled comment."""
+        path = _draft(pr_repo, "Use a stream")
+        store = _review_gh(tmp_path, monkeypatch)
+        assert _suggest(pr_repo, _commit_all(pr_repo, "add")) == 0
+>       assert "```suggestion" in json.loads(store.read_text())[0]["body"]
+E       AssertionError: assert '```suggestion' in '<!-- kmctl:unfilled .okf/decisions/0003-use-a-stream.md -->\n**[0003-use-a-stream.md](https://github.com/o/r/blob/775...dds the record, it also posts the Commit suggestion; otherwise accept it with `kmctl accept N` once it is filled in.\n'
+
+tests/test_agent.py:2853: AssertionError
+----------------------------- Captured stderr call -----------------------------
+agent: .okf/decisions/0003-use-a-stream.md is not filled in; posted what is missing.
+________________ test_direction_decision_states_both_directions ________________
+
+    def test_direction_decision_states_both_directions() -> None:
+        """Decision 0046 matches the decision schema, says which way each package works and links ADR 0043."""
+        from jsonschema import Draft202012Validator
+    
+        from kmctl.kinds import schema, skeleton
+        from kmctl.okf import front_matter
+    
+        meta = json.loads(json.dumps(front_matter(DIRECTION), default=str))
+        errors = list(Draft202012Validator(schema("decision")).iter_errors(meta))
+        text = DIRECTION.read_text()
+        headings = re.findall(r"^## (.+)$", text, re.MULTILINE)
+        decision = " ".join(text.split("## Decision", 1)[1].split("## ", 1)[0].split())
+    
+        assert errors == []
+>       assert headings[:3] == skeleton("decision")
+E       AssertionError: assert ['Context', '...Consequences'] == ['Context', '...Revisit when']
+E         
+E         Right contains one more item: 'Revisit when'
+E         Use -v to get more diff
+
+tests/test_readmes.py:173: AssertionError
+=========================== short test summary info ============================
+FAILED packages/kmctl/tests/test_summary.py::test_checked_named_in_invariant_i4
+FAILED tests/scripts/test_release_docs.py::test_decision_0012_matches_the_decision_schema
+FAILED tests/test_agent.py::test_suggest_posts_one_suggestion_per_added_draft_that_accepts_it
+FAILED tests/test_agent.py::test_suggest_quotes_the_description_of_an_old_record
+FAILED tests/test_agent.py::test_suggest_second_run_posts_nothing_and_an_outdated_comment_is_reposted
+FAILED tests/test_agent.py::test_suggest_comments_on_the_file_when_an_added_draft_s_lines_are_outside_the_diff
+FAILED tests/test_agent.py::test_suggest_base_draft_gets_a_suggestion_only_when_its_status_line_is_in_the_diff
+FAILED tests/test_agent.py::test_suggest_unfilled_draft_gets_one_comment_and_no_suggestion
+FAILED tests/test_agent.py::test_suggest_unfilled_comment_is_edited_when_what_is_missing_changes
+FAILED tests/test_agent.py::test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_filled[False]
+FAILED tests/test_agent.py::test_suggest_unfilled_comment_is_deleted_and_the_suggestion_posted_once_filled[True]
+FAILED tests/test_agent.py::test_suggest_unfilled_after_a_suggestion_removes_the_stale_suggestion
+FAILED tests/test_readmes.py::test_direction_decision_states_both_directions
+========== 13 failed, 2174 passed, 19 deselected in 215.04s (0:03:35) ==========

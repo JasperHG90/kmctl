@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-comment-compact",
+  "plan_hash": "555657f69c1c21f5b3b3b4e2b00c1bd56fe4c059d5f675b0e3084d8365044b8f",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "The reread's comment is too long to read: 14,264 bytes on the last run, with the findings in a wide prose table and 63 citations inline."
+    },
+    {
+      "id": "P2",
+      "text": "The comment prints every finding whatever `min_severity` is, so raising the threshold cuts nothing an author reads."
+    },
+    {
+      "id": "P3",
+      "text": "ADR 0057 and ADR 0060 make five claims the code contradicts, as the last run found."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "An author reads the reread's comment in under a minute and knows which pages to fix and how."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "The comment is compact",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action/agent.py",
+        "action/prompt.md",
+        "tests/test_agent.py",
+        "new:tests/fixtures/agent-report-46024647635.json",
+        "docs/tutorials/audit-your-repository-with-the-agent.md"
+      ],
+      "checked_by": "a test that renders the last run's report (kept as a fixture) and checks the part above `<details>` is under 3,000 bytes, starts with the counts line, has one bullet per finding with its short claim, one holds line with a `kmctl verify` command, no `##` heading from `render()` (publish adds the comment's own), and every citation and fix inside `<details>`; tests for an empty report and an all-hold report; a test that the prompt asks for one-sentence finding summaries, no holds list in the summary, and the in-scope reason in `against`; the tutorial quotes the new empty-report output",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "The comment lists only findings at or above min_severity",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        "action/agent.py",
+        "tests/test_agent.py"
+      ],
+      "checked_by": "a test that publish with `--min-severity medium` and a report of one medium and one low finding posts a comment with the medium one, without the low one, saying one finding below medium was left out, with counts that match the bullets and the low finding's page left off the holds line; and that the replacement comment for a run with nothing at the threshold says how many it left out",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "ADR 0057 and ADR 0060 are corrected",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P3",
+      "fixes_index": 2,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        ".okf/decisions/0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated.md",
+        ".okf/decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md"
+      ],
+      "checked_by": "eval rows that grep the last Correction of each record for what it corrects",
+      "seen_by": "operator"
+    }
+  ]
+}

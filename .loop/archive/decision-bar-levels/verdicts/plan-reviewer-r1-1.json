@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "Two live surfaces state the old bar and are missing from O1's touches. packages/kmctl/apm/.apm/skills/decision-log-review/SKILL.md step 6 checks records \"against the decision bar ... and no code or lint already enforces it\", and docs/reference/commands.md:69 describes the init block's first duty as \"each choice ... that no code or lint already enforces\". Neither is touched, and r2's line-based grep cannot see them (the skill wraps the clause across lines; commands.md lacks the trailing \"it\"), so the plan's \"no live surface holds the old clause\" passes while both keep the old exemption.",
+      "anchor": "packages/kmctl/apm/.apm/skills/decision-log-review/SKILL.md:35",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "Files O1 does touch restate the old exemption in other words, and the plan only replaces the bar sentence. judging.md's \"not a decision\" answer still exempts \"a choice that code or a lint the change adds already enforces (the check is the record)\", so the judge keeps reading code as enforcement, which is exactly P1. The how-to's step 3 still says \"Ask whether code or a lint already enforces it\" and has no step for the new level rule (a detail inside a choice already recorded). ADR 0071's front-matter description says \"no code or lint enforces\", and kmctl check --fix copies it into .okf/decisions/index.md. The plan names Decision, Context and title for 0071, not the description. Its checks (the exact-sentence pin and the grep for the exact old clause) cannot catch any of these. O1 should say that these restatements change too, and a check should look for \"code or a lint\" or \"code or lint\" across those files.",
+      "anchor": "packages/kmctl/apm/.apm/skills/decision-gaps/references/judging.md:53",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r2"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "e54bfc9e1fba3f613ad2c7a6614e3d464dacd845926a7b4169ba940e6c9b3cd3"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T11:40:28+00:00",
+  "checklist": null
+}

@@ -1,0 +1,1 @@
+{"ask":"Roel's agent tells him that the CI will fail as long as the status is draft, then changes it to stable, but then the CI action no longer works for suggesting a verified owner. That should still run even if the status is not draft. Also: he runs claude in vscode, which does not support elicitation. In that case, the MCP should allow accepting it as well (like AGY)"}

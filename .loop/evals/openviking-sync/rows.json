@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "openviking-sync.yaml runs only on a push to main that touches docs/ or .okf/, or by hand, in the lab environment with id-token write and contents read, one run at a time, and passes Vault role kmctl-openviking-sync to lab-auth before the openviking-sync step.",
+      "fails_when": "it has any other trigger (pull_request or pull_request_target included), a different paths filter, other permissions, no lab environment, a concurrency group that cancels a running sync, another Vault role, or the sync step before lab-auth",
+      "command": "uv run pytest tests/scripts/test_workflows.py -k openviking_sync -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "Every uses: in openviking-sync.yaml names a 40-character commit SHA with its version, or its branch and date, as a comment.",
+      "fails_when": "a uses: line in openviking-sync.yaml is not pinned that way",
+      "command": "uv run pytest 'tests/scripts/test_workflows.py::test_every_action_is_pinned_by_commit_sha[openviking-sync.yaml]' -q"
+    }
+  ]
+}

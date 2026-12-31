@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "slug": "apm-039-compat",
+  "n": 17,
+  "command": "sh -c cd /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/okfvirt033b && git init -q && printf 'name: p\\nversion: 0.0.1\\ntargets: [claude, antigravity]\\ndependencies:\\n  apm:\\n    - /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/okfvirt/pkg\\n' > apm.yml && uvx --from apm-cli==0.33.0 apm install --target claude,antigravity && ls .claude/skills .agents/skills && for s in okf validate backfill visualize; do test -f .claude/skills/$s/SKILL.md && test -f .agents/skills/$s/SKILL.md || exit 1; done && echo PASS all four okf skills in both harnesses under 0.33.0",
+  "scripts": [],
+  "where": "worktree",
+  "head": "6b6644e4942dfb3cff0a59c829b5ac78ebc3163b",
+  "fingerprint": "f5bdf236a6127d50f6a9f97e3fd79becd2c5803618632bc8f6a3f677650d6e53",
+  "started_at": "2026-12-02T09:57:29+00:00",
+  "finished_at": "2026-12-02T09:57:29+00:00",
+  "duration_seconds": 0.37,
+  "timeout_seconds": 1800.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "moved_from": null
+}

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the precision bullet stated a gain its own intervals do not support and gave the wrong record count",
+      "anchor": ".okf/prototypes/decision-quality/README.md:376",
+      "category": "contract",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "the Conclusion claimed cause for the recall rise and picked one next lever",
+      "anchor": ".okf/prototypes/decision-quality/README.md:390",
+      "category": "contract",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "the front matter description summarised only two arms",
+      "anchor": ".okf/prototypes/decision-quality/README.md:4",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "the f3 edit dropped the \"and\" before \"the after arm\", so the description (and the regenerated index line) now reads \"...73% of bodies over 200 words) the after arm on the new rules...\"",
+      "anchor": ".okf/prototypes/decision-quality/README.md:4",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "ab49b864c82e55e048d69443e137b4a0201d74f08270a378ab503aa69eb08af4",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T10:47:29+00:00",
+  "checklist": null
+}

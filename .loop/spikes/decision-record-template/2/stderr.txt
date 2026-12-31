@@ -1,0 +1,18 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.12.16
+Creating virtual environment at: .venv
+   Building kmaudit @ file:///tmp/loopctl-spike-wj1exia8/tree/packages/kmaudit
+   Building kmctl @ file:///tmp/loopctl-spike-wj1exia8/tree/packages/kmctl
+      Built kmaudit @ file:///tmp/loopctl-spike-wj1exia8/tree/packages/kmaudit
+      Built kmctl @ file:///tmp/loopctl-spike-wj1exia8/tree/packages/kmctl
+Installed 116 packages in 2.59s
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/902321181474/scratchpad/spike2/okf_mcp_reads.py", line 5, in <module>
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1132, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1190, in get_data
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/loopctl-spike-wj1exia8/tree/apm_modules/scaccogatto/okf-skills/servers/okf_mcp.py'

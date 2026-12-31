@@ -1,0 +1,51 @@
+warning: `VIRTUAL_ENV=/home/vscode/workspace/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+I001 [*] Import block is un-sorted or un-formatted
+  --> packages/kmctl/src/kmctl/__init__.py:3:1
+   |
+ 1 |   """kmctl: knowledge management for repositories that keep docs/ and an OKF bundle."""
+ 2 |
+ 3 | / import json
+ 4 | | import sys
+ 5 | | from dataclasses import asdict
+ 6 | | from importlib.metadata import version
+ 7 | | from pathlib import Path
+ 8 | | from typing import Annotated, Literal
+ 9 | |
+10 | | import typer
+11 | |
+12 | | from kmctl.accept import accept as accept_decision
+13 | | from kmctl.accept import gh_person
+14 | | from kmctl.briefing import (
+15 | |     as_antigravity,
+16 | |     as_dict,
+17 | |     build_briefing,
+18 | |     hook_workspace,
+19 | |     render,
+20 | | )
+21 | | from kmctl.checks import fix_okf_indexes, run_checks
+22 | | from kmctl.concepts import ConceptError
+23 | | from kmctl.docs_index import fix_folder_indexes
+24 | | from kmctl.mv import fix_decision_numbers
+25 | | from kmctl.doctor import as_json as doctor_json
+26 | | from kmctl.doctor import render as render_doctor
+27 | | from kmctl.doctor import run_doctor
+28 | | from kmctl.pin import add_notices, briefing_notices, hand_off
+29 | | from kmctl.plugin import APM_CLI, Scope, package_installed
+30 | | from kmctl.scaffold import AGENT_FILES, ScaffoldResult, scaffold
+   | |________________________________________________________________^
+31 |
+32 |   app = typer.Typer(
+   |
+help: Organize imports
+   |
+23 | from kmctl.docs_index import fix_folder_indexes
+   - from kmctl.mv import fix_decision_numbers
+24 | from kmctl.doctor import as_json as doctor_json
+25 | from kmctl.doctor import render as render_doctor
+26 | from kmctl.doctor import run_doctor
+27 + from kmctl.mv import fix_decision_numbers
+28 | from kmctl.pin import add_notices, briefing_notices, hand_off
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.

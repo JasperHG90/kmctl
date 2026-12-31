@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "The pin move now sits in O2 with the okf change, so O2 no longer ships `skills: [\"*\"]` under 0.33.0.",
+      "anchor": ".loop/plans/apm-039-compat/README.md (O2)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "R4 names the floor, APM 0.39.0, settled by spike 7. Its stdout shows 0.39.0 and 0.39.3 deploying 4 okf skills, 0.37.0 to 0.38.1 failing the install, and 0.33.0 deploying none without an error. O3 states the floor.",
+      "anchor": ".loop/spikes/apm-039-compat/7/stdout.txt",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "Spike 6 settles R5. With CLAUDE_CONFIG_DIR different from HOME, APM 0.39.3 wrote settings and the script under CLAUDE_CONFIG_DIR, and the absolute-path hook command ran the script with exit 0.",
+      "anchor": ".loop/spikes/apm-039-compat/6/stdout.txt",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "test_doctor.py is now in O2's touches, the outcome that moves APM_CLI.",
+      "anchor": ".loop/plans/apm-039-compat/README.md (O2)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p5",
+      "disposition": "open",
+      "claim": "O2 says `needs: none`, but it cannot ship without O1. O2 moves the pin and the integration tests to APM 0.39.3. The plan's own measurement says 0.39.3 deploys 0 of 2 of today's inline hooks. The integration tests O2 must pass still assert the hook: test_apm_package.py:762 wants one \"kmctl briefing\" command in settings.json and checks claude.hook passes (line 782), test_doctor.py:1046 wants `kmctl doctor` to exit 0 after a real install, test_doctor.py:1087 wants plugin.HOOK_COMMAND in apm-hooks.json, and test_antigravity.py:290 checks antigravity.hook_present and antigravity.hook. If plan.split builds O2 first, its own `uv run pytest -m integration` fails, and the PR would ship a pin under which users get no briefing hook. Fix: O2 needs O1. O1 can still ship first, because round 1 found that 0.33.0 accepts the script hook.",
+      "anchor": "packages/kmctl/tests/test_apm_package.py:762",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p6",
+      "disposition": "open",
+      "claim": "O1's touches list no test files, but its checked_by names tests, and changing the hook command breaks tests that pin today's form. test_apm_package.py:844 and :883 assert the hooks.json commands contain \"kmctl briefing\" or equal antigravity.HOOK_COMMAND. test_antigravity.py:237 and :500 run or compare antigravity.HOOK_COMMAND. test_repo_name.py:50-54 counts install hints in plugin.HOOK_COMMAND and the Claude hooks.json. test_doctor.py builds the deployed hook from the HOOK_COMMAND constants (lines 195-205). tests/scripts/test_release.py covers release.py's HOOKS and HOOK_HINTS, which O1 moves into the script. plan.split uses touches to scope the PR, so O1's touches should name these files (and test_plugin.py, test_init.py and test_docs.py where they read the hook).",
+      "anchor": ".loop/plans/apm-039-compat/README.md (O1)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "e89c6c90dd8316968957a99f3c2165b6e04bfdf3d00ee2cc049731c2d7a5ebb7"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T08:40:58+00:00",
+  "checklist": null
+}

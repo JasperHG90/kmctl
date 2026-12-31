@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "The fallback reading claims more than the run can show. It says: 'If recall stays near 0.53, the wording is not the cause', and the bar's scope goes to the operator. But the after arm's context already held the timing this run adds. Its rule said 'A decision gets its record at the moment it is made, in the same change that acts on it' (results/after/context.md.txt:112), and its block said 'Write one when you make such a choice' (line 217). The only new words in after2 are 'without being asked' and 'draft'. A null result therefore rules out that phrase, not the wording. The lead order that changed from baseline to after, imperative 'Record each choice ... when you make it' to restrictive 'only when', stays untested. r3 would then judge a README 'honest' for sending the operator to ADR 0071's scope on evidence that does not support it. The plan should limit the null-result conclusion to what after2 changed, and follow whatever wording decision-recall-under-the-bar settles on after its p4.",
+      "anchor": ".loop/plans/decision-quality-after2/README.md",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r3"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "45d50685de6ee60e675330deb89fa65abb199fedd23321b455166b9cdc47768f"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T08:58:09+00:00",
+  "checklist": null
+}

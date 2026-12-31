@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0",
+  "slug": "fix-renumbers-clash",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "16c7efe73dda7e57037c888a23157b79c161c9c97fd0f9a5fc4b46a44bc03d69",
+    "tree": "2fc6c57f4d7e6ad5537f20dde679cb817135ed2b",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261202T202627+0000-7b94f0d2",
+        "paths": [
+          "docs/reference/commands.md",
+          "packages/kmctl/src/kmctl/__init__.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261202T202627+0000-a907fb9d",
+        "paths": [
+          "docs/reference/commands.md",
+          "packages/kmctl/src/kmctl/__init__.py",
+          "packages/kmctl/tests/test_check.py"
+        ]
+      }
+    ],
+    "at": "2026-12-02T20:26:27+00:00"
+  },
+  "ask": "j-20261202T194156+0000-e5f0bd28",
+  "split": "j-20261202T195609+0000-33babb20",
+  "split_plan_hash": "d70910e8b0a0499dff8742f46f6a3d715101be8f0ec18973282e5b28cbc80270",
+  "split_hold": false,
+  "commit_sha": "f5011f4d5230d0148fc6f54034a851a85e205818",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": true,
+  "worktree": "/home/vscode/workspace.worktrees/fix-renumbers-clash",
+  "branch": "loop/fix-renumbers-clash",
+  "stamps": [
+    "ae726026382e898a5f7549bb06f6a21a6c6c71f026b4458423f85ea3ae92cbb8",
+    "ee215637dd8479e8049a08e2e74eb710e09afc104244769b58142ad62287342b",
+    "16c7efe73dda7e57037c888a23157b79c161c9c97fd0f9a5fc4b46a44bc03d69"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "8851e54de3cfd45114665b38cab6651e3eb6e340db1383a9939593fa97553d62",
+    "at": "2026-12-02T19:54:22+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "Before the base is merged in, kmctl check --fix --base REF moves the branch's decision record whose number REF gave to another file to the next number free on both sides, rewrites its ADR title, heading and the links to it, and exits 0.",
+      "fails_when": "the record keeps its number, its title, heading or a link to it still says the old number or path, or the command exits nonzero",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k fix_renumbers_before_merge -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "After the base is merged in (two records in one tree share the number), kmctl check --fix --base REF moves the record REF lacks and leaves REF's record alone, and exits 0.",
+      "fails_when": "REF's record moves, the branch's record keeps the number, or the command exits nonzero",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k fix_renumbers_after_merge -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "A clash kmctl cannot attribute to one side (both records new on the branch, or no --base) is left unmoved by --fix and still fails with the mv call in the finding.",
+      "fails_when": "either record is renamed, or the check exits 0",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -k fix_leaves_unattributed_clash -q",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "kmctl check --fix prints each file the renumber moved or rewrote, and the MCP check tool with fix and base does the same move and lists them in fixed.",
+      "fails_when": "the CLI output or the tool's fixed list leaves out the moved record, or the tool does not move it",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py packages/kmctl/tests/test_mcp_server.py -k fix_renumbers -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "A how-to page in docs/how-to/ tells a team to turn on GitHub's 'Require branches to be up to date before merging', names the CI check with --base and the kmctl check --fix --base origin/main fix, and kmctl check passes with it.",
+      "fails_when": "the page is missing, leaves out the setting, the --base check or the fix command, or kmctl check fails",
+      "command": "test -f docs/how-to/keep-decision-numbers-unique.md && grep -q 'Require branches to be up to date before merging' docs/how-to/keep-decision-numbers-unique.md && grep -q 'kmctl check --fix --base origin/main' docs/how-to/keep-decision-numbers-unique.md && uv run kmctl check",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "The check command's help and the MCP tool's description say --fix now renumbers a clashing decision with --base, and the gates pass.",
+      "fails_when": "the help still says --fix changes no other file, or just lint or just test fails",
+      "command": "just lint && just test",
+      "judgment": false
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "16c7efe73dda7e57037c888a23157b79c161c9c97fd0f9a5fc4b46a44bc03d69",
+    "started_at": "2026-12-02T20:26:34+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "2fc6c57f4d7e6ad5537f20dde679cb817135ed2b",
+    "plan_hash": "d70910e8b0a0499dff8742f46f6a3d715101be8f0ec18973282e5b28cbc80270",
+    "eval_hash": "8851e54de3cfd45114665b38cab6651e3eb6e340db1383a9939593fa97553d62",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "d70910e8b0a0499dff8742f46f6a3d715101be8f0ec18973282e5b28cbc80270",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-02T19:51:31+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-02T19:57:03+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-02T19:57:13+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-02T20:11:28+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-02T20:19:23+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-02T20:26:27+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-02T20:39:17+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T21:03:25+00:00"
+}

@@ -1,0 +1,97 @@
+=== edited 0023-kmctl-verify-records-a-person-s-check.md 
+---
+type: decision
+title: "ADR 0023: kmctl verify records a person's check"
+description: "Superseded by ADR 0067. kmctl verify writes the verified entry a person's check earns, so a concept or docs page leaves kmctl review due; an agent runs it only on that person's confirmation, never on an audit verdict."
+tags: [decision]
+generated:
+  by: claude-opus/5.5
+  at: 2026-10-17T21:30:38Z
+status: deprecated
+verified:
+  - by: human:jasper
+    at: 2026-11-27T09:48:51Z
+  - by: human:jasper
+    at: 2026-11-27T20:41:20Z
+---
+
+# ADR 0023: kmctl verify records a person's check
+
+> Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md) on 2026-12-07.
+
+- Status: Accepted
+- Date: 2026-10-17 
+
+=== edited 0059-kmctl-verify-takes-a-folder-id.md 
+---
+type: decision
+title: "ADR 0059: kmctl verify takes a folder id"
+description: "Superseded by ADR 0067. kmctl verify takes a folder, such as decisions, for every page under it that review due lists, and a repository-root path with .md, so a person who read a whole section verifies it in one short command."
+tags: [decision]
+generated:
+  by: claude-opus/5.5
+  at: 2026-11-27T09:56:49Z
+status: deprecated
+sources:
+  - resource: "packages/kmctl/src/kmctl/verify.py"
+  - resource: "packages/kmctl/src/kmctl/pages.py"
+verified:
+  - by: human:jasper
+    at: 2026-11-27T20:41:20Z
+---
+
+# ADR 0059: kmctl verify takes a folder id
+
+> Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md) on 2026-12-07.
+
+## Context 
+
+=== edited 0001-standalone-cli-installs-its-plugin.md 
+---
+type: decision
+title: "ADR 0001: A standalone kmctl CLI that installs its own plugin"
+description: "Superseded by ADR 0067. kmctl is its own tool, not part of loop-harness; it is a Typer CLI that installs its plugin, and the plugin's skills are thin."
+generated:
+  by: claude-opus/5.5
+  at: 2026-10-15
+tags: [adr, decision]
+status: stable
+verified:
+  - by: human:jasper
+    at: 2026-11-27T09:48:51Z
+  - by: human:jasper
+    at: 2026-11-27T20:41:20Z
+---
+
+# ADR 0001: A standalone kmctl CLI that installs its own plugin
+
+> Superseded by [ADR 0067](0067-review-due-compares-each-page-with-its-own-last-commit.md) on 2026-12-07.
+
+- Status: Accepted
+- Date: 2026-10-15 
+
+diff stat:  .okf/decisions/0001-standalone-cli-installs-its-plugin.md    | 4 +++-
+ .okf/decisions/0023-kmctl-verify-records-a-person-s-check.md | 4 +++-
+ .okf/decisions/0059-kmctl-verify-takes-a-folder-id.md        | 4 +++-
+ 3 files changed, 9 insertions(+), 3 deletions(-)
+
+=== check --base: base exit 0, branch exit 0
+  new output lines:
+    (none)
+=== check: base exit 0, branch exit 0
+  new output lines:
+    (none)
+=== okf strict: base exit 0, branch exit 0
+  new output lines:
+    (none)
+=== kmaudit concept_sections, exit 0 
+0023-kmctl-verify-records-a-person-s-check.md 0 []
+0059-kmctl-verify-takes-a-folder-id.md 0 []
+0001-standalone-cli-installs-its-plugin.md 11 ['ADR 0001: A standalone kmctl CLI that installs its own plugin', 'ADR 0001: A standalone kmctl CLI that installs its own plugin > Context', 'ADR 0001: A standalone kmctl CLI that installs its own plugin > Decision', 'ADR 0001: A standalone kmctl CLI that installs its own plugin > Correction, 2026-10-15']
+warning: `VIRTUAL_ENV=/tmp/loopctl-spike-cdh5x5iq/tree/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+
+=== release.py check-range exit 1 (non-zero = full CI runs)
+Installed 1 package in 25ms
+release: refused: 696f58ef549941151d374a7a9265dfd7ce19b057..HEAD raises no package's version
+
+RESULT: no check flags it

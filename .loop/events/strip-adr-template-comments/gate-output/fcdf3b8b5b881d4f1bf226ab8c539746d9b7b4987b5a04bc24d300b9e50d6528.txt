@@ -1,0 +1,12 @@
+unformatted: File would be reformatted
+    --> packages/kmctl/tests/test_check.py:2272:14
+     |
+2271 |     _accepted_repo(tmp_path)
+     -     quoted = "Init writes `<!-- kmctl:start -->` to CLAUDE.md.\n\n```\n<!-- x -->\n```\n"
+2272 +     quoted = (
+2273 +         "Init writes `<!-- kmctl:start -->` to CLAUDE.md.\n\n```\n<!-- x -->\n```\n"
+2274 +     )
+2275 |     _write(tmp_path, NEW_FILE, STREAM.format(status="stable") + "\n" + quoted)
+     |
+
+1 file would be reformatted, 236 files already formatted

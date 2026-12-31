@@ -1,0 +1,1 @@
+{"ask":"Superseded ADRs: demote or hide deprecated records in search; mark them, or move them to their own section, in the index; put the \"superseded by ADR N\" line at the top of the record instead of the bottom. Should do all of this. Run it through the loop."}

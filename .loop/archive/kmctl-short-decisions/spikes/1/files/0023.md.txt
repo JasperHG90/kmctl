@@ -1,0 +1,30 @@
+---
+type: decision
+title: "ADR 0023: kmctl verify records a person's check"
+description: "kmctl verify writes the verified entry a person's check earns, so a page leaves kmctl review due; an agent runs it only when that person asks."
+status: stable
+original: 0023-kmctl-verify-records-a-person-s-check.md
+original_core: 470
+moved:
+- the spikes behind the briefing budget (loop spikes verify-verb/1 and /2)
+dropped:
+- rule that handoffs are never verified
+- detail that no other line changes and a concept gets a log line
+- rejected option: name the verb in the briefing (its numbers kept in a bullet)
+---
+
+# ADR 0023: kmctl verify records a person's check
+
+## Context
+
+`kmctl review due` lists a page until it has a `verified` entry newer than its sources, but nothing wrote that entry. On 2026-10-17 it listed 24 pages here, and an agent that found one still held could not say how to clear it. A person had to hand-edit YAML, and [ADR 0005](0005-audits-report-only.md) bars the audit from writing the entry.
+
+## Decision
+
+We chose a `kmctl verify ID --by human:<id>` command that appends `{by, at}` to a page's `verified` list over leaving it a hand edit, because a command can check the `human:` prefix and write the time, while YAML typed by hand checks nothing.
+
+## Consequences
+
+- Only a person verifies: an agent runs the command only after the person it names read the page and asked, never on an audit verdict.
+- `at` is the UTC time, not a date, and a passed `stale_after` needs `--stale-after` to set a new one.
+- `kmctl review due` ends with a `Next:` line naming the command; the briefing does not, since the shortest hint takes it from 494 to 505 of its 500 tokens.

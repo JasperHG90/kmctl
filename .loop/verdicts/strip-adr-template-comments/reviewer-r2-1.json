@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "Row r1's command ran no test asserting the rest of the body is unchanged.",
+      "anchor": "packages/kmctl/tests/test_decision_accept.py:61",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "An inline comment at the start of a line left a leading space.",
+      "anchor": "packages/kmctl/src/kmctl/accept.py:178",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "39557c02b21a3e393db8a8c2fe33b39f15a3dbc99b78b8925a19aba04f267cd0",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T11:47:01+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

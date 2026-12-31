@@ -1,0 +1,179 @@
+{
+  "schema_version": "1.0",
+  "slug": "single-upgrade-guide",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "d9ec71c3cab82972098447a8f2b7c05a3ec5ce586feb69250936c99589a42fdd",
+    "tree": "79df26100a503daa03b2c91705ce74358882eb85",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "blocking",
+        "judgement": null,
+        "paths": [
+          "docs/how-to/upgrade-from-v0-18-to-v1-0.md",
+          "tests/test_upgrade_guide.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "blocking",
+        "judgement": null,
+        "paths": [
+          "docs/how-to/install-kmctl-with-apm.md",
+          "docs/how-to/upgrade-from-v0-18-to-v1-0.md",
+          "packages/kmctl/README.md"
+        ]
+      },
+      {
+        "finding": "reviewer:f3",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          "docs/how-to/upgrade-from-v0-18-to-v1-0.md"
+        ]
+      },
+      {
+        "finding": "reviewer:f4",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": null,
+        "paths": [
+          "docs/how-to/upgrade-from-v0-18-to-v1-0.md"
+        ]
+      }
+    ],
+    "at": "2026-12-03T11:08:15+00:00"
+  },
+  "ask": "j-20261203T101950+0000-6ff652e1",
+  "split": "j-20261203T102734+0000-0c385d84",
+  "split_plan_hash": "d073275fbe9e1ecc93612064c56e5ebb6b34dccc54776410e711d4772a00d3a6",
+  "split_hold": false,
+  "commit_sha": "aa464b5c20afebfdeab9851ea9d51ba79b12ce53",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/single-upgrade-guide",
+  "branch": "loop/single-upgrade-guide",
+  "stamps": [
+    "7ea366e7e0db3abc6a5df59c77187d2305fc20336f3e0b82ddbf6a5964ea581b",
+    "7202d86a97a6d8b5df7f3990e8b2c11742ce202799db7717e7e9ecfc739856e4",
+    "d9ec71c3cab82972098447a8f2b7c05a3ec5ce586feb69250936c99589a42fdd"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "376c11239388dc26a7f8d3ff0b746e297a69ad3ec3eb2e7fbe9831bececb59ed",
+    "at": "2026-12-03T10:34:43+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "docs/how-to/upgrade-from-v0-18-to-v1-0.md takes a v0.18 repository to v1.0.0: it installs the CLI at v1.0.0, uninstalls kmctl's package with apm-cli==0.33.0 and installs with apm-cli==0.39.3, runs kmctl init and never tells the reader to run kmctl update, lists exactly the verbs kmctl --help shows, names each skill and the agent the package dropped, and says handoffs are gone and to delete .okf/handoffs/.",
+      "fails_when": "the guide tells the reader to run kmctl update, installs with APM 0.33.0, omits the 0.33.0 uninstall or the 0.39.3 install, lists a verb kmctl --help does not show or misses one it does, or misses a dropped skill or the handoff removal",
+      "command": "uv run pytest tests/test_upgrade_guide.py -k guide_steps -q",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "docs/how-to/ holds one upgrade guide for kmctl, and no tracked file outside the loop's records and decision records names upgrade-from-v1-0-to-v2-0 or upgrade-from-v2-0-to-v2-1; doctor's fix line for an APM 0.33.0 install names the one guide.",
+      "fails_when": "another kmctl upgrade guide exists in docs/how-to/, a live file names a deleted guide, or doctor's fix line names a deleted guide",
+      "command": "uv run pytest tests/test_upgrade_guide.py -k one_guide -q && uv run pytest packages/kmctl/tests/test_doctor.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": ".github/release-notes/v1.0.0.md's Upgrade section links only the one guide, on main, and no release notes file exists for the withdrawn 2.x releases.",
+      "fails_when": "the v1.0.0 notes link a deleted guide or link the guide at a tag, or a v2.x notes file exists",
+      "command": "uv run pytest tests/test_upgrade_guide.py -k release_notes -q",
+      "judgment": false
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "d9ec71c3cab82972098447a8f2b7c05a3ec5ce586feb69250936c99589a42fdd",
+    "started_at": "2026-12-03T11:08:28+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "79df26100a503daa03b2c91705ce74358882eb85",
+    "plan_hash": "d073275fbe9e1ecc93612064c56e5ebb6b34dccc54776410e711d4772a00d3a6",
+    "eval_hash": "376c11239388dc26a7f8d3ff0b746e297a69ad3ec3eb2e7fbe9831bececb59ed",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "d073275fbe9e1ecc93612064c56e5ebb6b34dccc54776410e711d4772a00d3a6",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-03T10:21:21+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-03T10:29:46+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-03T10:34:53+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-03T10:55:36+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-03T11:00:15+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-03T11:08:15+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-03T11:11:46+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-03T11:11:46+00:00"
+}

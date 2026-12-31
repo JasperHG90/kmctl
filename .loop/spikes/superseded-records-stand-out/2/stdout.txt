@@ -1,0 +1,15 @@
+sectioned index: 62 live entries, 25 under ## Superseded
+[PASS] okf_validate --strict on sectioned index: exit 0;   [32m✓ conformant — no issues[0m
+[PASS] validator says nothing about decisions/index.md
+[PASS] kmctl check passes on sectioned index: exit 0; index lines: none
+[INFO] stock fix_okf_indexes rewrote: ['.okf/decisions/index.md']; '## Superseded' kept: False; equals pre-spike index: True
+[PASS] prototype fix: flat -> sectioned
+[PASS] prototype fix twice: same bytes: second run rewrote []
+[PASS] kmctl check passes with new entry appended after ## Superseded
+[PASS] prototype fix moves appended live entry above ## Superseded
+[PASS] ... and a second fix leaves it unchanged
+[PASS] all-superseded index: one heading, fixed point: '# Decisions\n\n\n## Superseded\n\n- [A](0001-a.md): d\n'
+[PASS] okf_mcp read_concept('decisions/index') returns the file verbatim
+[PASS] okf_mcp concepts() walk skips index.md: 108 concepts
+[INFO] okf_mcp RESERVED: {'index.md', 'log.md'}
+RESULT: risk does not hold

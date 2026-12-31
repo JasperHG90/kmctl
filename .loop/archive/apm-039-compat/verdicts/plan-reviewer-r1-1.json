@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "O2 cannot ship alone, but the facts say it can (kind behaviour, needs none). Under APM 0.33.0, which stays the pin and the integration tests' APM until O3 lands, `skills: [\"*\"]` on okf-skills deploys no okf skills at all. I ran it: 0.33.0 prints \"Skill selection matched no available skills. Requested: *\" and leaves .claude/skills/ and .agents/skills/ empty. So an O2 PR split on its own fails its own integration check and ships a package that gives 0.33.0 users no okf skills. O2 and O3's pin move are one unit: the pin move has to come with O2 (or O2 needs O3's pin, with the circular O3 needs O2 resolved). O1 is fine on its own: 0.33.0 accepts the root-level script hook and deploys it to .claude/hooks/PKG/.",
+      "anchor": ".loop/plans/apm-039-compat/README.md (O2, O3)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "The plan raises the lowest APM kmctl works with but never says so or to what. docs/how-to/install-kmctl-with-apm.md promises \"APM 0.33.0 or later\". After O2, any APM older than the first release that reads `skills: [\"*\"]` installs kmctl without okf skills and gives no error. The intent (\"as it does under 0.33.0 today\") reads as if old APM keeps working. Either state the new floor and have doctor's dep.apm check or the docs enforce it, or keep old APMs working. A spike can answer it: which APM release first deploys all of okf's skills with `skills: [\"*\"]`, and does 0.39.3's okf deploy work without the filter for any version range.",
+      "anchor": "docs/how-to/install-kmctl-with-apm.md:45",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "R1 is settled only when CLAUDE_CONFIG_DIR is $HOME/.claude, and the plan lists the other case as a fact without settling or accepting it. kmctl supports a different CLAUDE_CONFIG_DIR at user scope (plugin.claude_config_dir, doctor reads user settings from it). Spike 5 found the -g hook command names \"$HOME/.claude/hooks/claude/kmctl-briefing.sh\" while settings go to CLAUDE_CONFIG_DIR. If APM copies the script under CLAUDE_CONFIG_DIR, every session for those users runs a file that is not there. Today's inline command has no path, so this would break something that works now, and it fails the plan's \"survives at -g scope\" premise. Spike question: with CLAUDE_CONFIG_DIR set to a folder other than $HOME/.claude, where does `apm install -g --target claude` (0.39.3) put settings.json and the script, and does the hook command it writes reach the script? If it does not, the operator has to accept it as a known limit, or the plan needs another shape for user scope.",
+      "anchor": ".loop/spikes/apm-039-compat/5/README.md",
+      "category": "missing",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "open",
+      "claim": "O3's touches leave out packages/kmctl/tests/test_doctor.py, which asserts the 0.33.0 pin text in three places (lines 678, 887, 977) and fails once APM_CLI moves. plan.split uses touches to scope the PR.",
+      "anchor": "packages/kmctl/tests/test_doctor.py:887",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "d2bdf4a2e74c9560cb7adaa88b2430b3c7cdc024a9701647a3e097a074626b88"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T08:37:12+00:00",
+  "checklist": null
+}

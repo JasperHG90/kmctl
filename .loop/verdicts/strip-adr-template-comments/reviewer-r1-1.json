@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "Row r1's command (-k html_comment) runs no test that asserts the rest of the body is unchanged; the exact-bytes test test_accept_changes_the_status_line_adds_one_verified_entry_and_drops_comments is not selected by it and only runs under r2.",
+      "anchor": "packages/kmctl/tests/test_decision_accept.py:439",
+      "category": "test-strength",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "A comment at the start of a line with text after it ('<!-- x --> bar') leaves a leading space (' bar'): only the space before a comment is cut, though the without_comments docstring says one of the spaces around it goes.",
+      "anchor": "packages/kmctl/src/kmctl/accept.py:178",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "9e98d9130ff4395a2851e252ebc0c21733ce9f1d8fccbce4161e5330c618f413",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-07T11:35:46+00:00",
+  "checklist": {
+    "test-output-colour": [],
+    "cleanup-outside-tmp": []
+  }
+}

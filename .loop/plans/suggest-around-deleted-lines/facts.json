@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "slug": "suggest-around-deleted-lines",
+  "plan_hash": "aa3aad40d99a81882af58e4b6feb3cacd140885dc815d609b56d83341ff11830",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "The accept suggestion spans deleted rows when a pull request returns an accepted record to draft, so GitHub refuses to commit it."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "The author of such a pull request can accept the record from GitHub, or is told how to accept it from a checkout."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "Suggest splits the accept into suggestions whose ranges hold no deleted row, or falls back to a kmctl accept comment",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action/agent.py",
+        "tests/test_agent.py",
+        "docs/how-to/accept-or-drop-draft-decisions-before-review.md"
+      ],
+      "checked_by": "tests in tests/test_agent.py that replay the Leo#7 diff (split suggestions apply to accepted_text's bytes, no range holds a deleted row) an edit outside the diff on a record whose status line is in the diff (file comment naming kmctl accept N), and a stale half of a pair (both reposted)",
+      "seen_by": "operator"
+    }
+  ]
+}

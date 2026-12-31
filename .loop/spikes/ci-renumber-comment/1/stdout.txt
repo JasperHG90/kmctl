@@ -1,0 +1,7 @@
+checkout HEAD parents: 03bede277518723eb5571cb1511b9dcfc16a7fa4 ba69ac7b371cf5a7f9b75e60e7676b86b546f1e0 ec3fbca402c9f3b2c469526738b6ba9649ca27eb
+files: ['0001-first.md', '0002-main.md', '0002-pr.md']
+decision_renumbers: [('decisions/0002-pr', 'decisions/0003-pr')]
+diff_ranges keys: ['.okf/decisions/0002-pr.md']
+diff_ranges: {'.okf/decisions/0002-pr.md': [(1, 8)]}
+move decisions/0002-pr -> decisions/0003-pr; path .okf/decisions/0002-pr.md
+OK: the record decision_renumbers names is the path diff_ranges keys

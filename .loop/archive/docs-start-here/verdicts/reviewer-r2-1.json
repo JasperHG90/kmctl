@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The new access sentence puts the Actions access setting in the wrong repository. It says your repository's Actions access setting must allow kmctl's action, but the setting that matters belongs to the private kmctl repository: install-the-plugin-and-the-ci-action.md:212-214 says GitHub runs the action only in repositories the kmctl repository's Actions access setting allows (Settings, Actions, General, Access). A reader would look for a setting in their own repository that does not decide this. The APM half (GITHUB_APM_PAT or gh auth login) is correct.",
+      "anchor": "docs/start-here.md:27",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "Step 4 told the reader every kmctl doctor line should say ok, and asked for trust only after doctor ran.",
+      "anchor": "docs/start-here.md:45",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "704a9d539a5260f90b2bc67b3376dad01cf689119e4601c33e087ab86c90971c",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-12-01T11:42:44+00:00",
+  "checklist": null
+}

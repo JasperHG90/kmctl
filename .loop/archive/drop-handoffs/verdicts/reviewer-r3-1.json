@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "the review_due tests for a leftover expired page had to live with the review_due tests",
+      "anchor": "packages/kmctl/tests/test_review_due.py:79",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": "ADR 0080 had to restate ADR 0009's extension-field rule, and the rules citing 0009 had to cite 0080",
+      "anchor": ".okf/decisions/0080-kmctl-drops-handoffs.md",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "the upgrade guide had to name the removed updated key",
+      "anchor": "docs/how-to/upgrade-from-v2-0-to-v2-1.md",
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "0d267f820c90453a1314dd171026db88e30e01bfcb80efda365d07cdf5b4ca54",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T16:56:41+00:00",
+  "checklist": null
+}

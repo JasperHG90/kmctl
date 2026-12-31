@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "A gh failure in the previous job (find_comment raising GhFailed returns 1) fails that job, and because audit has `needs: previous` with no guard for a failed need, the audit is skipped and the pull request gets no audit at all. Before this change the audit did not depend on the comments API. The same holds in the starter template and the how-to example.",
+      "anchor": "action/agent.py:1110",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "A finding with `earlier: \"\"` escapes the unchanged-page rule. state_problems skips the rule only when `f.earlier is None`, but `carried` and the unknown-id check drop falsy values, so an empty string is neither checked as an id nor treated as new. Weaker models often emit \"\" for an optional string. render then counts it as still open (`is not None`) without the (still open) mark (truthy check). Probed: a new finding on an unchanged page with earlier=\"\" gives no problems.",
+      "anchor": "action/agent.py:568",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "The validator accepts an earlier id that is both carried by a finding and listed in fixed. The comment then says \"Fixed: old.\" and lists \"old (still open)\", with 1 fixed and 1 still open for one earlier finding (probed). Duplicate ids in fixed, or one id carried by two findings, inflate the counts the same way.",
+      "anchor": "action/agent.py:555",
+      "category": "bug",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "previous() takes the first /actions/runs/N match anywhere in the comment body, but publish writes the run link last, after model-written summaries, fixes and evidence. A body that quotes any run URL makes it download another run's report. It should match the \"Run and its report artifact:\" line, or take the last match.",
+      "anchor": "action/agent.py:1092",
+      "category": "hardening",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f5",
+      "disposition": "open",
+      "claim": "pages_touched only looks at candidate_pages, which leave out index.md, .okf/log.md and handoffs, but is_page counts them as pages. So a new finding claimed on one of those files is sent back even when the file changed since the previous commit. Add every changed file that is_page accepts to the touched set.",
+      "anchor": "action/agent.py:497",
+      "category": "bug",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f6",
+      "disposition": "open",
+      "claim": "The new RUN_FIELDS block went in between REPORT's `#:` doc comment (\"Cites only README.md ...\") and REPORT, so that comment now documents RUN_FIELDS.",
+      "anchor": "tests/test_agent.py:31",
+      "category": "nit",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f7",
+      "disposition": "open",
+      "claim": "With no page in scope, run returns early. It drops a given previous report without saying so in the summary (r4 asks for a note there; only stderr gets one), and the comment shows no delta, so earlier findings vanish silently instead of being shown as fixed or no longer in scope.",
+      "anchor": "action/agent.py:934",
+      "category": "design",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "a85c0b7dec5e83e99cbaa68d69c8ed166649d88aa163dad5b83bdbf00e5d7e1c",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-27T19:21:47+00:00",
+  "checklist": null
+}

@@ -1,0 +1,1 @@
+{"ask":"Ok make sure to put that as a migration step in the release notes (after upgrading, run kmctl check --fix once and commit its rewrite of the decisions index and deprecated records on its own)"}

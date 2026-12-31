@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-severity-threshold",
+  "plan_hash": "78ab66bf524d9b211c43cd3af086e0717068757a486c5e267210fef33c1774ce",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "The pull request comment hides every finding below high, so the first live run's 3 real findings reached nobody."
+    },
+    {
+      "id": "P2",
+      "text": "The severity rubric does not rate a page the code contradicts as high, so the agent under-rates the findings that matter most."
+    },
+    {
+      "id": "P3",
+      "text": "ADR 0057, ADR 0060 and the agent tutorial each say something the code contradicts, as the first live run found."
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "The author of a pull request sees every real finding the reread makes about the pages their change touched."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "The comment shows findings down to low by default",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action.yml",
+        "action/agent.py",
+        ".github/workflows/knowledge-audit.yml",
+        "tests/test_agent.py",
+        "packages/kmctl/tests/test_action.py",
+        "tests/scripts/test_workflows.py",
+        "docs/how-to/install-the-plugin-and-the-ci-action.md",
+        ".okf/architecture/overview.md"
+      ],
+      "checked_by": "a test that `publish` with a report of only low findings and no `--min-severity` posts a comment listing them; that `action.yml`'s `min_severity` default is `low`; that this repository's workflow passes no `--min-severity high`; an eval row that no live page says the default is high or that the comment posts only when a finding is high",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O2",
+      "change": "The rubric rates a contradicted claim high",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P2",
+      "fixes_index": 1,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "action/agent.py",
+        "tests/test_agent.py",
+        "docs/tutorials/audit-your-repository-with-the-agent.md"
+      ],
+      "checked_by": "a test that the system prompt says a claim the code contradicts is high, and an eval row that the tutorial's rubric says so too; it, keeps medium for probably wrong or not checkable",
+      "seen_by": "operator"
+    },
+    {
+      "id": "O3",
+      "change": "The three pages the run flagged are fixed",
+      "kind": "support",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P3",
+      "fixes_index": 2,
+      "needs": [
+        "O1"
+      ],
+      "needs_index": [
+        0
+      ],
+      "touches": [
+        ".okf/decisions/0057-the-audit-runs-on-a-pull-request-and-comments-on-the-decisions-it-may-have-outdated.md",
+        ".okf/decisions/0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.md",
+        "docs/tutorials/audit-your-repository-with-the-agent.md"
+      ],
+      "checked_by": "eval rows that grep ADR 0057 and ADR 0060 for a new dated Correction naming what it fixes, and the tutorial for the folder-source reason",
+      "seen_by": "operator"
+    }
+  ]
+}

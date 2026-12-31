@@ -1,0 +1,282 @@
+{
+  "schema_version": "1.0",
+  "slug": "stable-needs-a-human-accept",
+  "stage": "done",
+  "attempts": 3,
+  "plan_rounds": 2,
+  "review_rounds": 4,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 1,
+  "blocker": null,
+  "fix": {
+    "round": 3,
+    "fingerprint": "181b6529aaccecef7348b07d67708e54ff6630d7ee6305f53c725d0b1d70de4b",
+    "tree": "1b8e2e8ef599c330ccf788655c34e7762fab0c69",
+    "decisions": [],
+    "at": "2026-12-04T16:18:40+00:00"
+  },
+  "ask": "j-20261204T144030+0000-e7404aaf",
+  "split": "j-20261204T145248+0000-a4e7e42c",
+  "split_plan_hash": "797ca5762d7da47dff2ef3e5674204334de5612c1fd978e8c987c4a796eaeb0f",
+  "split_hold": false,
+  "commit_sha": "c433f6719e457510e9a10d63b9a4b999fe5f252f",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/stable-needs-a-human-accept",
+  "branch": "loop/stable-needs-a-human-accept",
+  "stamps": [
+    "2b6901e07455321a0fbc47f12a311226f33dedbb9b76c7fab2b2bf3b0fc0072e",
+    "cea7ac6de561e2034879c080dd346649b8dffebfe2c5d98cf8c80b8777f535b7",
+    "cfb78eebaff95df9b1ceadf838111d0f2e5e06eea3bc125950d4b93766167879",
+    "181b6529aaccecef7348b07d67708e54ff6630d7ee6305f53c725d0b1d70de4b",
+    "0bec5138bed3776a03b13e6a751efdbf3738a895921aa2e4471a79fe55fa0a7f"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude",
+    "hash": "4e8e5c3afd5ff927b5b5c5f87b14bbbf1ee2cce9d65a72ebe81d2bec46ca271d",
+    "at": "2026-12-04T14:53:04+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "kmctl accept, the MCP accept dialog and accepted_text accept a decision record whose status is not draft and that has no verified entry by human:; they add the human verified entry, a draft becomes stable as today, and any other status (stable, deprecated) stays as it is.",
+      "fails_when": "an unaccepted stable or deprecated record is refused, its status changes, no human verified entry is added, a record that already has a human verified entry is accepted again, or a draft's bytes differ from today's",
+      "command": "uv run pytest packages/kmctl/tests/test_decision_accept.py -q -k unaccepted",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl check --no-drafts fails a decision record the change adds whose status is not draft and that has no human verified entry, with a message naming kmctl accept N and the CI suggestion; it passes such a record with a human entry, never judges one already on the base, and with no --base judges only added files.",
+      "fails_when": "an added unaccepted stable record passes, the message does not name kmctl accept N and the suggestion, a record with a human entry fails, or a record already on the base fails",
+      "command": "uv run pytest packages/kmctl/tests/test_check.py -q -k unaccepted",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "The suggest job posts the accept Commit suggestion for a record a pull request adds whose status is not draft and that has no human verified entry; the suggestion's lines equal accepted_text and its body does not call the record a draft.",
+      "fails_when": "no suggestion is posted for such a record, its lines differ from accepted_text, or its body calls a stable record a draft",
+      "command": "uv run pytest packages/kmctl/tests/test_action.py tests/test_agent.py -q -k unaccepted",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "With no elicitation capability, and when the dialog is cancelled, the MCP accept tool's message tells the agent to run kmctl accept N only once the author has said accept in chat; the MCP instructions, the kmctl accept --help epilog and the four okf-bundle rule copies say the same and no longer say never run kmctl accept for them.",
+      "fails_when": "either message does not name kmctl accept N and the author's yes in chat, a rule copy or the instructions still forbid the agent from running kmctl accept, or the four copies differ",
+      "command": "uv run pytest packages/kmctl/tests/test_mcp_server.py packages/kmctl/tests/test_apm_package.py -q -k 'no_dialog or okf_bundle'",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "The okf-bundle rule copies, the SessionStart briefing (still under its token budget in the worst-case tests), the MCP instructions and the kmctl check --no-drafts help and failure message say a draft may be pushed and is accepted from the pull request, and none says the status may be set by hand.",
+      "fails_when": "any of these surfaces lacks the push-a-draft sentence, says or implies CI fails on a pushed draft, says the status may be set by hand, or the briefing goes over budget",
+      "command": "uv run pytest packages/kmctl/tests -q -k push_a_draft",
+      "judgment": false
+    },
+    {
+      "id": "r6",
+      "behavior": "A new draft decision record partly supersedes ADR 0074 for the no-dialog CLI fallback, following the template (Context with Who this affects, Decision with RFC 2119 key words, the three Consequences subsections naming under Risks we accept the weaker proof of a CLI accept and that a hand-written human verified entry passes the check, Revisit when), and ADR 0074 gets the dated correction line the supersede tool writes.",
+      "fails_when": "the record is missing, not a draft, misses a template section, does not name both risks under Risks we accept, or ADR 0074 is changed other than by the correction line",
+      "command": "uv run kmctl check && uv run python tests/vendor/okf/okf_validate.py .okf --strict",
+      "judgment": false
+    },
+    {
+      "id": "r8",
+      "behavior": "kmctl's new tool writes a decision with status draft when no draft argument is given and stable when draft is false; kmctl init writes ADR 0001 with status draft, and it passes kmctl check without --no-drafts.",
+      "fails_when": "a decision written without draft is stable, draft false does not write stable, or init's ADR 0001 is not a draft or fails kmctl check",
+      "command": "uv run pytest packages/kmctl/tests/test_new_concept.py packages/kmctl/tests/test_mcp_server.py packages/kmctl/tests/test_init.py -q -k draft_default",
+      "judgment": false
+    },
+    {
+      "id": "r7",
+      "behavior": "Every gate passes on the change: lint, format, the full test suite and kmctl check.",
+      "fails_when": "any gate fails",
+      "command": "just lint && just test && uv run kmctl check",
+      "judgment": false
+    }
+  ],
+  "resigns": [
+    {
+      "signer": "delegated:jasperginn@gmail.com/claude",
+      "reason": "plan round 1: r8 for the draft default (O7); r6 names the hand-written verified entry risk",
+      "diff": {
+        "added": [
+          "r8"
+        ],
+        "removed": [],
+        "changed": {
+          "r6": [
+            "behavior",
+            "fails_when"
+          ]
+        }
+      },
+      "at": "2026-12-04T14:53:04+00:00"
+    }
+  ],
+  "accepted_risks": [],
+  "waivers": [
+    {
+      "finding": "reviewer:f6",
+      "round": 3,
+      "reason": "pre-existing on main (subfolder bundle review-comment paths and blob links are bundle-relative); fixed in follow-up ticket suggest-paths-from-the-repository-root, built right after this lands; this ticket is at its review-round cap",
+      "by": "agent:session",
+      "blocking": false,
+      "at": "2026-12-04T16:18:33+00:00"
+    }
+  ],
+  "overrides": [
+    {
+      "edge": "blocked->ready",
+      "reason": "operator asked for reviewer:f6 fixed in this ticket rather than waived; the fix is stamped green and needs one more review round",
+      "by": "delegated:jasperginn@gmail.com/claude",
+      "at": "2026-12-04T16:32:17+00:00"
+    },
+    {
+      "edge": "blocked->ready",
+      "reason": "one review round past the cap for reviewer:f6, which the operator asked to fix in this ticket",
+      "by": "delegated:jasperginn@gmail.com/claude",
+      "at": "2026-12-04T16:32:38+00:00"
+    }
+  ],
+  "round": {
+    "kind": "review",
+    "n": 4,
+    "binds": "0bec5138bed3776a03b13e6a751efdbf3738a895921aa2e4471a79fe55fa0a7f",
+    "started_at": "2026-12-04T16:32:49+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "0cceb9248c27ff71798e33afb8485a7210bb20f7",
+    "plan_hash": "797ca5762d7da47dff2ef3e5674204334de5612c1fd978e8c987c4a796eaeb0f",
+    "eval_hash": "4e8e5c3afd5ff927b5b5c5f87b14bbbf1ee2cce9d65a72ebe81d2bec46ca271d",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "797ca5762d7da47dff2ef3e5674204334de5612c1fd978e8c987c4a796eaeb0f",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-04T14:44:51+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-04T14:54:08+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-04T14:54:13+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-04T15:35:11+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-04T15:44:56+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-04T15:53:32+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-04T16:01:35+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-04T16:09:06+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-04T16:18:08+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "blocked",
+      "at": "2026-12-04T16:32:05+00:00",
+      "by": "block"
+    },
+    {
+      "from": "blocked",
+      "to": "ready",
+      "at": "2026-12-04T16:32:17+00:00",
+      "by": "unblock"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-04T16:32:23+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-04T16:32:25+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "blocked",
+      "at": "2026-12-04T16:32:27+00:00",
+      "by": "review start"
+    },
+    {
+      "from": "blocked",
+      "to": "ready",
+      "at": "2026-12-04T16:32:38+00:00",
+      "by": "unblock"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-04T16:32:45+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-04T16:32:47+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-04T16:41:47+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-04T16:41:47+00:00"
+}

@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0",
+  "slug": "suggest-around-deleted-lines",
+  "stage": "done",
+  "attempts": 1,
+  "plan_rounds": 2,
+  "review_rounds": 2,
+  "extra_plan_rounds": 0,
+  "extra_review_rounds": 0,
+  "blocker": null,
+  "fix": {
+    "round": 1,
+    "fingerprint": "425e8c8a5c17a726c0feca678317ac270b3c2739b22d3c14f6d0b0f24411c89f",
+    "tree": "2ccd0c89fa461177b5c2af040780b53916740653",
+    "decisions": [
+      {
+        "finding": "reviewer:f1",
+        "outcome": "sent-back",
+        "by": "blocking",
+        "judgement": null,
+        "paths": [
+          "action/agent.py",
+          "tests/test_agent.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f2",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261206T164548+0000-8d9bf135",
+        "paths": [
+          "action/agent.py"
+        ]
+      },
+      {
+        "finding": "reviewer:f3",
+        "outcome": "sent-back",
+        "by": "fallback",
+        "judgement": "j-20261206T164548+0000-04166e8e",
+        "paths": [
+          "action/agent.py"
+        ]
+      }
+    ],
+    "at": "2026-12-06T16:45:48+00:00"
+  },
+  "ask": "j-20261206T160640+0000-23ced22c",
+  "split": "j-20261206T161246+0000-8a0f7b62",
+  "split_plan_hash": "aa3aad40d99a81882af58e4b6feb3cacd140885dc815d609b56d83341ff11830",
+  "split_hold": false,
+  "commit_sha": "5acd260b6295714f3bac4bc3e7ee6530c06ee263",
+  "closed_outside": false,
+  "dropped": false,
+  "archived": false,
+  "worktree": "/home/vscode/workspace.worktrees/suggest-around-deleted-lines",
+  "branch": "loop/suggest-around-deleted-lines",
+  "stamps": [
+    "19add36966a6052a2240b32177e0cdcc545eda585b78d6ad96e0743823e8429a",
+    "9c8473e17914f2c2d8d7d0b6989c8f5b6db3456dce2776a13f85a74947caa0ca",
+    "425e8c8a5c17a726c0feca678317ac270b3c2739b22d3c14f6d0b0f24411c89f"
+  ],
+  "signoff": {
+    "signer": "delegated:jasperginn@gmail.com/claude-opus-5-5",
+    "hash": "a53e90bba187ff5ad6e2029199a1f86b8e396e9fb95aa11b6be5606cf25525c3",
+    "at": "2026-12-06T16:14:40+00:00"
+  },
+  "delegation": null,
+  "budget_base": null,
+  "signed_rows": [
+    {
+      "id": "r1",
+      "behavior": "When a pull request returns an accepted record to draft and deletes lines inside the accept range (the Leo#7 shape), suggest posts one suggestion per edit, none of whose ranges holds a deleted row, each telling the author to batch them; applying them all gives accepted_text's bytes.",
+      "fails_when": "any posted suggestion's range holds a deleted row of the diff, a split suggestion's body does not say to add them to a batch, or applying the posted suggestions does not give accepted_text's bytes",
+      "command": "uv run pytest tests/test_agent.py -q -k test_suggest_splits_around_deleted_lines",
+      "judgment": false
+    },
+    {
+      "id": "r2",
+      "behavior": "When the record's status line is in the diff but an edit of the accept lies outside it, suggest posts one file comment that tells the author to run kmctl accept N, worded for a record the pull request returned to draft, and no suggestion.",
+      "fails_when": "a suggestion is posted for that record, the file comment does not name kmctl accept N, or it says the pull request adds the record",
+      "command": "uv run pytest tests/test_agent.py -q -k test_suggest_falls_back_to_kmctl_accept",
+      "judgment": false
+    },
+    {
+      "id": "r3",
+      "behavior": "A second suggest run posts nothing for a record whose split suggestions are all current, and when one of the pair went outdated it removes the stale comments and posts the pair again.",
+      "fails_when": "the second run posts again for a current pair, or leaves a half-stale pair as it is",
+      "command": "uv run pytest tests/test_agent.py -q -k test_suggest_split_pair",
+      "judgment": false
+    },
+    {
+      "id": "r4",
+      "behavior": "Every existing suggest test still passes: an added draft still gets one suggestion when its range holds no deleted row, and a base draft whose status line the diff does not show still gets nothing.",
+      "fails_when": "any test in tests/test_agent.py fails",
+      "command": "uv run pytest tests/test_agent.py -q",
+      "judgment": false
+    },
+    {
+      "id": "r5",
+      "behavior": "The how-to on accepting draft decisions tells the author to add split suggestions to a batch and commit them together.",
+      "fails_when": "docs/how-to/accept-or-drop-draft-decisions-before-review.md still says only to click Commit suggestion on one suggestion",
+      "command": null,
+      "judgment": true
+    }
+  ],
+  "resigns": [],
+  "accepted_risks": [],
+  "waivers": [],
+  "overrides": [],
+  "round": {
+    "kind": "review",
+    "n": 2,
+    "binds": "425e8c8a5c17a726c0feca678317ac270b3c2739b22d3c14f6d0b0f24411c89f",
+    "started_at": "2026-12-06T16:45:53+00:00",
+    "passes": [
+      "reviewer"
+    ],
+    "tree": "2ccd0c89fa461177b5c2af040780b53916740653",
+    "plan_hash": "aa3aad40d99a81882af58e4b6feb3cacd140885dc815d609b56d83341ff11830",
+    "eval_hash": "a53e90bba187ff5ad6e2029199a1f86b8e396e9fb95aa11b6be5606cf25525c3",
+    "scope": "full",
+    "sent_back": [],
+    "since": null,
+    "returned": {},
+    "chosen": {},
+    "skipped": [],
+    "closed": true,
+    "outcome": "pass"
+  },
+  "plan_hash": "aa3aad40d99a81882af58e4b6feb3cacd140885dc815d609b56d83341ff11830",
+  "intent": {
+    "epic": null,
+    "depends_on": [],
+    "priority": null
+  },
+  "history": [
+    {
+      "from": "stub",
+      "to": "planning",
+      "at": "2026-12-06T16:08:59+00:00",
+      "by": "register"
+    },
+    {
+      "from": "planning",
+      "to": "ready",
+      "at": "2026-12-06T16:14:33+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "ready",
+      "to": "building",
+      "at": "2026-12-06T16:14:52+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "building",
+      "to": "verifying",
+      "at": "2026-12-06T16:31:23+00:00",
+      "by": "advance"
+    },
+    {
+      "from": "verifying",
+      "to": "fixing",
+      "at": "2026-12-06T16:39:53+00:00",
+      "by": "review close"
+    },
+    {
+      "from": "fixing",
+      "to": "verifying",
+      "at": "2026-12-06T16:45:48+00:00",
+      "by": "review fixed"
+    },
+    {
+      "from": "verifying",
+      "to": "done",
+      "at": "2026-12-06T16:56:44+00:00",
+      "by": "done"
+    }
+  ],
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-06T16:56:44+00:00"
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "slug": "kmctl-mcp-server",
+  "n": 1,
+  "command": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/agy_mcp_spike.sh",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/9e33bfb6-10a6-4721-8cae-0e7516e0919f/scratchpad/agy_mcp_spike.sh",
+      "copy": "files/agy_mcp_spike.sh"
+    }
+  ],
+  "where": "worktree",
+  "head": "64ef986c9585fbc9b60039856c96b3977eba5463",
+  "fingerprint": "10b9f4454e9c412e7f34772797cef8c7a7bf16d468dff94a3591f2466c213c6a",
+  "started_at": "2026-11-30T17:36:36+00:00",
+  "finished_at": "2026-11-30T17:36:49+00:00",
+  "duration_seconds": 13.46,
+  "timeout_seconds": 1800.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.4.0",
+  "moved_from": null
+}

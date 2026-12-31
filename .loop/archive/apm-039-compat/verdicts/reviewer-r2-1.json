@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "pass",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "resolved",
+      "claim": "just upgrade kept the stored apm_version and met an apm.yml conflict after step 2.",
+      "anchor": "copier.yml:92",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "resolved",
+      "claim": ".claude/rules/okf-bundle.md said handoffs are written by /handoff.",
+      "anchor": ".claude/rules/okf-bundle.md:28",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "resolved",
+      "claim": "plugin.py's module docstring listed the audit agent.",
+      "anchor": "packages/kmctl/src/kmctl/plugin.py:1",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "resolved",
+      "claim": "r7, r9 and r14 tests asserted less than their fails_when.",
+      "anchor": "packages/kmctl/tests/test_cli.py:26",
+      "category": "test-strength",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "d45a7f01393d708771016ecfff9e6623c355be52d0f025a71670782ce075e9be",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T13:37:22+00:00",
+  "checklist": null
+}

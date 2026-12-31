@@ -1,0 +1,2 @@
+{"path": "/otel/v1/traces", "names": ["chat test", "execute_tool read_file", "chat test", "invoke_agent agent"]}
+agent run span: True; model request span: True; tool span: True

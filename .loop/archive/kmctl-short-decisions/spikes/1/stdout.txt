@@ -1,0 +1,35 @@
+record	orig_core	body	fit200	fit400	ctx_sent	dec_sent	X_over_Y_because_Z	bullets	desc	pass
+0005.md	179	148	True	True	2	1	True	3	31	True
+0007.md	143	119	True	True	3	1	True	3	18	True
+0009.md	199	132	True	True	3	1	True	3	29	True
+0014.md	1282	211	False	True	3	1	True	3	27	True
+0023.md	470	193	True	True	3	1	True	3	26	True
+0042.md	473	178	True	True	2	1	True	3	31	True
+0043.md	1035	193	True	True	3	1	True	3	24	True
+0051.md	476	204	False	True	3	1	True	3	26	True
+0057.md	1150	234	False	True	3	1	True	3	27	True
+0059.md	492	189	True	True	3	1	True	3	28	True
+
+0005.md moved: names of the three review skills (left to the skill files); how the CI audit runs (left to the Corrections, ADR 0017, ADR 0057, ADR 0060)
+0005.md dropped: nothing
+0007.md moved: nothing
+0007.md dropped: nothing
+0009.md moved: nothing
+0009.md dropped: rejected option: put the key in the file name
+0014.md moved: the six APM 0.33.0 findings (to spike apm-only-install/1 to /7 and kmctl-doctor/1); install details: the apm.yml entry, --source, --scope user, skipped files and --force, removing old installs, plugin status (to the pull request); where the tests run the install (to the pull request)
+0014.md dropped: rejected option: let APM install the hook from the package; rejected option: run apm install PACKAGE without writing apm.yml; rejected option: uninstall okf@scaccogatto by name
+0023.md moved: the spikes behind the briefing budget (loop spikes verify-verb/1 and /2)
+0023.md dropped: rule that handoffs are never verified; detail that no other line changes and a concept gets a log line; rejected option: name the verb in the briefing (its numbers kept in a bullet)
+0042.md moved: which span each step type keeps, what counts as code, stale and failing lines (to the pull request)
+0042.md dropped: rejected option: covered only where a mutation trial was caught; rejected option: only src/ and scripts/ as code
+0043.md moved: the four Amended sections (namespaces, kmctl's move to packages/, the APM package, the slim CLI) to their pull requests and ADR 0044; the list of CLI verbs and MCP tools (to docs reference)
+0043.md dropped: rejected option: move kmctl into packages/ too (later reversed by ADR 0044); rejected option: a separate repository for kmaudit; the interim note that kmaudit had no install route yet
+0051.md moved: the measurement (already a linked prototype)
+0051.md dropped: rejected option: only document the lines; rejected option: a kmctl doctor check instead; how a new versus a kept .gitattributes is written
+0057.md moved: "How this amends ADR 0005" and "How this amends ADR 0017" (to Corrections in those records); the seven run rules in full: base-branch instructions, artifact validation, scoping by merge base (to the pull request); cost notes and the workflow comment to change (to the pull request)
+0057.md dropped: rejected option: a finding fails the check (kept only as a consequence); rejected option: one inline review comment per finding; the author's answer flow (update, supersede or confirm, then kmctl verify)
+0059.md moved: nothing
+0059.md dropped: rejected option: a folder id verifies only the pages in it that are due; a refusal names the folder form for the nearest folder
+
+records: 10; fit 200: 7; fit 400: 10; decision names X, Y and Z: 10; pass: 10
+risk holds: False (need 8 of 10 to pass)

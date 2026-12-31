@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p4",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p5",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p6",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p7",
+      "disposition": "resolved",
+      "claim": "",
+      "anchor": null,
+      "category": null,
+      "blocking": null,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p8",
+      "disposition": "open",
+      "claim": "Once O4 lands, nothing tells a user they skipped the one-time switch, and kmctl doctor passes on that broken install. The Intent's own measurement shows that a 0.39.3 reinstall that keeps apm.lock.yaml leaves the old .agents/hooks.json unchanged: the old inline kmctl hook stays, and so does APM 0.33.0's broken okf Stop handler, which fails at every Antigravity turn end. O4 deletes doctor's antigravity.apm-hooks check (the one check that reports that handler today), and O1/eval r4 make doctor accept the old inline hook form as passing. So an upgrader who runs apm install without reading the switch page gets a clean doctor run on exactly the state the switch exists to fix. Nothing in the CLI points them to the page. That breaks G1's 'kmctl doctor confirms it' for every existing user, and it is a regression: doctor catches this today. Fix: have doctor report the not-switched state (APM_OKF_STOP still in .agents/hooks.json, or the old inline hook form) with a fix that names docs/how-to/switch-to-apm-0-39.md, in place of 'run kmctl update'. Or record that the operator accepts doctor passing there. Then make O1's 'old form' and r4 match that choice.",
+      "anchor": "packages/kmctl/src/kmctl/doctor.py:493",
+      "category": "design",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": "r9"
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "dddaa69ff6c1e9a82d5018c9933111d99042abfe48f60ee9237324c9196112c1"
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T09:27:55+00:00",
+  "checklist": null
+}

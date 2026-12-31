@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "f1",
+      "disposition": "open",
+      "claim": "The v2.0 upgrade guide's starter path does not work. just upgrade runs copier update --defaults --data kmctl_ref=v2.0.0. That keeps the project's earlier apm_version answer (0.33.0), so the justfile still runs APM 0.33.0. Also, after step 2 takes kmctl's entry out of apm.yml and the user commits, copier's merge leaves a conflict in apm.yml instead of putting the entry back, so just upgrade stops at _merged. The guide says just upgrade moves apm_version to 0.39.3 and puts kmctl's entry back.",
+      "anchor": "docs/how-to/upgrade-from-v1-0-to-v2-0.md:111",
+      "category": "bug",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f2",
+      "disposition": "open",
+      "claim": "The repository's own .claude/rules/okf-bundle.md still says handoffs are written by /handoff (ADR 0008). This change removed that skill from the package and from .claude/skills/, and the packaged rule now says kmctl's new tool.",
+      "anchor": ".claude/rules/okf-bundle.md:29",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f3",
+      "disposition": "open",
+      "claim": "plugin.py's module docstring still lists 'the audit agent' among what APM installs from kmctl's package. kmctl-auditor is gone.",
+      "anchor": "packages/kmctl/src/kmctl/plugin.py:4",
+      "category": "docs",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "f4",
+      "disposition": "open",
+      "claim": "Three row commands assert less than their fails_when. r9 runs only test_update_removed_exits_2..., which never checks that tidy, drop_apm_okf_stop or the antigravity.apm-hooks check are gone; nothing anywhere asserts that plugin.tidy is gone. r14's wheel test only excludes _skills/audit/ and _agents/kmctl-*, not continue, handoff or the three review skills. r7's test never runs kmctl init and asserts a chosen subset of doctor checks, not that doctor reports no failure.",
+      "anchor": "packages/kmctl/tests/test_cli.py:14",
+      "category": "test-strength",
+      "blocking": false,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": "2ff53776d22fcf52314750a4870247f3901d946b8cfa04d67017367cbebdc6b9",
+    "plan_hash": null
+  },
+  "by": "process:loopctl/2.5.2.dev2+g72ca47a90",
+  "at": "2026-12-02T13:09:04+00:00",
+  "checklist": null
+}

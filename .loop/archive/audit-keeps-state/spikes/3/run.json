@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "slug": "audit-keeps-state",
+  "n": 3,
+  "command": "/tmp/claude-1000/-home-vscode-workspace/55c11e59-8512-407e-a916-04be246551c4/scratchpad/spike_dispatch_ref.sh",
+  "scripts": [
+    {
+      "source": "/tmp/claude-1000/-home-vscode-workspace/55c11e59-8512-407e-a916-04be246551c4/scratchpad/spike_dispatch_ref.sh",
+      "copy": "files/spike_dispatch_ref.sh"
+    }
+  ],
+  "where": "worktree",
+  "head": "06889f91daa98d5952561f1c31fbcdb4203d6c1f",
+  "fingerprint": "98c766199a421c255b2b387f3451c09f29bf247cafa608b3e3907ecd28b43dbf",
+  "started_at": "2026-11-27T18:59:59+00:00",
+  "finished_at": "2026-11-27T19:00:25+00:00",
+  "duration_seconds": 25.24,
+  "timeout_seconds": 1800.0,
+  "exit": 0,
+  "timed_out": false,
+  "stdout": "stdout.txt",
+  "stderr": "stderr.txt",
+  "truncated": false,
+  "by": "process:loopctl/2.4.0",
+  "moved_from": null
+}

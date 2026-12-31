@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "slug": "kmctl-test-helpers",
+  "plan_hash": "0de5883717a7f84e69d352daaed33a9755aa50f5c2a4c1779967ef2d0ff33dd6",
+  "problems": [
+    {
+      "id": "P1",
+      "text": "kmctl's tests import helpers from a module named conftest, so a second conftest.py in the repository has to sit at the root and ruff needs an isort exception"
+    }
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Test helpers live in an ordinary module, and each conftest.py sits beside the tests it serves"
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "O1",
+      "change": "kmctl's tests import their helpers from helpers.py, and the repository conftest is back in tests/",
+      "kind": "behaviour",
+      "goal": "G1",
+      "goal_index": 0,
+      "fixes": "P1",
+      "fixes_index": 0,
+      "needs": [],
+      "needs_index": [],
+      "touches": [
+        "packages/kmctl/tests/conftest.py",
+        "new:packages/kmctl/tests/helpers.py",
+        "conftest.py",
+        "new:tests/conftest.py",
+        "new:packages/kmaudit/tests/conftest.py",
+        "packages/kmctl/tests/test_network_retry.py",
+        "pyproject.toml",
+        "packages/kmctl/tests/test_adr_audit_fixes.py",
+        "packages/kmctl/tests/test_antigravity.py",
+        "packages/kmctl/tests/test_apm_package.py",
+        "packages/kmctl/tests/test_cli.py",
+        "packages/kmctl/tests/test_decision_accept.py",
+        "packages/kmctl/tests/test_docs.py",
+        "packages/kmctl/tests/test_doctor.py",
+        "packages/kmctl/tests/test_handoff_key.py",
+        "packages/kmctl/tests/test_help.py",
+        "packages/kmctl/tests/test_init.py",
+        "packages/kmctl/tests/test_mv.py",
+        "packages/kmctl/tests/test_new_concept.py",
+        "packages/kmctl/tests/test_okf_fields.py",
+        "packages/kmctl/tests/test_pin.py",
+        "packages/kmctl/tests/test_starter.py",
+        "packages/kmctl/tests/test_summary.py",
+        "packages/kmctl/tests/test_supersede.py"
+      ],
+      "checked_by": "a grep finds no `from conftest import` and no root `conftest.py`; the full, integration and single-folder pytest runs pass; ruff passes without the isort exception",
+      "seen_by": "nobody"
+    }
+  ]
+}

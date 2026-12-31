@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "O2's check (the write-docs briefing line no longer ends in an ellipsis) depends on the write-docs SKILL.md carrying a hand-written summary, which is in O3's touches, not O2's. O2 says needs: none and O3 says needs: O2, so the dependency points the wrong way. Built alone, O2 fails its own check. O3, by contrast, ships fine on its own, because a front-matter key nobody reads yet does no harm. Either O2 needs O3, or the SKILL.md summary edit moves into O2's touches.",
+      "anchor": ".loop/plans/docs-duty/README.md:O2/O3",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "The plan adds a new top-level summary: key to SKILL.md front matter. The skill is shared by both harnesses, Claude Code and Antigravity, and is installed by apm. The Agent Skills format allows a fixed set of top-level fields (name, description, license, compatibility, allowed-tools, metadata) and puts anything extra under metadata. Its reference validator rejects unexpected top-level fields. Nothing in this repo's tests loads the skill in either harness, so if a harness or apm skips or refuses the skill because of the key, no gate will catch it. Either put the summary under metadata.summary or keep it in the briefing, or run a spike first: does a SKILL.md with a top-level summary: key still install with apm and load in Claude Code and Antigravity?",
+      "anchor": "packages/kmctl/src/kmctl/briefing.py:_skill_summary",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "a83ed1308ea256a2671bf025788331133845a58938e489167277bc5a3e9d0a89"
+  },
+  "by": "process:loopctl/3.1.0",
+  "at": "2026-12-06T16:12:04+00:00",
+  "checklist": null
+}

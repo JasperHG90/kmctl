@@ -1,0 +1,28 @@
+---
+type: decision
+title: "ADR 0007: Every skill is made with the skill-creator skill"
+description: "Each skill is drafted, tried on real prompts and tuned with the skill-creator skill, not written by hand."
+status: stable
+original: 0007-skills-are-made-with-skill-creator.md
+original_core: 143
+moved:
+- nothing
+dropped:
+- nothing
+---
+
+# ADR 0007: Every skill is made with the skill-creator skill
+
+## Context
+
+A skill fires only when its description matches what a user asks. It does the right thing only if someone tried it on real requests. A hand-written SKILL.md is usually checked by reading it once.
+
+## Decision
+
+We chose to make every skill with the skill-creator skill over hand-written skills reviewed by reading, because nobody sees a description that never triggers until a user hits it.
+
+## Consequences
+
+- A ticket that adds or changes a skill says so in its plan and keeps the prompts it tested with.
+- Skill tickets take longer.
+- A reviewer can check the prompts each skill was tested on.

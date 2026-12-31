@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "placeholder": false,
+  "verdict": "fail",
+  "findings": [
+    {
+      "id": "p1",
+      "disposition": "open",
+      "claim": "O2's check finds the rule sentences in every okf-bundle copy and in the template comment. O1 writes that template comment, but O2 says `needs: none`. If plan.split ships O2 first, its test has no template comment to read. O2 should need O1, or its check should drop the template comment.",
+      "anchor": ".loop/plans/kmctl-short-decisions/README.md (### O2)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p2",
+      "disposition": "open",
+      "claim": "P2 says neither the shipped rules nor the template say how a record should read. O1 puts the plain-language rule in the template comment, so O1 fixes half of P2, but its `fixes` lists only P1. Either add P2 to O1's fixes, or split P2 into a rules problem and a template problem.",
+      "anchor": ".loop/plans/kmctl-short-decisions/README.md (### O1)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    },
+    {
+      "id": "p3",
+      "disposition": "open",
+      "claim": "The prose says the added files come from `git diff --diff-filter=A`, next to `branch_changes` in `packages/kmctl/src/kmctl/review_due.py`, and that the no-base case also takes untracked files. O3 is the outcome that builds this, but its `touches` leaves out `review_due.py` (and `test_review_due.py`, if the helper is tested there).",
+      "anchor": ".loop/plans/kmctl-short-decisions/README.md (### O3)",
+      "category": "premise",
+      "blocking": true,
+      "invalidates_plan": false,
+      "repeats": null,
+      "eval_row": null
+    }
+  ],
+  "binds": {
+    "fingerprint": null,
+    "plan_hash": "a401a249b4845da7aa40d760830d45bcfdce7ad91add1944bbf953dd17226184"
+  },
+  "by": "process:loopctl/2.4.0",
+  "at": "2026-11-30T13:12:06+00:00",
+  "checklist": null
+}

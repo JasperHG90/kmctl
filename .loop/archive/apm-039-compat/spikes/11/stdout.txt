@@ -1,0 +1,306 @@
+workdir /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm
+# kmctl's APM package (ADR 0014, ADR 0020). A repository's apm.yml names it as
+# {git: https://github.com/JasperHG90/kmctl.git, path: packages/kmctl/apm, ref: vVERSION}
+# and apm install brings, for every harness, the skills, the audit agent (Claude
+# Code only: APM writes no agents for Antigravity) and the okf skills, plus
+# okf's MCP server and kmctl's own (kmctl mcp) below; ./claude and ./antigravity add each harness's rules
+# and hooks. The version below is the one release version (ADR 0012):
+# scripts/release.py set writes it into every kmctl apm.yml, and
+# packages/kmctl/pyproject.toml reads it.
+name: kmctl
+version: 1.0.0
+description: kmctl's skills, audit agent, knowledge rules, session hooks and MCP server, with the okf skills and MCP server they use.
+dependencies:
+  apm:
+    - {git: https://github.com/scaccogatto/okf-skills.git, ref: a8b96420de90d102c43cda1693d01ec4f925f2ab, skills: ["*"]}
+    - ./claude
+    - ./antigravity
+  mcp:
+    # okf's MCP server, declared here because APM skips a transitive
+    # dependency's server; the launcher runs okf_mcp.py at the okf-skills
+    # commit above for the nearest .okf/ (kmctl.plugin.okf_mcp_launcher). It
+    # has okf's own name for it, bundle, so apm audit finds okf's server in
+    # the lock (issue #28).
+    - name: bundle
+      registry: false
+      transport: stdio
+      command: sh
+      args:
+        - "-c"
+        - "for d in \"$PWD\"; do [ -n \"$d\" ] || continue; d=$(cd \"$d\" 2>/dev/null && pwd -P) || continue; while :; do if [ -d \"$d/.okf\" ]; then exec uv run https://raw.githubusercontent.com/scaccogatto/okf-skills/a8b96420de90d102c43cda1693d01ec4f925f2ab/servers/okf_mcp.py \"$d/.okf\"; fi; [ \"$d\" = / ] && break; d=$(dirname \"$d\"); done; done; exec uv run https://raw.githubusercontent.com/scaccogatto/okf-skills/a8b96420de90d102c43cda1693d01ec4f925f2ab/servers/okf_mcp.py .okf"
+    # kmctl's own server, kmctl mcp, from the same release as the skills, so
+    # its tools match them and nothing has to be installed first (ADR 0074).
+    # Its ref is the tag of the version above, which scripts/release.py set
+    # rewrites with the version, and kmctl doctor checks it per harness.
+    - name: kmctl
+      registry: false
+      transport: stdio
+      command: uvx
+      args:
+        - "--from"
+        - "git+https://github.com/JasperHG90/kmctl@v1.0.0#subdirectory=packages/kmctl"
+        - "kmctl"
+        - "mcp"
+
+
+===== default: $ apm install -g --target claude /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm -> exit 0
+[i] Installing to user scope (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/home-default/.apm/)
+[*] Created /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/home-default/.apm/apm.yml
+[i] Targets set: claude (persisted to /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/home-default/.apm/apm.yml)
+[*] Validating 1 package...
+[+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm
+[*] Updated apm.yml with 1 new package(s)
+[>] Installing 1 new package...
+[>] Resolving /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm...
+[>] Resolving scaccogatto/okf-skills...
+[>] Resolving ./claude...
+[>] Resolving ./antigravity...
+  [+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm (local)
+  |-- 1 agent integrated -> .claude/agents/
+  |-- 8 skill(s) integrated -> .claude/skills/
+  [+] ./antigravity (local)
+  [+] ./claude (local)
+  |-- 4 rule(s) integrated -> .claude/rules/
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs $HOME/.claude/hooks/claude/kmctl-briefing.sh (hooks.json)
+  [+] scaccogatto/okf-skills #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  [+] <user scope> (local)
+  |-- (files unchanged)
++- MCP Servers (2)
+[i] Targeting specific runtime: claude
+|  [>]  bundle (self-defined, stdio)
+|     +- Configuring for Claude Code...
+|  [+]  bundle -> Claude Code (configured)
+|  [>]  kmctl (self-defined, stdio)
+|     +- Configuring for Claude Code...
+|  [+]  kmctl -> Claude Code (configured)
+[*] Configured 2 servers
+  [!] [local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm/antigravity] Package targets [antigravity] do not overlap authorized active targets; skipping
+  [!] [scaccogatto/okf-skills] Parked native plugin scaccogatto/okf-skills: Claude loads whole plugins, so its skills: selection cannot be honored
+    Remove the skills: selection to install the complete plugin, or exclude Claude from this dependency's targets
+[*] Installed 3 APM dependencies and 2 MCP servers in 1.8s.
+
+STDERR: 
+--- tree of scratch HOME (depth<=4, no apm_modules) ---
+   .apm/
+   .apm/.apm-lifecycle.lock
+   .apm/apm.lock.yaml
+   .apm/apm.yml
+   .apm/deployment-receipts/
+   .apm/deployment-receipts/afb28363fdf2951a91cac19b2442d9af35fc44f9af912f15e468764fedbec4e8.json
+   .apm/deployment-receipts/config-files/
+   .apm/deployment-receipts/config-files/d-9ac4cc14537e10d53c6a23c034aa50d2.json
+   .apm/deployment-receipts/config-files/records.json
+   .apm/deployment-receipts/mcp/
+   .apm/deployment-receipts/mcp/afb28363fdf2951a91cac19b2442d9af35fc44f9af912f15e468764fedbec4e8.json
+   .apm-local/
+   .apm-local/.apm-lifecycle.lock
+   .apm-local/.gitignore
+   .apm-local/installation
+   .claude/
+   .claude/.claude.json
+   .claude/agents/
+   .claude/agents/kmctl-auditor.md
+   .claude/apm-hooks.json
+   .claude/hooks/
+   .claude/hooks/claude/
+   .claude/hooks/claude/.apm/
+   .claude/hooks/claude/apm.yml
+   .claude/hooks/claude/kmctl-briefing.sh
+   .claude/rules/
+   .claude/rules/diagrams-stay-current.md
+   .claude/rules/docs-layout.md
+   .claude/rules/manifesto-invariants.md
+   .claude/rules/okf-bundle.md
+   .claude/settings.json
+   .claude/skills/
+   .claude/skills/architecture-review/
+   .claude/skills/architecture-review/SKILL.md
+   .claude/skills/audit/
+   .claude/skills/audit/SKILL.md
+   .claude/skills/audit/evals/
+   .claude/skills/continue/
+   .claude/skills/continue/SKILL.md
+   .claude/skills/continue/evals/
+   .claude/skills/decision-gaps/
+   .claude/skills/decision-gaps/SKILL.md
+   .claude/skills/decision-gaps/evals/
+   .claude/skills/decision-gaps/references/
+   .claude/skills/decision-log-review/
+   .claude/skills/decision-log-review/SKILL.md
+   .claude/skills/handoff/
+   .claude/skills/handoff/SKILL.md
+   .claude/skills/handoff/evals/
+   .claude/skills/practices-review/
+   .claude/skills/practices-review/SKILL.md
+   .claude/skills/write-docs/
+   .claude/skills/write-docs/SKILL.md
+   .claude/skills/write-docs/evals/
+   .claude/skills/write-docs/references/
+settings.json: {
+ "hooks": {
+  "SessionStart": [
+   {
+    "matcher": "*",
+    "hooks": [
+     {
+      "type": "command",
+      "description": "kmctl: print the knowledge briefing (where knowledge lives, the skills, live handoffs, one reading rule). Never blocks.",
+      "command": "sh \"$HOME/.claude/hooks/claude/kmctl-briefing.sh\"",
+      "timeout": 10
+     }
+    ]
+   }
+  ]
+ }
+}
+default summary: {
+ "enabledPlugins": null,
+ "SessionStart": [
+  "sh \"$HOME/.claude/hooks/claude/kmctl-briefing.sh\""
+ ],
+ "mcp": {
+  ".claude/.claude.json": [
+   "bundle",
+   "kmctl"
+  ]
+ },
+ "okf_loose_skills": [],
+ "okf_plugin_paths": [],
+ "parked": [
+  "[!] [scaccogatto/okf-skills] Parked native plugin scaccogatto/okf-skills: Claude loads whole plugins, so its skills: selection cannot be honored"
+ ]
+}
+
+===== legacy-skill-paths: $ apm install -g --target claude --legacy-skill-paths /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm -> exit 0
+[i] Installing to user scope (/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/home-legacy-skill-paths/.apm/)
+[*] Created /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/home-legacy-skill-paths/.apm/apm.yml
+[i] Targets set: claude (persisted to /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/home-legacy-skill-paths/.apm/apm.yml)
+[*] Validating 1 package...
+[+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm
+[*] Updated apm.yml with 1 new package(s)
+[>] Installing 1 new package...
+[>] Resolving /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm...
+[>] Resolving ./claude...
+[>] Resolving scaccogatto/okf-skills...
+[>] Resolving ./antigravity...
+  [+] /tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm (local)
+  |-- 1 agent integrated -> .claude/agents/
+  |-- 8 skill(s) integrated -> .claude/skills/
+  [+] ./antigravity (local)
+  [+] ./claude (local)
+  |-- 4 rule(s) integrated -> .claude/rules/
+  |-- 1 hook(s) integrated -> .claude/settings.json
+  |   SessionStart: runs $HOME/.claude/hooks/claude/kmctl-briefing.sh (hooks.json)
+  [+] scaccogatto/okf-skills #a8b96420de90d102c43cda1693d01ec4f925f2ab @a8b96420
+  [+] <user scope> (local)
+  |-- (files unchanged)
++- MCP Servers (2)
+[i] Targeting specific runtime: claude
+|  [>]  bundle (self-defined, stdio)
+|     +- Configuring for Claude Code...
+|  [+]  bundle -> Claude Code (configured)
+|  [>]  kmctl (self-defined, stdio)
+|     +- Configuring for Claude Code...
+|  [+]  kmctl -> Claude Code (configured)
+[*] Configured 2 servers
+  [!] [local:/tmp/claude-1000/-home-vscode-workspace/463f518f-f8fe-4418-81fd-1b5863219ed2/scratchpad/spike-r2g/run-f7_gdojm/pkg/packages/kmctl/apm/antigravity] Package targets [antigravity] do not overlap authorized active targets; skipping
+  [!] [scaccogatto/okf-skills] Parked native plugin scaccogatto/okf-skills: Claude loads whole plugins, so its skills: selection cannot be honored
+    Remove the skills: selection to install the complete plugin, or exclude Claude from this dependency's targets
+[*] Installed 3 APM dependencies and 2 MCP servers in 1.9s.
+
+STDERR: 
+--- tree of scratch HOME (depth<=4, no apm_modules) ---
+   .apm/
+   .apm/.apm-lifecycle.lock
+   .apm/apm.lock.yaml
+   .apm/apm.yml
+   .apm/deployment-receipts/
+   .apm/deployment-receipts/config-files/
+   .apm/deployment-receipts/config-files/d-cc4a8c5d72f95392c44f85e86e927bbe.json
+   .apm/deployment-receipts/config-files/records.json
+   .apm/deployment-receipts/e523e31b4a28344b52e7e743e9ae93f13940df53c56bdfde9b24abbadf7202e1.json
+   .apm/deployment-receipts/mcp/
+   .apm/deployment-receipts/mcp/e523e31b4a28344b52e7e743e9ae93f13940df53c56bdfde9b24abbadf7202e1.json
+   .apm-local/
+   .apm-local/.apm-lifecycle.lock
+   .apm-local/.gitignore
+   .apm-local/installation
+   .claude/
+   .claude/.claude.json
+   .claude/agents/
+   .claude/agents/kmctl-auditor.md
+   .claude/apm-hooks.json
+   .claude/hooks/
+   .claude/hooks/claude/
+   .claude/hooks/claude/.apm/
+   .claude/hooks/claude/apm.yml
+   .claude/hooks/claude/kmctl-briefing.sh
+   .claude/rules/
+   .claude/rules/diagrams-stay-current.md
+   .claude/rules/docs-layout.md
+   .claude/rules/manifesto-invariants.md
+   .claude/rules/okf-bundle.md
+   .claude/settings.json
+   .claude/skills/
+   .claude/skills/architecture-review/
+   .claude/skills/architecture-review/SKILL.md
+   .claude/skills/audit/
+   .claude/skills/audit/SKILL.md
+   .claude/skills/audit/evals/
+   .claude/skills/continue/
+   .claude/skills/continue/SKILL.md
+   .claude/skills/continue/evals/
+   .claude/skills/decision-gaps/
+   .claude/skills/decision-gaps/SKILL.md
+   .claude/skills/decision-gaps/evals/
+   .claude/skills/decision-gaps/references/
+   .claude/skills/decision-log-review/
+   .claude/skills/decision-log-review/SKILL.md
+   .claude/skills/handoff/
+   .claude/skills/handoff/SKILL.md
+   .claude/skills/handoff/evals/
+   .claude/skills/practices-review/
+   .claude/skills/practices-review/SKILL.md
+   .claude/skills/write-docs/
+   .claude/skills/write-docs/SKILL.md
+   .claude/skills/write-docs/evals/
+   .claude/skills/write-docs/references/
+settings.json: {
+ "hooks": {
+  "SessionStart": [
+   {
+    "matcher": "*",
+    "hooks": [
+     {
+      "type": "command",
+      "description": "kmctl: print the knowledge briefing (where knowledge lives, the skills, live handoffs, one reading rule). Never blocks.",
+      "command": "sh \"$HOME/.claude/hooks/claude/kmctl-briefing.sh\"",
+      "timeout": 10
+     }
+    ]
+   }
+  ]
+ }
+}
+legacy-skill-paths summary: {
+ "enabledPlugins": null,
+ "SessionStart": [
+  "sh \"$HOME/.claude/hooks/claude/kmctl-briefing.sh\""
+ ],
+ "mcp": {
+  ".claude/.claude.json": [
+   "bundle",
+   "kmctl"
+  ]
+ },
+ "okf_loose_skills": [],
+ "okf_plugin_paths": [],
+ "parked": [
+  "[!] [scaccogatto/okf-skills] Parked native plugin scaccogatto/okf-skills: Claude loads whole plugins, so its skills: selection cannot be honored"
+ ]
+}
+
+real /home/vscode/.claude/settings.json unchanged: True
+default: exit 0 okf loose: False okf native: False
+RESULT: risk holds

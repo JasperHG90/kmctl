@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "Once a record no longer clashes, suggest edits its renumber comment to start with the resolved marker and a line saying the clash is resolved, and minimizes it with GraphQL minimizeComment, classifier RESOLVED, on the comment's node_id.",
+      "fails_when": "the comment is deleted, keeps the open marker, lacks the resolved line, or no minimizeComment call with RESOLVED and its node_id is made",
+      "command": "uv run pytest tests/test_agent.py -k renumber_resolved_minimized -q"
+    },
+    {
+      "id": "r2",
+      "behavior": "A later suggest run leaves a resolved comment alone, and a new clash on the same record posts a new comment.",
+      "fails_when": "the resolved comment is edited, deleted or minimized again, or a new clash posts nothing",
+      "command": "uv run pytest tests/test_agent.py -k renumber_resolved_left_alone -q"
+    },
+    {
+      "id": "r3",
+      "behavior": "When GitHub refuses the minimize, suggest deletes the comment instead.",
+      "fails_when": "a refused minimize leaves the comment on the pull request",
+      "command": "uv run pytest tests/test_agent.py -k renumber_minimize_refused -q"
+    },
+    {
+      "id": "r4",
+      "behavior": "action.yml and the CI action how-to say a fixed clash's comment is marked resolved and minimized.",
+      "fails_when": "either file still says the comment is deleted once the clash is gone, or does not mention minimizing",
+      "command": "grep -qi 'minimiz' action.yml && grep -qi 'minimiz' docs/how-to/install-the-plugin-and-the-ci-action.md && ! grep -qi 'deletes it once the clash' action.yml"
+    }
+  ]
+}

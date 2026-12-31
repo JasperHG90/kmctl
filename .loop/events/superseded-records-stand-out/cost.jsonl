@@ -1,0 +1,2 @@
+{"at": "2026-12-07T11:19:00+00:00", "command": "uv run python /tmp/claude-1000/s/278085935816/scratchpad/spike-sup-r1/sup_r1.py", "exit": 0, "kind": "spike", "n": 1, "schema_version": "1.0"}
+{"at": "2026-12-07T11:19:32+00:00", "command": "uv run python /tmp/claude-1000/s/278085935816/scratchpad/spike-sup-r2/r2_superseded_section.py", "exit": 0, "kind": "spike", "n": 2, "schema_version": "1.0"}

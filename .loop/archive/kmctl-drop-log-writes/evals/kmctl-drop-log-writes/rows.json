@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "rows": [
+    {
+      "id": "r1",
+      "behavior": "The library functions behind new, decision accept, decision supersede and mv, and kmctl init, leave an existing .okf/log.md byte for byte unchanged.",
+      "fails_when": "any of them changes an existing log by a byte",
+      "command": "uv run pytest -q packages/kmctl/tests/ -k 'no_log_write'"
+    },
+    {
+      "id": "r2",
+      "behavior": "kmctl init on an empty repository writes no .okf/log.md, writes its first decision without error, and still writes the union merge lines in .gitattributes.",
+      "fails_when": "init writes a log, fails on the first decision, or drops the union merge lines",
+      "command": "uv run pytest -q packages/kmctl/tests/test_init.py -k 'log'"
+    },
+    {
+      "id": "r3",
+      "behavior": "No kept verb's help or --json names a log line, and the okf-bundle rule copies replace the lifecycle-log constraint with one saying kmctl writes no log and git history is the record.",
+      "fails_when": "a help or --json output names a log line, or a rule copy still holds the-log-records-lifecycle-events-only",
+      "command": "uv run pytest -q packages/kmctl/tests/test_help.py tests/test_rules.py packages/kmctl/tests/test_apm_package.py -k 'log or rules'"
+    },
+    {
+      "id": "r4",
+      "behavior": "No docs page, the package README or a shipped skill says a kmctl verb or init writes to .okf/log.md; the handoff skill says kmctl writes the front matter and index entry only; kmctl check passes.",
+      "fails_when": "a grep over docs/, packages/kmctl/README.md and packages/kmctl/apm/ finds such a sentence, or kmctl check fails",
+      "command": "! grep -rniE '(writes|appends)[^.]*(log line|log\\.md)' docs/ packages/kmctl/README.md packages/kmctl/apm/ --include='*.md' && uv run pytest -q packages/kmctl/tests/test_docs.py && uv run kmctl check"
+    },
+    {
+      "id": "r5",
+      "behavior": "A new decision record supersedes ADR 0049 and says what of ADR 0051 (the union merge) stays; the overview and the summary name no log line.",
+      "fails_when": "the record is missing, ADR 0049 is not superseded, or the overview or summary still describes kmctl's log lines",
+      "judgment": true
+    }
+  ]
+}
