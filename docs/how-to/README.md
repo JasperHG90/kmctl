@@ -4,6 +4,7 @@
 - [Accept or drop draft decisions before review](accept-or-drop-draft-decisions-before-review.md): Have your agent list the draft decision records on your branch, say yes or no to each, and mark the pull request ready once none is left.
 - [Decide whether a choice needs a decision record](decide-whether-a-choice-needs-a-decision-record.md): Check a choice against the decision bar before you or your agent write a decision record, and fix an accepted record without rewriting it.
 - [Find unrecorded decisions](find-unrecorded-decisions.md): Ask your agent which changes in your git history made a decision with no record, read its report, and record the ones you choose.
+- [Install kmctl in opencode](install-kmctl-in-opencode.md): Install kmctl's skills, agents, MCP servers and briefing into opencode from a kmctl checkout, and check it with kmctl doctor.
 - [Install kmctl with APM](install-kmctl-with-apm.md): Add kmctl's APM package to apm.yml, install it with APM, then run kmctl init.
 - [Install the plugin and the CI action](install-the-plugin-and-the-ci-action.md): Add kmctl's skills, rules, session hook and MCP server for Claude Code or Antigravity with APM, and the GitHub Action, with the opt-in audit.
 - [Keep decision numbers unique](keep-decision-numbers-unique.md): Renumber a decision record whose number another branch took, and turn on the GitHub setting that keeps a duplicate number off main.

@@ -63,6 +63,7 @@
 - [ADR 0087: Check warns, never fails, on a grown bundle with no user docs](0087-check-warns-never-fails-on-a-grown-bundle-with-no-user-docs.md): kmctl check warns when .okf/ holds concepts beyond what init writes and no Diataxis folder holds a page, and exits 0 unless --strict.
 - [ADR 0088: A superseded record says so at its top, in its description and in its own index section](0088-a-superseded-record-says-so-at-its-top-in-its-description-and-in-its-own-index-section.md): A superseded decision carries a superseded-by line under its title and a description that starts with it, and the decisions index lists it under Superseded.
 - [ADR 0089: CI's model calls sign in to agentgateway with a one-hour token from Vault](0089-ci-s-model-calls-sign-in-to-agentgateway-with-a-one-hour-token-from-vault.md): The audit and release notes jobs each log in to Vault and mint a one-hour agentgateway token, so no model key is stored in GitHub.
+- [ADR 0090: opencode gets an installer route beside the removed APM target](0090-opencode-gets-an-installer-route-beside-the-removed-apm-target.md): opencode installs through scripts/install_opencode.py run from a kmctl checkout, not as an APM target; keeping it an APM target was the rejected alternative.
 
 ## Superseded
 

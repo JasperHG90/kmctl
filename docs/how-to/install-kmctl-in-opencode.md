@@ -1,0 +1,107 @@
+---
+description: "Install kmctl's skills, agents, MCP servers and briefing into opencode from a kmctl checkout, and check it with kmctl doctor."
+stale_after: 2027-03-31
+sources:
+  - resource: "scripts/install_opencode.py"
+  - resource: "opencode/kmctl.js"
+  - resource: "packages/kmctl/src/kmctl/doctor.py"
+---
+
+# Install kmctl in opencode
+
+opencode is not an [APM](https://microsoft.github.io/apm) target, so kmctl
+installs into it with its own installer, run from a kmctl checkout
+(ADR 0090). The install gives an opencode session kmctl's six skills
+(`decision-gaps`, `write-docs`, and okf's `okf`, `validate`, `backfill`,
+`visualize`), okf's two agents (`bundle-weaver`, `event-analyzer`), the two
+MCP servers (`kmctl` and `bundle`), and the kmctl session briefing. Nothing
+is written to your `opencode.json`: the plugin registers all of it through
+opencode's plugin API.
+
+## Before you start
+
+- [opencode](https://opencode.ai) 2.0.24 or later; older releases do not
+  load the plugin.
+- [uv](https://docs.astral.sh/uv/) and `git` on your PATH.
+- Network access to github.com: the installer downloads okf's four skills
+  at the commit kmctl pins.
+- A checkout of the kmctl repository, which the installer runs from.
+
+## Steps
+
+### 1. Install the kmctl CLI
+
+The briefing the plugin prints runs the `kmctl` command, so install the CLI
+yourself first:
+
+```
+uv tool install git+https://github.com/JasperHG90/kmctl@v1.4.0#subdirectory=packages/kmctl
+```
+
+### 2. Stage the payload and link the plugin
+
+From the kmctl checkout:
+
+```
+uv run python scripts/install_opencode.py
+```
+
+Each line says what the install did. On a first run every line says
+`staged:` or `linked:`:
+
+```
+staged: ~/.local/share/kmctl/opencode/kmctl.js
+staged: ~/.local/share/kmctl/opencode/skills/decision-gaps/SKILL.md
+...
+staged: ~/.local/share/kmctl/opencode/wiring.json
+linked: ~/.config/opencode/plugins/kmctl.js -> ~/.local/share/kmctl/opencode/kmctl.js
+```
+
+The payload sits in `$XDG_DATA_HOME/kmctl/opencode` (by default
+`~/.local/share/kmctl/opencode`); one symlink points at the plugin in
+`$XDG_CONFIG_HOME/opencode/plugins/`. Re-running is safe: a second run over
+an unchanged install reports `ok:` for every file and changes nothing. A
+payload an earlier install already marked (its `wiring.json`) is the
+installer's own, so a re-run replaces what changed - that is how an upgrade
+lands. Elsewhere the installer refuses, by name, a staged path that already
+holds bytes it did not write; move that file aside and re-run.
+
+To install into a directory of your choosing instead, pass `--dest`:
+
+```
+uv run python scripts/install_opencode.py --dest DIR
+```
+
+The payload lands in `DIR/payload` and the link in `DIR/plugins/kmctl.js`;
+nothing is written outside `DIR`.
+
+### 3. Start opencode and check it worked
+
+Start opencode in any folder. The session picks up the six skills, the two
+agents and the two MCP servers, and its first prompt carries the kmctl
+briefing. Then check the install:
+
+```
+kmctl doctor
+```
+
+The `opencode.install` check reads the files the installer wrote and reports
+`ok opencode.install: the opencode install is present at .../kmctl/opencode, linked once, opencode <version>`.
+It fails on a stale payload (re-run step 2 after upgrading kmctl) or a plugin
+linked twice, which loads it twice; it warns, not fails, when `opencode` is
+not on its PATH. With no install at all it passes: opencode is not required.
+
+## To remove it
+
+```
+uv run python scripts/install_opencode.py --uninstall
+```
+
+That removes the link and the payload, and nothing else: your other plugin
+links and `opencode.json` stay as they are.
+
+## Upgrading
+
+When kmctl releases a newer okf pin or new skills, upgrade the CLI (step 1)
+and re-run step 2. Until you do, `kmctl doctor` fails `opencode.install`
+naming the stale okf commit.

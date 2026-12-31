@@ -584,10 +584,15 @@ _DOCTOR_EPILOG = (
     "repository is in trustedWorkspaces of "
     "~/.gemini/antigravity-cli/settings.json; it warns, not fails, since "
     "doctor does not check trust given in the Antigravity IDE); "
-    "antigravity.okf-mcp-url (--online only).\n\n"
+    "antigravity.okf-mcp-url (--online only). opencode.install (the "
+    "opencode install scripts/install_opencode.py stages: the payload is "
+    "present, fresh at the okf commit this kmctl pins, linked once, and "
+    "opencode is 2.0.24 or newer; it passes when opencode is not installed, "
+    "since opencode is not an APM target).\n\n"
     "It writes nothing and uses no network unless --online. The only "
-    f"command it runs is uv tool run --offline --from {APM_CLI} apm "
-    "--version; it never runs claude or agy."
+    f"commands it runs are uv tool run --offline --from {APM_CLI} apm "
+    "--version, and opencode --version when an opencode install exists; it "
+    "never runs claude or agy."
 )
 
 

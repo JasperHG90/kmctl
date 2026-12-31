@@ -1,0 +1,237 @@
+"""The opencode installer, ``scripts/install_opencode.py`` (eval rows r8-r12, r18).
+
+The installer stages kmctl's payload into a machine-local data folder and links
+the shim into the user's opencode plugins folder: kmctl's two skills copied,
+okf's four downloaded at the pinned okf-skills commit, both agents converted,
+a ``wiring.json`` the shim reads, and one symlink - never both project and
+user links, which would load the plugin twice. ``--dest DIR`` installs the
+payload and the link into DIR instead. ``--uninstall`` removes exactly what
+install created. The okf download is faked here: no test touches the network.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from kmctl.plugin import OKF_COMMIT
+from scripts import install_opencode as installer
+
+ROOT = Path(__file__).resolve().parent.parent
+SHIM = ROOT / "opencode" / "kmctl.js"
+KMCTL_SKILLS = ("decision-gaps", "write-docs")
+OKF_SKILLS = ("okf", "validate", "backfill", "visualize")
+AGENTS = ("bundle-weaver", "event-analyzer")
+
+
+@pytest.fixture
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """A fake HOME and XDG folders, a fake project, and a faked okf download."""
+    home = tmp_path / "home"
+    data = tmp_path / "data"
+    config = tmp_path / "config"
+    project = tmp_path / "project"
+    for folder in (home, data, config, project):
+        folder.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_DATA_HOME", str(data))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
+    monkeypatch.chdir(project)
+
+    def fake_fetch(url: str) -> str:
+        return f"okf skill downloaded from {url}\n"
+
+    monkeypatch.setattr(installer, "fetch", fake_fetch)
+    return SimpleNamespace(
+        home=home,
+        data=data,
+        config=config,
+        project=project,
+        payload=data / "kmctl" / "opencode",
+        configdir=config / "opencode",
+    )
+
+
+def _links_to(target: Path, folders: list[Path]) -> list[Path]:
+    """Every symlink under ``folders`` whose target resolves to ``target``."""
+    found = []
+    for folder in folders:
+        if not folder.is_dir():
+            continue
+        for path in folder.rglob("*"):
+            if path.is_symlink() and path.resolve() == target.resolve():
+                found.append(path)
+    return found
+
+
+def _run_install(env: SimpleNamespace, *args: str) -> None:
+    installer.main(list(args))
+
+
+def test_install_stages_the_payload(env: SimpleNamespace) -> None:
+    """r8: the whole payload lands - skills copied and downloaded, agents converted, shim copied."""
+    _run_install(env)
+    payload = env.payload
+
+    assert (payload / "kmctl.js").read_text() == SHIM.read_text()
+
+    wiring = json.loads((payload / "wiring.json").read_text())
+    assert wiring["okf_commit"] == OKF_COMMIT
+
+    names = sorted(skill["name"] for skill in wiring["skills"])
+    assert names == sorted((*KMCTL_SKILLS, *OKF_SKILLS))
+    for skill in wiring["skills"]:
+        staged = payload / skill["path"]
+        assert staged.is_file(), f"{skill['name']} was not staged at {skill['path']}"
+        if skill["name"] in OKF_SKILLS:
+            assert OKF_COMMIT in staged.read_text(), (
+                f"okf's {skill['name']} did not come from the pinned commit"
+            )
+        else:
+            source = (
+                ROOT
+                / "packages"
+                / "kmctl"
+                / "apm"
+                / ".apm"
+                / "skills"
+                / skill["name"]
+                / "SKILL.md"
+            )
+            assert staged.read_text() == source.read_text()
+
+    agents = {agent["id"]: agent for agent in wiring["agents"]}
+    assert sorted(agents) == sorted(AGENTS)
+    for agent in agents.values():
+        assert agent["description"], agent
+        assert agent["system"].strip(), agent
+        assert "model" not in agent, f"the converted agent kept a model: {agent}"
+
+
+def test_install_is_idempotent(env: SimpleNamespace) -> None:
+    """r9: a second run changes nothing and errors nothing."""
+    _run_install(env)
+    before = {
+        path.relative_to(env.payload): path.read_bytes()
+        for path in sorted(env.payload.rglob("*"))
+        if path.is_file()
+    }
+    link = env.configdir / "plugins" / "kmctl.js"
+    _run_install(env)
+    after = {
+        path.relative_to(env.payload): path.read_bytes()
+        for path in sorted(env.payload.rglob("*"))
+        if path.is_file()
+    }
+    assert before == after
+    assert link.is_symlink() and link.resolve() == (env.payload / "kmctl.js").resolve()
+
+
+def test_uninstall_removes_exactly_what_install_created(env: SimpleNamespace) -> None:
+    """r10: --uninstall removes the payload and the link, and nothing else."""
+    _run_install(env)
+    stranger = env.configdir / "opencode.json"
+    stranger.parent.mkdir(parents=True, exist_ok=True)
+    stranger.write_text('{"theme": "mine"}')
+
+    _run_install(env, "--uninstall")
+
+    assert not env.payload.exists()
+    assert not (env.configdir / "plugins" / "kmctl.js").exists()
+    assert stranger.read_text() == '{"theme": "mine"}'
+
+
+def test_install_never_clobbers_files_it_did_not_write(env: SimpleNamespace) -> None:
+    """r11: a pre-existing file the installer did not write keeps its content."""
+    foreign = env.payload / "skills" / "okf" / "SKILL.md"
+    foreign.parent.mkdir(parents=True)
+    foreign.write_text("# my own okf skill, untouched\n")
+
+    with pytest.raises(SystemExit) as exit_info:
+        _run_install(env)
+    assert "okf" in str(exit_info.value), exit_info.value
+    assert foreign.read_text() == "# my own okf skill, untouched\n"
+
+
+def test_exactly_one_plugin_link_exists(env: SimpleNamespace) -> None:
+    """r12: project and user scope together would load the plugin twice; only one link exists."""
+    _run_install(env)
+    target = env.payload / "kmctl.js"
+    folders = [env.configdir / "plugins", env.project / ".opencode" / "plugins"]
+    links = _links_to(target, folders)
+    assert len(links) == 1, f"expected one link, found {links}"
+
+
+def test_dest_override_installs_into_the_given_directory(
+    env: SimpleNamespace, tmp_path: Path
+) -> None:
+    """r18: --dest DIR puts the payload and the link in DIR, and writes nothing outside it."""
+    dest = tmp_path / "dest"
+    _run_install(env, "--dest", str(dest))
+
+    assert (dest / "payload" / "kmctl.js").read_text() == SHIM.read_text()
+    assert (dest / "payload" / "wiring.json").is_file()
+    link = dest / "plugins" / "kmctl.js"
+    assert (
+        link.is_symlink()
+        and link.resolve() == (dest / "payload" / "kmctl.js").resolve()
+    )
+
+    assert not env.payload.exists()
+    assert not env.configdir.exists()
+    assert list(env.data.iterdir()) == []
+
+
+def test_rerun_upgrades_a_payload_install_created(
+    env: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """f2: re-running over an install this installer made replaces what changed."""
+    _run_install(env)
+    new_shim = tmp_path / "upgraded-kmctl.js"
+    new_shim.write_text("// the shim, upgraded\n")
+    monkeypatch.setattr(installer, "SHIM", new_shim)
+    monkeypatch.setattr(installer, "fetch", lambda url: "okf skill, upgraded\n")
+
+    _run_install(env)
+
+    assert (env.payload / "kmctl.js").read_text() == "// the shim, upgraded\n"
+    assert "upgraded" in (env.payload / "skills" / "okf" / "SKILL.md").read_text()
+    wiring = json.loads((env.payload / "wiring.json").read_text())
+    assert wiring["okf_commit"] == OKF_COMMIT
+    link = env.configdir / "plugins" / "kmctl.js"
+    assert link.resolve() == (env.payload / "kmctl.js").resolve()
+
+
+def test_install_refuses_a_plugin_link_pointing_elsewhere(
+    env: SimpleNamespace, tmp_path: Path
+) -> None:
+    """f5: a symlink to somewhere else is not this install's; it is refused by name."""
+    elsewhere = tmp_path / "someone-elses-plugin.js"
+    elsewhere.write_text("// a plugin of someone else's\n")
+    link = env.configdir / "plugins" / "kmctl.js"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(elsewhere)
+
+    with pytest.raises(SystemExit) as exit_info:
+        _run_install(env)
+
+    assert "somewhere else" in str(exit_info.value), exit_info.value
+    assert link.resolve() == elsewhere
+    assert elsewhere.read_text() == "// a plugin of someone else's\n"
+
+
+def test_uninstall_removes_a_dangling_link_pointing_at_the_payload(
+    env: SimpleNamespace,
+) -> None:
+    """f5: a link left dangling by a removed payload is removed too."""
+    _run_install(env)
+    shutil.rmtree(env.payload)
+
+    _run_install(env, "--uninstall")
+
+    link = env.configdir / "plugins" / "kmctl.js"
+    assert not link.exists() and not link.is_symlink()

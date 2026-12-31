@@ -91,7 +91,11 @@ def test_readme_install_and_links() -> None:
     ):
         assert words in flat, words
     assert "kmctl plugin" not in flat
-    assert "opencode" not in flat.lower()
+    # The one opencode mention the README may carry: the install page's link.
+    allowed = (
+        "[install kmctl in opencode](../../docs/how-to/install-kmctl-in-opencode.md)"
+    )
+    assert "opencode" not in flat.lower().replace(allowed, "")
     assert pages
     assert [str(p) for p in pages if p not in links] == []
     assert [str(p) for p in links if not p.exists()] == []

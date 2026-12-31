@@ -17,6 +17,7 @@ harness.
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -30,6 +31,7 @@ from kmctl.plugin import (
     KMCTL_MCP_NAME,
     MCP_NAME,
     OKF_AGENTS,
+    OKF_COMMIT,
     OKF_SKILLS,
     PACKAGE_PATHS,
     SWITCH_FIX,
@@ -62,6 +64,8 @@ from kmctl.plugin import (
     settings_path,
     shown_path,
     user_mcp_file,
+    xdg_config_home,
+    xdg_data_home,
 )
 
 #: The command doctor runs to see that APM runs at the pinned release without the network.
@@ -694,6 +698,149 @@ def _where(cwd: Path, scope: Scope, found: list[str]) -> list[Check]:
     return checks
 
 
+# The opencode install ----------------------------------------------------------------
+
+
+#: The opencode release whose plugin API ``opencode/kmctl.js`` needs.
+OPENCODE_MIN = "2.0.24"
+#: The fix for every opencode failure: re-stage from a kmctl checkout.
+OPENCODE_FIX = "run scripts/install_opencode.py from a kmctl checkout"
+
+
+def _opencode_payload() -> Path:
+    """Where ``scripts/install_opencode.py`` stages the payload (resolved the same way it does)."""
+    return xdg_data_home() / "kmctl" / "opencode"
+
+
+def _opencode_links(cwd: Path, payload: Path) -> list[Path]:
+    """Every plugin link pointing at the staged shim, in the user and project folders.
+
+    A dangling link counts: the payload may be gone while the link stays, which
+    is a broken install, not an absent one.
+    """
+    shim = payload / "kmctl.js"
+    found = []
+    for folder in (
+        xdg_config_home() / "opencode" / "plugins",
+        cwd / ".opencode" / "plugins",
+    ):
+        if not folder.is_dir():
+            continue
+        for path in folder.iterdir():
+            if path.is_symlink() and path.resolve() == shim.resolve():
+                found.append(path)
+    return found
+
+
+def _opencode_version() -> str | None:
+    """The version ``opencode --version`` prints, or None when it cannot be read."""
+    if shutil.which("opencode") is None:
+        return None
+    try:
+        proc = subprocess.run(
+            ["opencode", "--version"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=TIMEOUT,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    match = re.search(r"v(\d+\.\d+\.\d+)", proc.stdout)
+    return match.group(1) if match else None
+
+
+def _opencode(cwd: Path) -> list[Check]:
+    """One check on the opencode install: present, fresh, singly linked, supported (ADR 0090).
+
+    It reads the files ``scripts/install_opencode.py`` writes: the payload's
+    ``wiring.json`` (its ``okf_commit`` against this kmctl's pin) and the
+    plugin links. Absent is a pass: opencode is not an APM target, so the
+    install exists only where someone ran the installer.
+    """
+    payload = _opencode_payload()
+    links = _opencode_links(cwd, payload)
+    if not payload.exists() and not links:
+        return [_pass("opencode.install", None, "opencode is not installed")]
+    if not payload.is_dir():
+        return [
+            _fail(
+                "opencode.install",
+                None,
+                f"the plugin links at {', '.join(str(p) for p in links)} point at a missing payload",
+                OPENCODE_FIX,
+            )
+        ]
+    try:
+        wiring = json.loads((payload / "wiring.json").read_text())
+    except (OSError, ValueError):
+        return [
+            _fail(
+                "opencode.install",
+                None,
+                f"{payload / 'wiring.json'} is missing or does not parse",
+                OPENCODE_FIX,
+            )
+        ]
+    if wiring.get("okf_commit") != OKF_COMMIT:
+        return [
+            _fail(
+                "opencode.install",
+                None,
+                f"the staged payload is stale: it names okf commit "
+                f"{wiring.get('okf_commit')}, kmctl pins {OKF_COMMIT}",
+                OPENCODE_FIX,
+            )
+        ]
+    if len(links) > 1:
+        return [
+            _fail(
+                "opencode.install",
+                None,
+                f"the plugin is linked {len(links)} times ({', '.join(str(p) for p in links)}); "
+                "project and user scope together load it twice",
+                "remove one of the links and re-run kmctl doctor",
+            )
+        ]
+    if not links:
+        return [
+            _fail(
+                "opencode.install",
+                None,
+                f"the payload at {payload} has no plugin link",
+                OPENCODE_FIX,
+            )
+        ]
+    version = _opencode_version()
+    if version is None:
+        return [
+            _warn(
+                "opencode.install",
+                None,
+                "the install is present, but opencode is not on PATH or its version cannot be read",
+                "install opencode (https://opencode.ai/docs), or put it on PATH",
+            )
+        ]
+    if tuple(int(part) for part in version.split(".")) < tuple(
+        int(part) for part in OPENCODE_MIN.split(".")
+    ):
+        return [
+            _fail(
+                "opencode.install",
+                None,
+                f"opencode {version} is older than {OPENCODE_MIN}; the plugin API needs {OPENCODE_MIN}",
+                "upgrade opencode (https://opencode.ai/docs)",
+            )
+        ]
+    return [
+        _pass(
+            "opencode.install",
+            None,
+            f"the opencode install is present at {payload}, linked once, opencode {version}",
+        )
+    ]
+
+
 def run_doctor(
     cwd: Path, scope: Scope = "project", online: bool = False
 ) -> DoctorResult:
@@ -711,7 +858,9 @@ def run_doctor(
     ``antigravity.hook``, ``antigravity.okf-stop`` (the okf Stop handler APM
     0.33.0 wrote, which the one-time switch takes out), ``antigravity.trust``
     (when agy is on PATH; it warns rather than fails) and, with ``online``,
-    ``antigravity.okf-mcp-url``.
+    ``antigravity.okf-mcp-url``. Finally the opencode install
+    (``opencode.install``), which reads what ``scripts/install_opencode.py``
+    stages and passes when opencode is not installed.
 
     Parameters
     ----------
@@ -737,6 +886,7 @@ def run_doctor(
     checks += _where(cwd, scope, found)
     for harness in found:
         checks += _harness(cwd, scope, harness, online)
+    checks += _opencode(cwd)
     return DoctorResult(all(c.ok for c in checks), checks)
 
 
