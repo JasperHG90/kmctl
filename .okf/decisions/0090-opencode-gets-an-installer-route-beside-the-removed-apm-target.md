@@ -6,18 +6,19 @@ tags: [decision]
 generated:
   by: process:kmctl/1.4.0
   at: 2026-12-31T00:00:00Z
-status: draft
+status: stable
 sources:
   - resource: "scripts/install_opencode.py"
   - resource: "opencode/kmctl.js"
   - resource: "packages/kmctl/src/kmctl/doctor.py"
 related:
   - /decisions/0075-kmctl-s-cli-keeps-the-verbs-people-and-scripts-run-and-agents-use-its-mcp-server.md
+verified:
+  - by: human:JasperHG90
+    at: 2026-12-31T13:19:52Z
 ---
 
 # ADR 0090: opencode gets an installer route beside the removed APM target
-
-<!-- Write for a teammate who has 30 seconds. Use short words and the active voice. Use a plain word where one works, not jargon. Do not hedge. Put one idea in each sentence. The title is the decision as a sentence. Keep the body to 200 words and the description to 25: kmctl check warns past those and fails past 400 and 40. Put detail in a linked prototype or the pull request. -->
 
 ## Context
 
