@@ -12,8 +12,10 @@ What install does, once:
 - Stages the payload into ``$XDG_DATA_HOME/kmctl/opencode`` (or ``DIR/payload``
   with ``--dest``): ``opencode/kmctl.js`` copied, kmctl's two skills copied,
   okf's four skills downloaded at the okf-skills commit ``plugin.py`` pins,
-  and a ``wiring.json`` naming the six skills and the two converted agents.
-  The shim reads ``wiring.json``; ``kmctl doctor`` reads it the same way.
+  each skill's supporting files (its scripts and references) staged beside its
+  ``SKILL.md``, and a ``wiring.json`` naming the six skills and the two
+  converted agents. The shim reads ``wiring.json``; ``kmctl doctor`` reads it
+  the same way.
 - Links ``payload/kmctl.js`` into ``$XDG_CONFIG_HOME/opencode/plugins/`` (or
   ``DIR/plugins`` with ``--dest``). Exactly one link: project and user scope
   together would load the plugin twice.
@@ -52,6 +54,8 @@ OKF_SKILLS = ("okf", "validate", "backfill", "visualize")
 AGENTS = ("bundle-weaver", "event-analyzer")
 #: okf-skills' raw file base, as apm.yml pins it.
 RAW_BASE = f"https://raw.githubusercontent.com/{OKF_REPO}"
+#: okf-skills' git tree API base, which lists each skill's support files at the pin.
+TREE_BASE = f"https://api.github.com/repos/{OKF_REPO}"
 #: The front matter keys a converted agent drops: opencode takes the description,
 #: the body and mode, and nothing else (name, model, effort, tools, color).
 DROP_AGENT_KEYS = ("name", "model", "effort", "tools", "color")
@@ -92,14 +96,21 @@ def convert_agent(name: str) -> dict[str, str]:
     return {"id": name, "description": description, "system": body.strip()}
 
 
-def _skill_entry(name: str, source: Path) -> dict[str, str]:
-    """One skill as a wiring entry, with its description from the front matter."""
-    front, _ = _front_matter(source.read_text())
+def _skill_entry(name: str, source: Path, skill_dir: Path) -> dict[str, str]:
+    """One skill as a wiring entry: description from the front matter, body as content.
+
+    opencode needs the body in ``content``. ``${CLAUDE_SKILL_DIR}`` is a Claude
+    Code variable nothing in opencode defines, so it becomes the staged skill
+    folder - the folder the skill's scripts and references live in.
+    """
+    front, body = _front_matter(source.read_text())
+    content = body.strip().replace("${CLAUDE_SKILL_DIR}", str(skill_dir))
     return {
         "id": name,
         "name": name,
         "description": str(front.get("description") or "").strip(),
         "path": f"skills/{name}/SKILL.md",
+        "content": content,
     }
 
 
@@ -169,13 +180,41 @@ def install(dest: Path | None = None) -> list[str]:
 
     skills: list[dict[str, str]] = []
     for name in KMCTL_SKILLS:
-        source = KMCTL_SKILLS_DIR / name / "SKILL.md"
-        _copy(source, payload / f"skills/{name}/SKILL.md", actions, owned)
-        skills.append(_skill_entry(name, source))
+        source_dir = KMCTL_SKILLS_DIR / name
+        skill_dir = payload / f"skills/{name}"
+        _copy(source_dir / "SKILL.md", skill_dir / "SKILL.md", actions, owned)
+        references = source_dir / "references"
+        if references.is_dir():
+            for reference in sorted(references.rglob("*")):
+                if reference.is_file():
+                    _copy(
+                        reference,
+                        skill_dir / reference.relative_to(source_dir),
+                        actions,
+                        owned,
+                    )
+        skills.append(_skill_entry(name, source_dir / "SKILL.md", skill_dir))
+    tree = json.loads(fetch(f"{TREE_BASE}/git/trees/{OKF_COMMIT}?recursive=1")).get(
+        "tree", []
+    )
     for name in OKF_SKILLS:
+        skill_dir = payload / f"skills/{name}"
         text = fetch(f"{RAW_BASE}/{OKF_COMMIT}/skills/{name}/SKILL.md")
-        _text(payload / f"skills/{name}/SKILL.md", text, actions, owned)
-        skills.append(_skill_entry(name, payload / f"skills/{name}/SKILL.md"))
+        _text(skill_dir / "SKILL.md", text, actions, owned)
+        for entry in tree:
+            rel = entry.get("path", "")
+            if (
+                entry.get("type") == "blob"
+                and rel.startswith(f"skills/{name}/")
+                and rel != f"skills/{name}/SKILL.md"
+            ):
+                _text(
+                    payload / rel,
+                    fetch(f"{RAW_BASE}/{OKF_COMMIT}/{rel}"),
+                    actions,
+                    owned,
+                )
+        skills.append(_skill_entry(name, skill_dir / "SKILL.md", skill_dir))
 
     wiring = {
         "okf_commit": OKF_COMMIT,

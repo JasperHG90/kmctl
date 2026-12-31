@@ -31,8 +31,8 @@ each apm.yml, so ``set`` writes it into every file in ``APM_FILES``;
 ``current`` refuses when one differs. ``manifest`` prints that apm.yml's
 version alone, for ``release-tag.yml``'s read of the commit before a push,
 where an older commit's copies may disagree; on a commit from before the
-move it reads ``apm/apm.yml`` instead (``OLD_MANIFEST``). ``set`` also points the eight install lines in the docs, and the
-APM how-to's CLI install line, at the tag ``vVERSION``, each kmctl install
+move it reads ``apm/apm.yml`` instead (``OLD_MANIFEST``). ``set`` also points the nine install lines in the docs, the APM
+how-to's CLI install line and the opencode shim's install hint, at the tag ``vVERSION``, each kmctl install
 line building from ``packages/kmctl`` (ADR 0044), and moves the starter
 template's ``kmctl_ref`` default in ``copier.yml`` to that tag, so the template
 a release tag carries pins that release (ADR 0025). It points the two install
@@ -79,9 +79,10 @@ DOC_FILES = (
     Path("packages/kmctl/README.md"),
     Path("docs/tutorials/get-started-with-kmctl.md"),
     Path("docs/how-to/install-the-plugin-and-the-ci-action.md"),
+    Path("docs/how-to/install-kmctl-in-opencode.md"),
 )
 #: How many install lines ``DOC_FILES`` hold between them.
-DOC_LINES = 8
+DOC_LINES = 9
 #: The apm.yml files ``set`` writes the version into: the root copy, the
 #: package and its two per-harness sub-packages (ADR 0020).
 APM_FILES = (
@@ -98,6 +99,10 @@ COPIER = Path("copier.yml")
 HOOKS = Path("packages/kmctl/apm/claude/kmctl-briefing.sh")
 #: How many install hints ``HOOKS`` holds.
 HOOK_HINTS = 2
+#: The opencode shim, whose install hint ``set`` points at the release tag too.
+SHIM = Path("opencode/kmctl.js")
+#: How many install hints ``SHIM`` holds.
+SHIM_HINTS = 1
 #: The folder releases after ``LAST_ROOT_RELEASE`` build kmctl from (ADR 0044);
 #: ``set`` writes it after the tag on every install line and hint, for those
 #: releases only.
@@ -113,6 +118,12 @@ _INSTALL = re.compile(
 # the subdirectory; the tag stops before the full stop that ends the second hint.
 _HOOK_INSTALL = re.compile(
     r"(git\+https://github\.com/JasperHG90/kmctl)(@v\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?)?"
+    r"(#subdirectory=packages/kmctl)?"
+)
+# The install hint in the opencode shim's INSTALL string, inside a JS string
+# literal: the tag stops before the fragment and the closing quote.
+_SHIM_INSTALL = re.compile(
+    r"(git\+https://github\.com/JasperHG90/kmctl)(@v[^\s\"#]+)?"
     r"(#subdirectory=packages/kmctl)?"
 )
 _USES = re.compile(r"^(\s*- uses: JasperHG90/kmctl)@\S+$", re.MULTILINE)
@@ -353,13 +364,14 @@ def pin_docs(text: str, version: str) -> tuple[str, int]:
 
 
 def set_version(repo: Path, version_text: str) -> list[Path]:
-    """Write the version into the four apm.yml files, pin the docs, the hook's hints, kmctl's MCP server and copier.yml's default.
+    """Write the version into the four apm.yml files, pin the docs, the hook's and the shim's hints, kmctl's MCP server and copier.yml's default.
 
-    Nothing is written unless the version is valid, all eight install lines are
+    Nothing is written unless the version is valid, all nine install lines are
     found, each apm.yml has a ``version:`` line, ``MANIFEST`` declares kmctl's
     MCP server (whose tag it rewrites), ``copier.yml`` has a
-    ``kmctl_ref`` default and ``HOOKS`` has its two install hints. ``APM_DOC``'s install line
-    is pinned too; its "Older installs" example keeps the version it shows.
+    ``kmctl_ref`` default, ``HOOKS`` has its two install hints and ``SHIM`` its
+    one. ``APM_DOC``'s install line is pinned too; its "Older installs" example
+    keeps the version it shows.
 
     Returns
     -------
@@ -369,10 +381,10 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
     Raises
     ------
     ReleaseRefused
-        When the version is malformed, the docs hold fewer than eight install
+        When the version is malformed, the docs hold fewer than nine install
         lines, an apm.yml has no ``version:``, copier.yml has no
-        ``kmctl_ref`` default, ``HOOKS`` lacks an install hint, or ``MANIFEST``
-        declares no kmctl MCP server.
+        ``kmctl_ref`` default, ``HOOKS`` or ``SHIM`` lacks an install hint, or
+        ``MANIFEST`` declares no kmctl MCP server.
     """
     version = str(parse_release(version_text))
     docs: dict[Path, str] = {}
@@ -384,6 +396,13 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
         raise ReleaseRefused(
             f"found {found} of the {DOC_LINES} install lines in {', '.join(map(str, DOC_FILES))}; "
             "restore the missing uv tool install or uses: line"
+        )
+    shim, count = _SHIM_INSTALL.subn(
+        rf"\g<1>@v{version}{subdirectory(version)}", (repo / SHIM).read_text()
+    )
+    if count != SHIM_HINTS:
+        raise ReleaseRefused(
+            f"found {count} of the {SHIM_HINTS} install hint in {SHIM}; restore the missing one"
         )
     docs[APM_DOC], _ = pin_docs((repo / APM_DOC).read_text(), version)
     apm: dict[Path, str] = {}
@@ -414,9 +433,9 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
         raise ReleaseRefused(
             f"found {count} of the {HOOK_HINTS} install hints in {HOOKS}; restore the missing one"
         )
-    for rel, text in {**apm, **docs, COPIER: copier, HOOKS: hooks}.items():
+    for rel, text in {**apm, **docs, SHIM: shim, COPIER: copier, HOOKS: hooks}.items():
         (repo / rel).write_text(text)
-    return [*APM_FILES, *DOC_FILES, APM_DOC, COPIER, HOOKS]
+    return [*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS]
 
 
 def compare(old_text: str, new_text: str) -> str:
@@ -472,7 +491,7 @@ def _bump_files(package: str) -> tuple[Path, ...]:
     """Return the files ``set`` reads and writes for ``package``."""
     if package == "kmaudit":
         return (KMAUDIT_MANIFEST, KMAUDIT_CLAUDE, KMAUDIT_README, KMAUDIT_DOCS)
-    return (*APM_FILES, *DOC_FILES, APM_DOC, COPIER, HOOKS)
+    return (*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS)
 
 
 def _raised(repo: Path, base: str, head: str) -> list[tuple[str, str]]:

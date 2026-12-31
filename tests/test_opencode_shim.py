@@ -32,9 +32,10 @@ AGENTS = ("bundle-weaver", "event-analyzer")
 #: Loads the shim as opencode v2 does, with a stub ctx, and drives one mode.
 #:
 #: Modes:
-#: - ``brief``: calls the context hook twice for session s1 and once for s2.
-#: - ``deleted``: calls it for s1, fires session.deleted, checks s1's entries
-#:   hold no brief, calls it for s1 again.
+#: - ``brief``: calls the context hook twice for session s1 (two model calls,
+#:   each with a fresh system array, as opencode rebuilds it) and once for s2.
+#: - ``deleted``: calls it for s1, fires session.deleted, calls it for s1 again
+#:   with a fresh array; a deleted session never receives the brief again.
 #: - ``mcp``: runs ctx.mcp.transform with a recording editor.
 #: - ``skills``: runs ctx.skill.transform; ``SKILL_THROW`` makes one add throw.
 #: - ``agents``: runs ctx.agent.transform; ``AGENT_THROW`` makes one update throw.
@@ -66,6 +67,7 @@ import(file).then(async ({ default: plugin }) => {
     skill: {
       transform: async (cb) => cb({
         add: (skill) => {
+          if (!skill.content) throw new Error("skill missing content: " + skill.name)
           const throwOn = process.env.SKILL_THROW
           if (throwOn && skill.name === throwOn) throw new Error("skill add failed: " + skill.name)
           out.added.push(skill)
@@ -90,16 +92,20 @@ import(file).then(async ({ default: plugin }) => {
     const call = async (id, system) => {
       try { await hookCb({ system, sessionID: id }) } catch (error) { out.errors.push("hook: " + String(error)) }
     }
+    // opencode rebuilds a session's system entries for every model call, so
+    // each call gets a fresh array; the shim must push the brief into each.
     if (mode === "brief") {
-      await call("s1", entries("s1")); await call("s1", entries("s1")); await call("s2", entries("s2"))
-      out.counts = { s1: entries("s1").length, s2: entries("s2").length }
-      out.texts = { s1: entries("s1"), s2: entries("s2") }
+      const first = []
+      const second = []
+      const s2 = []
+      await call("s1", first); await call("s1", second); await call("s2", s2)
+      out.counts = { first: first.length, second: second.length, s2: s2.length }
+      out.texts = { first, second, s2 }
     } else {
       await call("s1", entries("s1"))
       out.counts = { first: entries("s1").length }
       stream.push({ type: "session.deleted", data: { sessionID: "s1" } })
       await tick()
-      out.counts.afterDelete = entries("s1").length
       await call("s1", entries("s1-after"))
       out.counts.after = entries("s1-after").length
     }
@@ -122,6 +128,7 @@ def _wiring(tmp_path: Path, *, skills: tuple[str, ...] = SIX_SKILLS) -> Path:
                 "name": name,
                 "description": f"{name} skill",
                 "path": f"skills/{name}/SKILL.md",
+                "content": f"# {name}\n\nSkill body.",
             }
             for name in skills
         ],
@@ -139,12 +146,20 @@ def _wiring(tmp_path: Path, *, skills: tuple[str, ...] = SIX_SKILLS) -> Path:
 
 
 def _fake_kmctl(tmp_path: Path, *, exit: int = 0) -> Path:
-    """A fake ``kmctl`` on PATH: prints the brief text, or exits nonzero."""
+    """A fake ``kmctl`` on PATH: prints the brief text, or exits nonzero.
+
+    With ``KMCTL_CALL_LOG`` set, each run appends a line to that file, so a
+    test can count how many times the shim invoked kmctl.
+    """
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     script = bin_dir / "kmctl"
     if exit == 0:
-        script.write_text('#!/bin/sh\necho "BRIEF-OK: the knowledge briefing"\n')
+        script.write_text(
+            "#!/bin/sh\n"
+            'if [ -n "$KMCTL_CALL_LOG" ]; then echo called >> "$KMCTL_CALL_LOG"; fi\n'
+            'echo "BRIEF-OK: the knowledge briefing"\n'
+        )
     else:
         script.write_text("#!/bin/sh\necho 'boom' >&2\nexit 1\n")
     script.chmod(0o755)
@@ -198,24 +213,32 @@ def _brief_entries(out: dict) -> list[str]:
 
 @pytest.mark.skipif(NODE is None, reason="node is not installed")
 def test_brief_joins_system_prompt_once_per_session(tmp_path: Path) -> None:
-    """r1: one briefing per session, none duplicated, none leaked across sessions."""
+    """r1: the brief is computed once per session but pushed into every call's
+    system entries; kmctl runs once per session, not once per call."""
     kmctl = _fake_kmctl(tmp_path)
-    out = _out(_run(tmp_path, "brief", kmctl=str(kmctl)))
+    log = tmp_path / "kmctl-calls.log"
+    out = _out(
+        _run(tmp_path, "brief", kmctl=str(kmctl), env={"KMCTL_CALL_LOG": str(log)})
+    )
     assert out["hooked"], "the shim never registered a context hook"
-    assert out["counts"] == {"s1": 1, "s2": 1}, out["counts"]
+    # Two model calls for s1 and one for s2: each fresh system array holds
+    # exactly the brief - opencode rebuilds the entries for every call.
+    assert out["counts"] == {"first": 1, "second": 1, "s2": 1}, out["counts"]
     texts = _brief_entries(out)
     assert all("BRIEF-OK" in text for text in texts), texts
+    calls = log.read_text().splitlines()
+    assert len(calls) == 2, f"kmctl ran {len(calls)} times, expected once per session"
 
 
 @pytest.mark.skipif(NODE is None, reason="node is not installed")
 def test_brief_dropped_on_session_deleted(tmp_path: Path) -> None:
-    """r2: session.deleted drops the brief from the session's system entries."""
+    """r2: session.deleted tombstones the session - no later call gets the brief."""
     kmctl = _fake_kmctl(tmp_path)
     out = _out(_run(tmp_path, "deleted", kmctl=str(kmctl)))
     assert out["hooked"], "the shim never registered a context hook"
-    # first: the brief landed; afterDelete: it was dropped from s1's own
-    # entries; after: a deleted session never receives it again.
-    assert out["counts"] == {"first": 1, "afterDelete": 0, "after": 0}, out["counts"]
+    # first: the brief landed on the session's first call; after: a call after
+    # session.deleted receives nothing - a deleted session never re-briefs.
+    assert out["counts"] == {"first": 1, "after": 0}, out["counts"]
 
 
 @pytest.mark.skipif(NODE is None, reason="node is not installed")
@@ -229,7 +252,7 @@ def test_kmctl_absent_or_failing_warns_once_and_adds_nothing(tmp_path: Path) -> 
         assert done.returncode == 0, f"{label}: the shim threw: {done.stderr}"
         out = json.loads(done.stdout)
         assert out["hooked"], f"{label}: no context hook"
-        assert out["counts"] == {"s1": 0, "s2": 0}, (
+        assert out["counts"] == {"first": 0, "second": 0, "s2": 0}, (
             f"{label}: a brief was added: {out['counts']}"
         )
         warnings = [
@@ -274,6 +297,7 @@ def test_six_skills_registered(tmp_path: Path) -> None:
     names = sorted(skill["name"] for skill in out["added"])
     assert names == sorted(SIX_SKILLS), names
     for skill in out["added"]:
+        assert skill.get("content"), f"{skill['name']} was registered without content"
         assert Path(skill["path"]).is_absolute(), skill["path"]
         assert str(skill["path"]).startswith(str(wiring)), skill["path"]
 

@@ -2,11 +2,13 @@
 
 The installer stages kmctl's payload into a machine-local data folder and links
 the shim into the user's opencode plugins folder: kmctl's two skills copied,
-okf's four downloaded at the pinned okf-skills commit, both agents converted,
-a ``wiring.json`` the shim reads, and one symlink - never both project and
-user links, which would load the plugin twice. ``--dest DIR`` installs the
-payload and the link into DIR instead. ``--uninstall`` removes exactly what
-install created. The okf download is faked here: no test touches the network.
+okf's four downloaded at the pinned okf-skills commit, each skill's supporting
+files staged beside its ``SKILL.md``, both agents converted, and a
+``wiring.json`` the shim reads - every skill named with its body as ``content``,
+which opencode requires. One symlink, never both project and user links, which
+would load the plugin twice. ``--dest DIR`` installs the payload and the link
+into DIR instead. ``--uninstall`` removes exactly what install created. The okf
+download and the tree listing are faked here: no test touches the network.
 """
 
 from __future__ import annotations
@@ -26,6 +28,20 @@ SHIM = ROOT / "opencode" / "kmctl.js"
 KMCTL_SKILLS = ("decision-gaps", "write-docs")
 OKF_SKILLS = ("okf", "validate", "backfill", "visualize")
 AGENTS = ("bundle-weaver", "event-analyzer")
+#: okf-skills' support files at the pin, as the fake tree API lists them:
+#: OKF_COMMIT's real skills/ folder - scripts, references and templates.
+OKF_SUPPORT = (
+    "skills/backfill/scripts/okf_backfill_events.py",
+    "skills/okf/agents/openai.yaml",
+    "skills/okf/reference/APACHE-2.0.txt",
+    "skills/okf/reference/SPEC.md",
+    "skills/okf/scripts/okf_init.py",
+    "skills/okf/templates/concept.md",
+    "skills/okf/templates/index.md",
+    "skills/okf/templates/log.md",
+    "skills/validate/scripts/okf_validate.py",
+    "skills/visualize/scripts/okf_visualize.py",
+)
 
 
 @pytest.fixture
@@ -43,6 +59,15 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.chdir(project)
 
     def fake_fetch(url: str) -> str:
+        if "api.github.com" in url:
+            return json.dumps(
+                {"tree": [{"path": p, "type": "blob"} for p in OKF_SUPPORT]}
+            )
+        if url.endswith("/SKILL.md"):
+            return (
+                f"---\ndescription: okf skill from {url}\n---\n\n"
+                "The body. Run `${CLAUDE_SKILL_DIR}/scripts/okf_validate.py` to check.\n"
+            )
         return f"okf skill downloaded from {url}\n"
 
     monkeypatch.setattr(installer, "fetch", fake_fetch)
@@ -103,6 +128,32 @@ def test_install_stages_the_payload(env: SimpleNamespace) -> None:
                 / "SKILL.md"
             )
             assert staged.read_text() == source.read_text()
+
+    # Every wiring entry carries the skill's body as content - opencode
+    # requires it - and ${CLAUDE_SKILL_DIR}, a Claude Code variable nothing in
+    # opencode defines, became the staged skill folder.
+    for skill in wiring["skills"]:
+        assert skill["content"].strip(), f"{skill['name']} has no content body"
+        assert "${CLAUDE_SKILL_DIR}" not in skill["content"], skill["name"]
+        if skill["name"] in OKF_SKILLS:
+            assert str(payload / "skills" / skill["name"]) in skill["content"], (
+                f"{skill['name']}'s content does not name its staged folder"
+            )
+
+    # Support files: okf's tree entries staged beside SKILL.md, and kmctl
+    # skills' references copied with their sources.
+    for rel in OKF_SUPPORT:
+        assert (payload / rel).is_file(), f"{rel} was not staged"
+    for name in KMCTL_SKILLS:
+        source_dir = ROOT / "packages" / "kmctl" / "apm" / ".apm" / "skills" / name
+        references = source_dir / "references"
+        if references.is_dir():
+            for reference in sorted(references.rglob("*")):
+                if reference.is_file():
+                    staged = (
+                        payload / "skills" / name / reference.relative_to(source_dir)
+                    )
+                    assert staged.read_bytes() == reference.read_bytes(), staged
 
     agents = {agent["id"]: agent for agent in wiring["agents"]}
     assert sorted(agents) == sorted(AGENTS)
@@ -194,7 +245,15 @@ def test_rerun_upgrades_a_payload_install_created(
     new_shim = tmp_path / "upgraded-kmctl.js"
     new_shim.write_text("// the shim, upgraded\n")
     monkeypatch.setattr(installer, "SHIM", new_shim)
-    monkeypatch.setattr(installer, "fetch", lambda url: "okf skill, upgraded\n")
+
+    def upgraded_fetch(url: str) -> str:
+        if "api.github.com" in url:
+            return json.dumps(
+                {"tree": [{"path": p, "type": "blob"} for p in OKF_SUPPORT]}
+            )
+        return "okf skill, upgraded\n"
+
+    monkeypatch.setattr(installer, "fetch", upgraded_fetch)
 
     _run_install(env)
 

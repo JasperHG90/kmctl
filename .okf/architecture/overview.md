@@ -483,7 +483,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   with `scripts/check_wheel.py` and `scripts/smoke_wheel.py`. A real run
   commits `scripts/release.py set` (the version in `packages/kmctl/apm/apm.yml` and its
   copies in the root `apm.yml`, `packages/kmctl/apm/claude/apm.yml` and
-  `packages/kmctl/apm/antigravity/apm.yml`, the eight install lines in kmctl's README and the docs, the APM how-to's
+  `packages/kmctl/apm/antigravity/apm.yml`, the nine install lines in kmctl's README and the docs, the opencode shim's install hint, the APM how-to's
   pin, and `kmctl_ref`'s default in `copier.yml`; for kmaudit, its `apm.yml` and
   the install lines in its README and `docs/reference/kmaudit-commands.md`) on `release/TAG`, for kmctl with this repository's
   `.mcp.json` and `apm.lock.yaml` from an `apm install` rerun after it, and opens the version pull

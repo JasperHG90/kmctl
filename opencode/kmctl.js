@@ -6,7 +6,8 @@
 // and links it into opencode's plugins folder.
 //
 // What it adds to a session:
-// - the kmctl briefing, once per session, through ctx.session.hook("context").
+// - the kmctl briefing, computed once per session but pushed into every
+//   model call's system entries, through ctx.session.hook("context").
 //   It never fails a session (invariant I1): with kmctl missing or failing it
 //   adds nothing and warns once.
 // - the kmctl and bundle MCP servers through ctx.mcp.transform, with
@@ -45,11 +46,9 @@ const Plugin = { define: (plugin) => plugin }
 
 // Per-session briefing state: briefed maps a session to its brief text, or null
 // once the briefing failed or the session was deleted (a deleted session never
-// receives the brief again). pushed remembers where the brief went - the system
-// entries array and the entry itself - so session.deleted can drop it from the
-// session's system entries, not merely stop re-adding it.
+// receives the brief again). opencode rebuilds a session's system entries for
+// every model call, so the cached text is pushed on each call, not once.
 const briefed = new Map()
-const pushed = new Map()
 let warned = false
 
 function warn(message) {
@@ -101,11 +100,7 @@ export default Plugin.define({
           }
         }
         const text = briefed.get(id)
-        if (text && !pushed.has(id)) {
-          const entry = { type: "text", text }
-          pushed.set(id, { system: event.system, entry })
-          event.system.push(entry)
-        }
+        if (text) event.system.push({ type: "text", text })
       })
     } catch (error) {
       console.error(`[kmctl] could not add the briefing hook: ${error}`)
@@ -117,14 +112,9 @@ export default Plugin.define({
       void (async () => {
         for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
           if (event.type === "session.deleted") {
-            const id = event.data?.sessionID
-            const rec = pushed.get(id)
-            if (rec) {
-              const at = rec.system.indexOf(rec.entry)
-              if (at !== -1) rec.system.splice(at, 1)
-              pushed.delete(id)
-            }
-            briefed.set(id, null)
+            // Null, not delete: a deleted session must never receive the brief
+            // again, even if a context call still arrives for it.
+            briefed.set(event.data?.sessionID, null)
           }
         }
       })().catch((error) => {
