@@ -70,3 +70,10 @@ with no dependency on APM's release train.
 
 APM gains an opencode target, or opencode's plugin API stops covering what
 the installer stages; either way this record is superseded, not amended.
+
+## Corrections
+
+- 2026-12-31: doctor calls the payload stale when the kmctl version that staged
+  it differs, not only the okf commit. Under a project's pinned kmctl that
+  difference warns instead of failing for the payload all projects share; a
+  payload linked only from the project's own `.opencode` still fails.

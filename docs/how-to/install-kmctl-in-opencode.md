@@ -50,10 +50,10 @@ Each line says what the install did. On a first run every line says
 `staged:` or `linked:`:
 
 ```
+staged: ~/.local/share/kmctl/opencode/wiring.json
 staged: ~/.local/share/kmctl/opencode/kmctl.js
 staged: ~/.local/share/kmctl/opencode/skills/decision-gaps/SKILL.md
 ...
-staged: ~/.local/share/kmctl/opencode/wiring.json
 linked: ~/.config/opencode/plugins/kmctl.js -> ~/.local/share/kmctl/opencode/kmctl.js
 ```
 
@@ -64,7 +64,9 @@ an unchanged install reports `ok:` for every file and changes nothing. A
 payload an earlier install already marked (its `wiring.json`) is the
 installer's own, so a re-run replaces what changed - that is how an upgrade
 lands. Elsewhere the installer refuses, by name, a staged path that already
-holds bytes it did not write; move that file aside and re-run.
+holds bytes it did not write; move that file aside and re-run. It downloads
+everything before it writes, so a run that fails on the network changes
+nothing.
 
 To install into a directory of your choosing instead, pass `--dest`:
 
@@ -73,7 +75,10 @@ uv run python scripts/install_opencode.py --dest DIR
 ```
 
 The payload lands in `DIR/payload` and the link in `DIR/plugins/kmctl.js`;
-nothing is written outside `DIR`.
+nothing is written outside `DIR`. A relative `DIR` is taken from the folder
+you run the installer in. opencode loads the plugin from there only when `DIR`
+is a folder it reads, such as a project's `.opencode`. Do not combine that with
+the default install: opencode would load the plugin twice.
 
 ### 3. Start opencode and check it worked
 
@@ -87,9 +92,18 @@ kmctl doctor
 
 The `opencode.install` check reads the files the installer wrote and reports
 `ok opencode.install: the opencode install is present at .../kmctl/opencode, linked once, opencode <version>`.
-It fails on a stale payload (re-run step 2 after upgrading kmctl) or a plugin
-linked twice, which loads it twice; it warns, not fails, when `opencode` is
-not on its PATH. With no install at all it passes: opencode is not required.
+It fails on a stale payload (re-run step 2 after upgrading kmctl), a plugin
+linked twice, which loads it twice, or an opencode older than 2.0.24; it warns,
+not fails, when `opencode` is not on its PATH. It finds a `--dest` install only
+in the project's `.opencode` or your opencode config folder. With no install at
+all it passes: opencode is not required.
+
+All your projects share the default install's payload. In a project that pins another kmctl
+release, `kmctl doctor` runs that release, so it warns, not fails, when another
+one staged the payload. Run it in a folder that pins no kmctl to check the
+payload against the kmctl on your PATH. A `--dest` install in a project's own
+`.opencode` is not shared: stage it from the release that project pins, or
+doctor fails it there.
 
 ## To remove it
 
@@ -102,6 +116,6 @@ links and `opencode.json` stay as they are.
 
 ## Upgrading
 
-When kmctl releases a newer okf pin or new skills, upgrade the CLI (step 1)
-and re-run step 2. Until you do, `kmctl doctor` fails `opencode.install`
-naming the stale okf commit.
+After each kmctl release, upgrade the CLI (step 1), check out the same tag and
+re-run step 2. Until you do, `kmctl doctor` fails `opencode.install`, naming
+the release that staged the payload.

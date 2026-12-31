@@ -30,6 +30,7 @@ from scripts.release import (
     KMAUDIT_MANIFEST,
     MANIFEST,
     OLD_MANIFEST,
+    OPENCODE_FILES,
     SHIM,
 )
 
@@ -1108,6 +1109,58 @@ def test_shared_check_refuses_a_bump_with_more_in_it(
 
     assert res.returncode == 1
     assert "release: refused:" in res.stderr
+
+
+@pytest.mark.parametrize("rel", OPENCODE_FILES)
+def test_shared_check_refuses_a_bump_that_adds_an_opencode_file(
+    tmp_path: Path, rel: Path
+) -> None:
+    """A bump that brings in a file set writes, which its base lacks, is refused, whatever it holds."""
+    root = _release_repo(tmp_path)
+    _git(root, "rm", "-q", rel.as_posix())
+    _commit(root, f"drop {rel}")
+    base, _ = _bump(root, "kmctl", "0.2.0")
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text("anything\n")
+    head = _commit(root, f"add {rel}")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 1
+    assert f"{base} has no {rel}" in res.stderr
+
+
+def test_shared_check_passes_a_bump_from_before_the_opencode_route(
+    tmp_path: Path,
+) -> None:
+    """A range whose ends both lack the opencode files passes."""
+    root = _release_repo(tmp_path)
+    _git(root, "rm", "-q", *(rel.as_posix() for rel in OPENCODE_FILES))
+    _commit(root, "before the opencode route")
+    base, head = _bump(root, "kmctl", "0.2.0")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 0, res.stderr
+
+
+@pytest.mark.parametrize("rel", [MANIFEST, DOC_FILES[0]])
+def test_shared_check_refuses_a_base_without_a_required_file(
+    tmp_path: Path, rel: Path
+) -> None:
+    """A base without a file every release holds is refused by name, not with a traceback."""
+    root = _release_repo(tmp_path)
+    text = (root / rel).read_text()
+    _git(root, "rm", "-q", rel.as_posix())
+    base = _commit(root, f"drop {rel}")
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text)
+    _, head = _bump(root, "kmctl", "0.2.0")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 1
+    assert f"release: refused: {base} has no {rel}" in res.stderr
 
 
 def test_shared_check_refuses_an_install_doc_edit_without_a_raise(

@@ -13,9 +13,9 @@ What install does, once:
   with ``--dest``): ``opencode/kmctl.js`` copied, kmctl's two skills copied,
   okf's four skills downloaded at the okf-skills commit ``plugin.py`` pins,
   each skill's supporting files (its scripts and references) staged beside its
-  ``SKILL.md``, and a ``wiring.json`` naming the six skills and the two
-  converted agents. The shim reads ``wiring.json``; ``kmctl doctor`` reads it
-  the same way.
+  ``SKILL.md``, and a ``wiring.json`` naming the kmctl version that staged it,
+  the six skills and the two converted agents. The shim reads
+  ``wiring.json``; ``kmctl doctor`` reads it the same way.
 - Links ``payload/kmctl.js`` into ``$XDG_CONFIG_HOME/opencode/plugins/`` (or
   ``DIR/plugins`` with ``--dest``). Exactly one link: project and user scope
   together would load the plugin twice.
@@ -41,7 +41,13 @@ from typing import Any
 
 import yaml
 
-from kmctl.plugin import OKF_COMMIT, OKF_REPO, xdg_config_home, xdg_data_home
+from kmctl.plugin import (
+    OKF_COMMIT,
+    OKF_REPO,
+    cli_version,
+    xdg_config_home,
+    xdg_data_home,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 #: The shim and the sources the payload is staged from, in this checkout.
@@ -96,14 +102,14 @@ def convert_agent(name: str) -> dict[str, str]:
     return {"id": name, "description": description, "system": body.strip()}
 
 
-def _skill_entry(name: str, source: Path, skill_dir: Path) -> dict[str, str]:
-    """One skill as a wiring entry: description from the front matter, body as content.
+def _skill_entry(name: str, text: str, skill_dir: Path) -> dict[str, str]:
+    """One skill's SKILL.md ``text`` as a wiring entry: description from the front matter, body as content.
 
     opencode needs the body in ``content``. ``${CLAUDE_SKILL_DIR}`` is a Claude
     Code variable nothing in opencode defines, so it becomes the staged skill
     folder - the folder the skill's scripts and references live in.
     """
-    front, body = _front_matter(source.read_text())
+    front, body = _front_matter(text)
     content = body.strip().replace("${CLAUDE_SKILL_DIR}", str(skill_dir))
     return {
         "id": name,
@@ -114,114 +120,124 @@ def _skill_entry(name: str, source: Path, skill_dir: Path) -> dict[str, str]:
     }
 
 
-def _write(target: Path, data: bytes, actions: list[str], owned: bool) -> None:
-    """Put ``data`` at ``target``; refuse different bytes unless ``owned``.
+def _payload_files() -> dict[Path, bytes]:
+    """Every file the payload holds but wiring.json, by its path in the payload.
 
-    ``owned`` says the payload root already holds an earlier install's
-    wiring.json, so every staged path is this install's to replace: a re-run
-    upgrades what changed instead of refusing it.
+    It downloads okf's skills and writes nothing, so a failed download leaves
+    the disk as it was.
     """
+    files = {Path("kmctl.js"): SHIM.read_bytes()}
+    for name in KMCTL_SKILLS:
+        source_dir = KMCTL_SKILLS_DIR / name
+        rel = Path("skills") / name
+        files[rel / "SKILL.md"] = (source_dir / "SKILL.md").read_bytes()
+        for reference in sorted((source_dir / "references").rglob("*")):
+            if reference.is_file():
+                files[rel / reference.relative_to(source_dir)] = reference.read_bytes()
+    tree = json.loads(fetch(f"{TREE_BASE}/git/trees/{OKF_COMMIT}?recursive=1")).get(
+        "tree", []
+    )
+    blobs = [e.get("path", "") for e in tree if e.get("type") == "blob"]
+    for name in OKF_SKILLS:
+        skill = f"skills/{name}/SKILL.md"
+        support = [b for b in blobs if b.startswith(f"skills/{name}/") and b != skill]
+        for path in (skill, *support):
+            files[Path(path)] = fetch(f"{RAW_BASE}/{OKF_COMMIT}/{path}").encode()
+    return files
+
+
+def _wiring(payload: Path, files: dict[Path, bytes]) -> bytes:
+    """The wiring.json for ``files`` staged at ``payload``, which the shim and doctor read."""
+    skills = [
+        _skill_entry(
+            name,
+            files[Path("skills") / name / "SKILL.md"].decode(),
+            payload / "skills" / name,
+        )
+        for name in (*KMCTL_SKILLS, *OKF_SKILLS)
+    ]
+    wiring = {
+        "kmctl_version": cli_version(),
+        "okf_commit": OKF_COMMIT,
+        "skills": skills,
+        "agents": [convert_agent(n) for n in AGENTS],
+    }
+    return (json.dumps(wiring, indent=2) + "\n").encode()
+
+
+def _write(target: Path, data: bytes, actions: list[str]) -> None:
+    """Put ``data`` at ``target`` unless it already holds it, and record which."""
+    if target.is_file() and target.read_bytes() == data:
+        actions.append(f"ok: {target}")
+        return
     target.parent.mkdir(parents=True, exist_ok=True)
-    if target.exists():
-        if target.read_bytes() == data:
-            actions.append(f"ok: {target}")
-            return
-        if not owned:
-            raise SystemExit(
-                f"refusing to overwrite {target}; it holds bytes this install did not write. "
-                "Move it aside and re-run."
-            )
     target.write_bytes(data)
     actions.append(f"staged: {target}")
 
 
-def _copy(source: Path, target: Path, actions: list[str], owned: bool) -> None:
-    _write(target, source.read_bytes(), actions, owned)
-
-
-def _text(target: Path, text: str, actions: list[str], owned: bool) -> None:
-    _write(target, text.encode(), actions, owned)
-
-
-def _symlink(target: Path, link: Path, actions: list[str]) -> None:
-    """Point ``link`` at ``target``; replace only a link already pointing there.
+def _refuse_foreign_link(target: Path, link: Path) -> None:
+    """Refuse when ``link`` exists and is not a symlink to ``target``.
 
     A symlink to somewhere else is not this install's, so it is refused by
-    name like any other file. A dangling link pointing at ``target`` counts as
-    already pointing there: re-staging the payload makes it live again.
+    name like any other file. A dangling link pointing at ``target`` is this
+    install's: staging the payload makes it live again.
     """
-    link.parent.mkdir(parents=True, exist_ok=True)
     if link.is_symlink():
-        if link.resolve() == target.resolve():
-            actions.append(f"ok: {link}")
-            return
-        raise SystemExit(
-            f"refusing to replace {link}; it is a symlink to somewhere else. "
-            "Move it aside and re-run"
-        )
-    if link.exists():
+        if link.resolve() != target.resolve():
+            raise SystemExit(
+                f"refusing to replace {link}; it is a symlink to somewhere else. "
+                "Move it aside and re-run"
+            )
+    elif link.exists():
         raise SystemExit(
             f"refusing to overwrite non-symlink {link}; move it aside and re-run"
         )
+
+
+def _symlink(target: Path, link: Path, actions: list[str]) -> None:
+    """Point ``link`` at ``target`` unless it already does, and record which."""
+    if link.is_symlink():
+        actions.append(f"ok: {link}")
+        return
+    link.parent.mkdir(parents=True, exist_ok=True)
     link.symlink_to(target)
     actions.append(f"linked: {link} -> {target}")
 
 
 def install(dest: Path | None = None) -> list[str]:
-    """Stage the payload and link the shim; print nothing, return the actions."""
+    """Stage the payload and link the shim; print nothing, return the actions.
+
+    It writes nothing until every download is done and neither the link nor a
+    staged path is something this install did not write, so a failed download
+    or a refusal changes nothing. An earlier install's wiring.json marks the payload as this
+    installer's own, so a re-run replaces what changed instead of refusing it.
+    """
     payload = payload_root(dest)
     link = config_root(dest) / "plugins" / "kmctl.js"
     actions: list[str] = []
-    # An earlier install's wiring.json marks the payload as this installer's
-    # own, so a re-run replaces what changed instead of refusing it.
-    owned = (payload / "wiring.json").is_file()
+    marker = Path("wiring.json")
+    owned = (payload / marker).is_file()
+    _refuse_foreign_link(payload / "kmctl.js", link)
+    files = _payload_files()
+    wiring = _wiring(payload, files)
 
-    _copy(SHIM, payload / "kmctl.js", actions, owned)
-
-    skills: list[dict[str, str]] = []
-    for name in KMCTL_SKILLS:
-        source_dir = KMCTL_SKILLS_DIR / name
-        skill_dir = payload / f"skills/{name}"
-        _copy(source_dir / "SKILL.md", skill_dir / "SKILL.md", actions, owned)
-        references = source_dir / "references"
-        if references.is_dir():
-            for reference in sorted(references.rglob("*")):
-                if reference.is_file():
-                    _copy(
-                        reference,
-                        skill_dir / reference.relative_to(source_dir),
-                        actions,
-                        owned,
-                    )
-        skills.append(_skill_entry(name, source_dir / "SKILL.md", skill_dir))
-    tree = json.loads(fetch(f"{TREE_BASE}/git/trees/{OKF_COMMIT}?recursive=1")).get(
-        "tree", []
-    )
-    for name in OKF_SKILLS:
-        skill_dir = payload / f"skills/{name}"
-        text = fetch(f"{RAW_BASE}/{OKF_COMMIT}/skills/{name}/SKILL.md")
-        _text(skill_dir / "SKILL.md", text, actions, owned)
-        for entry in tree:
-            rel = entry.get("path", "")
-            if (
-                entry.get("type") == "blob"
-                and rel.startswith(f"skills/{name}/")
-                and rel != f"skills/{name}/SKILL.md"
-            ):
-                _text(
-                    payload / rel,
-                    fetch(f"{RAW_BASE}/{OKF_COMMIT}/{rel}"),
-                    actions,
-                    owned,
+    if not owned:
+        for rel, data in files.items():
+            target = payload / rel
+            if target.exists() and target.read_bytes() != data:
+                raise SystemExit(
+                    f"refusing to overwrite {target}; it holds bytes this install did not write. "
+                    "Move it aside and re-run."
                 )
-        skills.append(_skill_entry(name, skill_dir / "SKILL.md", skill_dir))
-
-    wiring = {
-        "okf_commit": OKF_COMMIT,
-        "skills": skills,
-        "agents": [convert_agent(n) for n in AGENTS],
-    }
-    _text(payload / "wiring.json", json.dumps(wiring, indent=2) + "\n", actions, owned)
+        # The marker goes first on a first install, so one cut short while
+        # writing is still this installer's to finish or remove.
+        _write(payload / marker, wiring, actions)
+    for rel, data in files.items():
+        _write(payload / rel, data, actions)
+    if owned:
+        # Last on an upgrade: until every file is replaced, the old marker
+        # keeps kmctl doctor calling the payload stale.
+        _write(payload / marker, wiring, actions)
 
     _symlink(payload / "kmctl.js", link, actions)
     return actions
@@ -263,7 +279,8 @@ def main(argv: list[str] | None = None) -> int:
         "--uninstall", action="store_true", help="remove what install created"
     )
     args = parser.parse_args(argv)
-    dest = Path(args.dest) if args.dest else None
+    # Absolute, because the link and the skill bodies hold the path.
+    dest = Path(args.dest).expanduser().resolve() if args.dest else None
     actions = uninstall(dest) if args.uninstall else install(dest)
     for action in actions:
         print(action)

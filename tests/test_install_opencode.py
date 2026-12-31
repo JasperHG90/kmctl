@@ -20,7 +20,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from kmctl.plugin import OKF_COMMIT
+from kmctl.plugin import OKF_COMMIT, cli_version
 from scripts import install_opencode as installer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,6 +106,7 @@ def test_install_stages_the_payload(env: SimpleNamespace) -> None:
 
     wiring = json.loads((payload / "wiring.json").read_text())
     assert wiring["okf_commit"] == OKF_COMMIT
+    assert wiring["kmctl_version"] == cli_version()
 
     names = sorted(skill["name"] for skill in wiring["skills"])
     assert names == sorted((*KMCTL_SKILLS, *OKF_SKILLS))
@@ -206,6 +207,7 @@ def test_install_never_clobbers_files_it_did_not_write(env: SimpleNamespace) -> 
         _run_install(env)
     assert "okf" in str(exit_info.value), exit_info.value
     assert foreign.read_text() == "# my own okf skill, untouched\n"
+    assert [p for p in env.payload.rglob("*") if p.is_file()] == [foreign]
 
 
 def test_exactly_one_plugin_link_exists(env: SimpleNamespace) -> None:
@@ -235,6 +237,66 @@ def test_dest_override_installs_into_the_given_directory(
     assert not env.payload.exists()
     assert not env.configdir.exists()
     assert list(env.data.iterdir()) == []
+
+
+def test_a_relative_dest_makes_a_working_link(env: SimpleNamespace) -> None:
+    """A relative --dest is taken from the working folder, in the link and in the skill bodies."""
+    _run_install(env, "--dest", "out")
+
+    dest = env.project / "out"
+    link = dest / "plugins" / "kmctl.js"
+    assert link.read_text() == SHIM.read_text()
+    wiring = json.loads((dest / "payload" / "wiring.json").read_text())
+    okf = next(s for s in wiring["skills"] if s["name"] == "okf")
+    assert str(dest.resolve() / "payload" / "skills" / "okf") in okf["content"]
+
+    _run_install(env, "--dest", "out")
+    _run_install(env, "--dest", "out", "--uninstall")
+    assert not link.is_symlink() and not (dest / "payload").exists()
+
+
+def test_a_failed_download_writes_nothing(
+    env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A first install whose download fails leaves nothing a later one would refuse."""
+    fetch = installer.fetch
+
+    def failing_fetch(url: str) -> str:
+        if "visualize" in url:
+            raise OSError("no network")
+        return fetch(url)
+
+    monkeypatch.setattr(installer, "fetch", failing_fetch)
+    with pytest.raises(OSError, match="no network"):
+        _run_install(env)
+
+    assert not env.payload.exists() and not env.configdir.exists()
+
+
+def test_an_install_cut_short_while_writing_can_be_finished(
+    env: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A first install that stops between files is still the installer's own, even for a newer checkout."""
+    write = installer._write
+
+    def stops_at_skills(target: Path, data: bytes, actions: list[str]) -> None:
+        if target.name == "SKILL.md":
+            raise OSError("disk full")
+        write(target, data, actions)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(installer, "_write", stops_at_skills)
+        with pytest.raises(OSError, match="disk full"):
+            _run_install(env)
+    assert (env.payload / "kmctl.js").is_file()
+    newer = tmp_path / "newer.js"
+    newer.write_text("// a newer shim\n")
+    monkeypatch.setattr(installer, "SHIM", newer)
+
+    _run_install(env)
+
+    link = env.configdir / "plugins" / "kmctl.js"
+    assert link.read_text() == "// a newer shim\n"
 
 
 def test_rerun_upgrades_a_payload_install_created(
@@ -281,6 +343,21 @@ def test_install_refuses_a_plugin_link_pointing_elsewhere(
     assert "somewhere else" in str(exit_info.value), exit_info.value
     assert link.resolve() == elsewhere
     assert elsewhere.read_text() == "// a plugin of someone else's\n"
+    assert not env.payload.exists()
+
+
+def test_install_refuses_a_plain_file_where_the_link_goes(env: SimpleNamespace) -> None:
+    """A file at the link's path is refused by name before anything is staged."""
+    link = env.configdir / "plugins" / "kmctl.js"
+    link.parent.mkdir(parents=True)
+    link.write_text("// my own plugin\n")
+
+    with pytest.raises(SystemExit) as exit_info:
+        _run_install(env)
+
+    assert "non-symlink" in str(exit_info.value), exit_info.value
+    assert link.read_text() == "// my own plugin\n"
+    assert not env.payload.exists()
 
 
 def test_uninstall_removes_a_dangling_link_pointing_at_the_payload(

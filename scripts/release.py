@@ -103,6 +103,10 @@ HOOKS = Path("packages/kmctl/apm/claude/kmctl-briefing.sh")
 HOOK_HINTS = 2
 #: The opencode shim, whose install hint ``set`` points at the release tag too.
 SHIM = Path("opencode/kmctl.js")
+#: The files ``set`` writes that came with the opencode route (ADR 0090). A commit
+#: from before it holds neither, so ``set`` and ``check-range`` skip one that is
+#: missing; every other file must be there.
+OPENCODE_FILES = (Path("docs/how-to/install-kmctl-in-opencode.md"), SHIM)
 #: How many install hints ``SHIM`` holds.
 SHIM_HINTS = 1
 #: The folder releases after ``LAST_ROOT_RELEASE`` build kmctl from (ADR 0044);
@@ -375,9 +379,8 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
     one. ``APM_DOC``'s install line is pinned too; its "Older installs" example
     keeps the version it shows.
 
-    A file ``set`` writes that the repo does not hold — a doc or the shim an
-    older era predates — is skipped, so the install-line count is that era's,
-    not the whole set's.
+    An ``OPENCODE_FILES`` file the repo does not hold, because it predates the
+    opencode route, is skipped, and its install lines are not counted.
 
     Returns
     -------
@@ -397,7 +400,7 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
     found = 0
     expected = 0
     for rel in DOC_FILES:
-        if not (repo / rel).exists():
+        if rel in OPENCODE_FILES and not (repo / rel).exists():
             continue
         docs[rel], count = pin_docs((repo / rel).read_text(), version)
         found += count
@@ -537,9 +540,10 @@ def check_bump_range(repo: Path, base: str, head: str) -> str:
     file ``set`` writes for that package that ``base`` holds holds at ``head``
     what ``set`` writes on ``base``, and the range changes nothing else but,
     for kmctl, ``APM_INSTALL_FILES``, and the new tag's notes file, which it
-    must add or change. A file ``set`` writes that ``base`` does not hold — one
-    an older era predates — is skipped in the replay and the comparison, so the
-    check does not break when the bump set grows.
+    must add or change. An ``OPENCODE_FILES`` file that neither ``base`` nor
+    ``head`` holds is skipped, so a range from before the opencode route still
+    passes; any other file ``base`` lacks is refused, and so is one the range
+    adds.
 
     Parameters
     ----------
@@ -575,7 +579,9 @@ def check_bump_range(repo: Path, base: str, head: str) -> str:
         for rel in files:
             text = _show(repo, base, rel)
             if text is None:
-                continue  # an older era predates this file; set skips it too
+                if rel in OPENCODE_FILES and _show(repo, head, rel) is None:
+                    continue  # the range predates the opencode route
+                raise ReleaseRefused(f"{base} has no {rel}, which set writes")
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
             (work / rel).write_text(text)
             present.append(rel)
