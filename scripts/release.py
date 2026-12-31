@@ -74,15 +74,17 @@ from packaging.version import InvalidVersion, Version
 MANIFEST = Path("packages/kmctl/apm/apm.yml")
 #: Where ``MANIFEST`` was before ADR 0045, which ``manifest`` reads on an older commit.
 OLD_MANIFEST = Path("apm/apm.yml")
+#: How many install lines each doc holds. ``set`` pins them and refuses when the
+#: docs it finds hold fewer between them, so a base from before a doc existed
+#: expects only that era's lines and skips the doc.
+DOC_FILE_LINES = {
+    Path("packages/kmctl/README.md"): 1,
+    Path("docs/tutorials/get-started-with-kmctl.md"): 1,
+    Path("docs/how-to/install-the-plugin-and-the-ci-action.md"): 6,
+    Path("docs/how-to/install-kmctl-in-opencode.md"): 1,
+}
 #: The docs whose install lines ``set`` points at the release tag.
-DOC_FILES = (
-    Path("packages/kmctl/README.md"),
-    Path("docs/tutorials/get-started-with-kmctl.md"),
-    Path("docs/how-to/install-the-plugin-and-the-ci-action.md"),
-    Path("docs/how-to/install-kmctl-in-opencode.md"),
-)
-#: How many install lines ``DOC_FILES`` hold between them.
-DOC_LINES = 9
+DOC_FILES = tuple(DOC_FILE_LINES)
 #: The apm.yml files ``set`` writes the version into: the root copy, the
 #: package and its two per-harness sub-packages (ADR 0020).
 APM_FILES = (
@@ -366,44 +368,54 @@ def pin_docs(text: str, version: str) -> tuple[str, int]:
 def set_version(repo: Path, version_text: str) -> list[Path]:
     """Write the version into the four apm.yml files, pin the docs, the hook's and the shim's hints, kmctl's MCP server and copier.yml's default.
 
-    Nothing is written unless the version is valid, all nine install lines are
-    found, each apm.yml has a ``version:`` line, ``MANIFEST`` declares kmctl's
-    MCP server (whose tag it rewrites), ``copier.yml`` has a
+    Nothing is written unless the version is valid, the docs it finds hold every
+    install line they should, each apm.yml has a ``version:`` line, ``MANIFEST``
+    declares kmctl's MCP server (whose tag it rewrites), ``copier.yml`` has a
     ``kmctl_ref`` default, ``HOOKS`` has its two install hints and ``SHIM`` its
     one. ``APM_DOC``'s install line is pinned too; its "Older installs" example
     keeps the version it shows.
 
+    A file ``set`` writes that the repo does not hold — a doc or the shim an
+    older era predates — is skipped, so the install-line count is that era's,
+    not the whole set's.
+
     Returns
     -------
     list[Path]
-        The repo-relative paths written.
+        The repo-relative paths written, in canonical order.
 
     Raises
     ------
     ReleaseRefused
-        When the version is malformed, the docs hold fewer than nine install
-        lines, an apm.yml has no ``version:``, copier.yml has no
+        When the version is malformed, the docs hold fewer install lines than
+        they should, an apm.yml has no ``version:``, copier.yml has no
         ``kmctl_ref`` default, ``HOOKS`` or ``SHIM`` lacks an install hint, or
         ``MANIFEST`` declares no kmctl MCP server.
     """
     version = str(parse_release(version_text))
     docs: dict[Path, str] = {}
     found = 0
+    expected = 0
     for rel in DOC_FILES:
+        if not (repo / rel).exists():
+            continue
         docs[rel], count = pin_docs((repo / rel).read_text(), version)
         found += count
-    if found < DOC_LINES:
+        expected += DOC_FILE_LINES[rel]
+    if found < expected:
         raise ReleaseRefused(
-            f"found {found} of the {DOC_LINES} install lines in {', '.join(map(str, DOC_FILES))}; "
+            f"found {found} of the {expected} install lines in {', '.join(map(str, docs))}; "
             "restore the missing uv tool install or uses: line"
         )
-    shim, count = _SHIM_INSTALL.subn(
-        rf"\g<1>@v{version}{subdirectory(version)}", (repo / SHIM).read_text()
-    )
-    if count != SHIM_HINTS:
-        raise ReleaseRefused(
-            f"found {count} of the {SHIM_HINTS} install hint in {SHIM}; restore the missing one"
+    shim: str | None = None
+    if (repo / SHIM).exists():
+        shim, count = _SHIM_INSTALL.subn(
+            rf"\g<1>@v{version}{subdirectory(version)}", (repo / SHIM).read_text()
         )
+        if count != SHIM_HINTS:
+            raise ReleaseRefused(
+                f"found {count} of the {SHIM_HINTS} install hint in {SHIM}; restore the missing one"
+            )
     docs[APM_DOC], _ = pin_docs((repo / APM_DOC).read_text(), version)
     apm: dict[Path, str] = {}
     for rel in APM_FILES:
@@ -433,9 +445,16 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
         raise ReleaseRefused(
             f"found {count} of the {HOOK_HINTS} install hints in {HOOKS}; restore the missing one"
         )
-    for rel, text in {**apm, **docs, SHIM: shim, COPIER: copier, HOOKS: hooks}.items():
+    written: dict[Path, str] = {**apm, **docs, COPIER: copier, HOOKS: hooks}
+    if shim is not None:
+        written[SHIM] = shim
+    for rel, text in written.items():
         (repo / rel).write_text(text)
-    return [*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS]
+    return [
+        p
+        for p in (*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS)
+        if p in written
+    ]
 
 
 def compare(old_text: str, new_text: str) -> str:
@@ -515,10 +534,12 @@ def check_bump_range(repo: Path, base: str, head: str) -> str:
     """Check that the range from ``base`` to ``head`` only raises one package's version.
 
     It passes when the range raises exactly one package's version, every
-    file ``set`` writes for that package holds at ``head`` what ``set`` writes
-    on ``base``, and the range changes nothing else but, for kmctl,
-    ``APM_INSTALL_FILES``, and the new tag's notes file, which it must add or
-    change.
+    file ``set`` writes for that package that ``base`` holds holds at ``head``
+    what ``set`` writes on ``base``, and the range changes nothing else but,
+    for kmctl, ``APM_INSTALL_FILES``, and the new tag's notes file, which it
+    must add or change. A file ``set`` writes that ``base`` does not hold — one
+    an older era predates — is skipped in the replay and the comparison, so the
+    check does not break when the bump set grows.
 
     Parameters
     ----------
@@ -550,17 +571,19 @@ def check_bump_range(repo: Path, base: str, head: str) -> str:
     files = _bump_files(package)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
+        present: list[Path] = []
         for rel in files:
             text = _show(repo, base, rel)
             if text is None:
-                raise ReleaseRefused(f"{base} has no {rel}, which set writes")
+                continue  # an older era predates this file; set skips it too
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
             (work / rel).write_text(text)
+            present.append(rel)
         if package == "kmaudit":
             set_kmaudit_version(work, version)
         else:
             set_version(work, version)
-        for rel in files:
+        for rel in present:
             if _show(repo, head, rel) != (work / rel).read_text():
                 raise ReleaseRefused(
                     f"{rel} at {head} is not what release.py set {version} writes"
