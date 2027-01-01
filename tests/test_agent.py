@@ -328,6 +328,43 @@ def test_prompt_is_the_shipped_prompt_then_the_pages_in_scope(
     assert "- docs/how-to/run-it.md (docs page): src/app.py" in rec.prompt
 
 
+def test_prompt_shows_which_lines_changed_in_the_listed_files(
+    repo: Path, tmp_path: Path
+) -> None:
+    (repo / "unlisted.py").write_text("no page names this\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "more")
+    rec = Recorder()
+
+    assert _main(repo, tmp_path, FunctionModel(rec)) == 0
+
+    assert rec.prompt is not None
+    _, changed = rec.prompt.split("## What changed")
+    assert "-x = 1\n+changed\n" in changed
+    assert "unlisted.py" not in changed
+
+
+def test_diff_names_a_file_once_and_says_where_it_is_cut(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / "src" / "app.py").write_text("y\n" * 300)
+    (repo / "src" / "b.py").write_text("z\n" * 300)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "more")
+    pages = [
+        agent.Page("docs/a.md", "", ["src/app.py"]),
+        agent.Page("docs/b.md", "", ["src/app.py", "src/b.py"]),
+    ]
+    assert agent.diff_text(repo, pages, "base").count("+++ b/src/app.py") == 1
+
+    monkeypatch.setattr(agent, "DIFF_FILE_CHARS", 300)
+    monkeypatch.setattr(agent, "DIFF_CHARS", 400)
+    text = agent.diff_text(repo, pages, "base")
+    assert "[cut: read src/app.py for the rest]" in text
+    assert "[cut: read src/b.py for the rest]" in text
+    assert len(text) < 800
+
+
 def test_system_prompt_names_the_repo_and_no_shell(repo: Path, tmp_path: Path) -> None:
     rec = Recorder()
 

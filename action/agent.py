@@ -12,7 +12,7 @@
 Run it with ``uv run action/agent.py run --help``. Only ``suggest`` needs
 kmctl, which the action adds from its own checkout with ``uv run --with``.
 ``run`` lists every page under ``.okf/`` and ``docs/`` whose ``sources`` name a
-file changed since ``--base``, hands that list and the shipped prompt
+file changed since ``--base``, hands that list, those files' diffs and the shipped prompt
 (``action/prompt.md``) to a model, and writes the typed report to ``--out`` as
 ``report.json``, ``report.md`` and ``transcript.json``. With nothing in scope
 it writes an empty report without calling the model. The agent can only read,
@@ -70,6 +70,9 @@ SEARCH_FILE_BYTES = 2_000_000
 MAX_MATCHES = 200
 MAX_FILES = 500
 LINE_CHARS = 300
+#: How much of one file's diff, and of all of them, the task holds.
+DIFF_FILE_CHARS = 20_000
+DIFF_CHARS = 100_000
 #: How many seconds one model call may take. The OpenAI client's own limit is
 #: 600, and a call that hung cost a run 10 of its 20 minutes on 2027-01-01.
 CALL_SECONDS = 120
@@ -626,6 +629,26 @@ def scope_text(pages: list[Page], base: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def diff_text(repo: Path, pages: list[Page], base: str) -> str:
+    """Return the task's diff of each changed file that ``pages`` list, cut to size."""
+    parts = ["\n## What changed\n"]
+    left = DIFF_CHARS
+    for file in dict.fromkeys(f for page in pages for f in page.files):
+        # As in changed_pages, so each listed path has a diff of its own.
+        lines = git_lines(
+            repo,
+            *("--literal-pathspecs", "diff", "--no-renames", "--relative"),
+            *(f"{base}...HEAD", "--", file),
+        )
+        text = "\n".join(lines)
+        room = min(DIFF_FILE_CHARS, left)
+        if len(text) > room:
+            text = f"{text[:room]}\n[cut: read {file} for the rest]"
+        left -= min(len(text), room)
+        parts.append(text)
+    return "\n".join(parts) + "\n"
+
+
 def build_model(name: str, base_url: str, key_env: str) -> Model | str:
     """Return the model to run.
 
@@ -1076,6 +1099,7 @@ def run(args: argparse.Namespace, model: Model | str | None = None) -> int:
         model = build_model(args.model, args.base_url, args.api_key_env)
     ws = Workspace(repo, [repo])
     prompt = PROMPT.read_text() + scope_text(pages, args.base)
+    prompt += diff_text(repo, pages, args.base)
     touched: set[str] = set()
     if previous is not None:
         touched = pages_touched(repo, previous.commit, head)
