@@ -49,3 +49,4 @@ Also rejected: keeping `plugin patch`, because its stopgaps serve no current ins
 ## Corrections
 
 - 2026-12-02: `kmctl update` is gone: there is nothing left for it to take out, so the install is `apm install` then `kmctl init`, and the CLI keeps init, check, briefing, accept, doctor and mcp ([ADR 0079](0079-kmctl-installs-with-apm-install-then-kmctl-init.md)).
+- 2027-01-01: opencode is supported again, through `scripts/install_opencode.py` run from a kmctl checkout, not as an APM target ([ADR 0090](0090-opencode-gets-an-installer-route-beside-the-removed-apm-target.md)).

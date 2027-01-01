@@ -46,6 +46,7 @@ from scripts.release import (
     DOC_FILES,
     HOOKS,
     MANIFEST,
+    SHIM,
     set_version,
 )
 
@@ -480,7 +481,7 @@ def test_wheel_reports_the_set_version_and_carries_the_skills(tmp_path: Path) ->
     """After ``set 9.8.7`` the built wheel is 9.8.7 and holds every skill file."""
     project = tmp_path / "project"
     project.mkdir()
-    for name in ("README.md", str(COPIER), *map(str, APM_FILES)):
+    for name in ("README.md", str(COPIER), str(SHIM), *map(str, APM_FILES)):
         (project / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, project / name)
     for folder in ("packages/kmctl", "docs"):
@@ -757,7 +758,7 @@ def test_docs_apm_page_says_what_a_hand_added_entry_gets() -> None:
 
 def test_docs_release_set_moves_the_page_cli_pin(tmp_path: Path) -> None:
     """``scripts/release.py set`` points the page's CLI line at the new tag."""
-    for rel in (*APM_FILES, APM_DOC, *DOC_FILES, COPIER, HOOKS):
+    for rel in (*APM_FILES, APM_DOC, *DOC_FILES, SHIM, COPIER, HOOKS):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, tmp_path / rel)
 

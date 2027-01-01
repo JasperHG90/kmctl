@@ -30,6 +30,8 @@ from scripts.release import (
     KMAUDIT_MANIFEST,
     MANIFEST,
     OLD_MANIFEST,
+    OPENCODE_FILES,
+    SHIM,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,11 +41,15 @@ KMCTL = Path("packages/kmctl")
 GIT = ["git", "-c", "user.email=o@e.com", "-c", "user.name=O"]
 #: Every release after v0.12.2 builds kmctl from this folder (ADR 0044).
 SUBDIRECTORY = "#subdirectory=packages/kmctl"
-# The eight lines `set` points at the release tag, as they start in the docs.
+# The nine lines `set` points at the release tag, as they start in the docs.
 INSTALL_RE = re.compile(
     r"^\s*uv tool install git\+https://github\.com/JasperHG90/kmctl(@[^\s#]+)?"
     r"(#subdirectory=packages/kmctl)?$",
     re.MULTILINE,
+)
+# The install hint in the opencode shim's INSTALL string, as it sits in the JS file.
+SHIM_INSTALL_RE = re.compile(
+    r"git\+https://github\.com/JasperHG90/kmctl(@v[^\s\"#]+)?(#subdirectory=packages/kmctl)?"
 )
 USES_RE = re.compile(r"^\s*- uses: JasperHG90/kmctl@(\S+)$", re.MULTILINE)
 #: The git URL kmctl's own MCP server is installed from, before its ``@ref``.
@@ -111,7 +117,7 @@ def test_version_source_follows_a_changed_manifest(tmp_path: Path) -> None:
 def _repo(tmp_path: Path, version: str = "0.1.0") -> Path:
     """A git repository holding this repository's apm.yml files, copier.yml and the docs `set` edits."""
     root = tmp_path / "repo"
-    for rel in (*APM_FILES, *DOC_FILES, APM_DOC, COPIER, HOOKS):
+    for rel in (*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, root / rel)
     for rel in APM_FILES:
@@ -169,9 +175,9 @@ def test_release_py_current_prints_the_manifest_version(tmp_path: Path) -> None:
     assert res.stdout == "0.2.0a1\n"
 
 
-def test_release_py_docs_start_with_eight_install_lines() -> None:
-    """The docs this repository ships hold the eight lines `set` rewrites."""
-    assert len(_refs(ROOT)) == 8
+def test_release_py_docs_start_with_nine_install_lines() -> None:
+    """The docs this repository ships hold the nine lines `set` rewrites."""
+    assert len(_refs(ROOT)) == 9
 
 
 def test_release_py_set_writes_the_version_and_the_eight_doc_lines(
@@ -205,9 +211,9 @@ def test_release_py_set_writes_the_version_and_the_eight_doc_lines(
         f'        - "{KMCTL_SERVER}@v{_manifest_version(ROOT)}{SUBDIRECTORY}"',
         f'        - "{KMCTL_SERVER}@v9.9.9{SUBDIRECTORY}"',
     }
-    assert _refs(root) == ["v9.9.9"] * 8
+    assert _refs(root) == ["v9.9.9"] * 9
     assert res.stdout.splitlines() == [
-        f"wrote {p}" for p in (*APM_FILES, *DOC_FILES, APM_DOC, COPIER, HOOKS)
+        f"wrote {p}" for p in (*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS)
     ]
 
 
@@ -227,6 +233,41 @@ def test_release_py_set_pins_kmctl_s_install_line_in_its_package_readme(
         "uv tool install git+https://github.com/JasperHG90/kmctl"
         "@v9.9.9#subdirectory=packages/kmctl\n" in text
     )
+
+
+def test_release_py_set_pins_the_shim_install_hint(tmp_path: Path) -> None:
+    """``set`` points the opencode shim's install hint at the tag, and a second ``set`` moves it; at or below the cutoff it carries no subdirectory."""
+    root = _repo(tmp_path)
+
+    assert _run(root, "set", "0.13.0").returncode == 0
+    assert f"{KMCTL_SERVER}@v0.13.0{SUBDIRECTORY}" in (root / SHIM).read_text()
+
+    assert _run(root, "set", "0.14.0rc1").returncode == 0
+    assert f"{KMCTL_SERVER}@v0.14.0rc1{SUBDIRECTORY}" in (root / SHIM).read_text()
+
+    assert _run(root, "set", "0.12.2").returncode == 0
+    text = (root / SHIM).read_text()
+    assert f'{KMCTL_SERVER}@v0.12.2"' in text
+    assert f"{KMCTL_SERVER}@v0.12.2{SUBDIRECTORY}" not in text
+
+
+def test_release_py_set_refuses_a_shim_without_the_install_hint(
+    tmp_path: Path,
+) -> None:
+    """With the shim's install hint gone, ``set`` exits nonzero and writes nothing."""
+    root = _repo(tmp_path)
+    shim = root / SHIM
+    shim.write_text(SHIM_INSTALL_RE.sub("", shim.read_text()))
+    before = {
+        rel: (root / rel).read_text()
+        for rel in (*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS)
+    }
+
+    res = _run(root, "set", "0.2.0")
+
+    assert res.returncode == 1
+    assert "found 0 of the 1 install hint" in res.stderr
+    assert {rel: (root / rel).read_text() for rel in before} == before
 
 
 def test_release_py_set_writes_the_apm_version_into_both_apm_yml_files(
@@ -365,10 +406,10 @@ def test_release_py_set_moves_the_pins_from_an_older_tag(tmp_path: Path) -> None
 
     assert res.returncode == 0, res.stderr
     assert _manifest_version(root) == "0.3.0rc1"
-    assert _refs(root) == ["v0.3.0rc1"] * 8
+    assert _refs(root) == ["v0.3.0rc1"] * 9
 
 
-def test_release_py_set_refuses_fewer_than_eight_doc_lines(tmp_path: Path) -> None:
+def test_release_py_set_refuses_fewer_than_nine_doc_lines(tmp_path: Path) -> None:
     """With an install line gone, ``set`` exits nonzero and writes nothing."""
     root = _repo(tmp_path)
     readme = root / "packages" / "kmctl" / "README.md"
@@ -378,7 +419,7 @@ def test_release_py_set_refuses_fewer_than_eight_doc_lines(tmp_path: Path) -> No
     res = _run(root, "set", "0.2.0")
 
     assert res.returncode == 1
-    assert "found 7 of the 8 install lines" in res.stderr
+    assert "found 8 of the 9 install lines" in res.stderr
     assert {rel: (root / rel).read_text() for rel in before} == before
 
 
@@ -503,7 +544,7 @@ def test_release_py_set_keeps_the_install_subdirectory(tmp_path: Path) -> None:
             for rel in (*DOC_FILES, APM_DOC)
             for m in INSTALL_RE.finditer((root / rel).read_text())
         ]
-        assert len(installs) == 4
+        assert len(installs) == 5
         for m in installs:
             assert (m.group(1), m.group(2)) == (f"@v{version}", SUBDIRECTORY)
         assert _hook_refs(root) == [f"v{version}"] * 2
@@ -527,7 +568,7 @@ def test_release_py_set_at_or_below_the_cutoff_writes_no_subdirectory(
         for rel in (*DOC_FILES, APM_DOC)
         for m in INSTALL_RE.finditer((root / rel).read_text())
     ]
-    assert len(installs) == 4
+    assert len(installs) == 5
     for m in installs:
         assert (m.group(1), m.group(2)) == (f"@v{version}", None)
     hooks = (root / HOOKS).read_text()
@@ -842,10 +883,10 @@ def test_package_aware_kmctl_set_is_unchanged(tmp_path: Path) -> None:
 
     assert res.returncode == 0, res.stderr
     assert res.stdout.splitlines() == [
-        f"wrote {p}" for p in (*APM_FILES, *DOC_FILES, APM_DOC, COPIER, HOOKS)
+        f"wrote {p}" for p in (*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS)
     ]
     assert _changed(root) == {
-        p.as_posix() for p in (*APM_FILES, *DOC_FILES, APM_DOC, COPIER, HOOKS)
+        p.as_posix() for p in (*APM_FILES, *DOC_FILES, SHIM, APM_DOC, COPIER, HOOKS)
     }
     for args in (("current",), ("manifest",)):
         assert _run(root, "--package", "kmctl", *args).stdout == "0.2.0\n"
@@ -1068,6 +1109,58 @@ def test_shared_check_refuses_a_bump_with_more_in_it(
 
     assert res.returncode == 1
     assert "release: refused:" in res.stderr
+
+
+@pytest.mark.parametrize("rel", OPENCODE_FILES)
+def test_shared_check_refuses_a_bump_that_adds_an_opencode_file(
+    tmp_path: Path, rel: Path
+) -> None:
+    """A bump that brings in a file set writes, which its base lacks, is refused, whatever it holds."""
+    root = _release_repo(tmp_path)
+    _git(root, "rm", "-q", rel.as_posix())
+    _commit(root, f"drop {rel}")
+    base, _ = _bump(root, "kmctl", "0.2.0")
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text("anything\n")
+    head = _commit(root, f"add {rel}")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 1
+    assert f"{base} has no {rel}" in res.stderr
+
+
+def test_shared_check_passes_a_bump_from_before_the_opencode_route(
+    tmp_path: Path,
+) -> None:
+    """A range whose ends both lack the opencode files passes."""
+    root = _release_repo(tmp_path)
+    _git(root, "rm", "-q", *(rel.as_posix() for rel in OPENCODE_FILES))
+    _commit(root, "before the opencode route")
+    base, head = _bump(root, "kmctl", "0.2.0")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 0, res.stderr
+
+
+@pytest.mark.parametrize("rel", [MANIFEST, DOC_FILES[0]])
+def test_shared_check_refuses_a_base_without_a_required_file(
+    tmp_path: Path, rel: Path
+) -> None:
+    """A base without a file every release holds is refused by name, not with a traceback."""
+    root = _release_repo(tmp_path)
+    text = (root / rel).read_text()
+    _git(root, "rm", "-q", rel.as_posix())
+    base = _commit(root, f"drop {rel}")
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text)
+    _, head = _bump(root, "kmctl", "0.2.0")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 1
+    assert f"release: refused: {base} has no {rel}" in res.stderr
 
 
 def test_shared_check_refuses_an_install_doc_edit_without_a_raise(

@@ -95,6 +95,7 @@ ALL_IDS = [
     "antigravity.okf-mcp",
     "antigravity.kmctl-mcp",
     "antigravity.trust",
+    "opencode.install",
 ]
 #: Ids that appear only in some states: no install here, or with --online.
 OTHER_IDS = ["claude.scope", "antigravity.okf-mcp-url"]
@@ -252,6 +253,7 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Setup:
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home / ".claude"))
     monkeypatch.setenv("XDG_DATA_HOME", str(home / ".local" / "share"))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.chdir(repo)
@@ -1399,3 +1401,224 @@ def test_status_is_on_the_check_for_calling_code(complete: Setup) -> None:
     assert result.ok
     assert checks["dep.agy"].status == "warn" and checks["dep.agy"].ok
     assert checks["dep.uv"].status == "ok"
+
+
+# r13: the opencode install ----------------------------------------------------------------
+
+
+def _opencode_install(
+    s: Setup,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    commit: str | None = None,
+    staged_by: str | None = None,
+    links: int = 1,
+    version: str | None = "2.7.0",
+    dest: Path | None = None,
+) -> Path:
+    """Stage the payload ``scripts/install_opencode.py`` writes, link it, and fake the CLI.
+
+    ``links`` is how many plugin links exist (1 is the user folder, 2 adds the
+    project folder, which loads the plugin twice); ``version`` is what
+    ``opencode --version`` prints, or None when the CLI is missing. ``dest``
+    is the ``--dest`` folder, which holds the payload and the one link.
+    KMCTL_PINNED is unset, so doctor runs as the kmctl on PATH.
+    """
+    monkeypatch.delenv("KMCTL_PINNED")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(s.home / ".config"))
+    payload = s.home / ".local" / "share" / "kmctl" / "opencode"
+    if dest is not None:
+        payload = dest / "payload"
+    payload.mkdir(parents=True)
+    (payload / "kmctl.js").write_text("// the shim, as install copies it\n")
+    wiring = {
+        "kmctl_version": staged_by or plugin.cli_version(),
+        "okf_commit": commit if commit is not None else plugin.OKF_COMMIT,
+        "skills": [],
+        "agents": [],
+    }
+    (payload / "wiring.json").write_text(json.dumps(wiring))
+    folders = [
+        s.home / ".config" / "opencode" / "plugins",
+        s.repo / ".opencode" / "plugins",
+    ]
+    if dest is not None:
+        folders = [dest / "plugins"]
+    for folder in folders[:links]:
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "kmctl.js").symlink_to(payload / "kmctl.js")
+    if version is not None:
+        s.fakes.add("opencode")
+        s.fakes.on("opencode", "--version", stdout=f"{version}\n")
+    return payload
+
+
+def test_opencode_absent_is_a_pass(complete: Setup) -> None:
+    """No payload and no link: opencode is not installed, and that passes (it is not an APM target)."""
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "ok"
+    assert "not installed" in check["detail"]
+
+
+def test_opencode_fresh_install_passes(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _opencode_install(setup, monkeypatch)
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "ok" and check["fix"] is None
+    assert "2.7.0" in check["detail"]
+
+
+def test_opencode_stale_payload_fails(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _opencode_install(setup, monkeypatch, commit="0" * 40)
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "fail" and check["ok"] is False
+    assert "stale" in check["detail"]
+    assert check["fix"] == f"{doctor.OPENCODE_FIX} at tag {REF}"
+
+
+def test_opencode_payload_from_another_release_fails(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A payload an older kmctl staged is stale even when the okf pin did not move."""
+    _opencode_install(setup, monkeypatch, staged_by="0.0.1")
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "fail"
+    assert "stale" in check["detail"] and "0.0.1" in check["detail"]
+
+
+def test_opencode_payload_from_another_release_warns_under_a_pinned_kmctl(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One payload serves every project, so a project's pinned kmctl cannot call it stale."""
+    _opencode_install(setup, monkeypatch, commit="0" * 40, staged_by="0.0.1")
+    monkeypatch.setenv("KMCTL_PINNED", "1")
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "warn" and check["ok"] is True
+    assert "0.0.1" in check["detail"] and check["fix"]
+
+
+def test_opencode_too_old_fails_under_a_pinned_kmctl(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The release warning a pinned kmctl gives does not hide a failure."""
+    _opencode_install(setup, monkeypatch, staged_by="0.0.1", version="1.1.25")
+    monkeypatch.setenv("KMCTL_PINNED", "1")
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "fail" and "1.1.25" in check["detail"]
+
+
+def test_opencode_only_setup_passes(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """opencode counts as a harness, so doctor passes with no APM install at all."""
+    assert _kmctl("init").exit_code == 0
+    _opencode_install(setup, monkeypatch)
+
+    result = _kmctl("doctor")
+
+    assert result.exit_code == 0, result.output
+    assert "ok   kmctl.harness: installed for opencode" in result.stdout
+
+
+@pytest.mark.parametrize("pinned", [False, True])
+def test_opencode_dest_install_is_checked(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch, pinned: bool
+) -> None:
+    """A stale --dest install in the project's .opencode folder fails, pinned or not, and its fix names --dest."""
+    dest = setup.repo / ".opencode"
+    _opencode_install(setup, monkeypatch, dest=dest, staged_by="0.0.1")
+    if pinned:
+        monkeypatch.setenv("KMCTL_PINNED", "1")
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "fail" and "stale" in check["detail"]
+    assert f"--dest {dest.resolve()}" in check["fix"]
+
+
+def test_opencode_user_and_dest_installs_together_fail(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A user install and a --dest install in the project load the plugin twice."""
+    _opencode_install(setup, monkeypatch)
+    monkeypatch.setenv("KMCTL_PINNED", "1")
+    _opencode_install(setup, monkeypatch, dest=setup.repo / ".opencode", version=None)
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "fail" and "twice" in check["detail"]
+
+
+def test_opencode_double_link_fails(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _opencode_install(setup, monkeypatch, links=2)
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "fail" and check["ok"] is False
+    assert "twice" in check["detail"]
+
+
+@pytest.mark.parametrize("version", ["2.0.23", "v2.0.23", "opencode v2.0.23"])
+def test_opencode_below_minimum_fails(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    """opencode prints a bare version; a leading v or name reads the same."""
+    _opencode_install(setup, monkeypatch, version=version)
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "fail" and check["ok"] is False
+    assert "2.0.24" in check["detail"]
+
+
+def test_opencode_missing_cli_warns(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _opencode_install(setup, monkeypatch, version=None)
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "warn" and check["ok"] is True
+    assert check["fix"]
+
+
+def test_opencode_dangling_link_fails(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """f3: a link left over by a removed payload fails, not passes as absent."""
+    payload = _opencode_install(setup, monkeypatch)
+    shutil.rmtree(payload)
+
+    _, data = _doctor()
+
+    check = _by_id(data)["opencode.install"]
+    assert check["status"] == "fail" and check["ok"] is False
+    assert "missing payload" in check["detail"]
+    assert check["fix"] == doctor.OPENCODE_FIX

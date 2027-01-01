@@ -49,3 +49,4 @@ kmctl's own hook and MCP servers.
 ## Corrections
 
 - 2026-12-03: the 1.0.0 to 2.2.0 releases were withdrawn and 2.2.0 re-released as v1.0.0, so the APM switch and the dropped skills are now in `docs/how-to/upgrade-from-v0-18-to-v1-0.md`, the one upgrade guide; `upgrade-from-v1-0-to-v2-0.md` is gone.
+- 2027-01-01: opencode installs through `scripts/install_opencode.py`, run from a kmctl checkout, not with `apm install` then `kmctl init` ([ADR 0090](0090-opencode-gets-an-installer-route-beside-the-removed-apm-target.md)).

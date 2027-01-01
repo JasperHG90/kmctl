@@ -26,6 +26,7 @@ from scripts.release import (
     KMAUDIT_README,
     MANIFEST,
     OLD_MANIFEST,
+    SHIM,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -197,6 +198,7 @@ def test_release_bump_opens_the_version_pull_request() -> None:
         MANIFEST,
         *APM_FILES,
         *DOC_FILES,
+        SHIM,
         APM_DOC,
         COPIER,
         HOOKS,

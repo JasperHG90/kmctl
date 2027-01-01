@@ -6,7 +6,15 @@ import shutil
 from pathlib import Path
 
 from kmctl import plugin
-from scripts.release import APM_DOC, APM_FILES, COPIER, DOC_FILES, HOOKS, set_version
+from scripts.release import (
+    APM_DOC,
+    APM_FILES,
+    COPIER,
+    DOC_FILES,
+    HOOKS,
+    SHIM,
+    set_version,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 #: The repository's name until it was renamed. kmctl moved installs made
@@ -25,7 +33,7 @@ def test_new_name_in_entry_hooks_and_generated_files() -> None:
 
 def _copy_release_files(dest: Path) -> None:
     """Copy the files ``set_version`` reads and writes into ``dest``."""
-    for rel in (*APM_FILES, APM_DOC, *DOC_FILES, COPIER, HOOKS):
+    for rel in (*APM_FILES, APM_DOC, *DOC_FILES, SHIM, COPIER, HOOKS):
         (dest / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, dest / rel)
 

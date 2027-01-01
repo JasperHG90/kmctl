@@ -196,6 +196,18 @@ def claude_config_dir() -> Path:
     return Path(configured) if configured else Path.home() / ".claude"
 
 
+def xdg_data_home() -> Path:
+    """$XDG_DATA_HOME, by default ~/.local/share."""
+    configured = os.environ.get("XDG_DATA_HOME")
+    return Path(configured) if configured else Path.home() / ".local" / "share"
+
+
+def xdg_config_home() -> Path:
+    """$XDG_CONFIG_HOME, by default ~/.config."""
+    configured = os.environ.get("XDG_CONFIG_HOME")
+    return Path(configured) if configured else Path.home() / ".config"
+
+
 def settings_path(cwd: Path, scope: Scope) -> Path:
     """The settings.json the hook goes in: the repository's, or the user's."""
     if scope == "user":

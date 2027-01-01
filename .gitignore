@@ -16,3 +16,6 @@ apm_modules/
 .ov-sync.db
 .vscode
 .devcontainer/.env
+
+# opencode: project-scoped plugins are per-machine, not repository files
+.opencode/

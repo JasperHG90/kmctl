@@ -524,9 +524,10 @@ cannot judge from here, a harness's CLI this person may not use or trust it
 cannot see; it fails nothing.
 
 It writes nothing and uses no network unless `--online`. It reads files,
-and the one command it runs is
+and the only commands it runs are
 `uv tool run --offline --from apm-cli==0.39.3 apm --version`, which uses
-uv's cache only. It never runs `claude` or `agy`.
+uv's cache only, and `opencode --version` when an opencode install exists.
+It never runs `claude` or `agy`.
 
 It finds the harnesses installed from what an install leaves: the
 `targets:` in an `apm.yml` that names kmctl's package, the paths
@@ -546,7 +547,7 @@ installed gets no checks.
 | `dep.agy` | antigravity | `agy` is on PATH. Warns, not fails, when it is not, as `dep.claude`; the Antigravity IDE puts no `agy` on PATH. | install the Antigravity CLI |
 | `init.okf` | all, project scope | `.okf/index.md` exists. | `kmctl init` |
 | `init.docs` | all, project scope | `docs/README.md` exists. | `kmctl init` |
-| `kmctl.harness` | all | A harness is installed; the detail names them. | `apm install --target claude (kmctl's package must be in apm.yml)` |
+| `kmctl.harness` | all | A harness is installed; the detail names them. An opencode install alone counts. | `apm install --target claude (kmctl's package must be in apm.yml)` |
 | `claude.scope` | claude | Passes, at project scope, when Claude Code is installed at user scope but not here; it says to run `kmctl doctor --scope user`. | none |
 | `claude.lock`, `antigravity.lock` | each | `apm.lock.yaml` names kmctl's package at `v<this version>`. | `apm install --target H (kmctl's package must be in apm.yml)` when the lock or the package is missing; `set kmctl's entry in apm.yml to {"git": "https://github.com/JasperHG90/kmctl.git", "path": "packages/kmctl/apm", "ref": "vVERSION"}, run apm install --target H` for another version (the entry has `"path": "apm"` when this kmctl is v0.12.2 or older) |
 | `claude.files`, `antigravity.files` | each | Every path the lock lists for kmctl's package for the harness (under `.claude/` or `.agents/`) exists, and each file matches the sha256 the lock records. This covers the skills, the rules and, for `claude`, okf's two agents. | `apm install --target H (kmctl's package must be in apm.yml)` |
@@ -561,6 +562,7 @@ installed gets no checks.
 | `antigravity.kmctl-mcp` | antigravity | `.agents/mcp_config.json` declares kmctl's own MCP server `kmctl` with the command and args kmctl's package declares at this kmctl's release, which APM writes. | `apm install --target antigravity (kmctl's package must be in apm.yml)`; when it differs, take `kmctl` out of `.agents/mcp_config.json` first |
 | `antigravity.trust` | antigravity | Checked only when `agy` is on PATH: the repository is in `trustedWorkspaces` of `~/.gemini/antigravity-cli/settings.json`. Antigravity loads `.agents/` only from a trusted folder. Warns, not fails, when it is not: doctor reads only the agy CLI's list and does not check trust given in the Antigravity IDE. | run `agy` in the folder and choose "Yes, I trust this folder" |
 | `antigravity.okf-mcp-url` | antigravity | With `--online` only: okf's MCP script URL, which the MCP server runs with `uv run`, answers HTTP 200. | check the network, then run it again |
+| `opencode.install` | all | The opencode install `scripts/install_opencode.py` stages: the payload's `wiring.json` names this kmctl's version and the okf commit it pins, exactly one plugin link points at a staged shim, a `--dest` one included (project and user scope together load the plugin twice), and `opencode --version` is 2.0.24 or newer. Passes when opencode is not installed, as opencode is not an APM target; warns when the install exists but `opencode` is not on PATH, and when a project's pinned kmctl finds a shared payload another release staged; a payload linked only from this project's `.opencode` fails instead. | `scripts/install_opencode.py` from a kmctl checkout; for the version, upgrade opencode |
 
 `VERSION` is this kmctl's version. With `--scope user`, a fix runs
 `apm install -g` with no `kmctl init` after it, and the `init.` and
