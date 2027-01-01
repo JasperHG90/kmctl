@@ -19,6 +19,12 @@ For each page in scope:
    is the page's line, contradicted_by the changed code's lines, and the fix
    says what to do.
 
+A page that is still true is not a finding because it leaves out something
+the change added. Leaving it out counts only where the page promises to cover
+it, such as a reference page's list of every option. A dated correction, a
+release note or a "We chose" sentence records what was true on its date:
+later code does not contradict it.
+
 What a fix says depends on the page:
 
 - A stable decision's existing text is never rewritten. The fix is a
