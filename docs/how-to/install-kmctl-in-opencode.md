@@ -117,5 +117,6 @@ links and `opencode.json` stay as they are.
 ## Upgrading
 
 After each kmctl release, upgrade the CLI (step 1), check out the same tag and
-re-run step 2. Until you do, `kmctl doctor` fails `opencode.install`, naming
-the release that staged the payload.
+re-run step 2. Until you do, `kmctl doctor` fails `opencode.install` (or warns,
+in a project that pins another release; see step 3), naming the release that
+staged the payload.

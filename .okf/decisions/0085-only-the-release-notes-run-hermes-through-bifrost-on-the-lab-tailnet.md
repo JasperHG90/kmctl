@@ -100,3 +100,4 @@ issue agents because nobody used them while they were broken.
   job reaches the model through agentgateway, at
   `https://agentgateway.lab.orangecluster.nl/v1`. The lab tailnet and
   the `lab` Environment stay as decided.
+- 2027-01-01: the release notes job logs in to Vault as `kmctl-release` and mints its own one-hour gateway token. It uses no `AUDIT_API_KEY` and shares no key with the audit ([ADR 0089](0089-ci-s-model-calls-sign-in-to-agentgateway-with-a-one-hour-token-from-vault.md)).

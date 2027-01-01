@@ -524,9 +524,10 @@ cannot judge from here, a harness's CLI this person may not use or trust it
 cannot see; it fails nothing.
 
 It writes nothing and uses no network unless `--online`. It reads files,
-and the one command it runs is
+and the only commands it runs are
 `uv tool run --offline --from apm-cli==0.39.3 apm --version`, which uses
-uv's cache only. It never runs `claude` or `agy`.
+uv's cache only, and `opencode --version` when an opencode install exists.
+It never runs `claude` or `agy`.
 
 It finds the harnesses installed from what an install leaves: the
 `targets:` in an `apm.yml` that names kmctl's package, the paths

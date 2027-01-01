@@ -77,3 +77,5 @@ the installer stages; either way this record is superseded, not amended.
   it differs, not only the okf commit. Under a project's pinned kmctl that
   difference warns instead of failing for the payload all projects share; a
   payload linked only from the project's own `.opencode` still fails.
+- 2027-01-01: opencode gets no knowledge rules, though the Context says it wants them: the payload holds kmctl's two skills, okf's four skills and two agents, the two MCP servers and the briefing.
+- 2027-01-01: with kmctl missing or failing, only the briefing adds nothing and warns once. The plugin still registers the skills, agents and MCP servers.
