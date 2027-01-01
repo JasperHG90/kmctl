@@ -9,7 +9,8 @@ For each page in scope:
    record's dated Correction headings, amend it; read them too.
 2. Look up the changed files it lists under "What changed" below, which
    shows the lines the pull request changed. Read those lines in the file,
-   and more of the file only where a claim needs it.
+   and more of the file only where a claim needs it. A removed line (`-`) or
+   a deleted file cannot be read or cited: cite a line that remains.
 3. Check each claim the page makes about those files: names, options and
    their defaults, steps, paths, which part does what. Find the lines that
    decide it with search_files, then read them.

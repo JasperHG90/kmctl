@@ -383,6 +383,7 @@ vendor's own API, or your own server.
 | `base_url` | an OpenAI-compatible endpoint's base URL, usually ending in `/v1` |
 | `api_key_env` | with `base_url`, the name of the variable that holds the key; leave it out for an endpoint that takes no key |
 | `timeout` | how long the agent may run; default `30m` |
+| `call_timeout` | how long one model call may go without an answer; raise it for a slow model; default `2m` |
 | `report_name` | the artifact's name: audit mode uploads it, publish mode downloads it, and previous mode downloads it from the run the last comment links; default `agent-report` |
 | `base`, `head` | on a dispatch or an `issue_comment`, the pull request's base branch and head commit, from the previous job's outputs; on a `pull_request` they come from the event |
 
@@ -577,8 +578,9 @@ yes to `pr_audit`
 ([Start a repository with kmctl-starter](start-a-repository-with-kmctl-starter.md)).
 
 `timeout-minutes` on the step is a second limit after `timeout`, so a stuck
-run cannot hold the runner for GitHub's six-hour default. A single model call
-that gives no answer for 2 minutes is dropped and tried again, twice at most.
+run cannot hold the runner for GitHub's six-hour default. A model call
+that gives no answer within `call_timeout` is dropped and tried again, twice
+at most. After that the run fails, with no report.
 
 **It runs when the pull request is ready.** Marking a pull request ready
 for review starts the audit on its head commit. To run it again, after a
@@ -758,7 +760,8 @@ The API key reaches the model provider, never the agent's tools. Still use
 a key made for the audit, with a spending limit.
 
 The agent reads your repository's files, so anything checked into it,
-secrets included, is in its view, and its findings quote what it read into
+secrets included, is in its view, as are lines the pull request removes
+from the files it checks, and its findings quote what it read into
 the pull request comment.
 
 `pull-requests: write` lets the publish job post its comment and hide the previous one.

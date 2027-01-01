@@ -107,6 +107,13 @@ inputs:
       Audit mode: how long the agent may run, in seconds or with s, m, h or d.
     required: false
     default: 30m
+  call_timeout:
+    description: >-
+      Audit mode: how long one model call may go without an answer before it
+      is dropped and tried again, in seconds or with s, m, h or d. Raise it
+      for a slow model.
+    required: false
+    default: 2m
   min_severity:
     description: >-
       Publish mode: the lowest severity (info, low, medium or high) the new
@@ -270,11 +277,12 @@ runs:
         BASE_URL: ${{ inputs.base_url }}
         API_KEY_ENV: ${{ inputs.api_key_env }}
         TIMEOUT: ${{ inputs.timeout }}
+        CALL_TIMEOUT: ${{ inputs.call_timeout }}
         HEAD_SHA: ${{ inputs.head || github.event.pull_request.head.sha }}
         BASE_BRANCH: ${{ inputs.base || github.base_ref }}
       run: |
         case "$REPO_PATH" in /*) repo="$REPO_PATH" ;; *) repo="$GITHUB_WORKSPACE/$REPO_PATH" ;; esac
-        args=(run --model "$MODEL" --base "origin/$BASE_BRANCH" --head "$HEAD_SHA" --repo "$repo" --out "$RUNNER_TEMP/agent-report" --timeout "$TIMEOUT")
+        args=(run --model "$MODEL" --base "origin/$BASE_BRANCH" --head "$HEAD_SHA" --repo "$repo" --out "$RUNNER_TEMP/agent-report" --timeout "$TIMEOUT" --call-timeout "$CALL_TIMEOUT")
         [ -n "$BASE_URL" ] && args+=(--base-url "$BASE_URL")
         [ -n "$API_KEY_ENV" ] && args+=(--api-key-env "$API_KEY_ENV")
         previous="$RUNNER_TEMP/previous-report/report.json"

@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -365,6 +366,32 @@ def test_diff_names_a_file_once_and_says_where_it_is_cut(
     assert len(text) < 800
 
 
+def test_diff_takes_bytes_that_are_not_utf8_and_paths_that_are_not_ascii(
+    repo: Path,
+) -> None:
+    (repo / "src" / "caf\u00e9.py").write_bytes(b"caf\xe9\r\n")
+    _page(repo, "docs/how-to/cafe.md", ["src/caf\u00e9.py"])
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "more")
+
+    pages = agent.changed_pages(repo, "base")
+
+    assert ["src/caf\u00e9.py"] in [p.files for p in pages]
+    assert "+caf\ufffd\r\n" in agent.diff_text(repo, pages, "base")
+
+
+def test_diff_of_a_deleted_file_never_says_to_read_it(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / "src" / "app.py").unlink()
+    _git(repo, "commit", "-q", "-am", "drop")
+    monkeypatch.setattr(agent, "DIFF_FILE_CHARS", 20)
+
+    text = agent.diff_text(repo, [agent.Page("docs/a.md", "", ["src/app.py"])], "base")
+
+    assert "[cut: the change deletes src/app.py]" in text
+
+
 def test_system_prompt_names_the_repo_and_no_shell(repo: Path, tmp_path: Path) -> None:
     rec = Recorder()
 
@@ -603,18 +630,21 @@ def test_model_base_url_and_key(monkeypatch: pytest.MonkeyPatch) -> None:
     assert model.client.api_key == "sk-test"
 
 
-def test_a_model_call_that_hangs_is_dropped_after_two_minutes(
-    repo: Path, tmp_path: Path
+def test_a_model_that_hangs_is_dropped_and_ends_the_run_with_a_message(
+    repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    seen: list[object] = []
+    """A server that accepts a connection and never answers."""
+    monkeypatch.setenv("AUDIT_API_KEY", "sk-test")
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        url = f"http://127.0.0.1:{server.getsockname()[1]}/v1"
+        model = agent.build_model("m", url, "AUDIT_API_KEY")
+        assert _main(repo, tmp_path, model, "--call-timeout", "1") == 1
 
-    def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        seen.append((info.model_settings or {}).get("timeout"))
-        return rec(messages, info)
-
-    rec = Recorder()
-    assert _main(repo, tmp_path, FunctionModel(model)) == 0
-    assert set(seen) == {120}
+    assert "agent: stopped; the model failed" in capsys.readouterr().err
+    assert not (tmp_path / "out" / "report.json").exists()
 
 
 def test_model_provider_string_passes_through() -> None:
@@ -709,6 +739,7 @@ def test_run_takes_only_the_pr_options() -> None:
         "--previous",
         "--repo",
         "--out",
+        "--call-timeout",
         "--timeout",
         "--max-requests",
     }
