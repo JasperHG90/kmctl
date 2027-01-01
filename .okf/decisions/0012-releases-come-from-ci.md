@@ -239,3 +239,5 @@ run ([ADR 0060](0060-the-ci-agent-only-rereads-the-pages-a-pull-request-changed.
 ## Corrections
 
 - 2026-12-02: the CI run on the version pull request and on its merge is superseded by [ADR 0081](0081-a-version-pull-request-carries-the-checks-the-release-run-posts.md).
+- 2027-01-01: `APM_FILES` in `scripts/release.py` also holds `packages/kmctl/apm/plugin.yaml`, the Hermes plugin's manifest, so `set` writes the version there too ([ADR 0091](0091-hermes-installs-kmctl-s-apm-package-folder-as-a-native-plugin.md)).
+- 2027-01-01: the docs hold nine install lines for `scripts/release.py set` to pin, not seven (`DOC_FILE_LINES`): one each in `packages/kmctl/README.md`, `docs/tutorials/get-started-with-kmctl.md` and `docs/how-to/install-kmctl-in-opencode.md`, and six in `docs/how-to/install-the-plugin-and-the-ci-action.md`.

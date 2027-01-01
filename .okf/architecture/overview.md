@@ -322,6 +322,12 @@ briefing.
   `scripts/sync_antigravity_rules.py` writes the Antigravity copies, with
   `**/` globs joined by escaped commas, which APM turns into the one
   `globs:` string agy reads.
+- **The same folder is a Hermes plugin** (ADR 0091).
+  `packages/kmctl/apm/plugin.yaml` and `packages/kmctl/apm/__init__.py` let
+  `hermes plugins install` install the folder. The plugin runs
+  `kmctl briefing` into a new session's system prompt when the session's
+  folder has an `.okf/` in it or above it, and registers the two skills in
+  `.apm/skills/`. It brings no MCP servers and no rules.
 - **kmctl tidies nothing.** kmctl changes nothing APM installs, so
   `apm audit --ci` passes on a clean install. `kmctl doctor` and the
   briefing report what is missing or left from an APM 0.33.0 install (the
@@ -483,7 +489,7 @@ script takes `--package kmctl|kmaudit` (ADR 0012).
   with `scripts/check_wheel.py` and `scripts/smoke_wheel.py`. A real run
   commits `scripts/release.py set` (the version in `packages/kmctl/apm/apm.yml` and its
   copies in the root `apm.yml`, `packages/kmctl/apm/claude/apm.yml` and
-  `packages/kmctl/apm/antigravity/apm.yml`, the nine install lines in kmctl's README and the docs, the opencode shim's install hint, the APM how-to's
+  `packages/kmctl/apm/antigravity/apm.yml`, and in the Hermes `plugin.yaml`; the nine install lines in kmctl's README and the docs, the opencode shim's install hint, the APM how-to's
   pin, and `kmctl_ref`'s default in `copier.yml`; for kmaudit, its `apm.yml` and
   the install lines in its README and `docs/reference/kmaudit-commands.md`) on `release/TAG`, for kmctl with this repository's
   `.mcp.json` and `apm.lock.yaml` from an `apm install` rerun after it, and opens the version pull
@@ -568,7 +574,8 @@ Its `push-manifest` input is on, so the lab also turns each push that changes
   `judge.py`, `settings.py`, `tracing.py`, `frontmatter.py`); `packages/kmctl/apm/.apm/skills/` (write-docs and
   decision-gaps), `packages/kmctl/apm/.apm/agents/` (okf's bundle-weaver
   and event-analyzer), `packages/kmctl/apm/claude/kmctl-briefing.sh`,
-  `packages/kmctl/apm/antigravity/kmctl-briefing.sh`, `packages/kmaudit/apm/.apm/skills/extract-claims/`
+  `packages/kmctl/apm/antigravity/kmctl-briefing.sh`, `packages/kmctl/apm/plugin.yaml` and
+  `packages/kmctl/apm/__init__.py` (the Hermes plugin), `packages/kmaudit/apm/.apm/skills/extract-claims/`
   and `packages/kmaudit/apm/claude/.apm/agents/kmaudit-claims-extractor.md`, `packages/kmaudit/apm/.apm/skills/write-checks/`
   and `packages/kmaudit/apm/claude/.apm/agents/kmaudit-check-writer.md`, `packages/kmaudit/src/kmaudit/mcp_server.py`,
   `packages/kmctl/apm/claude/.apm/instructions/`,

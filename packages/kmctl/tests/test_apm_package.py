@@ -457,7 +457,7 @@ def test_package_old_layout_is_gone() -> None:
 
 
 def test_version_copies_equal_the_package() -> None:
-    """The root apm.yml and the two sub-packages carry the package's version, the one release version."""
+    """The root apm.yml, the two sub-packages and the Hermes plugin.yaml carry the package's version, the one release version."""
     versions = {rel.as_posix(): str(_load(ROOT / rel)["version"]) for rel in APM_FILES}
 
     assert MANIFEST.as_posix() == "packages/kmctl/apm/apm.yml"
@@ -467,6 +467,7 @@ def test_version_copies_equal_the_package() -> None:
             "packages/kmctl/apm/apm.yml",
             "packages/kmctl/apm/claude/apm.yml",
             "packages/kmctl/apm/antigravity/apm.yml",
+            "packages/kmctl/apm/plugin.yaml",
         ),
         versions["packages/kmctl/apm/apm.yml"],
     )

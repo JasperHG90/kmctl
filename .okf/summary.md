@@ -18,9 +18,11 @@ verified:
 kmctl keeps a repository's knowledge current: `docs/` for people who use a
 project, an `.okf/` bundle for people and agents working on it. Since
 nothing can force knowledge to stay true, kmctl puts it in front of the
-agent at every session start and audits it; a person decides
+agent at session start and audits it; a person decides
 ([manifesto](manifesto.md)). It serves maintainers and their agents in
-Claude Code and Antigravity.
+Claude Code and Antigravity, and in opencode and Hermes
+([ADR 0090](decisions/0090-opencode-gets-an-installer-route-beside-the-removed-apm-target.md),
+[ADR 0091](decisions/0091-hermes-installs-kmctl-s-apm-package-folder-as-a-native-plugin.md)).
 
 ## How it works
 
@@ -38,7 +40,7 @@ A copier template starts projects pinned to a release.
 An agent reads in layers: the SessionStart hook injects `kmctl briefing`,
 the `CLAUDE.md` and `AGENTS.md` block points here, this page
 to the indexes, the indexes to the concepts. This page is best-effort:
-the agent updates it when a change makes it wrong, and nothing checks that
+the agent updates it when a change makes it wrong; nothing checks
 ([ADR 0069](decisions/0069-the-summary-is-best-effort-with-no-ack-and-no-freshness-check.md)). Each
 project pins kmctl in `apm.lock.yaml`; the `kmctl` on PATH hands every
 command to that release

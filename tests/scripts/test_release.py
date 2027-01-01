@@ -25,6 +25,7 @@ from scripts.release import (
     APM_FILES,
     COPIER,
     DOC_FILES,
+    HERMES_MANIFEST,
     HOOKS,
     KMAUDIT_CLAUDE,
     KMAUDIT_MANIFEST,
@@ -251,6 +252,20 @@ def test_release_py_set_pins_the_shim_install_hint(tmp_path: Path) -> None:
     assert f"{KMCTL_SERVER}@v0.12.2{SUBDIRECTORY}" not in text
 
 
+def test_release_py_set_writes_the_hermes_plugin_version(tmp_path: Path) -> None:
+    """``set`` writes the version into the Hermes plugin.yaml and keeps its other lines."""
+    root = _repo(tmp_path)
+    before = (root / HERMES_MANIFEST).read_text()
+
+    res = _run(root, "set", "9.9.9")
+
+    assert res.returncode == 0, res.stderr
+    assert "\nversion: 0.1.0\n" in before
+    assert (root / HERMES_MANIFEST).read_text() == before.replace(
+        "\nversion: 0.1.0\n", "\nversion: 9.9.9\n"
+    )
+
+
 def test_release_py_set_refuses_a_shim_without_the_install_hint(
     tmp_path: Path,
 ) -> None:
@@ -273,7 +288,7 @@ def test_release_py_set_refuses_a_shim_without_the_install_hint(
 def test_release_py_set_writes_the_apm_version_into_both_apm_yml_files(
     tmp_path: Path,
 ) -> None:
-    """``set 0.2.0`` leaves every kmctl apm.yml file at 0.2.0, the rest as it was."""
+    """``set 0.2.0`` leaves every kmctl apm.yml file and the Hermes plugin.yaml at 0.2.0, the rest as it was."""
     root = _repo(tmp_path)
     before = {rel: (root / rel).read_text() for rel in APM_FILES}
 
@@ -286,6 +301,7 @@ def test_release_py_set_writes_the_apm_version_into_both_apm_yml_files(
         "packages/kmctl/apm/apm.yml": "0.2.0",
         "packages/kmctl/apm/claude/apm.yml": "0.2.0",
         "packages/kmctl/apm/antigravity/apm.yml": "0.2.0",
+        "packages/kmctl/apm/plugin.yaml": "0.2.0",
     }
     assert not (root / OLD_MANIFEST).exists()
     server = f'        - "{KMCTL_SERVER}@v{{}}{SUBDIRECTORY}"'
@@ -1137,6 +1153,20 @@ def test_shared_check_passes_a_bump_from_before_the_opencode_route(
     root = _release_repo(tmp_path)
     _git(root, "rm", "-q", *(rel.as_posix() for rel in OPENCODE_FILES))
     _commit(root, "before the opencode route")
+    base, head = _bump(root, "kmctl", "0.2.0")
+
+    res = _run(root, "check-range", base, head)
+
+    assert res.returncode == 0, res.stderr
+
+
+def test_shared_check_passes_a_bump_from_before_the_hermes_plugin(
+    tmp_path: Path,
+) -> None:
+    """A range whose ends both lack the Hermes plugin.yaml, and only it, passes."""
+    root = _release_repo(tmp_path)
+    _git(root, "rm", "-q", HERMES_MANIFEST.as_posix())
+    _commit(root, "before the Hermes plugin")
     base, head = _bump(root, "kmctl", "0.2.0")
 
     res = _run(root, "check-range", base, head)

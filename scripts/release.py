@@ -27,7 +27,7 @@ line in ``docs/reference/kmaudit-commands.md`` to the tag. ``tag`` prints a vers
 
 ``packages/kmctl/apm/apm.yml``, kmctl's APM package, carries the one version,
 and ``packages/kmctl/pyproject.toml`` reads it from there (ADR 0014). APM needs a ``version:`` in
-each apm.yml, so ``set`` writes it into every file in ``APM_FILES``;
+each apm.yml, and Hermes one in ``plugin.yaml``, so ``set`` writes it into every file in ``APM_FILES``;
 ``current`` refuses when one differs. ``manifest`` prints that apm.yml's
 version alone, for ``release-tag.yml``'s read of the commit before a push,
 where an older commit's copies may disagree; on a commit from before the
@@ -85,13 +85,16 @@ DOC_FILE_LINES = {
 }
 #: The docs whose install lines ``set`` points at the release tag.
 DOC_FILES = tuple(DOC_FILE_LINES)
-#: The apm.yml files ``set`` writes the version into: the root copy, the
-#: package and its two per-harness sub-packages (ADR 0020).
+#: The Hermes plugin's manifest in kmctl's APM package (ADR 0091).
+HERMES_MANIFEST = Path("packages/kmctl/apm/plugin.yaml")
+#: The files ``set`` writes the version into: the root apm.yml, the package's
+#: and its two per-harness sub-packages' (ADR 0020), and the Hermes manifest.
 APM_FILES = (
     Path("apm.yml"),
     MANIFEST,
     Path("packages/kmctl/apm/claude/apm.yml"),
     Path("packages/kmctl/apm/antigravity/apm.yml"),
+    HERMES_MANIFEST,
 )
 #: The APM how-to, whose install line ``set`` pins with the others.
 APM_DOC = Path("docs/how-to/install-kmctl-with-apm.md")
@@ -103,10 +106,11 @@ HOOKS = Path("packages/kmctl/apm/claude/kmctl-briefing.sh")
 HOOK_HINTS = 2
 #: The opencode shim, whose install hint ``set`` points at the release tag too.
 SHIM = Path("opencode/kmctl.js")
-#: The files ``set`` writes that came with the opencode route (ADR 0090). A commit
-#: from before it holds neither, so ``set`` and ``check-range`` skip one that is
-#: missing; every other file must be there.
+#: The files ``set`` writes that came with the opencode route (ADR 0090) and the
+#: Hermes plugin (ADR 0091). A commit from before one came lacks it, so ``set``
+#: and ``check-range`` skip one that is missing; every other file must be there.
 OPENCODE_FILES = (Path("docs/how-to/install-kmctl-in-opencode.md"), SHIM)
+LATER_FILES = (*OPENCODE_FILES, HERMES_MANIFEST)
 #: How many install hints ``SHIM`` holds.
 SHIM_HINTS = 1
 #: The folder releases after ``LAST_ROOT_RELEASE`` build kmctl from (ADR 0044);
@@ -370,7 +374,7 @@ def pin_docs(text: str, version: str) -> tuple[str, int]:
 
 
 def set_version(repo: Path, version_text: str) -> list[Path]:
-    """Write the version into the four apm.yml files, pin the docs, the hook's and the shim's hints, kmctl's MCP server and copier.yml's default.
+    """Write the version into the four apm.yml files and the Hermes manifest, pin the docs, the hook's and the shim's hints, kmctl's MCP server and copier.yml's default.
 
     Nothing is written unless the version is valid, the docs it finds hold every
     install line they should, each apm.yml has a ``version:`` line, ``MANIFEST``
@@ -379,8 +383,8 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
     one. ``APM_DOC``'s install line is pinned too; its "Older installs" example
     keeps the version it shows.
 
-    An ``OPENCODE_FILES`` file the repo does not hold, because it predates the
-    opencode route, is skipped, and its install lines are not counted.
+    A ``LATER_FILES`` file the repo does not hold, because it predates that
+    file, is skipped, and its install lines are not counted.
 
     Returns
     -------
@@ -400,7 +404,7 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
     found = 0
     expected = 0
     for rel in DOC_FILES:
-        if rel in OPENCODE_FILES and not (repo / rel).exists():
+        if rel in LATER_FILES and not (repo / rel).exists():
             continue
         docs[rel], count = pin_docs((repo / rel).read_text(), version)
         found += count
@@ -422,6 +426,8 @@ def set_version(repo: Path, version_text: str) -> list[Path]:
     docs[APM_DOC], _ = pin_docs((repo / APM_DOC).read_text(), version)
     apm: dict[Path, str] = {}
     for rel in APM_FILES:
+        if rel in LATER_FILES and not (repo / rel).exists():
+            continue
         apm[rel], count = _APM_VERSION.subn(
             rf"\g<1>{version}", (repo / rel).read_text(), count=1
         )
@@ -540,8 +546,8 @@ def check_bump_range(repo: Path, base: str, head: str) -> str:
     file ``set`` writes for that package that ``base`` holds holds at ``head``
     what ``set`` writes on ``base``, and the range changes nothing else but,
     for kmctl, ``APM_INSTALL_FILES``, and the new tag's notes file, which it
-    must add or change. An ``OPENCODE_FILES`` file that neither ``base`` nor
-    ``head`` holds is skipped, so a range from before the opencode route still
+    must add or change. A ``LATER_FILES`` file that neither ``base`` nor
+    ``head`` holds is skipped, so a range from before that file still
     passes; any other file ``base`` lacks is refused, and so is one the range
     adds.
 
@@ -579,8 +585,8 @@ def check_bump_range(repo: Path, base: str, head: str) -> str:
         for rel in files:
             text = _show(repo, base, rel)
             if text is None:
-                if rel in OPENCODE_FILES and _show(repo, head, rel) is None:
-                    continue  # the range predates the opencode route
+                if rel in LATER_FILES and _show(repo, head, rel) is None:
+                    continue  # the range predates the file
                 raise ReleaseRefused(f"{base} has no {rel}, which set writes")
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
             (work / rel).write_text(text)
@@ -692,7 +698,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_set = sub.add_parser(
         "set",
-        help="kmctl: write the version into the four apm.yml files, pin the docs, the hook's install hints and copier.yml's kmctl_ref; kmaudit: write packages/kmaudit/apm/apm.yml and apm/claude/apm.yml and pin its MCP server and the install lines in its README and docs/reference/kmaudit-commands.md",
+        help="kmctl: write the version into the four apm.yml files and the Hermes plugin.yaml, pin the docs, the hook's install hints and copier.yml's kmctl_ref; kmaudit: write packages/kmaudit/apm/apm.yml and apm/claude/apm.yml and pin its MCP server and the install lines in its README and docs/reference/kmaudit-commands.md",
     )
     p_set.add_argument("version", help="the release version, e.g. 0.2.0 or 0.2.0rc1")
     p_tag = sub.add_parser(

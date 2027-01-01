@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,7 @@ from scripts.release import (
     APM_FILES,
     COPIER,
     DOC_FILES,
+    HERMES_MANIFEST,
     HOOKS,
     KMAUDIT_CLAUDE,
     KMAUDIT_DOCS,
@@ -27,6 +29,7 @@ from scripts.release import (
     MANIFEST,
     OLD_MANIFEST,
     SHIM,
+    set_version,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -213,6 +216,35 @@ def test_release_bump_opens_the_version_pull_request() -> None:
     assert "gh pr create --base main" in runs
     assert "Allow GitHub Actions to create and approve pull requests" in runs
     assert 'git push origin --delete "$BRANCH"' in runs
+
+
+def test_release_bump_stages_every_file_set_writes_for_kmctl(tmp_path: Path) -> None:
+    """The kmctl ``git add`` line names every file ``release.py set`` changes, or the bump refuses its own tree."""
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split("\0")
+    before = {}
+    for rel in filter(None, tracked):
+        if (ROOT / rel).is_file() and not (ROOT / rel).is_symlink():
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / rel, tmp_path / rel)
+            before[rel] = (ROOT / rel).read_bytes()
+
+    set_version(tmp_path, "9.9.9")
+
+    after = {
+        p.relative_to(tmp_path).as_posix(): p.read_bytes()
+        for p in tmp_path.rglob("*")
+        if p.is_file()
+    }
+    changed = {rel for rel, data in after.items() if before.get(rel) != data}
+    [staged] = [
+        set(line.split()[2:])
+        for line in _runs(RELEASE, "bump").splitlines()
+        if line.strip().startswith("git add apm.yml ")
+    ]
+    assert HERMES_MANIFEST.as_posix() in changed
+    assert changed <= staged
 
 
 def test_release_tag_runs_on_a_version_source_change_on_main() -> None:
