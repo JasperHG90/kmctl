@@ -6,13 +6,16 @@ tags: [decision]
 generated:
   by: process:kmctl/1.4.0
   at: 2027-01-01T14:59:26Z
-status: draft
+status: stable
 sources:
   - resource: "packages/kmctl/apm/plugin.yaml"
   - resource: "packages/kmctl/apm/__init__.py"
 related:
   - /decisions/0014-apm-is-the-only-install-route.md
   - /decisions/0090-opencode-gets-an-installer-route-beside-the-removed-apm-target.md
+verified:
+  - by: human:JasperHG90
+    at: 2027-01-01T18:35:53Z
 ---
 
 # ADR 0091: Hermes installs kmctl's APM package folder as a native plugin
