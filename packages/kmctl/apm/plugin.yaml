@@ -1,7 +1,7 @@
 # kmctl as a Hermes plugin (ADR 0091): `hermes plugins install` reads this file
 # and __init__.py beside it. scripts/release.py set writes the version.
 name: kmctl
-version: 1.4.0
+version: 1.5.0
 description: kmctl's session briefing and skills, for a repository with an .okf/ bundle.
 author: Jasper Ginn
 license: MIT

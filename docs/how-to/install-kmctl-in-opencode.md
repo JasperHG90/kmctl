@@ -35,7 +35,7 @@ The briefing the plugin prints runs the `kmctl` command, so install the CLI
 yourself first:
 
 ```
-uv tool install git+https://github.com/JasperHG90/kmctl@v1.4.0#subdirectory=packages/kmctl
+uv tool install git+https://github.com/JasperHG90/kmctl@v1.5.0#subdirectory=packages/kmctl
 ```
 
 ### 2. Stage the payload and link the plugin

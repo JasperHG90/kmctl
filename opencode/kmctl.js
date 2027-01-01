@@ -38,7 +38,7 @@ const BUNDLE_LAUNCHER = 'for d in "$PWD"; do [ -n "$d" ] || continue; d=$(cd "$d
 const HOOK_TIMEOUT_MS = 10_000
 
 const INSTALL =
-  "uv tool install git+https://github.com/JasperHG90/kmctl@v1.4.0#subdirectory=packages/kmctl"
+  "uv tool install git+https://github.com/JasperHG90/kmctl@v1.5.0#subdirectory=packages/kmctl"
 
 // `Plugin.define` is identity in @opencode/plugin, so this local copy keeps
 // the shim free of any dependency.
