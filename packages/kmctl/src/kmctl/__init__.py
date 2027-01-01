@@ -392,6 +392,9 @@ def check(
         "  kmctl briefing --path ../other-repo --json\n\n"
         '  echo \'{"workspacePaths": ["/repo"]}\' | kmctl briefing --format '
         "antigravity\n\n"
+        "It briefs on the nearest folder with .okf/: the one given, or one "
+        "above it, stopping at the folder with .git. From a subfolder it says "
+        "where the repository is, as in Knowledge in the repo at ../..:\n\n"
         "The SessionStart hook in kmctl's package prints this: Claude "
         "Code's runs kmctl briefing, Antigravity's runs kmctl briefing --format "
         "antigravity. With --format antigravity the repository is "
@@ -414,7 +417,10 @@ def briefing(
             metavar="../other-repo",
             exists=True,
             file_okay=False,
-            help="The repository to brief on: an existing folder. Default: the current directory.",
+            help=(
+                "The repository to brief on, or a folder in it: an existing "
+                "folder. Default: the current directory."
+            ),
         ),
     ] = Path("."),
     as_json: Annotated[

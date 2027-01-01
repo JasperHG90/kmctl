@@ -408,7 +408,14 @@ stops the commit so you can stage them.
 ### `kmctl briefing`
 
 Print the session briefing: where knowledge lives and the package's skills,
-in under 500 tokens. Its first line after the title says
+in under 500 tokens. It briefs on the nearest folder with `.okf/`: the one
+given (`--path`, by default the current directory), or one above it, stopping
+at the folder with `.git`, so a session started in a subfolder gets its
+repository's briefing. Its paths start at the repository, so from a subfolder
+it says where that is: `Knowledge in the repo at ../..:`. When there is no
+such folder, it says that kmctl is not initialized.
+
+Its first line after the title says
 whether the repository is set up: `kmctl init` has run, `.okf/manifesto.md`
 has text beyond its headings, and `.okf/architecture/` has a page other than
 its index. When one is missing, it tells the agent to ask the user to fill
@@ -451,7 +458,7 @@ echo '{"workspacePaths": ["/home/me/repo"]}' | kmctl briefing --format antigravi
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--path DIR` | The repository to brief on: an existing folder. | `.` |
+| `--path DIR` | The repository to brief on, or a folder in it: an existing folder. | `.` |
 | `--json` | Print one JSON object (`routing`, `setup`, `rules`, `skills`, `okf_missing`). Not with `--format antigravity`. | off |
 | `--format FORMAT` | `text` (the briefing as text) or `antigravity` (the briefing in the JSON an Antigravity SessionStart hook prints, with the repository read from stdin). | `text` |
 

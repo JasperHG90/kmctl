@@ -9,6 +9,7 @@ harness's rules folder, which reaches the system prompt anyway. It carries only
 """
 
 import json
+import os
 import re
 from dataclasses import asdict, dataclass, field
 from importlib.metadata import version
@@ -190,13 +191,29 @@ def read_setup(root: Path) -> Setup:
     )
 
 
-def build_briefing(root: Path, harness: str = "claude") -> Briefing:
-    """Build the briefing for the repository at ``root``.
+def find_bundle(start: Path) -> Path | None:
+    """The nearest folder with ``.okf/``, from ``start`` up, or None.
+
+    It stops at the first folder holding ``.git`` (a folder, or a file in a
+    worktree or submodule), as ``pin.find_lock`` does, so a repository cloned
+    inside another is never briefed on the outer one.
+    """
+    folder = start.resolve()
+    for candidate in (folder, *folder.parents):
+        if (candidate / ".okf").is_dir():
+            return candidate
+        if (candidate / ".git").exists():
+            return None
+    return None
+
+
+def build_briefing(start: Path, harness: str = "claude") -> Briefing:
+    """Build the briefing for the repository ``start`` is in.
 
     Parameters
     ----------
-    root : Path
-        The repository root.
+    start : Path
+        The repository, or a folder in it (``find_bundle``).
     harness : str
         The harness whose hook asks: ``claude`` or ``antigravity``. It picks
         where to look for okf's skills.
@@ -205,10 +222,12 @@ def build_briefing(root: Path, harness: str = "claude") -> Briefing:
     -------
     Briefing
         Routing (starting at .okf/summary.md, or at .okf/index.md when there
-        is no summary), setup, RULES and
+        is no summary; its first line gives the path to the repository when
+        that is above ``start``), setup, RULES and
         the package's skills (empty when there is no .okf/), and okf's
         pieces missing from the install (``plugin.okf_missing``).
     """
+    root = find_bundle(start) or start
     setup = read_setup(root)
     missing = plugin.okf_missing(root, harness)
     if not setup.initialized:
@@ -222,6 +241,10 @@ def build_briefing(root: Path, harness: str = "claude") -> Briefing:
     routing = (
         ROUTING if (root / ".okf" / "summary.md").is_file() else ROUTING_NO_SUMMARY
     )
+    # Relative, because an absolute path does not fit TOKEN_BUDGET.
+    above = Path(os.path.relpath(root, start.resolve())).as_posix()
+    if above != ".":
+        routing = routing.replace("in this repository:", f"in the repo at {above}:", 1)
     return Briefing(
         routing=routing,
         setup=setup,

@@ -9,6 +9,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import pytest
+from helpers import ROOT, plain
 from typer.testing import CliRunner, Result
 
 from kmctl import app, plugin
@@ -920,3 +921,154 @@ def test_briefing_push_a_draft_and_never_set_status_by_hand() -> None:
 
     assert "Push drafts: the author accepts each on the pull request" in flat
     assert "never set status by hand" in flat
+
+
+#: The routing's first line at the repository, and two folders below it.
+AT_ROOT = "Knowledge in this repository:"
+TWO_BELOW = "Knowledge in the repo at ../..:"
+
+
+def _subfolder(repo: Path, below: str = "a/b") -> Path:
+    folder = repo / below
+    folder.mkdir(parents=True)
+    return folder
+
+
+def _git_repo(root: Path) -> Path:
+    """``_repo`` with a ``.git`` folder, as a clone has."""
+    _repo(root)
+    (root / ".git").mkdir()
+    return root
+
+
+def test_briefing_from_a_subfolder_briefs_on_the_repository_above(
+    tmp_path: Path,
+) -> None:
+    """Only the first routing line differs from the root's briefing, which names no path."""
+    repo = _git_repo(tmp_path / "repo")
+
+    above = _briefing(repo).stdout.splitlines()
+    below = _briefing(_subfolder(repo)).stdout.splitlines()
+
+    assert AT_ROOT in above
+    assert below == [TWO_BELOW if line == AT_ROOT else line for line in above]
+    assert "not initialized" not in "\n".join(below)
+
+
+def test_briefing_json_from_a_subfolder_matches_the_repository_above(
+    tmp_path: Path,
+) -> None:
+    """okf's missing pieces are read from the repository found, not the subfolder."""
+    repo = _git_repo(tmp_path / "repo")
+    _skills(repo / ".claude", OWN_SKILL)
+
+    above = json.loads(_briefing(repo, "--json").stdout)
+    below = json.loads(_briefing(_subfolder(repo), "--json").stdout)
+
+    assert below["setup"]["initialized"] is True
+    assert below["okf_missing"]
+    assert below.pop("routing").startswith(TWO_BELOW)
+    above.pop("routing")
+    assert below == above
+
+
+def test_briefing_antigravity_subfolder_workspace_briefs_on_the_repository_above(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = _subfolder(_git_repo(tmp_path / "repo"))
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+
+    result = CliRunner().invoke(
+        app,
+        ["briefing", "--format", "antigravity"],
+        input=json.dumps({"workspacePaths": [str(folder)]}),
+    )
+
+    [step] = json.loads(result.stdout)["injectSteps"]
+    text = step["systemMessage"]["systemMessage"]
+    assert TWO_BELOW in text.splitlines()
+    assert "not initialized" not in text
+
+
+def test_briefing_without_path_in_a_subfolder_briefs_on_the_repository_above(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Claude Code's hook runs ``kmctl briefing`` in the session's folder, with no --path."""
+    monkeypatch.chdir(_subfolder(_git_repo(tmp_path / "repo")))
+
+    out = _invoke("briefing").stdout
+
+    assert TWO_BELOW in out.splitlines()
+    assert "not initialized" not in out
+
+
+@pytest.mark.parametrize("kind", ["folder", "file"])
+def test_briefing_lookup_stops_at_the_folder_with_git(
+    tmp_path: Path, kind: str
+) -> None:
+    """A repository cloned inside another is not briefed on the outer one; a worktree's .git is a file."""
+    inner = _subfolder(_git_repo(tmp_path / "outer"), "inner")
+    src = _subfolder(inner, "src")
+    git = inner / ".git"
+    if kind == "folder":
+        git.mkdir()
+    else:
+        git.write_text("gitdir: ../.git/worktrees/inner\n")
+
+    for folder in (inner, src):
+        out = _briefing(folder).stdout
+        assert "kmctl is not initialized" in out
+        assert "Knowledge in the repo at" not in out
+
+    if kind == "folder":
+        git.rmdir()
+    else:
+        git.unlink()
+    assert TWO_BELOW in _briefing(src).stdout.splitlines()
+
+
+def test_briefing_nearest_okf_folder_wins(tmp_path: Path) -> None:
+    outer = _git_repo(tmp_path / "outer")
+    src = _subfolder(_repo(outer / "inner"), "src")
+
+    lines = _briefing(src).stdout.splitlines()
+
+    assert "Knowledge in the repo at ..:" in lines
+    assert TWO_BELOW not in lines
+
+
+def test_briefing_token_budget_six_folders_deep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fullest briefing keeps to TOKEN_BUDGET from a subfolder; the version is fixed, since its length counts."""
+    monkeypatch.setattr(sys.modules["kmctl.briefing"], "version", lambda _: "1.4.0")
+    repo = _git_repo(tmp_path / "repo")
+    new_concept(repo, "practice", "Retry flaky calls", "Retry them.")
+
+    out = _briefing(_subfolder(repo, "a/b/c/d/e/f")).stdout
+
+    assert "Knowledge in the repo at ../../../../../..:" in out.splitlines()
+    assert "no page in docs/ yet" in out
+    assert TOKEN_BUDGET == 500
+    assert estimate_tokens(out) < TOKEN_BUDGET, estimate_tokens(out)
+
+
+def test_briefing_help_says_where_it_looks() -> None:
+    text = " ".join(
+        re.sub(r"[│╭╮╰╯─]", " ", plain(_invoke("briefing", "--help").stdout)).split()
+    )
+
+    assert "nearest folder with .okf/" in text
+    assert "stopping at the folder with .git" in text
+
+
+def test_briefing_reference_says_where_it_looks() -> None:
+    page = (ROOT / "docs/reference/commands.md").read_text()
+    section = page.split("### `kmctl briefing`\n")[1].split("\n### ")[0]
+    text = " ".join(section.replace("`", "").split())
+
+    assert "nearest folder with .okf/" in text
+    assert "stopping at the folder with .git" in text
+    assert "Knowledge in the repo at" in text

@@ -88,3 +88,7 @@ already has one, and a second would be ours to maintain.
 - Hermes lets one plugin bring both prompt text and MCP servers.
 - Hermes starts MCP servers in the session's folder.
 - APM gains a Hermes target.
+
+## Corrections
+
+- 2027-01-01: `kmctl briefing` now looks in parent folders itself, up to the folder with `.git`. The plugin still gives it the folder that holds `.okf/`, because it names that folder to the agent and adds nothing where there is none.

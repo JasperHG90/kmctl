@@ -31,7 +31,8 @@ def briefing(session_info: Mapping[str, Any]) -> str:
     if not cwd:
         return ""
     folder = Path(cwd)
-    # kmctl briefing does not look in parent folders, so give it the one with .okf/.
+    # kmctl briefing would find this folder too, but the last line names it, and
+    # without one a session gets nothing rather than the advice to run kmctl init.
     root = next((p for p in (folder, *folder.parents) if (p / ".okf").is_dir()), None)
     if root is None:
         return ""
