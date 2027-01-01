@@ -577,7 +577,8 @@ yes to `pr_audit`
 ([Start a repository with kmctl-starter](start-a-repository-with-kmctl-starter.md)).
 
 `timeout-minutes` on the step is a second limit after `timeout`, so a stuck
-run cannot hold the runner for GitHub's six-hour default.
+run cannot hold the runner for GitHub's six-hour default. A single model call
+that gives no answer for 2 minutes is dropped and tried again, twice at most.
 
 **It runs when the pull request is ready.** Marking a pull request ready
 for review starts the audit on its head commit. To run it again, after a

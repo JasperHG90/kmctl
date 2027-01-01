@@ -55,6 +55,7 @@ from pydantic import BaseModel, Field, field_validator
 from pydantic_ai import Agent, ModelRetry
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.models import Model
+from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
 HERE = Path(__file__).resolve().parent
@@ -69,6 +70,9 @@ SEARCH_FILE_BYTES = 2_000_000
 MAX_MATCHES = 200
 MAX_FILES = 500
 LINE_CHARS = 300
+#: How many seconds one model call may take. The OpenAI client's own limit is
+#: 600, and a call that hung cost a run 10 of its 20 minutes on 2027-01-01.
+CALL_SECONDS = 120
 #: How many times a report goes back to the agent for unchecked citations.
 OUTPUT_RETRIES = 5
 SKIP_DIRS = {".git"}
@@ -921,6 +925,7 @@ async def run_agent(
         output_type=Report,
         instructions=instructions,
         tools=make_tools(ws),
+        model_settings=ModelSettings(timeout=CALL_SECONDS),
         retries={"output": OUTPUT_RETRIES},
     )
 

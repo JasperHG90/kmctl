@@ -566,6 +566,20 @@ def test_model_base_url_and_key(monkeypatch: pytest.MonkeyPatch) -> None:
     assert model.client.api_key == "sk-test"
 
 
+def test_a_model_call_that_hangs_is_dropped_after_two_minutes(
+    repo: Path, tmp_path: Path
+) -> None:
+    seen: list[object] = []
+
+    def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        seen.append((info.model_settings or {}).get("timeout"))
+        return rec(messages, info)
+
+    rec = Recorder()
+    assert _main(repo, tmp_path, FunctionModel(model)) == 0
+    assert set(seen) == {120}
+
+
 def test_model_provider_string_passes_through() -> None:
     assert agent.build_model("openai:gpt-5", "", "") == "openai:gpt-5"
 
