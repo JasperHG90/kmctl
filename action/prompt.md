@@ -21,9 +21,11 @@ For each page in scope:
 
 A page that is still true is not a finding because it leaves out something
 the change added. Leaving it out counts only where the page promises to cover
-it, such as a reference page's list of every option. A dated correction, a
-release note or a "We chose" sentence records what was true on its date:
-later code does not contradict it.
+it, such as a reference page's list of every option. Release notes, and a
+correction that a later one replaces, are history: later code does not
+contradict them. The newest statement of a fact still counts, and so does
+the decision itself: a change that goes against what a record decided is a
+finding.
 
 What a fix says depends on the page:
 

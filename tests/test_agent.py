@@ -380,6 +380,15 @@ def test_diff_takes_bytes_that_are_not_utf8_and_paths_that_are_not_ascii(
     assert "+caf\ufffd\r\n" in agent.diff_text(repo, pages, "base")
 
 
+def test_diff_cannot_close_its_own_fence(repo: Path) -> None:
+    (repo / "src" / "app.py").write_text("~~~~~~~~~~~~~~\n")
+    _git(repo, "commit", "-q", "-am", "more")
+
+    text = agent.diff_text(repo, [agent.Page("docs/a.md", "", ["src/app.py"])], "base")
+
+    assert text.count("~" * 17) == 2
+
+
 def test_diff_of_a_deleted_file_never_says_to_read_it(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
