@@ -13,7 +13,7 @@ from typer.main import get_command
 from typer.testing import CliRunner
 
 from kmctl import app
-from kmctl.plugin import subdirectory_fragment
+from kmctl.plugin import OKF_COMMIT, subdirectory_fragment
 
 ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / "docs"
@@ -99,6 +99,26 @@ def test_readme_install_and_links() -> None:
     assert pages
     assert [str(p) for p in pages if p not in links] == []
     assert [str(p) for p in links if not p.exists()] == []
+
+
+def test_hermes_page_gives_each_command() -> None:
+    """The Hermes page's code blocks install, connect, upgrade and remove kmctl."""
+    page = (DOCS / "how-to" / "install-kmctl-in-hermes.md").read_text()
+    lines = "\n".join(
+        re.findall(r"^```\w*\n(.*?)^```", page, re.MULTILINE | re.DOTALL)
+    ).splitlines()
+
+    for command in (
+        "hermes plugins install JasperHG90/kmctl/packages/kmctl/apm",
+        "hermes skills install",
+        "hermes plugins update kmctl",
+        "hermes plugins remove kmctl",
+        "hermes mcp remove",
+    ):
+        assert any(line.startswith(command) for line in lines), command
+    servers = [line for line in lines if line.startswith("hermes mcp add")]
+    assert any(line.endswith("-- kmctl mcp") for line in servers)
+    assert any(f"{OKF_COMMIT}/servers/okf_mcp.py /" in line for line in servers)
 
 
 def test_docs_pages_by_type() -> None:

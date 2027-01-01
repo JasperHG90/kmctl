@@ -64,6 +64,7 @@
 - [ADR 0088: A superseded record says so at its top, in its description and in its own index section](0088-a-superseded-record-says-so-at-its-top-in-its-description-and-in-its-own-index-section.md): A superseded decision carries a superseded-by line under its title and a description that starts with it, and the decisions index lists it under Superseded.
 - [ADR 0089: CI's model calls sign in to agentgateway with a one-hour token from Vault](0089-ci-s-model-calls-sign-in-to-agentgateway-with-a-one-hour-token-from-vault.md): The audit and release notes jobs each log in to Vault and mint a one-hour agentgateway token, so no model key is stored in GitHub.
 - [ADR 0090: opencode gets an installer route beside the removed APM target](0090-opencode-gets-an-installer-route-beside-the-removed-apm-target.md): opencode installs through scripts/install_opencode.py run from a kmctl checkout, not as an APM target; keeping it an APM target was the rejected alternative.
+- [ADR 0091: Hermes installs kmctl's APM package folder as a native plugin](0091-hermes-installs-kmctl-s-apm-package-folder-as-a-native-plugin.md): Hermes installs packages/kmctl/apm with hermes plugins install, as a native plugin; a portable plugin and a separate installer were the rejected alternatives.
 
 ## Superseded
 

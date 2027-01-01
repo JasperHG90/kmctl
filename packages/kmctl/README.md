@@ -414,6 +414,7 @@ The [docs index](../../docs/README.md) links each folder's index. The pages:
 - How-to: [Install the plugin and the CI action](../../docs/how-to/install-the-plugin-and-the-ci-action.md)
 - How-to: [Install kmctl with APM](../../docs/how-to/install-kmctl-with-apm.md)
 - How-to: [Install kmctl in opencode](../../docs/how-to/install-kmctl-in-opencode.md)
+- How-to: [Install kmctl in Hermes](../../docs/how-to/install-kmctl-in-hermes.md)
 - How-to: [Decide whether a choice needs a decision record](../../docs/how-to/decide-whether-a-choice-needs-a-decision-record.md)
 - How-to: [Find unrecorded decisions](../../docs/how-to/find-unrecorded-decisions.md)
 - How-to: [Accept or drop draft decisions before review](../../docs/how-to/accept-or-drop-draft-decisions-before-review.md)
