@@ -179,7 +179,7 @@ flowchart LR
     ci -- "kmctl check" --> app
     agentPy -- "the task, then the pages in scope" --> prompts
     agentPy -. "git diff BASE...HEAD; pages whose<br/>sources name a changed file" .-> repo
-    agentPy -- "only with a page in scope: one run,<br/>typed Report (checked, findings),<br/>citations sent back unless read or a search hit,<br/>under --timeout" --> provider
+    agentPy -- "only with a page in scope: one run,<br/>typed Report (checked, findings),<br/>citations sent back unless read or a search hit,<br/>under --timeout, each call under --call-timeout" --> provider
     agentPy -. "reads, never commits or pushes" .-> repo
     agentPy -- "write: --out" --> artifact
     agentPy -- "report.md" --> summary
@@ -388,7 +388,8 @@ jobs: previous, audit, publish (ADR 0060, ADR 0061), and a separate
   `index.md` pages. With none, it writes an empty report and never calls
   the model. Otherwise it hands the model `action/prompt.md`, which ships
   with the action and carries the draft rules (ADR 0068), followed by the pages in scope with their status and
-  changed files. With `--previous`, it adds the previous report's findings
+  changed files, and the diff of those files, cut at 20,000 characters a file
+  and 100,000 in all. With `--previous`, it adds the previous report's findings
   by id and the pages changed since its commit; the output validator sends
   back a report that leaves an earlier finding unanswered or raises a new
   one on an unchanged page, and one that covers a page outside the scope

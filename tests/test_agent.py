@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -328,6 +329,78 @@ def test_prompt_is_the_shipped_prompt_then_the_pages_in_scope(
     assert "- docs/how-to/run-it.md (docs page): src/app.py" in rec.prompt
 
 
+def test_prompt_shows_which_lines_changed_in_the_listed_files(
+    repo: Path, tmp_path: Path
+) -> None:
+    (repo / "unlisted.py").write_text("no page names this\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "more")
+    rec = Recorder()
+
+    assert _main(repo, tmp_path, FunctionModel(rec)) == 0
+
+    assert rec.prompt is not None
+    _, changed = rec.prompt.split("## What changed")
+    assert "-x = 1\n+changed\n" in changed
+    assert "unlisted.py" not in changed
+
+
+def test_diff_names_a_file_once_and_says_where_it_is_cut(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / "src" / "app.py").write_text("y\n" * 300)
+    (repo / "src" / "b.py").write_text("z\n" * 300)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "more")
+    pages = [
+        agent.Page("docs/a.md", "", ["src/app.py"]),
+        agent.Page("docs/b.md", "", ["src/app.py", "src/b.py"]),
+    ]
+    assert agent.diff_text(repo, pages, "base").count("+++ b/src/app.py") == 1
+
+    monkeypatch.setattr(agent, "DIFF_FILE_CHARS", 300)
+    monkeypatch.setattr(agent, "DIFF_CHARS", 400)
+    text = agent.diff_text(repo, pages, "base")
+    assert "[cut: read src/app.py for the rest]" in text
+    assert "[cut: read src/b.py for the rest]" in text
+    assert len(text) < 800
+
+
+def test_diff_takes_bytes_that_are_not_utf8_and_paths_that_are_not_ascii(
+    repo: Path,
+) -> None:
+    (repo / "src" / "caf\u00e9.py").write_bytes(b"caf\xe9\r\n")
+    _page(repo, "docs/how-to/cafe.md", ["src/caf\u00e9.py"])
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "more")
+
+    pages = agent.changed_pages(repo, "base")
+
+    assert ["src/caf\u00e9.py"] in [p.files for p in pages]
+    assert "+caf\ufffd\r\n" in agent.diff_text(repo, pages, "base")
+
+
+def test_diff_cannot_close_its_own_fence(repo: Path) -> None:
+    (repo / "src" / "app.py").write_text("~~~~~~~~~~~~~~\n")
+    _git(repo, "commit", "-q", "-am", "more")
+
+    text = agent.diff_text(repo, [agent.Page("docs/a.md", "", ["src/app.py"])], "base")
+
+    assert text.count("~" * 17) == 2
+
+
+def test_diff_of_a_deleted_file_never_says_to_read_it(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / "src" / "app.py").unlink()
+    _git(repo, "commit", "-q", "-am", "drop")
+    monkeypatch.setattr(agent, "DIFF_FILE_CHARS", 20)
+
+    text = agent.diff_text(repo, [agent.Page("docs/a.md", "", ["src/app.py"])], "base")
+
+    assert "[cut: the change deletes src/app.py]" in text
+
+
 def test_system_prompt_names_the_repo_and_no_shell(repo: Path, tmp_path: Path) -> None:
     rec = Recorder()
 
@@ -566,6 +639,25 @@ def test_model_base_url_and_key(monkeypatch: pytest.MonkeyPatch) -> None:
     assert model.client.api_key == "sk-test"
 
 
+def test_a_model_that_hangs_is_dropped_and_ends_the_run_with_a_message(
+    repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A server that accepts a connection and never answers."""
+    monkeypatch.setenv("AUDIT_API_KEY", "sk-test")
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        url = f"http://127.0.0.1:{server.getsockname()[1]}/v1"
+        model = agent.build_model("m", url, "AUDIT_API_KEY")
+        assert _main(repo, tmp_path, model, "--call-timeout", "1") == 1
+
+    err = capsys.readouterr().err
+    assert "agent: stopped; the model failed" in err
+    assert "raise --call-timeout" in err
+    assert not (tmp_path / "out" / "report.json").exists()
+
+
 def test_model_provider_string_passes_through() -> None:
     assert agent.build_model("openai:gpt-5", "", "") == "openai:gpt-5"
 
@@ -658,6 +750,7 @@ def test_run_takes_only_the_pr_options() -> None:
         "--previous",
         "--repo",
         "--out",
+        "--call-timeout",
         "--timeout",
         "--max-requests",
     }

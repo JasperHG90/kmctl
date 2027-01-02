@@ -7,8 +7,10 @@ For each page in scope:
 
 1. Read the whole page. A decision's `## Corrections` lines, or an older
    record's dated Correction headings, amend it; read them too.
-2. Read the changed files it lists, and the lines in them that bear on what
-   the page says.
+2. Look up the changed files it lists under "What changed" below, which
+   shows the lines the pull request changed. Read those lines in the file,
+   and more of the file only where a claim needs it. A removed line (`-`) or
+   a deleted file cannot be read or cited: cite a line that remains.
 3. Check each claim the page makes about those files: names, options and
    their defaults, steps, paths, which part does what. Find the lines that
    decide it with search_files, then read them.
@@ -16,6 +18,14 @@ For each page in scope:
    files you compared it with as against. Make a finding for each claim the change contradicts: the claim
    is the page's line, contradicted_by the changed code's lines, and the fix
    says what to do.
+
+A page that is still true is not a finding because it leaves out something
+the change added. Leaving it out counts only where the page promises to cover
+it, such as a reference page's list of every option. Release notes, and a
+correction that a later one replaces, are history: later code does not
+contradict them. The newest statement of a fact still counts, and so does
+the decision itself: a change that goes against what a record decided is a
+finding.
 
 What a fix says depends on the page:
 
