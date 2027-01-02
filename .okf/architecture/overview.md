@@ -179,7 +179,7 @@ flowchart LR
     ci -- "kmctl check" --> app
     agentPy -- "the task, then the pages in scope" --> prompts
     agentPy -. "git diff BASE...HEAD; pages whose<br/>sources name a changed file" .-> repo
-    agentPy -- "only with a page in scope: one run,<br/>typed Report (checked, findings),<br/>citations sent back unless read or a search hit,<br/>under --timeout" --> provider
+    agentPy -- "only with a page in scope: one run,<br/>typed Report (checked, findings),<br/>citations sent back unless read or a search hit,<br/>under --timeout, each call under --call-timeout" --> provider
     agentPy -. "reads, never commits or pushes" .-> repo
     agentPy -- "write: --out" --> artifact
     agentPy -- "report.md" --> summary

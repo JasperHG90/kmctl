@@ -652,7 +652,9 @@ def test_a_model_that_hangs_is_dropped_and_ends_the_run_with_a_message(
         model = agent.build_model("m", url, "AUDIT_API_KEY")
         assert _main(repo, tmp_path, model, "--call-timeout", "1") == 1
 
-    assert "agent: stopped; the model failed" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "agent: stopped; the model failed" in err
+    assert "raise --call-timeout" in err
     assert not (tmp_path / "out" / "report.json").exists()
 
 

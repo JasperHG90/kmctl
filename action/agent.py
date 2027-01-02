@@ -1144,7 +1144,13 @@ def run(args: argparse.Namespace, model: Model | str | None = None) -> int:
         print(f"agent: stopped after the time limit ({args.timeout}).", file=sys.stderr)
         return 1
     except ModelAPIError as err:
-        print(f"agent: stopped; the model failed: {err}", file=sys.stderr)
+        hint = (
+            f" Each call may wait {args.call_timeout}; raise --call-timeout (the "
+            "action's call_timeout) for a slow model."
+            if "timed out" in str(err)
+            else ""
+        )
+        print(f"agent: stopped; the model failed: {err}{hint}", file=sys.stderr)
         return 1
     except UnexpectedModelBehavior as err:
         if ws.unchecked:
